@@ -961,7 +961,11 @@ function set_layout_colorscale!(;
             ticks_suffix = axis_ticks_suffix(colors_configuration.scale)
             colorbar[:tickmode] = "array"
             colorbar[:tickvals] = ticks_values
-            colorbar[:ticktext] = ticks_suffix === nothing ? ticks_labels : ticks_labels .* ticks_suffix
+            # The digits between the powers of 10 stay bare, so a small "2" doesn't read as "2%".
+            colorbar[:ticktext] = String[
+                ticks_suffix === nothing || startswith(label, MINOR_LOG_TICK_PREFIX) ? label : label * ticks_suffix
+                for label in ticks_labels
+            ]
         else
             colorbar[:tickprefix] = axis_ticks_prefix(colors_configuration.scale)
             colorbar[:ticksuffix] = axis_ticks_suffix(colors_configuration.scale)
@@ -1364,7 +1368,10 @@ function plotly_ticks(
 
     if scale.log_base === Log10Base
         log10_values, log10_labels = log10_plotly_ticks(scaled_range, n_ticks)
-        return (log10_values, String[label * suffix for label in log10_labels])
+        return (
+            log10_values,
+            String[startswith(label, MINOR_LOG_TICK_PREFIX) ? label : label * suffix for label in log10_labels],
+        )
     end
 
     prefix = plain_ticks_affix(axis_ticks_prefix(scale))

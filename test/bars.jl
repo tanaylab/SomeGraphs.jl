@@ -196,11 +196,28 @@ nested_test("bars") do
                         for (log_name, log_base) in (("log10", Log10Base), ("log2", Log2Base))
                             nested_test(log_name) do
                                 graph.configuration.colors.scale.log_base = log_base
-                                graph.configuration.colors.scale.log_regularization = 1
                                 graph.configuration.colors.legend.show = true
                                 graph.data.colors.title = "Colors"
-                                test_html(graph, "bars.$(orientation_name).colors.continuous.$(log_name).legend.html")
-                                return nothing
+
+                                nested_test("()") do
+                                    graph.configuration.colors.scale.log_regularization = 1
+                                    test_html(
+                                        graph,
+                                        "bars.$(orientation_name).colors.continuous.$(log_name).legend.html",
+                                    )
+                                    return nothing
+                                end
+
+                                # The labels get a % suffix, except for the small digits between the powers of 10.
+                                nested_test("percent") do
+                                    graph.data.colors.vector = [0.001, 0.005, 0.01, 0.02]
+                                    graph.configuration.colors.scale.percent = true
+                                    test_html(
+                                        graph,
+                                        "bars.$(orientation_name).colors.continuous.$(log_name).percent.legend.html",
+                                    )
+                                    return nothing
+                                end
                             end
                         end
                     end

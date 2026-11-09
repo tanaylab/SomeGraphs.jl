@@ -481,14 +481,15 @@ nested_test("utilities") do
             @test 58.9 <= colors_scale_pixel_width(labels; title = nothing) <= 75
         end
 
-        # A `Log10Base` color bar has our own ticks, with the scale's suffix.
+        # A `Log10Base` color bar has our own ticks, with the scale's suffix, except for the small digits between the
+        # powers of 10.
         nested_test("colors_scale_log10") do
             labels = plotly_tick_labels(
                 ScaleConfiguration(; log_base = Log10Base, percent = true),
                 Range(; minimum = 0, maximum = 3),
                 9.75,
             )
-            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit) * "%"
+            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit)
             @test labels == ["1%", small(2), small(5), "10%", small(2), small(5), "100%", small(2), small(5), "1k%"]
         end
 
