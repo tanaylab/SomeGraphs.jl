@@ -272,11 +272,13 @@ nested_test("sources") do
         nested_test("formats") do
             values = [0.012345, 250000]
             for (hover_format, hovers) in (
-                (fixed_format(; digits = 2), ["F: 0.01", "F: 250\u202f000.00"]),
-                (fixed_format(; digits = 2, separated = false), ["F: 0.01", "F: 250000.00"]),
-                (significant_format(; sigdigits = 3), ["F: 0.012\u202f3", "F: 2.5e+05"]),
+                (number_format(; digits = 2), ["F: 0.01", "F: 250\u202f000.00"]),
+                (number_format(; digits = 2, separated = false), ["F: 0.01", "F: 250000.00"]),
+                (number_format(; sigdigits = 3), ["F: 0.012\u202f3", "F: 250\u202f000"]),
+                (number_format(; sigdigits = 3, separated = false), ["F: 0.0123", "F: 250000"]),
                 (scientific_format(; digits = 2), ["F: 1.23e-02", "F: 2.50e+05"]),
                 (percent_format(; digits = 1), ["F: 1.2%", "F: 25\u202f000\u202f000.0%"]),
+                (percent_format(; sigdigits = 3), ["F: 1.23%", "F: 25\u202f000\u202f000%"]),
             )
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "F", hover_format)
@@ -285,10 +287,23 @@ nested_test("sources") do
             end
 
             # The digits are grouped by 3 on both sides of the decimal point, but never in the exponent.
-            @test fixed_format(; digits = 6)(-1234.000123) == "-1\u202f234.000\u202f123"
+            @test number_format(; digits = 6)(-1234.000123) == "-1\u202f234.000\u202f123"
             @test scientific_format(; digits = 4)(12345678) == "1.234\u202f6e+07"
-            @test fixed_format(; digits = 0)(123) == "123"
-            @test fixed_format(; digits = 2)(NaN) == "NaN"
+            @test number_format(; digits = 0)(123) == "123"
+            @test number_format(; digits = 2)(NaN) == "NaN"
+
+            # Significant digits keep their trailing zeros, carry into the next magnitude, and never go scientific.
+            @test number_format(; sigdigits = 3)(25) == "25.0"
+            @test number_format(; sigdigits = 3)(9.996) == "10.0"
+            @test number_format(; sigdigits = 3)(0) == "0.00"
+            @test number_format(; sigdigits = 3)(-0.00123) == "-0.001\u202f23"
+            @test number_format(; sigdigits = 3)(NaN) == "NaN"
+            @test percent_format(; sigdigits = 3)(0.00123) == "0.123%"
+
+            # Exactly one of the digits and the significant digits.
+            @test_throws AssertionError number_format()
+            @test_throws AssertionError number_format(; digits = 2, sigdigits = 3)
+            @test_throws AssertionError percent_format(; digits = 2, sigdigits = 3)
 
             put_matrix_data!(
                 entries_matrix_fields(heatmap),
@@ -303,7 +318,7 @@ nested_test("sources") do
         nested_test("sparse") do
             values = sparsevec([2], [3.0], 2)
             for (hover_format, hovers) in
-                ((nothing, ["S: 0.0", "S: 3.0"]), (fixed_format(; digits = 2), ["S: 0.00", "S: 3.00"]))
+                ((nothing, ["S: 0.0", "S: 3.0"]), (number_format(; digits = 2), ["S: 0.00", "S: 3.00"]))
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "S", hover_format)
                 @test graph.data.points.entities.hovers == hovers

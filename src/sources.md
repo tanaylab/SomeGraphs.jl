@@ -236,10 +236,9 @@ A hover line shows a value as text. By default this is the value as Julia prints
 (see [`put_vector_data!`](@ref)) shows it differently, e.g. as a percent to match a percent axis.
 
 ```@docs
-SomeGraphs.Sources.fixed_format
-SomeGraphs.Sources.significant_format
-SomeGraphs.Sources.scientific_format
+SomeGraphs.Sources.number_format
 SomeGraphs.Sources.percent_format
+SomeGraphs.Sources.scientific_format
 ```
 
 **Example:**

@@ -99,9 +99,9 @@ export fill_configuration!
 export fill_entities!
 export fill_placement!
 export fill_side!
-export fixed_format
 export get_matrix_names_data
 export get_vector_names_data
+export number_format
 export percent_format
 export put_matrix_data!
 export put_matrix_names_data!
@@ -111,7 +111,6 @@ export put_vector_names_data!
 export put_vector_order_data!
 export put_vector_tree_data!
 export scientific_format
-export significant_format
 
 using ..Bars
 using ..Common
@@ -167,30 +166,43 @@ function add_hovers!(
 end
 
 """
-    fixed_format(; digits::Integer, separated::Bool = true)::Function
+    number_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::Function
 
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value with a fixed number of `digits` after the decimal
-point (e.g., `0.01` for `0.012345` with 2 digits).
+A `hover_format` (see [`put_vector_data!`](@ref)) showing each value as a number. Exactly one of `digits` and
+`sigdigits` must be given, as in `round`.
+
+With `digits`, the number has a fixed number of digits after the decimal point (e.g., `0.01` for `0.012345` with 2
+digits). This suits a linear scale.
+
+With `sigdigits`, the number has that many significant digits (e.g., `0.0123` for `0.012345` with 3 digits). This suits
+a log scale. It shows as many digits after the decimal point as these need, so trailing zeros are kept (e.g., `25.0`
+for `25` with 3 digits). It never uses scientific notation (e.g., `1230` for `1234` with 3 digits).
 
 If `separated`, the digits are grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g.,
 `12 345.678 9`, or `0.000 123`). This is a no-op for short numbers. The same holds for the other formats.
 """
-function fixed_format(; digits::Integer, separated::Bool = true)::Function
-    @assert digits >= 0
-    return printf_format("%.$(digits)f"; separated)
-end
+function number_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::Function
+    if digits !== nothing
+        @assert sigdigits === nothing
+        @assert digits >= 0
+        return printf_format("%.$(digits)f"; separated)
+    end
 
-"""
-    significant_format(; sigdigits::Integer, separated::Bool = true)::Function
-
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value as `printf`'s `%g` does, with `sigdigits`
-significant digits (e.g., `0.0123` for `0.012345` with 3 digits). Trailing zeros are dropped (e.g., `25` for `25.0`). A
-value is shown in scientific notation when its exponent is at least `sigdigits` or below -4 (e.g., `1.23e+03` for
-`1234` with 3 digits). The digits are `separated` as in [`fixed_format`](@ref).
-"""
-function significant_format(; sigdigits::Integer, separated::Bool = true)::Function
+    @assert sigdigits !== nothing
     @assert sigdigits > 0
-    return printf_format("%.$(sigdigits)g"; separated)
+    if separated
+        return value -> separate_digits(significant_text(value, sigdigits))
+    else
+        return value -> significant_text(value, sigdigits)
+    end
 end
 
 """
@@ -198,7 +210,7 @@ end
 
 A `hover_format` (see [`put_vector_data!`](@ref)) showing each value in scientific notation, with `digits` digits after
 the decimal point (e.g., `1.23e-02` for `0.012345` with 2 digits). The digits of the mantissa are `separated` as in
-[`fixed_format`](@ref); those of the exponent never are.
+[`number_format`](@ref); those of the exponent never are.
 """
 function scientific_format(; digits::Integer, separated::Bool = true)::Function
     @assert digits >= 0
@@ -206,16 +218,41 @@ function scientific_format(; digits::Integer, separated::Bool = true)::Function
 end
 
 """
-    percent_format(; digits::Integer, separated::Bool = true)::Function
+    percent_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::Function
 
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value (a fraction) as a percent, with a fixed number of
-`digits` after the decimal point (e.g., `25.0%` for `0.25` with 1 digit). This matches an axis whose `scale.percent` is
-set. The digits are `separated` as in [`fixed_format`](@ref).
+A `hover_format` (see [`put_vector_data!`](@ref)) showing each value (a fraction) as a percent, by
+[`number_format`](@ref) of the percent with the same keywords (e.g., `25.0%` for `0.25` with 1 digit, or `0.123%` for
+`0.00123` with 3 significant digits). This matches an axis whose `scale.percent` is set.
 """
-function percent_format(; digits::Integer, separated::Bool = true)::Function
-    @assert digits >= 0
-    format = printf_format("%.$(digits)f%%"; separated)
-    return value -> format(100 * value)
+function percent_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::Function
+    format = number_format(; digits, sigdigits, separated)
+    return value -> format(100 * value) * "%"
+end
+
+# The format of a value with a number of digits after the decimal point given at run time.
+const SIGNIFICANT_DIGITS_FORMAT = Printf.Format("%.*f")
+
+# The `value` with `sigdigits` significant digits: as many digits after the decimal point as these need, so trailing
+# zeros are kept and there is no scientific notation (e.g., `0.00123`, `25.0` or `1230` with 3 digits). It is rounded
+# first, so a carry (e.g., `9.996` to `10.0`) gets the digits of its new magnitude.
+function significant_text(value::Real, sigdigits::Integer)::String
+    rounded = round(value; sigdigits)
+    if iszero(rounded)
+        decimals = sigdigits - 1
+    elseif isfinite(rounded)
+        decimals = max(0, sigdigits - 1 - floor(Int, log10(abs(rounded))))
+    else
+        decimals = 0
+    end
+    return Printf.format(SIGNIFICANT_DIGITS_FORMAT, decimals, rounded)
 end
 
 # A function formatting a value by a `Printf` `specification` built at run time, with its digits grouped if `separated`.
