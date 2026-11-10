@@ -577,7 +577,8 @@ If `percent` is set, then the values are multiplied by 100 and a `%` suffix is a
 If `ticks_digits` is set, the tick labels show that many digits after the decimal point (e.g., `0.100` with 3 digits).
 On a linear scale, this applies to every tick. On a `Log10Base` scale, it applies only to the powers of 10 from 0.001
 to 1000 (as far as the digits can show them). The digits between them, and the smaller and larger powers (shown with SI
-prefixes, e.g. `10μ` or `10k`), are labeled as usual. It can't be used with `Log2Base`, nor for sizes.
+prefixes, e.g. `10k`), are labeled as usual. On a `Log2Base` scale, it applies to the exponents the ticks show (e.g., an
+exponent of `-3.0` with 1 digit). It can't be used for sizes.
 
 The minimum/maximum, data values, color palette values etc. are all in the original scale. That is, you should be able
 to control log scale and/or percent scaling without changing anything else.
@@ -643,14 +644,6 @@ function Validations.validate(context::ValidationContext, scale_configuration::S
         validate_in(context, "ticks_digits") do
             validate_is_at_least(context, scale_configuration.ticks_digits, 0)
             return nothing
-        end
-        if scale_configuration.log_base === Log2Base
-            throw(
-                ArgumentError(
-                    "unsupported $(location(context)).ticks_digits\n" *
-                    "(the ticks of a Log2Base scale are powers of 2)",
-                ),
-            )
         end
     end
 

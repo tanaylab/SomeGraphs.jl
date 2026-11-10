@@ -378,6 +378,15 @@ nested_test("points") do
         return nothing
     end
 
+    # A log2 axis shows its exponents with the digits.
+    nested_test("ticks_digits_log2") do
+        graph.data.y.vector = exp2.(range(-4, 0; length = 11))
+        graph.configuration.y_axis.scale.log_base = Log2Base
+        graph.configuration.y_axis.scale.ticks_digits = 1
+        test_html(graph, "points.ticks_digits.log2.html")
+        return nothing
+    end
+
     nested_test("same_scale") do
         graph.configuration.same_scale = true
 

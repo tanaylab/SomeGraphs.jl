@@ -384,14 +384,11 @@ nested_test("common") do
                                """) validate(context, axis)
 
             axis.scale.ticks_digits = 2
-            axis.scale.log_base = Log2Base
-            @test_throws chomp("""
-                               ArgumentError: unsupported axis.scale.ticks_digits
-                               (the ticks of a Log2Base scale are powers of 2)
-                               """) validate(context, axis)
-
-            axis.scale.log_base = Log10Base
-            return validate(context, axis)
+            for log_base in (nothing, Log2Base, Log10Base)
+                axis.scale.log_base = log_base
+                validate(context, axis)
+            end
+            return nothing
         end
 
         nested_test("log_regularization") do
