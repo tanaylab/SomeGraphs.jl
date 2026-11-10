@@ -168,7 +168,8 @@ Plotly.newPlot(
 // excess width is past the side panel. SomeGraphs does the same when it knows the figure's size
 // (`fit_same_scale_domains!`). This does it in the browser, after every render, since the width may change.
 //
-// `someGraphsFitSameScale(graph)` attaches this to a drawn Plotly `graph` element. It leaves any other graph alone.
+// `someGraphsFitSameScale(graph)` attaches this to a Plotly `graph` element, once. Each render checks the graph anew,
+// so the element may be redrawn with another figure. A graph without the same scale and explicit ranges is left alone.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
@@ -218,15 +219,24 @@ update[item] = xFraction;
 Plotly.relayout(graph, update);
 }
 
-function someGraphsFitSameScale(graph) {
+// Fit the `graph` as it is drawn now, if it keeps the same scale with explicit ranges on both axes.
+function someGraphsFitSameScaleLayout(graph) {
 const layout = graph.layout;
 if (!layout || !layout.xaxis || !layout.yaxis || !layout.xaxis.range || !layout.yaxis.range ||
-layout.yaxis.scaleanchor !== "x") {
+layout.yaxis.scaleanchor !== "x" || !graph._fullLayout || !graph._fullLayout._size) {
 return;
 }
 const items = someGraphsRightEdgeItems(graph, (layout.xaxis.domain || [0, 1])[1]);
-graph.on("plotly_afterplot", () => someGraphsFitSameScaleDomains(graph, items));
 someGraphsFitSameScaleDomains(graph, items);
+}
+
+function someGraphsFitSameScale(graph) {
+if (graph._someGraphsIsSameScaleAttached) {
+return;
+}
+graph._someGraphsIsSameScaleAttached = true;
+graph.on("plotly_afterplot", () => someGraphsFitSameScaleLayout(graph));
+someGraphsFitSameScaleLayout(graph);
 }
 window.addEventListener("load", () => document.querySelectorAll(".js-plotly-plot").forEach(someGraphsFitSameScale));</script>
 </body>
