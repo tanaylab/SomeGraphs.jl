@@ -1,0 +1,235 @@
+<html>
+<head><meta charset="utf-8" /><script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script></head>
+<body>
+<div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+
+<div
+id=id-1
+class="plotly-graph-div"
+style="height:100%; width:100%;">
+</div>
+<script type="text/javascript">
+
+window.PLOTLYENV = window.PLOTLYENV || {}
+
+if (document.getElementById('id-1')) {
+Plotly.newPlot(
+'id-1',
+[{"showlegend":false,
+"mode":"markers",
+"marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],
+"coloraxis":"coloraxis",
+"line":{"color":"white",
+"width":1},
+"size":[6.0,7.2,8.4,9.6,10.8,12.0,13.2,14.4,15.6,16.8,18.0],
+"showscale":true},
+"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],
+"type":"scatter",
+"customdata":[1,2,3,4,5,6,7,8,9,10,11],
+"x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]},
+{"showlegend":true,
+"mode":"markers",
+"marker":{"color":"grey",
+"line":{"color":"grey",
+"width":0.8000000000000007},
+"size":16.0},
+"y":[null],
+"type":"scatter",
+"name":"10",
+"legend":"legend",
+"hoverinfo":"skip",
+"x":[null]},
+{"showlegend":true,
+"mode":"markers",
+"marker":{"color":"grey",
+"line":{"color":"grey",
+"width":0.0},
+"size":14.4},
+"y":[null],
+"type":"scatter",
+"name":"8",
+"legend":"legend",
+"hoverinfo":"skip",
+"x":[null]},
+{"showlegend":true,
+"mode":"markers",
+"marker":{"color":"grey",
+"line":{"color":"grey",
+"width":0.0},
+"size":12.0},
+"y":[null],
+"type":"scatter",
+"name":"6",
+"legend":"legend",
+"hoverinfo":"skip",
+"x":[null]},
+{"showlegend":true,
+"mode":"markers",
+"marker":{"color":"grey",
+"line":{"color":"grey",
+"width":0.0},
+"size":9.6},
+"y":[null],
+"type":"scatter",
+"name":"4",
+"legend":"legend",
+"hoverinfo":"skip",
+"x":[null]},
+{"showlegend":true,
+"mode":"markers",
+"marker":{"color":"grey",
+"line":{"color":"grey",
+"width":0.0},
+"size":7.2},
+"y":[null],
+"type":"scatter",
+"name":"2",
+"legend":"legend",
+"hoverinfo":"skip",
+"x":[null]}],
+{"showlegend":true,
+"coloraxis":{"colorbar":{"ypad":0,
+"lenmode":"fraction",
+"yanchor":"top",
+"xanchor":"left",
+"y":1.0,
+"thickness":30,
+"len":0.5,
+"xpad":10.0,
+"x":1},
+"cmin":0.0,
+"cmax":10.0,
+"showscale":true},
+"xaxis":{"showgrid":true,
+"gridcolor":"lightgrey",
+"showticklabels":true,
+"zeroline":true,
+"range":[-1.0,101.0],
+"constraintoward":"right",
+"constrain":"domain",
+"automargin":true},
+"paper_bgcolor":"white",
+"template":{"layout":{},
+"data":{}},
+"legend":{"itemclick":false,
+"xanchor":"left",
+"yanchor":"top",
+"bgcolor":"rgba(0,0,0,0)",
+"maxheight":0.3045142601614849,
+"itemsizing":"trace",
+"indentation":10.0,
+"tracegroupgap":0,
+"y":0.4754424,
+"title":{"font":{"color":"rgba(0,0,0,0)"},
+"text":"Sizes"},
+"itemdoubleclick":false,
+"x":1},
+"yaxis":{"showgrid":true,
+"gridcolor":"lightgrey",
+"showticklabels":true,
+"scaleanchor":"x",
+"zeroline":true,
+"scaleratio":1,
+"range":[-1.0,101.0],
+"constraintoward":"top",
+"constrain":"domain",
+"automargin":true},
+"font":{"family":"Lato, sans-serif"},
+"annotations":[{"yshift":-5,
+"yanchor":"top",
+"xanchor":"left",
+"showarrow":false,
+"yref":"paper",
+"text":"Sizes",
+"y":0.4754424,
+"font":{"size":14},
+"xref":"paper",
+"xshift":10.0,
+"x":1}],
+"plot_bgcolor":"white",
+"margin":{"l":36,
+"b":29,
+"autoexpand":false,
+"r":80,
+"t":14}},
+{"editable":false,
+"responsive":true,
+"staticPlot":false,
+"scrollZoom":true},
+)
+}
+
+
+</script>
+</div>
+<script>// Keep the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at
+// the left (and the top), with the side panel (legends, their title labels and color bars) right after it, so the
+// excess width is past the side panel. SomeGraphs does the same when it knows the figure's size
+// (`fit_same_scale_domains!`). This does it in the page, after every render, since the page's width may change.
+(function () {
+// How close two positions (fractions of the plot area) must be to count as the same.
+const TOLERANCE = 1e-4;
+
+// The side panel's items which are anchored at the plot area's right edge: legends, color bars, and (title) labels.
+function rightEdgeItems(graph, edge) {
+const layout = graph.layout;
+const items = [];
+for (const key of Object.keys(layout)) {
+const value = layout[key];
+if (key.startsWith("legend") && value && Math.abs((value.x ?? 1) - edge) < TOLERANCE) {
+items.push(`${key}.x`);
+} else if (key.startsWith("coloraxis") && value && value.colorbar &&
+Math.abs((value.colorbar.x ?? 1) - edge) < TOLERANCE) {
+items.push(`${key}.colorbar.x`);
+}
+}
+(layout.annotations || []).forEach((annotation, index) => {
+if (annotation.xref === "paper" && Math.abs((annotation.x ?? 0) - edge) < TOLERANCE) {
+items.push(`annotations[${index}].x`);
+}
+});
+return items;
+}
+
+function fit(graph, items) {
+const full = graph._fullLayout;
+const xRange = graph.layout.xaxis.range;
+const yRange = graph.layout.yaxis.range;
+const xSpan = Math.abs(xRange[1] - xRange[0]);
+const ySpan = Math.abs(yRange[1] - yRange[0]);
+const pixelsPerUnit = Math.min(full._size.w / xSpan, full._size.h / ySpan);
+const xFraction = (xSpan * pixelsPerUnit) / full._size.w;
+const yFraction = (ySpan * pixelsPerUnit) / full._size.h;
+const xDomain = graph.layout.xaxis.domain || [0, 1];
+const yDomain = graph.layout.yaxis.domain || [0, 1];
+if (Math.abs(xDomain[1] - xFraction) < TOLERANCE && Math.abs(yDomain[0] - (1 - yFraction)) < TOLERANCE) {
+return;
+}
+const update = { "xaxis.domain": [0, xFraction], "yaxis.domain": [1 - yFraction, 1] };
+for (const item of items) {
+update[item] = xFraction;
+}
+Plotly.relayout(graph, update);
+}
+
+function attach(graph) {
+const layout = graph.layout;
+if (!layout || !layout.xaxis || !layout.yaxis || !layout.xaxis.range || !layout.yaxis.range ||
+layout.yaxis.scaleanchor !== "x") {
+return;
+}
+const items = rightEdgeItems(graph, (layout.xaxis.domain || [0, 1])[1]);
+graph.on("plotly_afterplot", () => fit(graph, items));
+fit(graph, items);
+}
+
+window.addEventListener("load", () => {
+for (const graph of document.querySelectorAll(".js-plotly-plot")) {
+attach(graph);
+}
+});
+})();
+</script>
+</body>
+</html>

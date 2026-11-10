@@ -435,6 +435,21 @@ nested_test("points") do
             return nothing
         end
 
+        # Without a known size, the page has a script which does the same as the page's width changes.
+        nested_test("page") do
+            graph.configuration.x_axis.scale.minimum = 0
+            graph.configuration.x_axis.scale.maximum = 100
+            graph.configuration.y_axis.scale.minimum = 0
+            graph.configuration.y_axis.scale.maximum = 100
+            graph.data.points.colors.vector = collect(0:10)
+            graph.configuration.points.colors.legend.show = true
+            graph.data.points.sizes.vector = collect(1:11)
+            graph.data.points.sizes.title = "Sizes"
+            graph.configuration.points.sizes.legend.show = true
+            test_html(graph, "points.same_scale.page.html")
+            return nothing
+        end
+
         nested_test("minimum") do
             graph.configuration.y_axis.scale.minimum = -10
             test_html(graph, "points.same_scale.minimum.html")

@@ -126,8 +126,9 @@ If `same_scale` is set, one unit has the same length on both axes, also when the
 Plotly keeps it by widening the range of an axis without an explicit range (only its computed side, if one bound is
 given), or else by shrinking the plot area along an axis with an explicit range (wasting space to the left, or at the
 bottom). If both axes have explicit ranges and the figure's `width` and `height` are given, the plot area is laid out at
-its final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. Like
-`diagonal_bands`, this requires both axes to have the same `log_base` and `percent`.
+its final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. An HTML
+page of the graph (see [`graph_to_html`](@ref)) does the same whatever its width. Like `diagonal_bands`, this requires
+both axes to have the same `log_base` and `percent`.
 
 A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
 place.

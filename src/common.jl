@@ -342,7 +342,9 @@ end
 
 Render a graph as an HTML page, which shows the interactive Plotly figure. The page loads plotly.js from the internet,
 unless it is `standalone`, and then it includes it (a few megabytes), so it works offline. This is what
-[`save_graph`](@ref) writes to an `.html` file.
+[`save_graph`](@ref) writes to an `.html` file. The page of a graph with the same scale and explicit ranges on both
+axes, whose size isn't fully given, includes a small script which keeps its plot area at the size the scale allows, with
+the legends and color scales right after it, as the page's width changes.
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
@@ -358,14 +360,31 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     else
         "<script src=\"$(PLOTLY_JS_URL)\"></script>"
     end
+    same_scale_script = is_same_scale_fitted_in_page(graph.configuration) ? "<script>$(SAME_SCALE_SCRIPT)</script>" : ""
     return """
         <html>
         <head><meta charset="utf-8" />$(load_plotly_js)</head>
         <body>
-        $(figure_html)
+        $(figure_html)$(same_scale_script)
         </body>
         </html>
         """
+end
+
+# The script which keeps the plot area of a same scale graph with explicit ranges square in a page, with the side panel
+# right after it, whatever the page's width.
+include_dependency(joinpath(@__DIR__, "same_scale.js"))
+const SAME_SCALE_SCRIPT = read(joinpath(@__DIR__, "same_scale.js"), String)
+
+# Whether a page of a graph of the `configuration` needs `SAME_SCALE_SCRIPT`: it keeps the same scale with explicit
+# ranges on both axes, and the figure's size isn't fully given (else the graph's layout already fits the plot area).
+function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)::Bool
+    if !hasproperty(configuration, :same_scale) || !configuration.same_scale
+        return false
+    end
+    scales = (configuration.x_axis.scale, configuration.y_axis.scale)
+    return all(scale.minimum !== nothing && scale.maximum !== nothing for scale in scales) &&
+           (configuration.figure.width === nothing || configuration.figure.height === nothing)
 end
 
 """
