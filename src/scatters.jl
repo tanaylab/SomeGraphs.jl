@@ -47,15 +47,23 @@ import ..Utilities.shown_indices
     @kwdef mutable struct ScattersConfiguration <: Validated
         colors::ColorsConfiguration = ColorsConfiguration()
         sizes::SizesConfiguration = SizesConfiguration()
+        outline_width::Real = 1
+        outline_color::AbstractString = "white"
     end
 
 Configure points (or borders, which are just larger points drawn under the actual points) or edges in a scatter graph.
 Point sizes are the diameter of the points. Border sizes are added to the point sizes. Edge sizes are the width of the
 lines.
+
+Each point, border or edge is drawn with an outline of the `outline_width` (in pixels) and the `outline_color`. The
+outline separates overlapping points: each point's outline is drawn over the points drawn before it. An outline of an
+edge is a solid line under it, even if the edge is dashed. An `outline_width` of 0 draws no outlines.
 """
 @kwdef mutable struct ScattersConfiguration <: Validated
     colors::ColorsConfiguration = ColorsConfiguration()
     sizes::SizesConfiguration = SizesConfiguration()
+    outline_width::Real = 1
+    outline_color::AbstractString = "white"
 end
 
 function Common.visit_graph_parts(visitor::Function, part::ScattersConfiguration, visited::Base.IdSet)::Nothing
@@ -66,6 +74,15 @@ end
 function Validations.validate(context::ValidationContext, scatters_configuration::ScattersConfiguration)::Nothing
     validate_field(context, "colors", scatters_configuration.colors)
     validate_field(context, "sizes", scatters_configuration.sizes)
+    validate_in(context, "outline_width") do
+        validate_is_finite(context, scatters_configuration.outline_width)
+        validate_is_at_least(context, scatters_configuration.outline_width, 0)
+        return nothing
+    end
+    validate_in(context, "outline_color") do
+        validate_is_color(context, scatters_configuration.outline_color)
+        return nothing
+    end
     return nothing
 end
 
@@ -714,6 +731,8 @@ end
     sizes_legend_entries::Maybe{AbstractVector{SizesLegendEntry}}
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
     order::Maybe{AbstractVector{<:Integer}}
+    outline_width::Real
+    outline_color::AbstractString
 end
 
 function configured_scatters(;
@@ -768,6 +787,8 @@ function configured_scatters(;
         sizes_legend_entries = sizes_legend,
         mask,
         order,
+        scatters_configuration.outline_width,
+        scatters_configuration.outline_color,
     )
 end
 
@@ -1158,16 +1179,37 @@ function push_edge_traces!(;
                 end
             end
 
+            edge_xs = plotly_values(
+                scaled_points_xs,
+                [scaled_points_xs.values[from_point], scaled_points_xs.values[to_point]],
+            )
+            edge_ys = plotly_values(
+                scaled_points_ys,
+                [scaled_points_ys.values[from_point], scaled_points_ys.values[to_point]],
+            )
+            edge_width = prefer_data(configured_edges.pixel_sizes, edge_index, configured_edges.pixel_size)
+
+            # Plotly lines have no outline, so the outline is a wider solid line drawn just before the edge.
+            if configured_edges.outline_width > 0
+                push!(
+                    traces,
+                    scatter(;
+                        x = edge_xs,
+                        y = edge_ys,
+                        line_width = edge_width + 2 * configured_edges.outline_width,
+                        line_color = configured_edges.outline_color,
+                        mode = "lines",
+                        legendgroup = show_in_legend ? legend_group : nothing,
+                        showlegend = false,
+                        hoverinfo = "skip",
+                    ),
+                )
+            end
+
             edge_trace = scatter(;  # NOJET
-                x = plotly_values(
-                    scaled_points_xs,
-                    [scaled_points_xs.values[from_point], scaled_points_xs.values[to_point]],
-                ),
-                y = plotly_values(
-                    scaled_points_ys,
-                    [scaled_points_ys.values[from_point], scaled_points_ys.values[to_point]],
-                ),
-                line_width = prefer_data(configured_edges.pixel_sizes, edge_index, configured_edges.pixel_size),
+                x = edge_xs,
+                y = edge_ys,
+                line_width = edge_width,
                 line_color = prefer_data(
                     prefer_data(
                         configured_edges.colors.final_colors_values,
@@ -1345,6 +1387,8 @@ function push_points_trace!(;
             ),
             marker_symbol = is_clamped ? "arrow-up" : nothing,
             marker_angle = angles,
+            marker_line_width = configured_points.outline_width,
+            marker_line_color = configured_points.outline_color,
             marker_coloraxis = plotly_axis("color", configured_points.colors.colors_scale_index),
             marker_showscale = is_clamped ? false : configured_points.colors.show_scale,
             legendgroup = show_in_legend ? legend_group : nothing,
@@ -1374,6 +1418,8 @@ function push_points_trace!(;
                     y = [missing],
                     marker_size = configured_points.pixel_size,
                     marker_color = prefer_data(color, configured_points.colors.colors_configuration.fixed),
+                    marker_line_width = configured_points.outline_width,
+                    marker_line_color = configured_points.outline_color,
                     legendgroup = legend_group,
                     legend = configured_points.legend,
                     showlegend = true,

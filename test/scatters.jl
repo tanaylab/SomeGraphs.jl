@@ -40,6 +40,21 @@ nested_test("points") do
             end
         end
 
+        nested_test("outline") do
+            graph.configuration.points.outline_width = -1
+            @test_throws chomp("""
+                               ArgumentError: too low graph.configuration.points.outline_width: -1
+                               is not at least: 0
+                               """) validate(context, graph)
+
+            graph.configuration.points.outline_width = 1
+            graph.configuration.points.outline_color = "Oobleck"
+            @test_throws "ArgumentError: invalid graph.configuration.points.outline_color: Oobleck" validate(
+                context,
+                graph,
+            )
+        end
+
         nested_test("!values") do
             graph.data.x.vector = nothing
             @test_throws "ArgumentError: must specify graph.data.x.vector" validate(context, graph)
@@ -521,6 +536,26 @@ nested_test("points") do
             return nothing
         end
 
+        # The outline of an edge is a wider solid line drawn just before it, and an outline width of 0 draws none.
+        nested_test("outline") do
+            nested_test("none") do
+                graph.configuration.points.outline_width = 0
+                graph.configuration.edges.outline_width = 0
+                test_html(graph, "points.edges.outline.none.html")
+                return nothing
+            end
+
+            nested_test("black") do
+                graph.configuration.points.outline_width = 2
+                graph.configuration.points.outline_color = "black"
+                graph.configuration.edges.outline_width = 2
+                graph.configuration.edges.outline_color = "black"
+                graph.configuration.edges_style = DashLine
+                test_html(graph, "points.edges.outline.black.html")
+                return nothing
+            end
+        end
+
         nested_test("continuous") do
             graph.data.edges.colors.vector = collect(1:5)
             @test_throws "continuous colors for edges are not implemented" validate(ValidationContext(["graph"]), graph)
@@ -953,8 +988,20 @@ nested_test("points") do
         nested_test("named") do
             graph.data.borders.colors.vector =
                 ["red", "yellow", "green", "cyan", "blue", "magenta", "blue", "cyan", "green", "yellow", "red"]
-            test_html(graph, "points.borders.named.html")
-            return nothing
+
+            nested_test("()") do
+                test_html(graph, "points.borders.named.html")
+                return nothing
+            end
+
+            # The borders have their own outline, so a point shows its fill, its outline, its border, and its border's
+            # outline.
+            nested_test("outline") do
+                graph.configuration.borders.outline_width = 2
+                graph.configuration.borders.outline_color = "black"
+                test_html(graph, "points.borders.named.outline.html")
+                return nothing
+            end
         end
 
         nested_test("categorical") do
