@@ -125,7 +125,9 @@ match.
 If `same_scale` is set, one unit has the same length on both axes, also when the figure is resized interactively.
 Plotly keeps it by widening the range of an axis without an explicit range (only its computed side, if one bound is
 given), or else by shrinking the plot area along an axis with an explicit range (wasting space to the left, or at the
-bottom). Like `diagonal_bands`, this requires both axes to have the same `log_base` and `percent`.
+bottom). If both axes have explicit ranges and the figure's `width` and `height` are given, the plot area is laid out at
+its final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. Like
+`diagonal_bands`, this requires both axes to have the same `log_base` and `percent`.
 
 A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
 place.
@@ -1039,6 +1041,7 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
 
     place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
     set_layout_margins!(layout, figure_configuration, sides_content)
+    fit_same_scale_domains!(layout, graph.configuration)
     return plotly_figure(traces, layout)
 end
 
@@ -1662,6 +1665,7 @@ function Common.graph_to_figure(graph::LineGraph)::PlotlyFigure
         sides_content,
     )
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
+    fit_same_scale_domains!(layout, graph.configuration)
 
     return plotly_figure(traces, layout)
 end
@@ -2220,6 +2224,7 @@ function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
         place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)
     end
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
+    fit_same_scale_domains!(layout, graph.configuration)
 
     return plotly_figure(traces, layout)
 end
@@ -2518,6 +2523,57 @@ function set_layout_same_scale!(
     constrain_axis(layout[:yaxis], configuration.y_axis, scaled_ys_range; low_toward = "bottom", high_toward = "top")
     layout[:yaxis][:scaleanchor] = "x"
     layout[:yaxis][:scaleratio] = 1
+    return nothing
+end
+
+# With the same scale, explicit ranges on both axes, and a known figure size, lay out the plot area in the size Plotly
+# would shrink it to, at the left (and the top), and move the side panel to right after it, so the excess width ends up
+# past the side panel. Without a known size, Plotly shrinks the plot area itself when it draws the figure. This must be
+# called after the margins are set. In a scatter graph, only the side panel is anchored at the plot's right edge.
+function fit_same_scale_domains!(
+    layout::Layout,
+    configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
+)::Nothing
+    figure = configuration.figure
+    if !configuration.same_scale ||
+       figure.width === nothing ||
+       figure.height === nothing ||
+       configuration.x_axis.scale.minimum === nothing ||
+       configuration.x_axis.scale.maximum === nothing ||
+       configuration.y_axis.scale.minimum === nothing ||
+       configuration.y_axis.scale.maximum === nothing
+        return nothing
+    end
+
+    margin = layout[:margin]
+    plot_width = figure.width - margin[:l] - margin[:r]
+    plot_height = figure.height - margin[:t] - margin[:b]
+    x_span = abs(layout[:xaxis][:range][2] - layout[:xaxis][:range][1])
+    y_span = abs(layout[:yaxis][:range][2] - layout[:yaxis][:range][1])
+    pixels_per_unit = min(plot_width / x_span, plot_height / y_span)
+    x_fraction = Float32(x_span * pixels_per_unit / plot_width)
+    y_fraction = Float32(y_span * pixels_per_unit / plot_height)
+    layout[:xaxis][:domain] = Float32[0, x_fraction]
+    layout[:yaxis][:domain] = Float32[1 - y_fraction, 1]
+
+    if x_fraction < 1
+        for (key, value) in layout.fields
+            if startswith(string(key), "legend") && value isa AbstractDict && get(value, :x, nothing) == 1
+                value[:x] = x_fraction
+            elseif startswith(string(key), "coloraxis") && value isa AbstractDict
+                colorbar = get(value, :colorbar, nothing)
+                if colorbar isa AbstractDict && get(colorbar, :x, nothing) == 1
+                    colorbar[:x] = x_fraction
+                end
+            end
+        end
+        for annotation in get(layout.fields, :annotations, [])
+            if get(annotation, :xref, nothing) == "paper" && get(annotation, :x, nothing) == 1
+                annotation[:x] = x_fraction
+            end
+        end
+    end
+
     return nothing
 end
 
