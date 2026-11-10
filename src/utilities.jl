@@ -1543,11 +1543,16 @@ const COLORS_SCALE_DEFAULT_HEIGHT = 0.5
 # own title (measured in Kaleido's renders).
 const LEGEND_TITLE_Y_SHIFT = -5
 
+# The pixels a legend's height (as a fraction of the plot's height) gets beyond its entries. Plotly adds a scroll bar
+# when the entries are taller than this height, and converting the fraction back to pixels may round below them.
+const LEGEND_HEIGHT_SLACK = 1
+
 # The height in pixels of the plot's area: the figure's height (or Plotly's default), less the top and bottom margins.
-# These are the configured margins plus the `sides_content` above and below the plot's area, which must be complete.
+# These are the configured margins plus the `sides_content` above and below the plot's area (which must be complete),
+# rounded up as in `set_layout_margins!`.
 function plot_pixel_height(figure_configuration::FigureConfiguration, sides_content::SidesContent)::Float64
     return prefer_data(figure_configuration.height, PLOTLY_DEFAULT_HEIGHT) - figure_configuration.margins.top -
-           sides_content.top - figure_configuration.margins.bottom - sides_content.bottom
+           ceil(Int, sides_content.top) - figure_configuration.margins.bottom - ceil(Int, sides_content.bottom)
 end
 
 # The number of ticks Plotly aims at on the color bar of the `colors_configuration` (from its length in pixels).
@@ -1574,7 +1579,7 @@ function legend_side_panel_item(;
     sides_content::SidesContent,
 )::SidePanelItem
     natural_height =
-        legend_pixel_height(length(labels); has_title = title !== nothing) /
+        (legend_pixel_height(length(labels); has_title = title !== nothing) + LEGEND_HEIGHT_SLACK) /
         plot_pixel_height(figure_configuration, sides_content)
     part = SidePanelPart(;
         width = something(
