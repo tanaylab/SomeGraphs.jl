@@ -360,7 +360,12 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     else
         "<script src=\"$(PLOTLY_JS_URL)\"></script>"
     end
-    same_scale_script = is_same_scale_fitted_in_page(graph.configuration) ? "<script>$(SAME_SCALE_SCRIPT)</script>" : ""
+    same_scale_script = if is_same_scale_fitted_in_page(graph.configuration)
+        "<script>$(SAME_SCALE_SCRIPT)window.addEventListener(\"load\", () => " *
+        "document.querySelectorAll(\".js-plotly-plot\").forEach(someGraphsFitSameScale));</script>"
+    else
+        ""
+    end
     return """
         <html>
         <head><meta charset="utf-8" />$(load_plotly_js)</head>
@@ -371,10 +376,16 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
         """
 end
 
-# The script which keeps the plot area of a same scale graph with explicit ranges square in a page, with the side panel
-# right after it, whatever the page's width.
 include_dependency(joinpath(@__DIR__, "same_scale.js"))
-const SAME_SCALE_SCRIPT = read(joinpath(@__DIR__, "same_scale.js"), String)
+
+"""
+The JavaScript which keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size
+the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
+It defines `someGraphsFitSameScale(graph)`, which applies this to a drawn Plotly graph element (and leaves any other
+graph alone), and uses the global `Plotly`. [`graph_to_html`](@ref) includes it where needed. It is exposed so other
+front ends showing the figure (e.g. a notebook widget) can do the same.
+"""
+const SAME_SCALE_SCRIPT = read(joinpath(@__DIR__, "same_scale.js"), String)  # NOLINT
 
 # Whether a page of a graph of the `configuration` needs `SAME_SCALE_SCRIPT`: it keeps the same scale with explicit
 # ranges on both axes, and the figure's size isn't fully given (else the graph's layout already fits the plot area).

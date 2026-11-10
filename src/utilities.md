@@ -8,6 +8,7 @@ SomeGraphs.Utilities.graph_to_figure
 SomeGraphs.Utilities.graph_to_json
 SomeGraphs.Utilities.graph_to_image
 SomeGraphs.Utilities.graph_to_html
+SomeGraphs.Utilities.SAME_SCALE_SCRIPT
 SomeGraphs.Utilities.plotly_figure
 SomeGraphs.Utilities.validate_colors
 SomeGraphs.Utilities.fill_color

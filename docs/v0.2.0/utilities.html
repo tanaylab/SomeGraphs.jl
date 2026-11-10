@@ -409,6 +409,32 @@
 </article>
 <article>
 <details class="docstring" open="true">
+<summary id="SomeGraphs.Common.SAME_SCALE_SCRIPT">
+<a class="docstring-binding" href="#SomeGraphs.Common.SAME_SCALE_SCRIPT">
+<code>SomeGraphs.Common.SAME_SCALE_SCRIPT
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The JavaScript which keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at. It defines 
+<code>someGraphsFitSameScale(graph)
+</code>, which applies this to a drawn Plotly graph element (and leaves any other graph alone), and uses the global 
+<code>Plotly
+</code>. 
+<a href="utilities.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a> includes it where needed. It is exposed so other front ends showing the figure (e.g. a notebook widget) can do the same.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
 <summary id="SomeGraphs.Utilities.plotly_figure">
 <a class="docstring-binding" href="#SomeGraphs.Utilities.plotly_figure">
 <code>SomeGraphs.Utilities.plotly_figure
@@ -2303,6 +2329,12 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <li>
 <a href="utilities.html#SomeGraphs.Utilities">
 <code>SomeGraphs.Utilities
+</code>
+</a>
+</li>
+<li>
+<a href="utilities.html#SomeGraphs.Common.SAME_SCALE_SCRIPT">
+<code>SomeGraphs.Common.SAME_SCALE_SCRIPT
 </code>
 </a>
 </li>
