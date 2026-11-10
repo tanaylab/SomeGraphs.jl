@@ -53,7 +53,8 @@ import ..Utilities.shown_indices
 
 Configure points (or borders, which are just larger points drawn under the actual points) or edges in a scatter graph.
 Point sizes are the diameter of the points. Border sizes are added to the point sizes. Edge sizes are the width of the
-lines.
+lines. Points without size data are drawn in the middle of their range of sizes (12 pixels by default). Borders and
+edges without size data are drawn at the smallest size.
 
 Each point, border or edge is drawn with an outline of the `outline_width` (in pixels) and the `outline_color`. The
 outline separates overlapping points: each point's outline is drawn over the points drawn before it. An outline of an
@@ -745,6 +746,7 @@ function configured_scatters(;
     size_values::Maybe{AbstractVector{<:Real}},
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
     order::Maybe{AbstractVector{<:Integer}},
+    is_unsized_middle::Bool = false,
 )::ConfiguredScatters
     colors = configured_colors(;
         colors_configuration = scatters_configuration.colors,
@@ -758,7 +760,12 @@ function configured_scatters(;
     if pixel_size === nothing
         pixel_sizes = scale_size_values(scatters_configuration.sizes, size_values, mask)
         if pixel_sizes === nothing
+            # Without size data, points are drawn in the middle of their range of sizes, and borders and edges at its
+            # smallest.
             pixel_size = scatters_configuration.sizes.smallest
+            if is_unsized_middle
+                pixel_size += scatters_configuration.sizes.span / 2
+            end
         end
     else
         pixel_sizes = nothing
@@ -854,6 +861,7 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
         size_values = numeric_values(points.sizes),
         mask = points.entities.mask,
         order = points.entities.order,
+        is_unsized_middle = true,
     )
 
     borders = graph.data.borders
