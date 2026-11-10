@@ -273,6 +273,14 @@ nested_test("common") do
                                """) validate(context, sizes)
         end
 
+        nested_test("~ticks_digits") do
+            sizes.scale.ticks_digits = 2
+            @test_throws chomp("""
+                               ArgumentError: unsupported sizes.scale.ticks_digits
+                               (sizes are shown without ticks)
+                               """) validate(context, sizes)
+        end
+
         nested_test("range") do
             sizes.scale.minimum = 0
             sizes.scale.maximum = 0
@@ -366,6 +374,24 @@ nested_test("common") do
         nested_test("~log_regularization") do
             axis.scale.log_regularization = 1
             @test_throws "ArgumentError: non-zero non-log axis.scale.log_regularization: 1" validate(context, axis)
+        end
+
+        nested_test("ticks_digits") do
+            axis.scale.ticks_digits = -1
+            @test_throws chomp("""
+                               ArgumentError: too low axis.scale.ticks_digits: -1
+                               is not at least: 0
+                               """) validate(context, axis)
+
+            axis.scale.ticks_digits = 2
+            axis.scale.log_base = Log2Base
+            @test_throws chomp("""
+                               ArgumentError: unsupported axis.scale.ticks_digits
+                               (the ticks of a Log2Base scale are powers of 2)
+                               """) validate(context, axis)
+
+            axis.scale.log_base = Log10Base
+            return validate(context, axis)
         end
 
         nested_test("log_regularization") do

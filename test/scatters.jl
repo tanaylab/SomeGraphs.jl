@@ -360,6 +360,24 @@ nested_test("points") do
         end
     end
 
+    # A log axis and a log color bar label their powers of 10 from 0.001 to 1000 with the digits, keeping the digits
+    # between them; a linear axis labels every tick with them.
+    nested_test("ticks_digits") do
+        fractions = exp10.(range(-4, 0; length = 11))
+        graph.data.x.vector = fractions
+        graph.configuration.x_axis.scale.log_base = Log10Base
+        graph.configuration.x_axis.scale.percent = true
+        graph.configuration.x_axis.scale.ticks_digits = 3
+        graph.configuration.y_axis.scale.ticks_digits = 2
+        graph.data.points.colors.vector = fractions
+        graph.configuration.points.colors.scale.log_base = Log10Base
+        graph.configuration.points.colors.scale.percent = true
+        graph.configuration.points.colors.scale.ticks_digits = 3
+        graph.configuration.points.colors.legend.show = true
+        test_html(graph, "points.ticks_digits.html")
+        return nothing
+    end
+
     nested_test("same_scale") do
         graph.configuration.same_scale = true
 

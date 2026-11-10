@@ -735,6 +735,8 @@ function set_layout_axis!(
         :tickprefix => (show_ticks && !is_log_axis) ? axis_ticks_prefix(axis_configuration.scale) : nothing,
         :ticksuffix => show_ticks ? axis_ticks_suffix(axis_configuration.scale) : nothing,
         :exponentformat => (show_ticks && is_log_axis) ? "SI" : nothing,
+        :tickformat => (show_ticks && !is_log_axis) ? axis_ticks_format(axis_configuration.scale) : nothing,
+        :labelalias => (show_ticks && is_log_axis) ? log_axis_ticks_aliases(axis_configuration.scale) : nothing,
         :tickvals => show_ticks ? ticks_values : nothing,
         :ticktext => show_ticks ? ticks_labels : nothing,
         :tickangle => (show_ticks && screen_ticks_angle != 0) ? screen_ticks_angle : nothing,
@@ -956,7 +958,8 @@ function set_layout_colorscale!(;
         if colors_configuration.scale.log_base === Log10Base
             ticks_values, ticks_labels = log10_plotly_ticks(
                 ticks_range,
-                colors_scale_n_ticks(colors_configuration, figure_configuration, sides_content),
+                colors_scale_n_ticks(colors_configuration, figure_configuration, sides_content);
+                ticks_digits = colors_configuration.scale.ticks_digits,
             )
             ticks_suffix = axis_ticks_suffix(colors_configuration.scale)
             colorbar[:tickmode] = "array"
@@ -969,6 +972,7 @@ function set_layout_colorscale!(;
         else
             colorbar[:tickprefix] = axis_ticks_prefix(colors_configuration.scale)
             colorbar[:ticksuffix] = axis_ticks_suffix(colors_configuration.scale)
+            colorbar[:tickformat] = axis_ticks_format(colors_configuration.scale)
         end
         push!(
             side_panel_items,
@@ -1000,8 +1004,13 @@ const PLOTLY_VERTICAL_PIXELS_PER_TICK = 40
 # The ticks of a `Log10Base` scale whose (log) values are in the `scaled_range`, when Plotly aims at `n_ticks` ticks:
 # the log values of the ticks, and their labels, which show the real values (with SI suffixes). They are chosen the way
 # plotly.js 4.1.1 chooses the ticks of a log axis (`calcTicks` and `autoTicks`), from the same candidates as the legend
-# of sizes. We give these ticks to the color bar of a `Log10Base` color scale.
-function log10_plotly_ticks(scaled_range::Range, n_ticks::Real)::Tuple{Vector{Float64}, Vector{String}}
+# of sizes. We give these ticks to the color bar of a `Log10Base` color scale. With `ticks_digits`, the powers of 10
+# which Plotly labels without an SI prefix show these digits (see `log_axis_ticks_aliases`).
+function log10_plotly_ticks(
+    scaled_range::Range,
+    n_ticks::Real;
+    ticks_digits::Maybe{Integer} = nothing,
+)::Tuple{Vector{Float64}, Vector{String}}
     scaled_minimum = scaled_range.minimum
     scaled_maximum = scaled_range.maximum
     decades = scaled_maximum - scaled_minimum
@@ -1040,9 +1049,15 @@ function log10_plotly_ticks(scaled_range::Range, n_ticks::Real)::Tuple{Vector{Fl
     ticks_labels = String[]
     for (scaled_value, places) in chosen
         # As Plotly does, digits other than the powers of 10 are labeled by just the digit, in a smaller font.
+        exponent = round(Int, scaled_value)
         if are_digits && mod(scaled_value + 0.01, 1) >= 0.1
             digit = round(Int, exp10(mod(scaled_value, 1)))
             push!(ticks_labels, minor_log_tick_label(digit))
+        elseif ticks_digits !== nothing &&
+               abs(scaled_value - exponent) < 1e-6 &&
+               exponent in PLAIN_LOG_TICKS_EXPONENTS &&
+               exponent >= -ticks_digits
+            push!(ticks_labels, decimal_text(exp10(exponent), ticks_digits))
         else
             push!(ticks_labels, scale_value_label(scale_configuration, exp10(scaled_value), places))
         end
@@ -1358,7 +1373,8 @@ end
 # their scaled values, and their labels as far as their widths are concerned. This holds for a color bar and for an
 # axis. For a `Log10Base` scale they follow Plotly's rules for a log axis (see `log10_plotly_ticks`). For the rest,
 # Plotly picks the ticks of a linear axis (a step of 2, 5 or 10 times a power of 10), and each label is the wider of its
-# plain and its SI form, since the form Plotly picks isn't known. Negative values have Plotly's minus sign.
+# plain and its SI form, since the form Plotly picks isn't known. With `ticks_digits`, each label is the value with
+# these digits instead. Negative values have Plotly's minus sign.
 function plotly_ticks(
     scale::ScaleConfiguration,
     scaled_range::Range,
@@ -1367,7 +1383,7 @@ function plotly_ticks(
     suffix = plain_ticks_affix(axis_ticks_suffix(scale))
 
     if scale.log_base === Log10Base
-        log10_values, log10_labels = log10_plotly_ticks(scaled_range, n_ticks)
+        log10_values, log10_labels = log10_plotly_ticks(scaled_range, n_ticks; scale.ticks_digits)
         return (
             log10_values,
             String[startswith(label, MINOR_LOG_TICK_PREFIX) ? label : label * suffix for label in log10_labels],
@@ -1391,11 +1407,16 @@ function plotly_ticks(
     end
 
     si_scale = ScaleConfiguration(; log_base = Log10Base)
+    ticks_digits = scale.ticks_digits
     labels = String[]
     for value in values
-        plain = decimal_text(value, places)
-        si = abs(value) >= 1000 ? scale_value_label(si_scale, value, places) : plain
-        label = text_width(si) > text_width(plain) ? si : plain
+        if ticks_digits === nothing
+            plain = decimal_text(value, places)
+            si = abs(value) >= 1000 ? scale_value_label(si_scale, value, places) : plain
+            label = text_width(si) > text_width(plain) ? si : plain
+        else
+            label = decimal_text(value, ticks_digits)
+        end
         push!(labels, prefix * replace(label, "-" => "−") * suffix)
     end
     return (Float64.(values), labels)
@@ -1794,6 +1815,34 @@ function axis_ticks_suffix(scale_configuration::ScaleConfiguration)::Maybe{Abstr
     else
         return nothing
     end
+end
+
+# The Plotly `tickformat` of a linear `scale_configuration`, showing its `ticks_digits` (if any).
+function axis_ticks_format(scale_configuration::ScaleConfiguration)::Maybe{AbstractString}
+    if scale_configuration.ticks_digits === nothing
+        return nothing
+    else
+        return ".$(scale_configuration.ticks_digits)f"
+    end
+end
+
+# The powers of 10 which Plotly labels without an SI prefix on a log axis (from 0.001 to 1000), as exponents.
+const PLAIN_LOG_TICKS_EXPONENTS = -3:3
+
+# The Plotly `labelalias` of a log axis of the `scale_configuration`, showing its `ticks_digits` (if any). Each key is
+# the label Plotly gives a power of 10 without an SI prefix, with the ticks suffix. It maps to the same power with the
+# digits. Powers which the digits can't show (e.g. 0.001 with 2 digits) keep their labels.
+function log_axis_ticks_aliases(scale_configuration::ScaleConfiguration)::Maybe{Dict{String, String}}
+    ticks_digits = scale_configuration.ticks_digits
+    if ticks_digits === nothing
+        return nothing
+    end
+    suffix = something(axis_ticks_suffix(scale_configuration), "")
+    return Dict{String, String}(
+        decimal_text(exp10(exponent), max(0, -exponent)) * suffix =>
+            decimal_text(exp10(exponent), ticks_digits) * suffix for
+        exponent in PLAIN_LOG_TICKS_EXPONENTS if exponent >= -ticks_digits
+    )
 end
 
 """

@@ -559,6 +559,7 @@ Stacking can't be combined with a log scale.
         log_base::Maybe{LogBase} = nothing
         log_regularization::Real = 0
         percent::Bool = false
+        ticks_digits::Maybe{Integer} = nothing
     end
 
 How to map data values to the range they are shown in. This is the numeric half of an [`AxisConfiguration`](@ref), and
@@ -573,6 +574,11 @@ are shown according to the [`LogBase`](@ref). Otherwise, `log_regularization` mu
 
 If `percent` is set, then the values are multiplied by 100 and a `%` suffix is added to the tick labels.
 
+If `ticks_digits` is set, the tick labels show that many digits after the decimal point (e.g., `0.100` with 3 digits).
+On a linear scale, this applies to every tick. On a `Log10Base` scale, it applies only to the powers of 10 from 0.001
+to 1000 (as far as the digits can show them). The digits between them, and the smaller and larger powers (shown with SI
+prefixes, e.g. `10μ` or `10k`), are labeled as usual. It can't be used with `Log2Base`, nor for sizes.
+
 The minimum/maximum, data values, color palette values etc. are all in the original scale. That is, you should be able
 to control log scale and/or percent scaling without changing anything else.
 """
@@ -583,6 +589,7 @@ to control log scale and/or percent scaling without changing anything else.
     log_base::Maybe{LogBase} = nothing
     log_regularization::Real = 0
     percent::Bool = false
+    ticks_digits::Maybe{Integer} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::ScaleConfiguration, visited::Base.IdSet)::Nothing
@@ -629,6 +636,21 @@ function Validations.validate(context::ValidationContext, scale_configuration::S
                 validate_is_above(context, scale_configuration.maximum + scale_configuration.log_regularization, 0)
                 return nothing
             end
+        end
+    end
+
+    if scale_configuration.ticks_digits !== nothing
+        validate_in(context, "ticks_digits") do
+            validate_is_at_least(context, scale_configuration.ticks_digits, 0)
+            return nothing
+        end
+        if scale_configuration.log_base === Log2Base
+            throw(
+                ArgumentError(
+                    "unsupported $(location(context)).ticks_digits\n" *
+                    "(the ticks of a Log2Base scale are powers of 2)",
+                ),
+            )
         end
     end
 
@@ -1659,7 +1681,7 @@ may be specified.
 Otherwise, sizes data must be specified. The `scale` maps the sizes data: values at most its `minimum` (or the minimal
 value) are mapped to the `smallest` size in pixels, values at least its `maximum` (or the maximal value) are mapped to a
 size with an additional `span` in pixels, and if `log_base` is set the log of the values (plus the `log_regularization`)
-is used instead. The `percent` of the `scale` does not apply to sizes and must be left unset.
+is used instead. The `percent` and `ticks_digits` of the `scale` do not apply to sizes and must be left unset.
 
 If the `legend` is shown, it is to the side of the graph and shows some sizes and the values they stand for (it
 requires sizes data, so it can't be combined with `fixed`). The entries are chosen as described in
@@ -1690,6 +1712,12 @@ function Validations.validate(context::ValidationContext, sizes_configuration::S
 
     if sizes_configuration.scale.percent
         throw(ArgumentError("unsupported $(location(context)).scale.percent\n" * "(sizes are not shown as percents)"))
+    end
+
+    if sizes_configuration.scale.ticks_digits !== nothing
+        throw(
+            ArgumentError("unsupported $(location(context)).scale.ticks_digits\n" * "(sizes are shown without ticks)"),
+        )
     end
 
     if sizes_configuration.fixed !== nothing
