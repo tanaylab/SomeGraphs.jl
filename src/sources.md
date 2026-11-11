@@ -238,6 +238,7 @@ A hover line shows a value as text. By default this is the value as Julia prints
 ```@docs
 SomeGraphs.Sources.number_format
 SomeGraphs.Sources.percent_format
+SomeGraphs.Sources.log_hover_format
 SomeGraphs.Sources.scientific_format
 ```
 

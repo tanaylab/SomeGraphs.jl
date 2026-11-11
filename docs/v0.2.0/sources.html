@@ -3275,6 +3275,60 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
+<summary id="SomeGraphs.Sources.log_hover_format">
+<a class="docstring-binding" href="#SomeGraphs.Sources.log_hover_format">
+<code>SomeGraphs.Sources.log_hover_format
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">log_hover_format(format::Function; log_base::Maybe{LogBase}, percent::Bool = false)::Function
+</code>
+</pre>
+<p>A 
+<code>hover_format
+</code> (see 
+<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
+<code>put_vector_data!
+</code>
+</a>) showing each value by the 
+<code>format
+</code>, followed by its exponent in the 
+<code>log_base
+</code>, marked as the ticks of a 
+<code>Log2Base
+</code> axis are (e.g., 
+<code>4.00 (₂2.00)
+</code> for 
+<code>4
+</code>, with a 
+<code>Log2Base
+</code>). This matches an axis or a color scale with this 
+<code>log_base
+</code>. If 
+<code>percent
+</code>, the exponent is of the percent (
+<code>100
+</code> times the value), as for an axis whose 
+<code>scale.percent
+</code> is set. The exponent has 2 digits after the decimal point. A value which isn&#39;t positive has no exponent. Without a 
+<code>log_base
+</code>, this is just the 
+<code>format
+</code>, so it may wrap any 
+<code>hover_format
+</code>.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
 <summary id="SomeGraphs.Sources.scientific_format">
 <a class="docstring-binding" href="#SomeGraphs.Sources.scientific_format">
 <code>SomeGraphs.Sources.scientific_format
@@ -3358,12 +3412,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='ke2smOuf3U' class='' style=';'>
+<div id='J86MX2v2v9' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("ke2smOuf3U")
+    const PLOT = document.getElementById("J86MX2v2v9")
     const plot_obj = {"data": [{"showlegend":false,"mode":"markers","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1},"size":12.0,"showscale":false},"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],"type":"scatter","customdata":[1,2,3,4,5,6,7,8,9,10,11],"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]}], "layout": {"showlegend":false,"coloraxis":{"cmin":0.0,"cmax":10.0,"showscale":false},"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-1.0,101.0],"title":{"standoff":10,"text":"X"},"automargin":true},"paper_bgcolor":"white","template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"hoverlabel":{"align":"left"},"yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-1.0,101.0],"title":{"standoff":10,"text":"Y"},"automargin":true},"font":{"family":"Lato, sans-serif"},"plot_bgcolor":"white","margin":{"l":60,"b":53,"autoexpand":false,"r":18,"t":14}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -3787,6 +3841,12 @@ to_documenter(graph.fig)
 <li>
 <a href="sources.html#SomeGraphs.Sources.line_part_fields">
 <code>SomeGraphs.Sources.line_part_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.Sources.log_hover_format">
+<code>SomeGraphs.Sources.log_hover_format
 </code>
 </a>
 </li>

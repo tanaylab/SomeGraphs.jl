@@ -101,6 +101,7 @@ export fill_placement!
 export fill_side!
 export get_matrix_names_data
 export get_vector_names_data
+export log_hover_format
 export number_format
 export percent_format
 export put_matrix_data!
@@ -235,6 +236,31 @@ function percent_format(;
 )::Function
     format = number_format(; digits, sigdigits, separated)
     return value -> format(100 * value) * "%"
+end
+
+"""
+    log_hover_format(format::Function; log_base::Maybe{LogBase}, percent::Bool = false)::Function
+
+A `hover_format` (see [`put_vector_data!`](@ref)) showing each value by the `format`, followed by its exponent in the
+`log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (₂2.00)` for `4`, with a `Log2Base`). This matches
+an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as
+for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't
+positive has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `hover_format`.
+"""
+function log_hover_format(format::Function; log_base::Maybe{LogBase}, percent::Bool = false)::Function
+    if log_base === nothing
+        return format
+    end
+    base = log_base === Log2Base ? 2 : 10
+    scale = percent ? 100 : 1
+    function log_hover(value::Real)::String
+        if value <= 0
+            return format(value)
+        end
+        exponent = Printf.format(SIGNIFICANT_DIGITS_FORMAT, 2, log(base, scale * value))
+        return "$(format(value)) (<sub>$(base)</sub>$(exponent))"
+    end
+    return log_hover
 end
 
 # The format of a value with a number of digits after the decimal point given at run time.

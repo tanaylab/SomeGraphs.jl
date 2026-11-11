@@ -300,6 +300,14 @@ nested_test("sources") do
             @test number_format(; sigdigits = 3)(NaN) == "NaN"
             @test percent_format(; sigdigits = 3)(0.00123) == "0.123%"
 
+            # A log hover adds the exponent of the shown value, if it is positive; with no log base it is the format.
+            @test log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base)(0.25) ==
+                  "0.250 (<sub>2</sub>-2.00)"
+            @test log_hover_format(percent_format(; sigdigits = 3); log_base = Log10Base, percent = true)(0.001) ==
+                  "0.100% (<sub>10</sub>-1.00)"
+            @test log_hover_format(number_format(; digits = 0); log_base = Log10Base)(0) == "0"
+            @test log_hover_format(number_format(; digits = 0); log_base = nothing)(100) == "100"
+
             # Exactly one of the digits and the significant digits.
             @test_throws AssertionError number_format()
             @test_throws AssertionError number_format(; digits = 2, sigdigits = 3)
