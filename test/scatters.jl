@@ -447,7 +447,7 @@ nested_test("points") do
             graph.data.points.sizes.title = "Sizes"
             graph.configuration.points.sizes.legend.show = true
             test_html(graph, "points.same_scale.page.html")
-            @test occursin("function someGraphsFitSameScale(graph)", SAME_SCALE_SCRIPT)
+            @test occursin("function someGraphsFitSameScale(graph, plotly", SAME_SCALE_SCRIPT)
             return nothing
         end
 

@@ -420,10 +420,12 @@
 <section>
 <div>
 <p>The JavaScript which keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at. It defines 
-<code>someGraphsFitSameScale(graph)
-</code>, which applies this to a drawn Plotly graph element (and leaves any other graph alone), and uses the global 
+<code>someGraphsFitSameScale(graph, plotly)
+</code>, which applies this to a drawn Plotly graph element (and leaves any other graph alone). The 
+<code>plotly
+</code> is the copy of Plotly which drew the graph, by default the global 
 <code>Plotly
-</code>. 
+</code> (a page may hold several copies). 
 <a href="utilities.html#SomeGraphs.Common.graph_to_html">
 <code>graph_to_html
 </code>

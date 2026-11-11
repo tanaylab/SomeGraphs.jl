@@ -362,7 +362,7 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     end
     same_scale_script = if is_same_scale_fitted_in_page(graph.configuration)
         "<script>$(SAME_SCALE_SCRIPT)window.addEventListener(\"load\", () => " *
-        "document.querySelectorAll(\".js-plotly-plot\").forEach(someGraphsFitSameScale));</script>"
+        "document.querySelectorAll(\".js-plotly-plot\").forEach((graph) => someGraphsFitSameScale(graph)));</script>"
     else
         ""
     end
@@ -381,9 +381,10 @@ include_dependency(joinpath(@__DIR__, "same_scale.js"))
 """
 The JavaScript which keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size
 the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
-It defines `someGraphsFitSameScale(graph)`, which applies this to a drawn Plotly graph element (and leaves any other
-graph alone), and uses the global `Plotly`. [`graph_to_html`](@ref) includes it where needed. It is exposed so other
-front ends showing the figure (e.g. a notebook widget) can do the same.
+It defines `someGraphsFitSameScale(graph, plotly)`, which applies this to a drawn Plotly graph element (and leaves any
+other graph alone). The `plotly` is the copy of Plotly which drew the graph, by default the global `Plotly` (a page may
+hold several copies). [`graph_to_html`](@ref) includes it where needed. It is exposed so other front ends showing the
+figure (e.g. a notebook widget) can do the same.
 """
 const SAME_SCALE_SCRIPT = read(joinpath(@__DIR__, "same_scale.js"), String)  # NOLINT
 
