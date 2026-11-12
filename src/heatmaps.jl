@@ -1106,8 +1106,8 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
                 colors,
                 rows_order,
                 columns_order,
-                rows_position_per_entry = entries_centers(final_rows_gap_per_entry[]),
-                columns_position_per_entry = entries_centers(final_columns_gap_per_entry[]),
+                rows_gap_per_entry = final_rows_gap_per_entry[],
+                columns_gap_per_entry = final_columns_gap_per_entry[],
                 xaxis_index,
                 yaxis_index,
                 rows_annotations_data,
@@ -1153,8 +1153,8 @@ function heatmap_layout(;
     colors::ConfiguredColors,
     rows_order::AbstractVector{<:Integer},
     columns_order::AbstractVector{<:Integer},
-    rows_position_per_entry::Maybe{AbstractVector{<:Real}},
-    columns_position_per_entry::Maybe{AbstractVector{<:Real}},
+    rows_gap_per_entry::Maybe{AbstractVector{<:Real}},
+    columns_gap_per_entry::Maybe{AbstractVector{<:Real}},
     xaxis_index::Maybe{Integer},
     yaxis_index::Maybe{Integer},
     rows_annotations_data::AbstractVector{AnnotationData},
@@ -1205,6 +1205,7 @@ function heatmap_layout(;
 
     rows_names = graph.data.rows.entities.names
     shown_rows_names = rows_names === nothing ? nothing : rows_names[rows_order]
+    rows_position_per_entry = entries_centers(rows_gap_per_entry)
     rows_positions = rows_position_per_entry === nothing ? collect(1:length(rows_order)) : rows_position_per_entry
     set_layout_axis!(
         layout,
@@ -1235,6 +1236,7 @@ function heatmap_layout(;
 
     columns_names = graph.data.columns.entities.names
     shown_columns_names = columns_names === nothing ? nothing : columns_names[columns_order]
+    columns_position_per_entry = entries_centers(columns_gap_per_entry)
     columns_positions =
         columns_position_per_entry === nothing ? collect(1:length(columns_order)) : columns_position_per_entry
     set_layout_axis!(
@@ -1263,6 +1265,34 @@ function heatmap_layout(;
         ),
         is_zeroable = false,
     )
+
+    # The gaps between columns run across the plot's height, beside the columns' strips; those between rows, across its
+    # width.
+    gaps = vcat(
+        gaps_shapes(;
+            gap_per_entry = columns_gap_per_entry,
+            is_rows = false,
+            axis_index = xaxis_index,
+            n_annotations = n_columns_annotations,
+            annotation_size = graph.configuration.columns.annotations,
+            dendogram_size = graph.configuration.columns.dendogram_size,
+            pixel_length = plot_pixel_height,
+            color = figure_configuration.background_color,
+        ),
+        gaps_shapes(;
+            gap_per_entry = rows_gap_per_entry,
+            is_rows = true,
+            axis_index = yaxis_index,
+            n_annotations = n_rows_annotations,
+            annotation_size = graph.configuration.rows.annotations,
+            dendogram_size = graph.configuration.rows.dendogram_size,
+            pixel_length = plot_pixel_width,
+            color = figure_configuration.background_color,
+        ),
+    )
+    if !isempty(gaps)
+        layout["shapes"] = gaps
+    end
 
     layout["annotations"] = plotly_annotations = []
     for (
@@ -2047,6 +2077,77 @@ function entries_pixel_length(;
     else
         return (domain[2] - domain[1]) * plot_pixel_length
     end
+end
+
+# The rectangles which cover the gaps of a side (of its `gap_per_entry`), in the `color` of the plot's background. Each
+# spans the heatmap and the side's annotation strips, but not its dendogram, whose lines cross the gaps. Plotly may draw
+# the heatmap at a coarser resolution than the strips, so a gap could otherwise be narrower in one than in the other,
+# or vanish from the heatmap. The `axis_index` is of the axis along the side, and the strips are of the `n_annotations`
+# of the `annotation_size`, beside the `dendogram_size`, along the `pixel_length` of the other axis.
+function gaps_shapes(;
+    gap_per_entry::Maybe{AbstractVector{<:Real}},
+    is_rows::Bool,
+    axis_index::Maybe{Integer},
+    n_annotations::Integer,
+    annotation_size::AnnotationSize,
+    dendogram_size::Maybe{Integer},
+    pixel_length::Real,
+    color::AbstractString,
+)::Vector{Dict{String, Any}}
+    shapes = Dict{String, Any}[]
+    if gap_per_entry === nothing
+        return shapes
+    end
+
+    across_low = 1.0
+    across_high = 0.0
+    for index in vcat([1], -(1:n_annotations))
+        domain = plotly_sub_graph_domain(
+            SubGraph(;
+                index,
+                n_graphs = 1,
+                graphs_gap = nothing,
+                n_annotations,
+                annotation_size,
+                dendogram_size,
+                pixel_length,
+            ),
+        )
+        if domain === nothing
+            domain = [0.0, 1.0]
+        end
+        across_low = min(across_low, domain[1])
+        across_high = max(across_high, domain[2])
+    end
+
+    boundary = 0.5
+    for gap in gap_per_entry
+        if gap > 0
+            along_ref = plotly_axis(is_rows ? "y" : "x", axis_index; short = true)
+            along = (along_ref, boundary, boundary + gap)
+            across = ("paper", across_low, across_high)
+            x_ref, x0, x1 = is_rows ? across : along
+            y_ref, y0, y1 = is_rows ? along : across
+            push!(
+                shapes,
+                Dict{String, Any}(
+                    "type" => "rect",
+                    "xref" => x_ref,
+                    "x0" => x0,
+                    "x1" => x1,
+                    "yref" => y_ref,
+                    "y0" => y0,
+                    "y1" => y1,
+                    "fillcolor" => color,
+                    "line" => Dict("width" => 0),
+                    "layer" => "above",
+                ),
+            )
+            boundary += gap
+        end
+        boundary += 1
+    end
+    return shapes
 end
 
 # The order of the columns (or rows) of the heatmap trace: the `order` of the shown entries, with a 0 (a blank column)
