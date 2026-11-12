@@ -995,6 +995,8 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
             xaxis = plotly_axis("x", xaxis_index; short = true),
             yaxis = plotly_axis("y", yaxis_index; short = true),
             text = hovers,
+            # The gaps between the groups, and missing values, have no hover.
+            hoverongaps = false,
             coloraxis = plotly_axis("color", 1),
         ),
     )
