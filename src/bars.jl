@@ -1069,6 +1069,7 @@ function push_bar_trace!(;
     color::Maybe{BarsColor} = nothing,
     hovers::Maybe{AbstractVector{<:AbstractString}} = nothing,
     names::Maybe{AbstractVector{<:AbstractString}} = nothing,
+    positions::Maybe{AbstractVector{<:Real}} = nothing,
     name::Maybe{AbstractString} = nothing,
     sub_graph::SubGraph,
     show_in_legend::Bool = false,
@@ -1081,8 +1082,14 @@ function push_bar_trace!(;
     scaled_values = scale_axis_values(value_axis.scale, values; clamp = false)
     collect_range!(implicit_values_range, scaled_values)
 
-    if names === nothing
-        names = String[string(index) for index in 1:length(scaled_values)]
+    # The bars are placed at the given numeric `positions` (e.g. the entries of a heatmap with gaps), else by their
+    # names.
+    if positions !== nothing
+        bar_positions = positions
+    elseif names !== nothing
+        bar_positions = names
+    else
+        bar_positions = String[string(index) for index in 1:length(scaled_values)]
     end
 
     plotly_values = plotly_axis_values(value_axis.scale, scaled_values; is_plotly_log = true)
@@ -1094,12 +1101,12 @@ function push_bar_trace!(;
     end
 
     if values_orientation == VerticalValues
-        xs = names
+        xs = bar_positions
         ys = plotly_values
         orientation = "v"
     elseif values_orientation == HorizontalValues
         xs = plotly_values
-        ys = names
+        ys = bar_positions
         orientation = "h"
     else
         @assert false
@@ -1116,6 +1123,9 @@ function push_bar_trace!(;
             xaxis = plotly_axis("x", xaxis_index; short = true),
             yaxis = plotly_axis("y", yaxis_index; short = true),
             name,
+            # At given positions, each bar is an entry 1 unit wide; Plotly would widen bars which have gaps between
+            # them.
+            width = positions === nothing ? nothing : 1,
             orientation = orientation,
             marker_color = color,
             marker_coloraxis = plotly_axis("color", colors_scale_index),
@@ -1145,7 +1155,7 @@ function push_annotations_traces!(;
     entries_hovers::Maybe{AbstractVector{<:AbstractString}},
     mask::Maybe{Union{BitVector, AbstractVector{Bool}}} = nothing,
     order::Maybe{AbstractVector{<:Integer}} = nothing,
-    expanded_mask::Maybe{Union{BitVector, AbstractVector{Bool}}} = nothing,
+    position_per_entry::Maybe{AbstractVector{<:Real}} = nothing,
 )::AbstractVector{ConfiguredColors}
     return ConfiguredColors[
         push_annotation_traces!(;
@@ -1167,7 +1177,7 @@ function push_annotations_traces!(;
             next_legend_index,
             mask,
             order,
-            expanded_mask,
+            position_per_entry,
         ) for (annotation_index, annotation_data) in enumerate(annotations_data)
     ]
 end
@@ -1193,7 +1203,7 @@ function push_annotation_traces!(;
     next_legend_index::AbstractVector{<:Integer},
     mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
     order::Maybe{AbstractVector{<:Integer}},
-    expanded_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
+    position_per_entry::Maybe{AbstractVector{<:Real}},
 )::ConfiguredColors
     annotation_title = prefer_data(annotation_data.values.title, annotation_data.colors.title)
     annotation_values = annotation_data.values.vector
@@ -1222,21 +1232,11 @@ function push_annotation_traces!(;
 
     final_colors_values = colors.final_colors_values
     @assert final_colors_values isa AbstractVector
-    if eltype(final_colors_values) <: AbstractString
-        gap_color = "white"
-    else
-        # `missing` (serialized as JSON `null`) rather than `NaN`, which the JSON writer used by `to_html` rejects.
-        gap_color = missing
-    end
 
     push_bar_trace!(;
         traces,
         sub_graph,
-        values = if expanded_mask !== nothing
-            expanded_mask
-        else
-            fill(1.0f0, order === nothing ? length(annotation_values) : length(order))
-        end,
+        values = fill(1.0f0, order === nothing ? length(annotation_values) : length(order)),
         value_axis = AxisConfiguration(;
             scale = ScaleConfiguration(; minimum = 0, maximum = 1),
             show_ticks = false,
@@ -1244,9 +1244,10 @@ function push_annotation_traces!(;
         ),
         basis_sub_graph,
         values_orientation,
-        color = expand_vector(final_colors_values, order, expanded_mask, gap_color),
-        hovers = expand_vector(entries_hovers, order, expanded_mask, ""),
-        names = expand_vector(names, order, expanded_mask, ""),
+        color = order === nothing ? final_colors_values : final_colors_values[order],
+        hovers = entries_hovers === nothing || order === nothing ? entries_hovers : entries_hovers[order],
+        names = names === nothing || order === nothing ? names : names[order],
+        positions = position_per_entry,
         name = annotation_title,
         show_in_legend = false,
         implicit_values_range = MaybeRange(),
@@ -1254,32 +1255,6 @@ function push_annotation_traces!(;
     )
 
     return colors
-end
-
-function expand_vector(
-    values::Maybe{AbstractVector},
-    order::Maybe{AbstractVector{<:Integer}},
-    expanded_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
-    default_value::Any,
-)::Maybe{AbstractVector}
-    if values === nothing || (order === nothing && expanded_mask === nothing)
-        return values
-    end
-
-    if order !== nothing
-        @views values = values[order]
-    end
-
-    if expanded_mask === nothing
-        return values
-    end
-
-    # The element type must hold both the values and the (possibly `missing`) gap default.
-    expanded_values = Vector{Union{eltype(values), typeof(default_value)}}(undef, length(expanded_mask))
-    fill!(expanded_values, default_value)
-    expanded_values[expanded_mask] .= values
-
-    return expanded_values
 end
 
 function push_annotation_legend_trace!(;

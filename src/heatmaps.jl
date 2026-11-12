@@ -50,7 +50,6 @@ using Slanter
 
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
-import ..Bars.expand_vector
 import ..Common.validate_entities_order
 import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -909,8 +908,6 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         graph.configuration.origin in (HeatmapBottomRight, HeatmapTopRight),
     )
 
-    reordered_values = colors.final_colors_values[rows_order, columns_order]
-
     rows_annotations_data = side_annotations(graph.data.rows)
     columns_annotations_data = side_annotations(graph.data.columns)
     n_rows_annotations = length(rows_annotations_data)
@@ -940,46 +937,31 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         values_orientation = VerticalValues,
     )
 
-    expanded_rows_mask = compute_expansion_mask(
+    rows_position_per_entry = entries_positions(
         rows_order,
         graph.data.rows.arrangement.groups.vector,
         graph.data.rows.arrangement.subgroups.vector,
         graph.configuration.rows,
     )
-    expanded_columns_mask = compute_expansion_mask(
+    columns_position_per_entry = entries_positions(
         columns_order,
         graph.data.columns.arrangement.groups.vector,
         graph.data.columns.arrangement.subgroups.vector,
         graph.configuration.columns,
     )
 
-    expanded_z = expand_z_matrix(reordered_values, rows_order, expanded_rows_mask, columns_order, expanded_columns_mask)
-
-    n_expanded_rows, n_expanded_columns = size(expanded_z)
-
-    rows_hovers = entities_hovers(graph.data.rows.entities)
-    if rows_hovers !== nothing
-        rows_hovers = rows_hovers[rows_order]
-    end
-
-    columns_hovers = entities_hovers(graph.data.columns.entities)
-    if columns_hovers !== nothing
-        columns_hovers = columns_hovers[columns_order]
-    end
-
-    entries_hovers = graph.data.cells.hovers
-    if entries_hovers !== nothing
-        entries_hovers = entries_hovers[rows_order, columns_order]
-    end
+    rows_padded_order = padded_order(rows_order, rows_position_per_entry)
+    columns_padded_order = padded_order(columns_order, columns_position_per_entry)
+    final_colors_values = colors.final_colors_values
+    @assert final_colors_values isa AbstractMatrix
+    expanded_z = expand_z_matrix(final_colors_values, rows_padded_order, columns_padded_order)
 
     hovers = expand_hovers(;
-        n_expanded_rows,
-        n_expanded_columns,
-        expanded_rows_mask,
-        expanded_columns_mask,
-        rows_hovers,
-        columns_hovers,
-        entries_hovers,
+        rows_padded_order,
+        columns_padded_order,
+        rows_hovers = entities_hovers(graph.data.rows.entities),
+        columns_hovers = entities_hovers(graph.data.columns.entities),
+        entries_hovers = graph.data.cells.hovers,
     )
     if hovers !== nothing
         hovers = permutedims(hovers)
@@ -989,8 +971,8 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         traces,
         heatmap(;
             name = "",
-            x = collect(1:n_expanded_columns),
-            y = collect(1:n_expanded_rows),
+            x = heatmap_boundaries(length(columns_order), columns_position_per_entry),
+            y = heatmap_boundaries(length(rows_order), rows_position_per_entry),
             z = expanded_z,
             xaxis = plotly_axis("x", xaxis_index; short = true),
             yaxis = plotly_axis("y", yaxis_index; short = true),
@@ -1018,7 +1000,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         entries_hovers = entities_hovers(graph.data.columns.entities),
         mask = columns_mask,
         order = columns_order,
-        expanded_mask = expanded_columns_mask,
+        position_per_entry = columns_position_per_entry,
     )
 
     rows_annotations_colors = push_annotations_traces!(;
@@ -1035,7 +1017,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         entries_hovers = entities_hovers(graph.data.rows.entities),
         mask = rows_mask,
         order = rows_order,
-        expanded_mask = expanded_rows_mask,
+        position_per_entry = rows_position_per_entry,
     )
 
     if graph.configuration.rows.dendogram_size !== nothing
@@ -1046,7 +1028,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
             clusters = displayed_hclust(rows_hclust, rows_mask),
             values_orientation = HorizontalValues,
             dendogram_line = graph.configuration.rows.dendogram_line,
-            expanded_mask = expanded_rows_mask,
+            position_per_entry = rows_position_per_entry,
             basis_sub_graph = rows_sub_graph,
             values_sub_graph = SubGraph(;
                 index = 0,
@@ -1069,7 +1051,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
             clusters = displayed_hclust(columns_hclust, columns_mask),
             values_orientation = VerticalValues,
             dendogram_line = graph.configuration.columns.dendogram_line,
-            expanded_mask = expanded_columns_mask,
+            position_per_entry = columns_position_per_entry,
             basis_sub_graph = columns_sub_graph,
             values_sub_graph = SubGraph(;
                 index = 0,
@@ -1092,10 +1074,8 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
                 colors,
                 rows_order,
                 columns_order,
-                expanded_rows_mask,
-                expanded_columns_mask,
-                n_expanded_rows,
-                n_expanded_columns,
+                rows_position_per_entry,
+                columns_position_per_entry,
                 xaxis_index,
                 yaxis_index,
                 rows_annotations_data,
@@ -1119,10 +1099,8 @@ function heatmap_layout(;
     colors::ConfiguredColors,
     rows_order::AbstractVector{<:Integer},
     columns_order::AbstractVector{<:Integer},
-    expanded_rows_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
-    expanded_columns_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
-    n_expanded_rows::Integer,
-    n_expanded_columns::Integer,
+    rows_position_per_entry::Maybe{AbstractVector{<:Real}},
+    columns_position_per_entry::Maybe{AbstractVector{<:Real}},
     xaxis_index::Maybe{Integer},
     yaxis_index::Maybe{Integer},
     rows_annotations_data::AbstractVector{AnnotationData},
@@ -1172,7 +1150,8 @@ function heatmap_layout(;
     )
 
     rows_names = graph.data.rows.entities.names
-    expanded_rows_names = expand_vector(rows_names, rows_order, expanded_rows_mask, "")
+    shown_rows_names = rows_names === nothing ? nothing : rows_names[rows_order]
+    rows_positions = rows_position_per_entry === nothing ? collect(1:length(rows_order)) : rows_position_per_entry
     set_layout_axis!(
         layout,
         plotly_axis("y", yaxis_index),
@@ -1183,9 +1162,9 @@ function heatmap_layout(;
         );
         sides_content,
         title = graph.configuration.rows.title,
-        ticks_values = expanded_rows_names === nothing ? nothing : collect(1:n_expanded_rows),
-        ticks_labels = expanded_rows_names,
-        range = Range(; minimum = 0.5, maximum = n_expanded_rows + 0.5),
+        ticks_values = shown_rows_names === nothing ? nothing : rows_positions,
+        ticks_labels = shown_rows_names,
+        range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
         domain = plotly_sub_graph_domain(
             SubGraph(;
                 index = 1,
@@ -1201,7 +1180,9 @@ function heatmap_layout(;
     )
 
     columns_names = graph.data.columns.entities.names
-    expanded_columns_names = expand_vector(columns_names, columns_order, expanded_columns_mask, "")
+    shown_columns_names = columns_names === nothing ? nothing : columns_names[columns_order]
+    columns_positions =
+        columns_position_per_entry === nothing ? collect(1:length(columns_order)) : columns_position_per_entry
     set_layout_axis!(
         layout,
         plotly_axis("x", xaxis_index),
@@ -1212,9 +1193,9 @@ function heatmap_layout(;
         );
         sides_content,
         title = graph.configuration.columns.title,
-        ticks_values = expanded_columns_names === nothing ? nothing : collect(1:n_expanded_columns),
-        ticks_labels = expanded_columns_names,
-        range = Range(; minimum = 0.5, maximum = n_expanded_columns + 0.5),
+        ticks_values = shown_columns_names === nothing ? nothing : columns_positions,
+        ticks_labels = shown_columns_names,
+        range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
         domain = plotly_sub_graph_domain(
             SubGraph(;
                 index = 1,
@@ -1835,11 +1816,11 @@ function push_dendogram_trace!(;
     clusters::Hclust,
     values_orientation::ValuesOrientation,
     dendogram_line::LineConfiguration,
-    expanded_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
+    position_per_entry::Maybe{AbstractVector{<:Real}},
     basis_sub_graph::SubGraph,
     values_sub_graph::SubGraph,
 )::Real
-    values, heights = dendogram_coordinates(clusters, expanded_mask)
+    values, heights = dendogram_coordinates(clusters, position_per_entry)
 
     if values_orientation == VerticalValues
         xs = values
@@ -1876,7 +1857,7 @@ end
 
 function dendogram_coordinates(
     clusters::Hclust,
-    expanded_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
+    position_per_entry::Maybe{AbstractVector{<:Real}},
 )::Tuple{AbstractVector{<:Union{AbstractFloat, Missing}}, AbstractVector{<:Union{AbstractFloat, Missing}}}
     # The separators between the line segments are `missing` (serialized as JSON `null`, which breaks the line) rather
     # than `NaN`, which the JSON writer used by `to_html` rejects.
@@ -1889,18 +1870,9 @@ function dendogram_coordinates(
     height_per_node = Vector{Float32}(undef, n_values * 2 - 1)
     height_per_node[1:n_values] .= 0
 
-    if expanded_mask === nothing
-        expanded_positions = nothing
-    else
-        expanded_positions = findall(expanded_mask)
-        @assert length(expanded_positions) == n_values
-    end
-
+    @assert position_per_entry === nothing || length(position_per_entry) == n_values
     for (position, index) in enumerate(clusters.order)
-        if expanded_positions !== nothing
-            position = expanded_positions[position]
-        end
-        value_per_node[index] = position
+        value_per_node[index] = position_per_entry === nothing ? position : position_per_entry[position]
     end
 
     for merge_index in 1:(n_values - 1)
@@ -1932,12 +1904,14 @@ function dendogram_coordinates(
     return (values, heights)
 end
 
-function compute_expansion_mask(
-    order::Maybe{AbstractVector{<:Integer}},
+# The center of each shown entry of a side, in data units, in the order they are shown, or `nothing` if the side has no
+# gaps: consecutive entries are 1 apart, and a gap between groups adds its width.
+function entries_positions(
+    order::AbstractVector{<:Integer},
     groups::Maybe{AbstractVector},
     subgroups::Maybe{AbstractVector},
     side_configuration::HeatmapSideConfiguration,
-)::Maybe{Union{BitVector, AbstractVector{Bool}}}
+)::Maybe{Vector{Float32}}
     groups_gap = side_configuration.groups_gap
     subgroups_gap = side_configuration.subgroups_gap
 
@@ -1945,10 +1919,6 @@ function compute_expansion_mask(
     has_subgroups_gap = subgroups !== nothing && subgroups_gap > 0
     if !has_groups_gap && !has_subgroups_gap
         return nothing
-    end
-
-    if order === nothing
-        order = 1:length(groups === nothing ? subgroups : groups)  # UNTESTED
     end
 
     ## The gap before each entry, in entries, at the minimal widths. A boundary between the groups is also a boundary
@@ -1970,109 +1940,110 @@ function compute_expansion_mask(
         end
     end
 
+    if all(==(0), gap_per_entry)
+        return nothing
+    end
+
     scale = gaps_scale(length(order), sum(gap_per_entry), side_configuration.total_gaps_fraction)
 
-    expanded_mask = Bool[]
-    for gap in gap_per_entry
-        for _ in 1:round(Int, gap * scale)
-            push!(expanded_mask, false)
-        end
-        push!(expanded_mask, true)
+    position_per_entry = Vector{Float32}(undef, length(gap_per_entry))
+    position = 0
+    for (entry_position, gap) in enumerate(gap_per_entry)
+        position += round(Int, gap * scale) + 1
+        position_per_entry[entry_position] = position
     end
 
-    return expanded_mask
+    return position_per_entry
 end
 
-# How much to widen every gap so that together they take the `total_gaps_fraction` of the axis. Gaps are never
-# narrowed, so this is at least 1, and a fraction of 0 leaves them as they are.
-function gaps_scale(n_entries::Integer, total_gap_entries::Integer, total_gaps_fraction::Real)::Float64
-    if total_gap_entries == 0
-        return 1.0
+# The order of the columns (or rows) of the heatmap trace: the `order` of the shown entries, with a 0 (a blank column)
+# wherever the `position_per_entry` has a gap before an entry.
+function padded_order(order::AbstractVector{<:Integer}, position_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Int}
+    if position_per_entry === nothing
+        return collect(order)
     end
+    padded = Int[]
+    for (entry_position, entry_index) in enumerate(order)
+        if entry_position > 1 && position_per_entry[entry_position] - position_per_entry[entry_position - 1] > 1
+            push!(padded, 0)
+        end
+        push!(padded, entry_index)
+    end
+    return padded
+end
+
+# The boundaries of the columns (or rows) of the heatmap trace, from the `position_per_entry`, where a blank column
+# fills each gap; without positions, the entries are 1 apart from 1.
+function heatmap_boundaries(n_entries::Integer, position_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Float32}
+    if position_per_entry === nothing
+        return Float32[index + 0.5 for index in 0:n_entries]
+    end
+    boundaries = Float32[position_per_entry[1] - 0.5]
+    for (entry_position, position) in enumerate(position_per_entry)
+        if entry_position > 1 && position - position_per_entry[entry_position - 1] > 1
+            push!(boundaries, position - 0.5)
+        end
+        push!(boundaries, position + 0.5)
+    end
+    return boundaries
+end
+
+# How much to widen every gap (of a positive `total_gap_entries`) so that together they take the `total_gaps_fraction`
+# of the axis. Gaps are never narrowed, so this is at least 1, and a fraction of 0 leaves them as they are.
+function gaps_scale(n_entries::Integer, total_gap_entries::Integer, total_gaps_fraction::Real)::Float64
+    @assert total_gap_entries > 0
     return max(1.0, n_entries * total_gaps_fraction / total_gap_entries)
 end
 
+# The values of the heatmap trace: the `z` of the entries in the padded orders of the rows and the columns (see
+# `padded_order`), with a blank cell in each gap.
 function expand_z_matrix(
     z::AbstractMatrix{<:Union{Real, Missing}},
-    rows_order::Maybe{AbstractVector{<:Integer}},
-    expanded_rows_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
-    columns_order::Maybe{AbstractVector{<:Integer}},
-    expanded_columns_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
+    rows_padded_order::AbstractVector{<:Integer},
+    columns_padded_order::AbstractVector{<:Integer},
 )::AbstractMatrix{<:Union{Real, Missing}}
-    if rows_order === nothing &&
-       expanded_rows_mask === nothing &&
-       columns_order === nothing &&
-       expanded_columns_mask === nothing
-        return z  # UNTESTED
+    # The gap cells are `missing` (serialized as JSON `null`) rather than `NaN`: Plotly renders both as blank, but the
+    # JSON writer used by `to_html` rejects `NaN`.
+    expanded_z = Matrix{Union{eltype(z), Missing}}(undef, length(rows_padded_order), length(columns_padded_order))
+    for (column_position, column_index) in enumerate(columns_padded_order)
+        for (row_position, row_index) in enumerate(rows_padded_order)
+            expanded_z[row_position, column_position] =
+                row_index == 0 || column_index == 0 ? missing : z[row_index, column_index]
+        end
     end
-
-    if expanded_rows_mask === nothing && expanded_columns_mask === nothing
-        return z
-    end
-
-    n_rows, n_columns = size(z)
-
-    if expanded_rows_mask === nothing
-        n_expanded_rows = n_rows
-        expanded_rows_mask = 1:n_rows
-    else
-        n_expanded_rows = length(expanded_rows_mask)
-    end
-
-    if expanded_columns_mask === nothing
-        n_expanded_columns = n_columns
-        expanded_columns_mask = 1:n_columns
-    else
-        n_expanded_columns = length(expanded_columns_mask)
-    end
-
-    # The gap entries are `missing` (serialized as JSON `null`) rather than `NaN`: Plotly renders both as blank gaps,
-    # but the JSON writer used by `to_html` rejects `NaN`.
-    expanded_z = Matrix{Union{eltype(z), Missing}}(undef, n_expanded_rows, n_expanded_columns)
-    expanded_z .= missing
-    expanded_z[expanded_rows_mask, expanded_columns_mask] .= z
-
     return expanded_z
 end
 
+# The hovers of the heatmap trace, in the padded orders of the rows and the columns (see `padded_order`), each combining
+# the hovers of its cell, its row and its column (given in the order of the data); a gap cell has an empty hover.
 function expand_hovers(;
-    n_expanded_rows::Integer,
-    n_expanded_columns::Integer,
-    expanded_rows_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
-    expanded_columns_mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
+    rows_padded_order::AbstractVector{<:Integer},
+    columns_padded_order::AbstractVector{<:Integer},
     rows_hovers::Maybe{AbstractVector{<:AbstractString}},
     columns_hovers::Maybe{AbstractVector{<:AbstractString}},
     entries_hovers::Maybe{AbstractMatrix{<:AbstractString}},
 )::Maybe{AbstractMatrix{<:AbstractString}}
-    if columns_hovers === nothing &&
-       rows_hovers === nothing &&
-       (entries_hovers === nothing || (expanded_rows_mask === nothing && expanded_columns_mask === nothing))
-        return entries_hovers
+    if columns_hovers === nothing && rows_hovers === nothing && entries_hovers === nothing
+        return nothing
     end
 
-    expanded_hovers = Matrix{AbstractString}(undef, n_expanded_rows, n_expanded_columns)
+    expanded_hovers = Matrix{AbstractString}(undef, length(rows_padded_order), length(columns_padded_order))
     expanded_hovers .= ""
 
-    if expanded_rows_mask === nothing
-        expanded_rows_indices = 1:n_expanded_rows
-    else
-        expanded_rows_indices = findall(expanded_rows_mask)
-    end
-
-    if expanded_columns_mask === nothing
-        expanded_columns_indices = 1:n_expanded_columns
-    else
-        expanded_columns_indices = findall(expanded_columns_mask)
-    end
-
-    for (column_index, column_position) in enumerate(expanded_columns_indices)
+    for (column_position, column_index) in enumerate(columns_padded_order)
+        if column_index == 0
+            continue
+        end
         if columns_hovers !== nothing
             column_hover = columns_hovers[column_index]
         else
             column_hover = ""
         end
 
-        for (row_index, row_position) in enumerate(expanded_rows_indices)
+        for (row_position, row_index) in enumerate(rows_padded_order)
+            if row_index == 0
+                continue
+            end
             text = String[]
             if entries_hovers !== nothing
                 entry_hover = entries_hovers[row_index, column_index]
