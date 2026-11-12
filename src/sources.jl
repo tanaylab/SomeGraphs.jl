@@ -138,8 +138,9 @@ import ..Validations.Maybe
 
 Add a line to the hover of each of the `entities`: the `hovers` entry of the entity (a vector for
 [`VectorEntitiesData`](@ref), a matrix for [`MatrixEntitiesData`](@ref)), prefixed by the `title` (if any) as
-`title: hover`. The lines of several calls are joined by `<br>`, in the order of the calls. All the `hovers` given to
-the same entities must be of the same size.
+`title: hover`. The lines of several calls are joined by `<br>`, in the order of the calls. A line which the hover of an
+entity already has is not added again (e.g. when the same property both annotates and groups the entities). All the
+`hovers` given to the same entities must be of the same size.
 """
 function add_hovers!(
     entities::Union{VectorEntitiesData, MatrixEntitiesData},
@@ -162,7 +163,17 @@ function add_hovers!(
                 ),
             )
         end
-        entities.hovers = existing_hovers .* "<br>" .* hovers
+        joined_hovers = Array{String}(undef, size(hovers))
+        for index in LinearIndices(hovers)
+            existing_hover = existing_hovers[index]
+            hover = hovers[index]
+            if hover in split(existing_hover, "<br>")
+                joined_hovers[index] = existing_hover
+            else
+                joined_hovers[index] = existing_hover * "<br>" * hover
+            end
+        end
+        entities.hovers = joined_hovers
     end
 
     return nothing
@@ -1151,9 +1162,11 @@ end
         value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
         title::Maybe{AbstractString} = nothing,
         hover_format::Maybe{Function} = nothing,
+        is_hovered::Bool = true,
     )::Nothing
 
-Put a `value_per_entry` into the `sinks`: as the values of a role, and as a hover line on the entities.
+Put a `value_per_entry` into the `sinks`: as the values of a role, and as a hover line on the entities, unless it isn't
+`is_hovered` (e.g. values which only arrange the entries, whose numbers mean nothing to the viewer).
 
 The `title` prefixes the hover line, as `title: value`. The `hover_format` (if any) turns each value into its text in
 the hover line (e.g. [`percent_format`](@ref)). It doesn't change the values of the role. Nothing is configured here,
@@ -1165,9 +1178,10 @@ function put_vector_data!(
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{Function} = nothing,
+    is_hovered::Bool = true,
 )::Nothing
     visit_data_sinks(sinks) do sink
-        return put_vector_data!(sink, value_per_entry; title, hover_format)
+        return put_vector_data!(sink, value_per_entry; title, hover_format, is_hovered)
     end
     return nothing
 end
@@ -1177,6 +1191,7 @@ function put_vector_data!(
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,  # NOLINT
     hover_format::Maybe{Function} = nothing,  # NOLINT
+    is_hovered::Bool = true,  # NOLINT
 )::Nothing
     values.vector = value_per_entry
     return nothing
@@ -1187,8 +1202,11 @@ function put_vector_data!(
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{Function} = nothing,
+    is_hovered::Bool = true,
 )::Nothing
-    add_hovers!(entities, hover_strings(value_per_entry, hover_format); title)
+    if is_hovered
+        add_hovers!(entities, hover_strings(value_per_entry, hover_format); title)
+    end
     return nothing
 end
 
@@ -1199,6 +1217,7 @@ function put_vector_data!(
     ::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,  # NOLINT
     hover_format::Maybe{Function} = nothing,  # NOLINT
+    is_hovered::Bool = true,  # NOLINT
 )::Nothing
     return nothing
 end
@@ -1208,6 +1227,7 @@ function put_vector_data!(
     ::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,  # NOLINT
     hover_format::Maybe{Function} = nothing,  # NOLINT
+    is_hovered::Bool = true,  # NOLINT
 )::Nothing
     return throw(matrix_sink_error(leaf))
 end

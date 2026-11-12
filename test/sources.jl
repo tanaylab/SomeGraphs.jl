@@ -6,6 +6,9 @@ nested_test("sources") do
             @test entities.hovers == ["a", "b"]
             add_hovers!(entities, ["1", "2"]; title = "N")
             @test entities.hovers == ["a<br>N: 1", "b<br>N: 2"]
+            # A line which an entity's hover already has isn't added again.
+            add_hovers!(entities, ["1", "3"]; title = "N")
+            @test entities.hovers == ["a<br>N: 1", "b<br>N: 2<br>N: 3"]
             @test_throws chomp("""
                                ArgumentError: invalid size of added hovers: (3,)
                                is different from size of existing hovers: (2,)
@@ -265,6 +268,14 @@ nested_test("sources") do
             put_vector_data!(x_axis_vector_fields(points), ["a", "b"]; title = "S")
             @test points.data.x.vector == ["a", "b"]
             @test points.data.points.entities.hovers == ["S: a", "S: b"]
+            return nothing
+        end
+
+        # Values which aren't hovered go to the values of the role only.
+        nested_test("!hovered") do
+            put_vector_data!(x_axis_vector_fields(points), ["a", "b"]; title = "S", is_hovered = false)
+            @test points.data.x.vector == ["a", "b"]
+            @test points.data.points.entities.hovers === nothing
             return nothing
         end
 
