@@ -94,6 +94,7 @@ end
         y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
         same_scale::Bool = false
         points::ScattersConfiguration = ScattersConfiguration()
+        points_title::Maybe{AbstractString} = nothing
         borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
         edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
         edges_style::LineStyle = SolidLine
@@ -104,6 +105,8 @@ end
     end
 
 Configure a graph for showing a scatter of points and/or edges.
+
+The `points_title` (if any) titles the names of the points in their hovers, as `title: name`.
 
 The sizes of the `borders` and of the `edges` are 2 to 10 pixels by default, which is the most the legend of their sizes
 can draw.
@@ -149,6 +152,7 @@ place.
     y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
     same_scale::Bool = false
     points::ScattersConfiguration = ScattersConfiguration()
+    points_title::Maybe{AbstractString} = nothing
     borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
     edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
     edges_style::LineStyle = SolidLine
@@ -266,8 +270,9 @@ end
 
 The edges of a [`PointsGraphData`](@ref): straight lines between pairs of `points` (given by their indices). The
 `colors` and `sizes` (widths) override the `edges`, and the `styles` override the `edges_style`, of the
-[`PointsGraphConfiguration`](@ref) per edge. The
-`entities` hold the names, hovers, mask and order of the edges; the order is the order the edges are drawn in.
+[`PointsGraphConfiguration`](@ref) per edge. The `entities` hold the names, mask and order of the edges; the order is
+the order the edges are drawn in. The hovers of the edges are ignored. Plotly hovers an edge only at its ends, where its
+points hide it.
 
 !!! note
 
@@ -880,7 +885,7 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
         order = points.entities.order,
     )
 
-    points_hovers = entities_hovers(points.entities)
+    points_hovers = entities_hovers(points.entities; names_title = graph.configuration.points_title)
 
     add_pixel_sizes(configured_points, configured_borders)
 
@@ -960,7 +965,7 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
         is_plotly_log = true,
     )
 
-    has_hovers = points_hovers !== nothing || entities_hovers(graph.data.edges.entities) !== nothing
+    has_hovers = points_hovers !== nothing
     sides_content = SidesContent(graph.configuration.figure)
     layout = scatters_layout(;
         graph,
@@ -1237,12 +1242,9 @@ function push_edge_traces!(;
                 legend = show_in_legend ? configured_edges.legend : nothing,
                 showlegend = show_in_legend,
                 coloraxis = plotly_axis("color", configured_edges.colors.colors_scale_index),
+                # A two points line is hovered only at its ends, where its points hide it, so edges have no hovers.
+                hoverinfo = "skip",
             )
-            edge_hover = prefer_data(entities_hovers(edges.entities), edge_index, nothing)
-            if edge_hover !== nothing
-                edge_trace[:text] = edge_hover
-                edge_trace[:hovertemplate] = "%{text}<extra></extra>"
-            end
             push!(traces, edge_trace)
         end
     end
@@ -1408,6 +1410,7 @@ function push_points_trace!(;
             showlegend = show_in_legend && !is_clamped,
             name = name,
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
+            hoverinfo = hovers === nothing ? "none" : nothing,
             mode = "markers",
         )
     end
@@ -1436,6 +1439,7 @@ function push_points_trace!(;
                     legend = configured_points.legend,
                     showlegend = true,
                     name = name,
+                    hoverinfo = "skip",
                     mode = "markers",
                 ),
             )
@@ -1456,6 +1460,7 @@ end
         show_points::Bool = false
         points_size::Maybe{Real} = nothing
         points_color::Maybe{AbstractString} = nothing
+        points_title::Maybe{AbstractString} = nothing
         vertical_bands::BandsConfiguration = BandsConfiguration()
         horizontal_bands::BandsConfiguration = BandsConfiguration()
         diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1463,8 +1468,9 @@ end
 
 Configure a graph for showing a single line.
 
-If `show_points` is set, each point is drawn, using the `points_size` and/or `points_color` if specified. The bands and
-`same_scale` are similar to [`PointsGraphConfiguration`](@ref).
+If `show_points` is set, each point is drawn, using the `points_size` and/or `points_color` if specified. The
+`points_title` (if any) titles the names of the points in their hovers, as `title: name`. The bands and `same_scale` are
+similar to [`PointsGraphConfiguration`](@ref).
 """
 @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -1475,6 +1481,7 @@ If `show_points` is set, each point is drawn, using the `points_size` and/or `po
     show_points::Bool = false
     points_size::Maybe{Real} = nothing
     points_color::Maybe{AbstractString} = nothing
+    points_title::Maybe{AbstractString} = nothing
     vertical_bands::BandsConfiguration = BandsConfiguration()
     horizontal_bands::BandsConfiguration = BandsConfiguration()
     diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1581,7 +1588,8 @@ function Common.graph_to_figure(graph::LineGraph)::PlotlyFigure
     scaled_points_xs = scaled_data(graph.configuration.x_axis, points_xs, mask)
     scaled_points_ys = scaled_data(graph.configuration.y_axis, points_ys, mask)
 
-    hovers = masked_values(entities_hovers(graph.data.points), mask, nothing)
+    hovers =
+        masked_values(entities_hovers(graph.data.points; names_title = graph.configuration.points_title), mask, nothing)
 
     traces = Vector{GenericTrace}()
 
@@ -1681,6 +1689,7 @@ end
         show_points::Bool = false
         points_size::Maybe{Real} = nothing
         points_color::Maybe{AbstractString} = nothing
+        points_title::Maybe{AbstractString} = nothing
         vertical_bands::BandsConfiguration = BandsConfiguration()
         horizontal_bands::BandsConfiguration = BandsConfiguration()
         diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1706,6 +1715,7 @@ the (scaled) values must not be negative.
     show_points::Bool = false
     points_size::Maybe{Real} = nothing
     points_color::Maybe{AbstractString} = nothing
+    points_title::Maybe{AbstractString} = nothing
     vertical_bands::BandsConfiguration = BandsConfiguration()
     horizontal_bands::BandsConfiguration = BandsConfiguration()
     diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -2060,7 +2070,10 @@ function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
         end
         push!(scaled_lines_points_xs, masked_values(scaled_points_xs, mask, nothing))
         push!(scaled_lines_points_ys, masked_values(scaled_points_ys, mask, nothing))
-        push!(lines_points_hovers, masked_values(entities_hovers(line.points), mask, nothing))
+        push!(
+            lines_points_hovers,
+            masked_values(entities_hovers(line.points; names_title = graph.configuration.points_title), mask, nothing),
+        )
     end
 
     stacked_scaled_ys_range = MaybeRange()
@@ -2135,14 +2148,11 @@ function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
             fill_mode = position == 1 ? "tozeroy" : "tonexty"
         end
 
-        hovers = lines_points_hovers[position]
-        if line.hover !== nothing
-            if hovers === nothing
-                hovers = fill(line.hover, length(scaled_lines_points_xs[position]))
-            else
-                hovers = "$(line.hover)<br>" .* hovers
-            end
-        end
+        line_hover = line.hover
+        hovers = joined_hovers(
+            line_hover === nothing ? nothing : fill(line_hover, length(scaled_lines_points_xs[position])),
+            lines_points_hovers[position],
+        )
         has_hovers |= hovers !== nothing
 
         push_line_trace!(;
@@ -2404,6 +2414,7 @@ function push_line_trace!(;
             y = plotly_values(scaled_points_ys, scaled_points_ys.values),
             text = hovers,
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
+            hoverinfo = hovers === nothing ? "none" : nothing,
             marker_size = points_size,
             marker_color = points_color,
             legendgroup = show_in_legend ? legend_group : nothing,

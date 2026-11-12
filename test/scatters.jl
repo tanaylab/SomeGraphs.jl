@@ -243,8 +243,19 @@ nested_test("points") do
 
     nested_test("hovers") do
         graph.data.points.entities.hovers = ["H: $(index)" for index in 1:11]
-        test_html(graph, "points.hovers.html")
-        return nothing
+
+        nested_test("()") do
+            test_html(graph, "points.hovers.html")
+            return nothing
+        end
+
+        # The names of the points are the first line of their hovers, titled by the points title.
+        nested_test("names") do
+            put_vector_names_data!(points_entities(graph), ["P$(index)" for index in 1:11])
+            graph.configuration.points_title = "point"
+            test_html(graph, "points.hovers.names.html")
+            return nothing
+        end
     end
 
     nested_test("color") do

@@ -2018,7 +2018,13 @@ graph, ...), shared by all the roles of these entities.
 
 The `names` identify the entities. Where the graph has room to label them, they are shown as the tick labels of their
 axis. They are also the first line of the hover of each entity, so the `hovers` are whatever you wish to say about an
-entity *in addition* to its name. Hovers are only shown in interactive graphs (or when saving an HTML file).
+entity *in addition* to its name. Hovers are only shown in interactive graphs (or when saving an HTML file). Without
+any hovers or names, an entity has no hover at all.
+
+The name line of a hover is titled by the graph's configuration, as `title: name`. Entities which are laid out along an
+axis of their own (the bars of a bars graph, the rows and columns of a heatmap) are titled by the title of that axis.
+Points (of a scatter or of a distribution) are titled by the `points_title` of the graph's configuration. Without a
+title, the name line is just the name.
 
 The mask hides an arbitrary subset of the entities. Hidden entities are still part of the data: they take part in
 whatever is computed from it (axis ranges, clustering), unless the relevant configuration says otherwise (see
@@ -2186,8 +2192,12 @@ end
 
 An annotation to attach to an axis. This applies to discrete axes (bars axis for a [`BarsGraph`](@ref
 SomeGraphs.Bars.BarsGraph) or the rows and/or columns of a `HeatmapGraph`). The `values` are required, one per entry of
-the axis. Hovering an annotation shows the hovers of the axis entries. An annotation which is not `is_shown` is left
-out of the graph, and gives up its place in the row of annotations.
+the axis. Hovering an annotation shows the hovers of the axis entries, as hovering the entries does. Putting the
+`values` through the annotation's view (e.g. [`put_vector_data!`](@ref SomeGraphs.Sources.put_vector_data!) into
+[`rows_annotations_colors_vector_fields`](@ref SomeGraphs.Sources.rows_annotations_colors_vector_fields)) adds a line
+of the value to these hovers. Setting the `values`
+directly adds no such line. An annotation which is not `is_shown` is left out of the graph, and gives up its place in
+the row of annotations.
 
 The title of the annotation is the title of the `values`, falling back to the title of the `colors`. It names the
 annotation next to the axis, and titles its legend or color scale.

@@ -316,6 +316,7 @@ function separate_digits(text::AbstractString)::AbstractString
         return text
     end
     sign, integer, fraction, rest = parts.captures
+    @assert integer !== nothing
     integer = replace(integer, r"(?<=[0-9])(?=(?:[0-9]{3})+$)" => DIGITS_SEPARATOR)
     if fraction === nothing
         return "$(sign)$(integer)$(rest)"
@@ -1169,7 +1170,8 @@ Put a `value_per_entry` into the `sinks`: as the values of a role, and as a hove
 `is_hovered` (e.g. values which only arrange the entries, whose numbers mean nothing to the viewer).
 
 The `title` prefixes the hover line, as `title: value`. The `hover_format` (if any) turns each value into its text in
-the hover line (e.g. [`percent_format`](@ref)). It doesn't change the values of the role. Nothing is configured here,
+the hover line (e.g. [`percent_format`](@ref)). It doesn't change the values of the role. Without it, a floating point
+value is shown with 3 significant digits, and any other value as is. Nothing is configured here,
 because how to show a value depends on what it is; a specific data source says that in its own configuration put. That
 put should match the `hover_format` (e.g., a percent axis and a percent hover).
 """
@@ -1770,6 +1772,9 @@ end
 # Forget the cached placement of the graph of a heatmap `side`.
 function reset_side_placement! end
 
+# The hover text of a floating point value when no `hover_format` is given.
+const FLOAT_HOVER_FORMAT = number_format(; sigdigits = 3)
+
 # The values as the strings a hover shows, by the `hover_format` if there is one. Only strings can be a hover, so
 # anything else is converted. Converted strings are a dense array even if the values are sparse, since `SparseArrays`
 # doesn't support strings (a broadcast would keep the values' sparse type).
@@ -1782,7 +1787,7 @@ function hover_strings(value_per_entry::AbstractArray{<:AbstractString}, ::Nothi
 end
 
 function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::AbstractArray{<:AbstractString}
-    return String[string(value) for value in value_per_entry]
+    return String[value isa AbstractFloat ? FLOAT_HOVER_FORMAT(value) : string(value) for value in value_per_entry]
 end
 
 # The `sinks` as a collection: a single sink (or a whole graph) on its own. A collection is asserted rather than typed,

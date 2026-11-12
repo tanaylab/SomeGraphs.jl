@@ -14,6 +14,7 @@ export displayed_annotations
 export entities_hovers
 export fill_color
 export final_scaled_range
+export joined_hovers
 export MaybeRange
 export axis_screen_ticks_angle
 export masked_values
@@ -2107,20 +2108,59 @@ function numeric_values(values_data::VectorValuesData)::Maybe{AbstractVector{<:R
 end
 
 """
-    entities_hovers(entities::VectorEntitiesData)::Maybe{AbstractVector{<:AbstractString}}
+    entities_hovers(
+        entities::VectorEntitiesData;
+        names_title::Maybe{AbstractString} = nothing,
+    )::Maybe{AbstractVector{<:AbstractString}}
 
-The hover to show for each of the `entities`: its name, followed by whatever its `hovers` say in addition to it. This
-is `nothing` if the entities have neither.
+The hover to show for each of the `entities`: its name, followed by whatever its `hovers` say in addition to it. The
+name is titled by the `names_title` (if any), as `title: name`. This is the title of the axis the entities are laid out
+along, or the `points_title` of the graph's configuration. This is `nothing` if the entities have neither names nor
+hovers.
 """
-function entities_hovers(entities::VectorEntitiesData)::Maybe{AbstractVector{<:AbstractString}}
+function entities_hovers(
+    entities::VectorEntitiesData;
+    names_title::Maybe{AbstractString} = nothing,
+)::Maybe{AbstractVector{<:AbstractString}}
     names = entities.names
-    hovers = entities.hovers
-    if names === nothing
-        return hovers
-    elseif hovers === nothing
-        return names
+    if names !== nothing && names_title !== nothing
+        names = "$(names_title): " .* names
+    end
+    return joined_hovers(names, entities.hovers)
+end
+
+"""
+    joined_hovers(parts::Maybe{AbstractVector{<:AbstractString}}...)::Maybe{AbstractVector{<:AbstractString}}
+
+The hover of each entity whose hover is made of several `parts` (e.g. the hover of a series and the hovers of its bars),
+joined by `<br>` in the order given. A part which is `nothing` is skipped. A line which an earlier part already has is
+not repeated. This is `nothing` if all the parts are.
+"""
+function joined_hovers(parts::Maybe{AbstractVector{<:AbstractString}}...)::Maybe{AbstractVector{<:AbstractString}}
+    joined = nothing
+    for part in parts
+        if part !== nothing
+            if joined === nothing
+                joined = part
+            else
+                @assert length(part) == length(joined)
+                joined = String[joined_hover(joined[index], part[index]) for index in eachindex(part)]
+            end
+        end
+    end
+    return joined
+end
+
+# The `first_hover` followed by the (non-empty) lines of the `second_hover` which it doesn't already have.
+function joined_hover(first_hover::AbstractString, second_hover::AbstractString)::AbstractString
+    first_lines = split(first_hover, "<br>")
+    added_lines = AbstractString[line for line in split(second_hover, "<br>") if line != "" && !(line in first_lines)]
+    if isempty(added_lines)
+        return first_hover
+    elseif first_hover == ""
+        return join(added_lines, "<br>")
     else
-        return names .* "<br>" .* hovers
+        return first_hover * "<br>" * join(added_lines, "<br>")
     end
 end
 

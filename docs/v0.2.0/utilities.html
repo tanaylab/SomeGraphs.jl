@@ -832,16 +832,55 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">entities_hovers(entities::VectorEntitiesData)::Maybe{AbstractVector{&lt;:AbstractString}}
+<code class="language-julia hljs">entities_hovers(
+    entities::VectorEntitiesData;
+    names_title::Maybe{AbstractString} = nothing,
+)::Maybe{AbstractVector{&lt;:AbstractString}}
 </code>
 </pre>
 <p>The hover to show for each of the 
 <code>entities
 </code>: its name, followed by whatever its 
 <code>hovers
-</code> say in addition to it. This is 
+</code> say in addition to it. The name is titled by the 
+<code>names_title
+</code> (if any), as 
+<code>title: name
+</code>. This is the title of the axis the entities are laid out along, or the 
+<code>points_title
+</code> of the graph&#39;s configuration. This is 
 <code>nothing
-</code> if the entities have neither.
+</code> if the entities have neither names nor hovers.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Utilities.joined_hovers">
+<a class="docstring-binding" href="#SomeGraphs.Utilities.joined_hovers">
+<code>SomeGraphs.Utilities.joined_hovers
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">joined_hovers(parts::Maybe{AbstractVector{&lt;:AbstractString}}...)::Maybe{AbstractVector{&lt;:AbstractString}}
+</code>
+</pre>
+<p>The hover of each entity whose hover is made of several 
+<code>parts
+</code> (e.g. the hover of a series and the hovers of its bars), joined by 
+<code>&lt;br&gt;
+</code> in the order given. A part which is 
+<code>nothing
+</code> is skipped. A line which an earlier part already has is not repeated. This is 
+<code>nothing
+</code> if all the parts are.
 </p>
 </div>
 </section>
@@ -2469,6 +2508,12 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <li>
 <a href="utilities.html#SomeGraphs.Utilities.final_scaled_range">
 <code>SomeGraphs.Utilities.final_scaled_range
+</code>
+</a>
+</li>
+<li>
+<a href="utilities.html#SomeGraphs.Utilities.joined_hovers">
+<code>SomeGraphs.Utilities.joined_hovers
 </code>
 </a>
 </li>

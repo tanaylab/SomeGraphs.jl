@@ -260,7 +260,16 @@ nested_test("sources") do
             @test points.data.points.entities.hovers === nothing
 
             put_vector_data!(points_entities(points), Float32[1.0, 2.0, 3.0, 4.0]; title = "X")
-            @test points.data.points.entities.hovers[1] == "X: 1.0"
+            @test points.data.points.entities.hovers[1] == "X: 1.00"
+            return nothing
+        end
+
+        # Without a hover format, floating point values show 3 significant digits, and other values are shown as is.
+        nested_test("default") do
+            put_vector_data!(points_entities(points), [0.1 + 0.2, 1.0e-5, NaN, 12345.678]; title = "F")
+            @test points.data.points.entities.hovers == ["F: 0.300", "F: 0.000 010 0", "F: NaN", "F: 12 300"]
+            put_vector_data!(points_entities(points), [1, 2, 3, 4]; title = "I")
+            @test points.data.points.entities.hovers[1] == "F: 0.300<br>I: 1"
             return nothing
         end
 
@@ -337,7 +346,7 @@ nested_test("sources") do
         nested_test("sparse") do
             values = sparsevec([2], [3.0], 2)
             for (hover_format, hovers) in
-                ((nothing, ["S: 0.0", "S: 3.0"]), (number_format(; digits = 2), ["S: 0.00", "S: 3.00"]))
+                ((nothing, ["S: 0.00", "S: 3.00"]), (number_format(; digits = 1), ["S: 0.0", "S: 3.0"]))
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "S", hover_format)
                 @test graph.data.points.entities.hovers == hovers
@@ -350,6 +359,8 @@ nested_test("sources") do
             put_vector_names_data!(x_axis_vector_fields(points), ["a", "b"])
             @test points.data.points.entities.names == ["a", "b"]
             @test points.data.x.vector === nothing
+            @test entities_hovers(points.data.points.entities) == ["a", "b"]
+            @test entities_hovers(points.data.points.entities; names_title = "N") == ["N: a", "N: b"]
             return nothing
         end
 
@@ -368,7 +379,7 @@ nested_test("sources") do
         nested_test("matrix") do
             put_matrix_data!(entries_matrix_fields(heatmap), [5.0 6.0; 7.0 8.0]; title = "M")
             @test heatmap.data.entries.matrix == [5.0 6.0; 7.0 8.0]
-            @test heatmap.data.cells.hovers == ["M: 5.0" "M: 6.0"; "M: 7.0" "M: 8.0"]
+            @test heatmap.data.cells.hovers == ["M: 5.00" "M: 6.00"; "M: 7.00" "M: 8.00"]
             return nothing
         end
 
@@ -383,9 +394,28 @@ nested_test("sources") do
             @test heatmap.data.rows.entities.names == ["A", "B"]
             @test heatmap.data.rows.entities.mask == [true, false]
             @test heatmap.data.rows.entities.order == [2, 1]
-            @test heatmap.data.rows.entities.hovers == ["X: 1.0", "X: 2.0"]
+            @test heatmap.data.rows.entities.hovers == ["X: 1.00", "X: 2.00"]
             @test heatmap.data.rows.arrangement.groups.vector === nothing
             @test_throws "can't name the rows and columns of a vector sink" put_matrix_names_data!(side, ["A"], ["B"])
+            return nothing
+        end
+
+        # An annotation's values put through its view add their line to the hovers of its side, which all the hovers
+        # of the side (the annotation's included) show.
+        nested_test("annotation") do
+            annotation = rows_annotations_colors_vector_fields(heatmap, add_rows_annotation!(heatmap))
+            put_vector_data!(annotation, ["P", "Q"]; title = "kind")
+            @test heatmap.data.rows.annotations[1].values.vector == ["P", "Q"]
+            @test heatmap.data.rows.entities.hovers == ["kind: P", "kind: Q"]
+            return nothing
+        end
+
+        # Joined hovers skip missing parts, and lines an earlier part already has.
+        nested_test("joined") do
+            @test joined_hovers(nothing, nothing) === nothing
+            @test joined_hovers(["a", "b"], nothing) == ["a", "b"]
+            @test joined_hovers(["a", "b"], ["a<br>x", ""], ["y", "b"]) == ["a<br>x<br>y", "b"]
+            @test joined_hovers(["", "b"], ["x", ""]) == ["x", "b"]
             return nothing
         end
 

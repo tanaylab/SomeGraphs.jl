@@ -436,7 +436,6 @@ function Validations.validate(
     end
 
     validate_entities_order(context, "$(name).entities", side.entities, base, n_entries; is_ordered = true)
-
     arrangement = side.arrangement
     hclust = arrangement.hclust
     if hclust !== nothing
@@ -977,8 +976,8 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
     hovers = expand_hovers(;
         rows_padded_order,
         columns_padded_order,
-        rows_hovers = entities_hovers(graph.data.rows.entities),
-        columns_hovers = entities_hovers(graph.data.columns.entities),
+        rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title),
+        columns_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title),
         entries_hovers = graph.data.cells.hovers,
     )
     if hovers !== nothing
@@ -999,6 +998,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
             text = hovers,
             # The hover is the text alone, without Plotly's lines of the position and the value.
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
+            hoverinfo = hovers === nothing ? "none" : nothing,
             # The gaps between the groups, and missing values, have no hover.
             hoverongaps = false,
             coloraxis = plotly_axis("color", 1),
@@ -1019,7 +1019,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         next_legend_index,
         annotations_data = columns_annotations_data,
         annotation_size = graph.configuration.columns.annotations,
-        entries_hovers = entities_hovers(graph.data.columns.entities),
+        entries_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title),
         mask = columns_mask,
         order = columns_order,
         position_per_entry = columns_position_per_entry,
@@ -1036,7 +1036,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         next_legend_index,
         annotations_data = rows_annotations_data,
         annotation_size = graph.configuration.rows.annotations,
-        entries_hovers = entities_hovers(graph.data.rows.entities),
+        entries_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title),
         mask = rows_mask,
         order = rows_order,
         position_per_entry = rows_position_per_entry,
@@ -1935,6 +1935,7 @@ function push_dendogram_trace!(;
             line_color = prefer_data(dendogram_line.color, "black"),
             line_dash = plotly_line_dash(prefer_data(dendogram_line.style, SolidLine)),
             showlegend = false,
+            hoverinfo = "skip",
         ),
     )
 

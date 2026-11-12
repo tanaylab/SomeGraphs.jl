@@ -300,7 +300,8 @@ function Common.graph_to_figure(graph::BarsGraph)::PlotlyFigure
     # Default names are given before masking so hidden bars do not shift the names of the rest.
     default_names = prefer_data(graph.data.bars.names, string.(1:n_bars))
     names = masked_values(default_names, mask, order)
-    hovers = masked_values(entities_hovers(graph.data.bars), mask, order)
+    hovers =
+        masked_values(entities_hovers(graph.data.bars; names_title = graph.configuration.bar_axis.title), mask, order)
 
     next_colors_scale_index = [1]
     colors = configured_colors(;
@@ -350,7 +351,7 @@ function Common.graph_to_figure(graph::BarsGraph)::PlotlyFigure
         next_legend_index = [0],
         annotations_data,
         annotation_size = graph.configuration.annotations,
-        entries_hovers = entities_hovers(graph.data.bars),
+        entries_hovers = entities_hovers(graph.data.bars; names_title = graph.configuration.bar_axis.title),
         mask,
         order = masked_values(collect(1:n_bars), mask, order),
     )
@@ -493,7 +494,6 @@ function Validations.validate(context::ValidationContext, series::SeriesData)::N
     validate_vector_length(context, "bars.hovers", series.bars.hovers, "values.vector", n_bars)
     validate_vector_length(context, "bars.mask", series.bars.mask, "values.vector", n_bars)
     validate_entities_order(context, "bars", series.bars, "values.vector", n_bars; is_ordered = false)
-
     validate_in(context, "color") do
         validate_is_color(context, series.color)
         return nothing
@@ -573,7 +573,6 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
     validate_vector_length(context, "bars.hovers", data.bars.hovers, "series[1].values.vector", n_bars)
     validate_vector_length(context, "bars.mask", data.bars.mask, "series[1].values.vector", n_bars)
     validate_entities_order(context, "bars", data.bars, "series[1].values.vector", n_bars; is_ordered = true)
-
     validate_vector_entries(context, "annotations", data.annotations) do _, annotation
         validate(context, annotation, "series[1].values.vector", n_bars)
         return nothing
@@ -770,20 +769,6 @@ function combined_mask(
     end
 end
 
-# Join two sets of hovers (if any) line by line.
-function joined_hovers(
-    first_hovers::Maybe{AbstractVector{<:AbstractString}},
-    second_hovers::Maybe{AbstractVector{<:AbstractString}},
-)::Maybe{AbstractVector{<:AbstractString}}
-    if first_hovers === nothing
-        return second_hovers
-    elseif second_hovers === nothing
-        return first_hovers
-    else
-        return first_hovers .* "<br>" .* second_hovers
-    end
-end
-
 # Widen a range to include zero, which is where a bar is measured from - so a bar graph whose values are all far from
 # zero still shows their sizes rather than their differences. A log scale never reaches zero, so there a bar is measured
 # from the smallest value shown.
@@ -856,17 +841,13 @@ function Common.graph_to_figure(graph::SeriesBarsGraph)::PlotlyFigure
         @assert all_values !== nothing
         values = masked_values(all_values, series_mask, shared_order)
 
+        bar_axis_title = graph.configuration.bar_axis.title
+        series_hover = series.hover
         hovers = joined_hovers(
-            masked_values(entities_hovers(graph.data.bars), series_mask, shared_order),
-            masked_values(entities_hovers(series.bars), series_mask, shared_order),
+            series_hover === nothing ? nothing : fill(series_hover, length(values)),
+            masked_values(entities_hovers(graph.data.bars; names_title = bar_axis_title), series_mask, shared_order),
+            masked_values(entities_hovers(series.bars; names_title = bar_axis_title), series_mask, shared_order),
         )
-        if series.hover !== nothing
-            if hovers === nothing
-                hovers = fill(series.hover, length(values))
-            else
-                hovers = "$(series.hover)<br>" .* hovers
-            end
-        end
         has_hovers |= hovers !== nothing
 
         if graph.configuration.stacking === nothing
@@ -1015,7 +996,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph)::PlotlyFigure
         next_legend_index = [Int(show_in_legend)],
         annotations_data,
         annotation_size = graph.configuration.annotations,
-        entries_hovers = entities_hovers(graph.data.bars),
+        entries_hovers = entities_hovers(graph.data.bars; names_title = graph.configuration.bar_axis.title),
         mask = shared_mask,
         order = masked_values(collect(1:n_bars), shared_mask, shared_order),
     )
@@ -1131,6 +1112,7 @@ function push_bar_trace!(;
             marker_coloraxis = plotly_axis("color", colors_scale_index),
             customdata = hovers,
             hovertemplate = hovers === nothing ? nothing : "%{customdata}<extra></extra>",
+            hoverinfo = hovers === nothing ? "none" : nothing,
             showlegend = show_in_legend,
         ),
     )
@@ -1276,6 +1258,7 @@ function push_annotation_legend_trace!(;
             marker_color = color,
             legend,
             showlegend = true,
+            hoverinfo = "skip",
         ),
     )
 

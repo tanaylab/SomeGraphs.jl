@@ -82,6 +82,7 @@ end
         line::LineConfiguration = LineConfiguration(; is_filled = true)
         normalize::Bool = false
         cumulative_descending::Bool = false
+        points_title::Maybe{AbstractString} = nothing
     end
 
 Configure the style of the distribution(s) in a graph.
@@ -97,6 +98,8 @@ If `normalize` is set, the density axis shows the fraction of the entries instea
 for `HistogramDistribution` and `CumulativeDistribution`. For a `CumulativeDistribution`, if `cumulative_descending` is
 set, we count the entries down to some value (so the graph is descending) instead of up to some value (so the graph is
 ascending).
+
+The `points_title` (if any) titles the names of the values drawn as points in their hovers, as `title: name`.
 """
 @kwdef mutable struct DistributionConfiguration <: Validated
     values_orientation::ValuesOrientation = HorizontalValues
@@ -104,6 +107,7 @@ ascending).
     line::LineConfiguration = LineConfiguration(; is_filled = true)
     normalize::Bool = false
     cumulative_descending::Bool = false
+    points_title::Maybe{AbstractString} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::DistributionConfiguration, visited::Base.IdSet)::Nothing
@@ -613,17 +617,21 @@ function displayed_values(distribution::DistributionData)::AbstractVector{<:Real
 end
 
 # The hovers of the drawn values of a distribution, if any: the `hover` of the distribution prefixed to the `hovers` of
-# its `points`.
-function displayed_hovers(distribution::DistributionData, n_values::Integer)::Maybe{AbstractVector{<:AbstractString}}
-    hovers = masked_values(entities_hovers(distribution.points), distribution.points.mask, nothing)
-    if distribution.hover !== nothing
-        if hovers === nothing
-            hovers = fill(distribution.hover, n_values)
-        else
-            hovers = "$(distribution.hover)<br>" .* hovers
-        end
-    end
-    return hovers
+# its `points`, whose names are titled by the `points_title`.
+function displayed_hovers(
+    distribution::DistributionData,
+    n_values::Integer;
+    points_title::Maybe{AbstractString},
+)::Maybe{AbstractVector{<:AbstractString}}
+    hover = distribution.hover
+    return joined_hovers(
+        hover === nothing ? nothing : fill(hover, n_values),
+        masked_values(
+            entities_hovers(distribution.points; names_title = points_title),
+            distribution.points.mask,
+            nothing,
+        ),
+    )
 end
 
 # Collect the hidden values of a distribution into the implicit range of the value axis (if the axis includes them).
@@ -710,7 +718,8 @@ function Common.graph_to_figure(graph::DistributionGraph)::PlotlyFigure
 
     distribution = graph.data.distribution
     values = displayed_values(distribution)
-    hovers = displayed_hovers(distribution, length(values))
+    hovers =
+        displayed_hovers(distribution, length(values); points_title = graph.configuration.distribution.points_title)
 
     push!(
         traces,
@@ -764,7 +773,8 @@ function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
     for (position, index) in enumerate(distributions_indices)
         distribution = graph.data.distributions[index]
         values = displayed_values(distribution)
-        hovers = displayed_hovers(distribution, length(values))
+        hovers =
+            displayed_hovers(distribution, length(values); points_title = graph.configuration.distribution.points_title)
         has_hovers |= hovers !== nothing
         if graph.configuration.distributions_gap === nothing && distribution.name !== nothing
             push!(legend_labels, distribution.name)
@@ -942,6 +952,7 @@ function distribution_trace(;
             name,
             text = hovers,
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
+            hoverinfo = hovers === nothing ? "none" : nothing,
             line_color = color,
             line_width = width,
             fill = is_filled ? full : "none",
@@ -989,6 +1000,13 @@ function distribution_trace(;
             tracer = violin
         end
 
+        # Only the values drawn as points have hovers, so a histogram (which draws none) has no hover.
+        if configuration.distribution.style == HistogramDistribution
+            points_hovers = nothing
+        else
+            points_hovers = hovers
+        end
+
         return tracer(;
             x = xs,
             y = ys,
@@ -1007,7 +1025,11 @@ function distribution_trace(;
                           (BoxDistribution, ViolinBoxDistribution, CurveBoxDistribution),
             boxpoints,
             name,
-            text = configuration.distribution.style == HistogramDistribution ? nothing : hovers,
+            text = points_hovers,
+            # The hover is the text alone, on the points alone, without Plotly's statistics of the whole distribution.
+            hovertemplate = points_hovers === nothing ? nothing : "%{text}<extra></extra>",
+            hoveron = points_hovers === nothing ? nothing : "points",
+            hoverinfo = points_hovers === nothing ? "none" : nothing,
             line_color = color,
             line_width = width,
             fillcolor = is_filled ? fill_color(color) : nothing,

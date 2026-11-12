@@ -10,6 +10,8 @@ using OrderedCollections
 using SparseArrays
 
 import SomeGraphs.Common.Maybe
+import SomeGraphs.Utilities.entities_hovers
+import SomeGraphs.Utilities.joined_hovers
 
 test_prefixes(ARGS)
 abort_on_first_failure(true)
