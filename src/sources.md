@@ -34,8 +34,10 @@ SomeGraphs.Sources.SizesConfigurationFields
 ```@docs
 SomeGraphs.Sources.rows_groups_vector_data_fields
 SomeGraphs.Sources.rows_subgroups_vector_data_fields
+SomeGraphs.Sources.rows_order_by_vector_data_fields
 SomeGraphs.Sources.columns_groups_vector_data_fields
 SomeGraphs.Sources.columns_subgroups_vector_data_fields
+SomeGraphs.Sources.columns_order_by_vector_data_fields
 ```
 
 #### Axis Vector Fields

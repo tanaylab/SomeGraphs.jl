@@ -184,7 +184,9 @@ leaves are exactly the target.
 | (none)        | forbidden | target-order     | `GivenOrder` |                                                                                      | the target                |
 | anything else |           |                  |              | INVALID                                                                              |                           |
 
-The `order` column says which order source requires the `order` data; the other sources forbid it. The invalid
+The `order` column says which order source requires the `order` data; the other sources forbid it. In both tables, the
+`order` is the `order` of the entities, or the order given by the `order_by` values of the arrangement (see
+[`ArrangementData`](@ref)). The invalid
 remainder is `GivenTreeOrder` without a given or same tree, `OrderTree` with `GivenTreeOrder` or a tree-reorder, which
 is circular, and a tree-reorder of a given or same tree, which is not implemented.
 
@@ -458,6 +460,21 @@ function Validations.validate(
         end
     end
 
+    order_by = arrangement.order_by
+    validate_vector_length(context, "$(name).arrangement.order_by.vector", order_by.vector, base, n_entries)
+    validate_numeric_values(context, "$(name).arrangement.order_by.vector", order_by.vector)
+    if order_by.title !== nothing
+        throw(ArgumentError("can't specify heatmap $(location(context)).$(name).arrangement.order_by.title"))
+    end
+    if order_by.vector !== nothing && side.entities.order !== nothing
+        throw(
+            ArgumentError(
+                "can't specify heatmap $(location(context)).$(name).arrangement.order_by.vector" *
+                " with $(name).entities.order",
+            ),
+        )
+    end
+
     # The subgroups of a side are a second, finer level of grouping, so they only make sense together with the groups.
     # A subgroup is nested in its group, so the same subgroup in two different groups is two different subgroups;
     # there's no need for the subgroups to be unique.
@@ -631,10 +648,21 @@ function is_slanted_order(order_source::OrderSource)::Bool
     return order_source in (SlantedOrder, SlantedPreSquaredOrder)
 end
 
+# The order of the entries of a side given in its data: the `order` of its entities, or else its `order_by` values,
+# sorted (`sortperm` is stable, so equal values keep the order of their entries).
+function given_entities_order(side_data::HeatmapSideData)::Maybe{AbstractVector{<:Integer}}
+    order_by = numeric_values(side_data.arrangement.order_by)
+    if order_by === nothing
+        return side_data.entities.order
+    else
+        return sortperm(order_by)
+    end
+end
+
 # Resolve the sources of the layout of a side, inferring the unspecified ones from what is given as described in
 # `HeatmapSideConfiguration`. This does not validate the result against the data; `validate_graph` does.
 function side_sources(side_data::HeatmapSideData, side_configuration::HeatmapSideConfiguration)::SideSources
-    is_order_given = side_data.entities.order !== nothing
+    is_order_given = side_data.entities.order !== nothing || side_data.arrangement.order_by.vector !== nothing
     is_hclust_given = side_data.arrangement.hclust !== nothing
     tree_source = side_configuration.tree_source
     order_source = side_configuration.order_source
@@ -786,15 +814,21 @@ function validate_side_sources(
     end
 
     if order_source == GivenOrder
-        if side_data.entities.order === nothing
+        if side_data.entities.order === nothing && side_data.arrangement.order_by.vector === nothing
             throw(ArgumentError(chomp("""
                                       must specify heatmap graph.data.$(name).entities.order
+                                      or graph.data.$(name).arrangement.order_by.vector
                                       for graph.configuration.$(name).order_source: GivenOrder
                                       """)))
         end
     elseif side_data.entities.order !== nothing
         throw(ArgumentError(chomp("""
                                   can't specify heatmap graph.data.$(name).entities.order
+                                  for graph.configuration.$(name).order_source: $(order_source)
+                                  """)))
+    elseif side_data.arrangement.order_by.vector !== nothing
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.data.$(name).arrangement.order_by.vector
                                   for graph.configuration.$(name).order_source: $(order_source)
                                   """)))
     end
@@ -1368,16 +1402,16 @@ function is_clustering_shown(side_data::HeatmapSideData, side_configuration::Hea
            side_data.arrangement.hclust === nothing
 end
 
-# The data of a side restricted to its shown entries, for clustering them alone: the shown entries of the (explicit)
-# order, the groups and subgroups, and the matching dimension of the `arrange_by` matrix. Nothing else takes part in the
-# clustering.
+# The data of a side restricted to its shown entries, for clustering them alone: the shown entries of the given order
+# (by the `order` or the `order_by`), the groups and subgroups, and the matching dimension of the `arrange_by` matrix.
+# Nothing else takes part in the clustering.
 function shown_side_data(
     side::HeatmapSideData,
     mask::Union{AbstractVector{Bool}, BitVector},
     dimension::Integer,
 )::HeatmapSideData
     @assert side.arrangement.hclust === nothing
-    order = side.entities.order
+    order = given_entities_order(side)
     if order !== nothing
         shown_positions = cumsum(mask)
         order = Int[shown_positions[index] for index in order if mask[index]]
@@ -1715,7 +1749,7 @@ function finalize_order(
     order_source = sources.order_source
 
     if order_source == GivenOrder
-        target_order = side_data.entities.order
+        target_order = given_entities_order(side_data)
     elseif order_source == EntryOrder
         target_order = collect(1:size(data_arrange_by, 2))
     elseif is_slanted_order(order_source)
@@ -2077,6 +2111,7 @@ function flipped_side_data(side::HeatmapSideData)::HeatmapSideData
             hclust = arrangement.hclust,
             groups = arrangement.groups,
             subgroups = arrangement.subgroups,
+            order_by = arrangement.order_by,
             arrange_by = arrangement.arrange_by === nothing ? nothing : transpose(arrangement.arrange_by),
         ),
         annotations = side.annotations,

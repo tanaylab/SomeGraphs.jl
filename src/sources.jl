@@ -77,6 +77,7 @@ export side_placement
 export colors_vector_fields
 export columns_annotations_colors_vector_fields
 export columns_groups_vector_data_fields
+export columns_order_by_vector_data_fields
 export columns_subgroups_vector_data_fields
 export distribution_axis_vector_fields
 export distribution_part_fields
@@ -88,6 +89,7 @@ export points_colors_vector_fields
 export points_sizes_vector_fields
 export rows_annotations_colors_vector_fields
 export rows_groups_vector_data_fields
+export rows_order_by_vector_data_fields
 export rows_subgroups_vector_data_fields
 export series_part_fields
 export values_axis_vector_fields
@@ -866,6 +868,13 @@ The data source view of the subgroups of the rows of a graph. The subgroups have
 function rows_subgroups_vector_data_fields end
 
 """
+    rows_order_by_vector_data_fields(graph)::VectorDataFields
+
+The data source view of the values to order the rows of a graph by. The values have no title.
+"""
+function rows_order_by_vector_data_fields end
+
+"""
     columns_groups_vector_data_fields(graph)::VectorDataFields
 
 The data source view of the groups of the columns of a graph. The groups have no title.
@@ -878,6 +887,13 @@ function columns_groups_vector_data_fields end
 The data source view of the subgroups of the columns of a graph. The subgroups have no title.
 """
 function columns_subgroups_vector_data_fields end
+
+"""
+    columns_order_by_vector_data_fields(graph)::VectorDataFields
+
+The data source view of the values to order the columns of a graph by. The values have no title.
+"""
+function columns_order_by_vector_data_fields end
 
 """
     add_series!(graph, [series::SeriesData = SeriesData()])::PartFields
@@ -1580,7 +1596,7 @@ end
     fill_arrangement!(sinks::VectorDataSinks, source::Union{HeatmapSide, ArrangementData})::Nothing
 
 Fill the arrangement of the `sinks` (that is, of the sides of a heatmap among them) with the tree, and a copy of the
-groups, subgroups and `arrange_by` matrix, of the arrangement of the `source`.
+groups, subgroups, `order_by` values and `arrange_by` matrix, of the arrangement of the `source`.
 """
 function fill_arrangement!(sinks::VectorDataSinks, side::HeatmapSide)::Nothing
     return fill_arrangement!(sinks, side_data(side).arrangement)
@@ -1601,6 +1617,7 @@ function fill_arrangement!(arrangement::ArrangementData, source::ArrangementData
     arrangement.hclust = source.hclust
     arrangement.groups = deepcopy(source.groups)
     arrangement.subgroups = deepcopy(source.subgroups)
+    arrangement.order_by = deepcopy(source.order_by)
     arrangement.arrange_by = copy_or_nothing(source.arrange_by)
     return nothing
 end
@@ -1657,6 +1674,7 @@ effect, and giving an input with no effect is an error (see `HeatmapSideConfigur
   - The `tree_source`, `order_source`, `linkage` and `metric` of the configuration of the `target`. The sources are
     inferred from the given order and tree instead.
   - The `arrange_by` matrix of the arrangement of the `target`, which nothing is clustered by.
+  - The `order_by` values of the arrangement of the `target`, which the copied order replaces.
   - The `groups` of the arrangement of the `target` if its configuration has no `groups_gap`, and likewise the
     `subgroups` if it has no `subgroups_gap`. Groups which are drawn as gaps are kept.
 
@@ -1673,6 +1691,7 @@ function fill_placement!(target::HeatmapSide, placement::SidePlacement)::Nothing
 
     arrangement = data.arrangement
     arrangement.hclust = placement.hclust
+    arrangement.order_by.vector = nothing
     arrangement.arrange_by = nothing
 
     configuration = side_configuration(target)

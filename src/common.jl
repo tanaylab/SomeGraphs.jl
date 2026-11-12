@@ -2065,11 +2065,12 @@ end
         hclust::Maybe{Hclust} = nothing
         groups::VectorValuesData = VectorValuesData()
         subgroups::VectorValuesData = VectorValuesData()
+        order_by::VectorValuesData = VectorValuesData()
         arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
     end
 
 The inputs to arranging the entries of one axis of a heatmap, other than the `order` of its entities: a clustering
-tree, the groups of the entries, and the matrix to cluster them by.
+tree, the groups of the entries, the values to order them by, and the matrix to cluster them by.
 
 By default, if reordering the entries, this is based on the `entries.matrix` of the graph. You can override this by
 specifying an `arrange_by` matrix. Only the reordered dimension needs to match the `entries.matrix` (the rows
@@ -2083,11 +2084,22 @@ Alternatively you can give the tree of the entries as an `hclust`, and/or the `o
 If `groups` values (numbers or strings, one per entry) are specified, then a gap can be added between entries of
 different groups. Groups can also be used to constrain the computed clustering. The `subgroups` are a second, finer
 level of grouping nested in the groups. Neither has a title.
+
+The `order_by` values (numbers, one per entry) give the order of the entities instead of their `order`. The entries
+are ordered by ascending value, and entries with the same value keep their order. Specifying both `order_by` and the
+`order` of the entities is an error. The `order_by` has no title.
+
+The `arrange_by` matrix and the `order_by` values do different things. The matrix holds the features the entries are
+clustered by, so it decides which entries end up next to each other. The values say where the entries should go. When
+the side is clustered, the tree is built from the matrix, and then its branches are reordered to be as close as
+possible to the `order_by` order. Otherwise the `order_by` order is the final order. The matrix then only shapes the
+tree built around that order (an `OrderTree`), if there is one.
 """
 @kwdef mutable struct ArrangementData
     hclust::Maybe{Hclust} = nothing
     groups::VectorValuesData = VectorValuesData()
     subgroups::VectorValuesData = VectorValuesData()
+    order_by::VectorValuesData = VectorValuesData()
     arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
 end
 

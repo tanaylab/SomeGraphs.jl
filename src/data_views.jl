@@ -422,6 +422,15 @@ function rows_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataField
 end
 
 """
+    rows_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The values to order the rows by.
+"""
+function rows_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.rows.arrangement.order_by, graph.data.rows.entities)
+end
+
+"""
     columns_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 
 The groups of the columns.
@@ -437,4 +446,13 @@ The subgroups of the columns.
 """
 function columns_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
     return VectorDataFields(graph.data.columns.arrangement.subgroups, graph.data.columns.entities)
+end
+
+"""
+    columns_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The values to order the columns by.
+"""
+function columns_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.columns.arrangement.order_by, graph.data.columns.entities)
 end

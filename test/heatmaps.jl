@@ -41,6 +41,7 @@ nested_test("heatmaps") do
         for (fields, values, entities) in (
             (rows_groups_vector_data_fields(graph), graph.data.rows.arrangement.groups, graph.data.rows.entities),
             (rows_subgroups_vector_data_fields(graph), graph.data.rows.arrangement.subgroups, graph.data.rows.entities),
+            (rows_order_by_vector_data_fields(graph), graph.data.rows.arrangement.order_by, graph.data.rows.entities),
             (
                 columns_groups_vector_data_fields(graph),
                 graph.data.columns.arrangement.groups,
@@ -49,6 +50,11 @@ nested_test("heatmaps") do
             (
                 columns_subgroups_vector_data_fields(graph),
                 graph.data.columns.arrangement.subgroups,
+                graph.data.columns.entities,
+            ),
+            (
+                columns_order_by_vector_data_fields(graph),
+                graph.data.columns.arrangement.order_by,
                 graph.data.columns.entities,
             ),
         )
@@ -321,6 +327,7 @@ nested_test("heatmaps") do
                     graph.configuration.columns.order_source = GivenOrder
                     @test_throws chomp("""
                                        must specify heatmap graph.data.columns.entities.order
+                                       or graph.data.columns.arrangement.order_by.vector
                                        for graph.configuration.columns.order_source: GivenOrder
                                        """) validate(ValidationContext(["graph"]), graph)
                 end
@@ -332,6 +339,58 @@ nested_test("heatmaps") do
                                        can't specify heatmap graph.data.columns.entities.order
                                        for graph.configuration.columns.order_source: EntryOrder
                                        """) validate(ValidationContext(["graph"]), graph)
+                end
+            end
+
+            nested_test("order_by") do
+                graph.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
+
+                nested_test("entry") do
+                    graph.configuration.columns.order_source = EntryOrder
+                    @test_throws chomp("""
+                                       can't specify heatmap graph.data.columns.arrangement.order_by.vector
+                                       for graph.configuration.columns.order_source: EntryOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("order") do
+                    graph.data.columns.entities.order = collect(1:4)
+                    @test_throws (
+                        "can't specify heatmap graph.data.columns.arrangement.order_by.vector" *
+                        " with columns.entities.order"
+                    ) validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("~length") do
+                    graph.data.columns.arrangement.order_by.vector = [3, 2, 1]
+                    @test_throws chomp(
+                        """
+                        ArgumentError: invalid length of graph.data.columns.arrangement.order_by.vector: 3
+                        is different from length of graph.data.entries.matrix.columns: 4
+                        """,
+                    ) validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("!numeric") do
+                    graph.data.columns.arrangement.order_by.vector = ["D", "C", "B", "A"]
+                    @test_throws "ArgumentError: non-numeric graph.data.columns.arrangement.order_by.vector" validate(
+                        ValidationContext(["graph"]),
+                        graph,
+                    )
+                end
+
+                nested_test("!finite") do
+                    graph.data.columns.arrangement.order_by.vector = Float32[4, 3, NaN, 1]
+                    message = "ArgumentError: non-finite graph.data.columns.arrangement.order_by.vector[3]: NaN"
+                    @test_throws message validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("title") do
+                    graph.data.columns.arrangement.order_by.title = "rank"
+                    @test_throws "can't specify heatmap graph.data.columns.arrangement.order_by.title" validate(
+                        ValidationContext(["graph"]),
+                        graph,
+                    )
                 end
             end
 
@@ -760,6 +819,26 @@ nested_test("heatmaps") do
                 graph.data.columns.entities.order = [1, 3, 2, 4]
                 test_html(graph, "heatmap.reorder.both.html")
                 return nothing
+            end
+
+            nested_test("order_by") do
+                nested_test("()") do
+                    # Entries of equal values keep their order, so this is the order `[1, 3, 2, 4]`.
+                    graph.data.columns.arrangement.order_by.vector = [1, 3, 2, 3]
+                    test_html(graph, "heatmap.reorder.columns.html")
+                    return nothing
+                end
+
+                nested_test("groups") do
+                    graph.data.columns.arrangement.groups.vector = ["A", "A", "B", "B"]
+                    graph.configuration.columns.tree_source = ClusteredTree
+                    # This order interleaves the groups, and the clustering keeps each group contiguous anyway.
+                    put_vector_data!(columns_order_by_vector_data_fields(graph), [1, 3, 2, 4])
+                    groups = graph.data.columns.arrangement.groups.vector[graph.placement.columns.order]
+                    @test groups in (["A", "A", "B", "B"], ["B", "B", "A", "A"])
+                    test_html(graph, "heatmap.reorder.order_by.groups.html")
+                    return nothing
+                end
             end
 
             nested_test("dendogram") do
@@ -1347,12 +1426,27 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # The order of the base is given by values; the other gets the computed order instead.
+        nested_test("order_by") do
+            base.configuration.columns.order_source = nothing
+            base.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
+            fill_side!(columns_side(other), columns_side(base))
+            validate(ValidationContext(["other"]), other)
+            @test other.placement.columns.order == base.placement.columns.order
+            @test other.data.columns.arrangement.order_by.vector === nothing
+            @test base.data.columns.arrangement.order_by.vector == [4, 3, 2, 1]
+            return nothing
+        end
+
         nested_test("arrangement") do
+            base.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
             fill_arrangement!(columns_side(other), columns_side(base))
             @test other.data.columns.arrangement.groups.vector == [1, 1, 2, 2]
             @test other.data.columns.arrangement.subgroups.vector == ["P", "Q", "R", "S"]
+            @test other.data.columns.arrangement.order_by.vector == [4, 3, 2, 1]
             @test other.data.columns.arrangement.arrange_by == Float32[0 5 1 6]
             @test other.data.columns.arrangement.groups !== base.data.columns.arrangement.groups
+            @test other.data.columns.arrangement.order_by !== base.data.columns.arrangement.order_by
             return nothing
         end
 
