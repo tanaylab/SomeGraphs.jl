@@ -143,7 +143,7 @@ nested_test("heatmaps") do
 
         nested_test("groups") do
             graph.data.rows.arrangement.groups.vector = [1, 2, 2]
-            graph.configuration.rows.groups_gap = nothing
+            graph.configuration.rows.groups_gap = 0
             @test_throws chomp("no effect for specified graph.data.rows.arrangement.groups.vector") validate(
                 ValidationContext(["graph"]),
                 graph,
@@ -554,9 +554,9 @@ nested_test("heatmaps") do
             return nothing
         end
 
-        # Without a fraction the gap is used as given, however many entries the side holds.
+        # A fraction of 0 uses the gap as given, however many entries the side holds.
         nested_test("none") do
-            graph.configuration.columns.total_gaps_fraction = nothing
+            graph.configuration.columns.total_gaps_fraction = 0
             test_html(graph, "heatmap.gaps.html")
             return nothing
         end
@@ -571,10 +571,10 @@ nested_test("heatmaps") do
 
         nested_test("invalid") do
             nested_test("low") do
-                graph.configuration.columns.total_gaps_fraction = 0
+                graph.configuration.columns.total_gaps_fraction = -0.5
                 @test_throws chomp("""
-                                   too low graph.configuration.columns.total_gaps_fraction: 0
-                                   is not above: 0
+                                   too low graph.configuration.columns.total_gaps_fraction: -0.5
+                                   is not at least: 0
                                    """) validate(ValidationContext(["graph"]), graph)
             end
 
@@ -583,6 +583,14 @@ nested_test("heatmaps") do
                 @test_throws chomp("""
                                    too high graph.configuration.columns.total_gaps_fraction: 1
                                    is not below: 1
+                                   """) validate(ValidationContext(["graph"]), graph)
+            end
+
+            nested_test("gap") do
+                graph.configuration.columns.groups_gap = -1
+                @test_throws chomp("""
+                                   too low graph.configuration.columns.groups_gap: -1
+                                   is not at least: 0
                                    """) validate(ValidationContext(["graph"]), graph)
             end
         end
@@ -1398,7 +1406,7 @@ nested_test("heatmaps") do
 
         # Groups not drawn as gaps only constrained the clustering of the base, so they are cleared too.
         nested_test("!groups_gap") do
-            base.configuration.columns.groups_gap = nothing
+            base.configuration.columns.groups_gap = 0
             fill_side!(columns_side(other), columns_side(base))
             validate(ValidationContext(["other"]), other)
             @test other.data.columns.arrangement.groups.vector === nothing
@@ -1550,7 +1558,7 @@ nested_test("heatmaps") do
             test_html(graph, "heatmap.subgroups.gaps.html")
 
             # The gaps are drawn, but do not change the order.
-            graph.configuration.columns.subgroups_gap = nothing
+            graph.configuration.columns.subgroups_gap = 0
             reset_placement!(graph)
             @test graph.placement.columns.order == columns_order
             return nothing

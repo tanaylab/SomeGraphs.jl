@@ -143,9 +143,9 @@ end
         linkage::Maybe{HeatmapLinkage} = nothing
         metric::Maybe{PreMetric} = nothing
         include_hidden::Bool = true
-        groups_gap::Maybe{Integer} = 1
-        subgroups_gap::Maybe{Integer} = nothing
-        total_gaps_fraction::Maybe{Real} = 1 / 20
+        groups_gap::Integer = 1
+        subgroups_gap::Integer = 0
+        total_gaps_fraction::Real = 1 / 20
         dendogram_size::Maybe{Integer} = nothing
         dendogram_line::LineConfiguration = LineConfiguration()
     end
@@ -220,11 +220,11 @@ is.
 If groups are specified for the entries in the [`HeatmapSideData`](@ref), they can be used to constrain the clustering,
 and/or to create visible gaps in the heatmap (between entries of different groups). The `groups_gap` is the number of
 fake entries to add between the separated entries. That is, the default gap of 1 will add a blank gap of one entry
-between adjacent entries of different groups. A gap of `nothing` will not be shown.
+between adjacent entries of different groups. A gap of 0 is not shown.
 
 If subgroups are also specified, they are a second, finer level of grouping nested in the groups; each group is
-contiguous, and within it each subgroup is contiguous. Their `subgroups_gap` works the same way, and defaults to
-`nothing` because the usual reason to specify subgroups is to constrain the clustering rather than to show gaps. A
+contiguous, and within it each subgroup is contiguous. Their `subgroups_gap` works the same way, and defaults to 0
+because the usual reason to specify subgroups is to constrain the clustering rather than to show gaps. A positive
 `subgroups_gap` requires subgroups.
 
 Groups (or subgroups) which have no effect are rejected: if the side is not clustered, they must be shown with a gap.
@@ -232,8 +232,8 @@ Likewise, an `arrange_by` matrix (in the [`HeatmapSideData`](@ref)) must have an
 
 A gap of a fixed number of entries is invisible in a side holding thousands of them, and is most of a side holding a
 few dozen. The `total_gaps_fraction` fixes this. The gaps are widened together, keeping their ratio, until they take
-this fraction of the axis. They are never narrowed, so `groups_gap` and `subgroups_gap` are minimums. Set it to
-`nothing` to use the gaps as given.
+this fraction of the axis. They are never narrowed, so `groups_gap` and `subgroups_gap` are minimums. Set it to 0 to
+use the gaps as given.
 
 Each level is placed independently: a level specified by numbers is laid out in the order of these numbers, and a level
 specified by names is laid out by the clustering. Numbering both levels therefore lays the entries out in the order of
@@ -255,9 +255,9 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
     linkage::Maybe{HeatmapLinkage} = nothing
     metric::Maybe{PreMetric} = nothing
     include_hidden::Bool = true
-    groups_gap::Maybe{Integer} = 1
-    subgroups_gap::Maybe{Integer} = nothing
-    total_gaps_fraction::Maybe{Real} = 1 / 20
+    groups_gap::Integer = 1
+    subgroups_gap::Integer = 0
+    total_gaps_fraction::Real = 1 / 20
     dendogram_size::Maybe{Integer} = nothing
     dendogram_line::LineConfiguration = LineConfiguration()
 end
@@ -281,13 +281,13 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
     end
 
     validate_in(context, "groups_gap") do
-        return validate_is_above(context, configuration.groups_gap, 0)
+        return validate_is_at_least(context, configuration.groups_gap, 0)
     end
     validate_in(context, "subgroups_gap") do
-        return validate_is_above(context, configuration.subgroups_gap, 0)
+        return validate_is_at_least(context, configuration.subgroups_gap, 0)
     end
     validate_in(context, "total_gaps_fraction") do
-        validate_is_above(context, configuration.total_gaps_fraction, 0)
+        validate_is_at_least(context, configuration.total_gaps_fraction, 0)
         return validate_is_below(context, configuration.total_gaps_fraction, 1)
     end
     validate_in(context, "dendogram_size") do
@@ -859,19 +859,17 @@ function validate_side_sources(
     end
 
     is_clustered = tree_source == ClusteredTree
-    if !is_clustered && side_configuration.groups_gap === nothing && side_data.arrangement.groups.vector !== nothing
+    if !is_clustered && side_configuration.groups_gap == 0 && side_data.arrangement.groups.vector !== nothing
         throw(ArgumentError("no effect for specified graph.data.$(name).arrangement.groups.vector"))
     end
 
     ## Unlike the groups, the subgroups have their own gap, so they are of use if either the side is clustered (they
     ## constrain the clustering) or they are gapped.
-    if !is_clustered &&
-       side_configuration.subgroups_gap === nothing &&
-       side_data.arrangement.subgroups.vector !== nothing
+    if !is_clustered && side_configuration.subgroups_gap == 0 && side_data.arrangement.subgroups.vector !== nothing
         throw(ArgumentError("no effect for specified graph.data.$(name).arrangement.subgroups.vector"))
     end
 
-    if side_configuration.subgroups_gap !== nothing && side_data.arrangement.subgroups.vector === nothing
+    if side_configuration.subgroups_gap > 0 && side_data.arrangement.subgroups.vector === nothing
         throw(ArgumentError(chomp("""
                                   can't specify heatmap graph.configuration.$(name).subgroups_gap
                                   without graph.data.$(name).arrangement.subgroups.vector
@@ -1941,14 +1939,11 @@ function compute_expansion_mask(
     groups_gap = side_configuration.groups_gap
     subgroups_gap = side_configuration.subgroups_gap
 
-    has_groups_gap = groups !== nothing && groups_gap !== nothing
-    has_subgroups_gap = subgroups !== nothing && subgroups_gap !== nothing
+    has_groups_gap = groups !== nothing && groups_gap > 0
+    has_subgroups_gap = subgroups !== nothing && subgroups_gap > 0
     if !has_groups_gap && !has_subgroups_gap
         return nothing
     end
-
-    @assert groups_gap === nothing || groups_gap > 0
-    @assert subgroups_gap === nothing || subgroups_gap > 0
 
     if order === nothing
         order = 1:length(groups === nothing ? subgroups : groups)  # UNTESTED
@@ -1987,9 +1982,9 @@ function compute_expansion_mask(
 end
 
 # How much to widen every gap so that together they take the `total_gaps_fraction` of the axis. Gaps are never
-# narrowed, so this is at least 1.
-function gaps_scale(n_entries::Integer, total_gap_entries::Integer, total_gaps_fraction::Maybe{Real})::Float64
-    if total_gaps_fraction === nothing || total_gap_entries == 0
+# narrowed, so this is at least 1, and a fraction of 0 leaves them as they are.
+function gaps_scale(n_entries::Integer, total_gap_entries::Integer, total_gaps_fraction::Real)::Float64
+    if total_gap_entries == 0
         return 1.0
     end
     return max(1.0, n_entries * total_gaps_fraction / total_gap_entries)

@@ -1675,8 +1675,8 @@ effect, and giving an input with no effect is an error (see `HeatmapSideConfigur
     inferred from the given order and tree instead.
   - The `arrange_by` matrix of the arrangement of the `target`, which nothing is clustered by.
   - The `order_by` values of the arrangement of the `target`, which the copied order replaces.
-  - The `groups` of the arrangement of the `target` if its configuration has no `groups_gap`, and likewise the
-    `subgroups` if it has no `subgroups_gap`. Groups which are drawn as gaps are kept.
+  - The `groups` of the arrangement of the `target` if the `groups_gap` of its configuration is 0, and likewise the
+    `subgroups` if its `subgroups_gap` is 0. Groups which are drawn as gaps are kept.
 
 Since what is cleared depends on the configuration of the `target`, fill it first when filling both (as
 [`fill_side!`](@ref) does).
@@ -1699,10 +1699,10 @@ function fill_placement!(target::HeatmapSide, placement::SidePlacement)::Nothing
     configuration.order_source = nothing
     configuration.linkage = nothing
     configuration.metric = nothing
-    if configuration.groups_gap === nothing
+    if configuration.groups_gap == 0
         arrangement.groups.vector = nothing
     end
-    if configuration.subgroups_gap === nothing
+    if configuration.subgroups_gap == 0
         arrangement.subgroups.vector = nothing
     end
 
