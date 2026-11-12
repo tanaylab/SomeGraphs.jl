@@ -144,7 +144,7 @@ end
         include_hidden::Bool = true
         groups_gap::Integer = 5
         subgroups_gap::Integer = 0
-        dendogram_size::Maybe{Integer} = nothing
+        dendogram_size::Integer = 0
         dendogram_line::LineConfiguration = LineConfiguration()
     end
 
@@ -235,7 +235,8 @@ specified by names is laid out by the clustering. Numbering both levels therefor
 their (group, subgroup) pair, and numbering just the groups keeps the groups in a fixed order while clustering the
 subgroups inside each of them.
 
-If you specify `dendogram_size`, the tree (see above) is shown to the side of the data. The size is in pixels.
+If you specify a positive `dendogram_size`, the tree (see above) is shown to the side of the data. The size is in
+pixels. The default of 0 shows no dendogram.
 
 If a dendogram tree is shown, the `dendogram_line` can be used to control it. The default color is black. The
 `is_filled` field shouldn't be set as it has no meaning here.
@@ -252,7 +253,7 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
     include_hidden::Bool = true
     groups_gap::Integer = 5
     subgroups_gap::Integer = 0
-    dendogram_size::Maybe{Integer} = nothing
+    dendogram_size::Integer = 0
     dendogram_line::LineConfiguration = LineConfiguration()
 end
 
@@ -281,7 +282,7 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
         return validate_is_at_least(context, configuration.subgroups_gap, 0)
     end
     validate_in(context, "dendogram_size") do
-        return validate_is_above(context, configuration.dendogram_size, 0)
+        return validate_is_at_least(context, configuration.dendogram_size, 0)
     end
 
     dendogram_line = configuration.dendogram_line
@@ -289,7 +290,7 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
         throw(ArgumentError("can't specify heatmap $(location(context)).dendogram_line.is_filled"))
     end
 
-    if configuration.dendogram_size === nothing &&
+    if configuration.dendogram_size == 0 &&
        (dendogram_line.width !== nothing || dendogram_line.style != SolidLine || dendogram_line.color !== nothing)
         throw(ArgumentError(chomp("""
                                   can't specify heatmap $(location(context)).dendogram_line.*
@@ -664,8 +665,7 @@ function side_sources(side_data::HeatmapSideData, side_configuration::HeatmapSid
             order_source = SameOrder
         elseif tree_source == GivenTree || is_hclust_given
             order_source = GivenTreeOrder
-        elseif tree_source == ClusteredTree ||
-               (tree_source != OrderTree && side_configuration.dendogram_size !== nothing)
+        elseif tree_source == ClusteredTree || (tree_source != OrderTree && side_configuration.dendogram_size > 0)
             order_source = OptimalTreeReorder
         else
             order_source = EntryOrder
@@ -673,7 +673,7 @@ function side_sources(side_data::HeatmapSideData, side_configuration::HeatmapSid
     end
 
     if tree_source === nothing &&
-       (side_configuration.dendogram_size !== nothing || is_hclust_given || is_tree_order(order_source))
+       (side_configuration.dendogram_size > 0 || is_hclust_given || is_tree_order(order_source))
         if is_hclust_given
             tree_source = GivenTree
         elseif order_source == SameOrder
@@ -1044,7 +1044,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
 
     rows_clusters = nothing
     rows_dendogram_values = nothing
-    if graph.configuration.rows.dendogram_size !== nothing
+    if graph.configuration.rows.dendogram_size > 0
         rows_hclust = placement.rows.hclust
         @assert rows_hclust !== nothing
         rows_clusters = displayed_hclust(rows_hclust, rows_mask)
@@ -1070,7 +1070,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
 
     columns_clusters = nothing
     columns_dendogram_values = nothing
-    if graph.configuration.columns.dendogram_size !== nothing
+    if graph.configuration.columns.dendogram_size > 0
         columns_hclust = placement.columns.hclust
         @assert columns_hclust !== nothing
         columns_clusters = displayed_hclust(columns_hclust, columns_mask)
@@ -1366,7 +1366,7 @@ function heatmap_layout(;
             end
         end
 
-        if dendogram_size !== nothing
+        if dendogram_size > 0
             set_layout_axis!(
                 layout,
                 plotly_axis(axis_letter, n_annotations + 1 + 1),
@@ -1712,9 +1712,9 @@ If the graphs also show a dendogram, give them the tree instead of the order. Th
 refers to the original column indices):
 
 ```julia
-graph.configuration.columns.dendogram_size = 0.1
+graph.configuration.columns.dendogram_size = 60
 other_graph.data.columns.arrangement.hclust = graph.placement.columns.hclust
-other_graph.configuration.columns.dendogram_size = 0.1
+other_graph.configuration.columns.dendogram_size = 60
 ```
 """
 function heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement

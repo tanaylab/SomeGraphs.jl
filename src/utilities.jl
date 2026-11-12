@@ -3524,7 +3524,7 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
         end
     end
 
-    if n_graphs == 1 && sub_graph.n_annotations == 0 && sub_graph.dendogram_size === nothing
+    if n_graphs == 1 && sub_graph.n_annotations == 0 && prefer_data(sub_graph.dendogram_size, 0) == 0
         return nothing
     end
 
@@ -3580,7 +3580,7 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
         end_graph_offset = start_graph_offset + annotation_size
 
     else
-        @assert sub_graph.dendogram_size !== nothing
+        @assert prefer_data(sub_graph.dendogram_size, 0) > 0
         start_graph_offset = 1 - dendogram_size
         end_graph_offset = 1
     end
@@ -3627,11 +3627,7 @@ function validate_axis_sizes(;
     annotations_gaps_overhead = n_annotations * annotation_size.gap
     annotations_sizes_overhead = n_annotations * annotation_size.size
 
-    if dendogram_size === nothing
-        dendogram_size_overhead = 0
-    else
-        dendogram_size_overhead = dendogram_size
-    end
+    dendogram_size_overhead = prefer_data(dendogram_size, 0)
 
     total_overhead_size =
         graph_gaps_overhead + annotations_gaps_overhead + annotations_sizes_overhead + dendogram_size_overhead
@@ -3649,7 +3645,7 @@ function validate_axis_sizes(;
                 "\nwith gap between annotations: $(annotation_size.gap) (total: $(annotations_gaps_overhead))" *
                 "\nwith size of each annotation: $(annotation_size.size) (total: $(annotations_sizes_overhead))"
         end
-        if dendogram_size !== nothing
+        if dendogram_size_overhead > 0
             text *= "\ndendogram size: $(dendogram_size_overhead)"  # UNTESTED
         end
         text *= "\nthe total overhead: $(total_overhead_size)" * "\nis not less than the axis length: $(pixel_length)"

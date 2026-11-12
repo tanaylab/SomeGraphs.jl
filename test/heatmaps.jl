@@ -272,6 +272,15 @@ nested_test("heatmaps") do
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
+        # A size of 0 (the default) shows no dendogram, and a negative size is an error.
+        nested_test("dendogram_size") do
+            graph.configuration.rows.dendogram_size = -1
+            @test_throws chomp("""
+                               too low graph.configuration.rows.dendogram_size: -1
+                               is not at least: 0
+                               """) validate(ValidationContext(["graph"]), graph)
+        end
+
         nested_test("layout") do
             distances = pairwise(Euclidean(), graph.data.entries.matrix; dims = 2)
 
