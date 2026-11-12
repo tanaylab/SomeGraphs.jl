@@ -541,51 +541,41 @@ nested_test("heatmaps") do
         graph.data.columns.entities.names = ["A", "B", "C", "D"]
         graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
 
-        # The default fraction of four columns is less than one entry, so the gap stays at its minimum.
-        nested_test("minimal") do
+        # The default gap is 5 pixels wide.
+        nested_test("()") do
             test_html(graph, "heatmap.gaps.html")
             return nothing
         end
 
-        # Asking for three quarters of the axis widens the single gap from one entry to three.
-        nested_test("fraction") do
-            graph.configuration.columns.total_gaps_fraction = 3 / 4
-            test_html(graph, "heatmap.gaps.fraction.html")
+        nested_test("wide") do
+            graph.configuration.columns.groups_gap = 50
+            test_html(graph, "heatmap.gaps.wide.html")
             return nothing
         end
 
-        # A fraction of 0 uses the gap as given, however many entries the side holds.
-        nested_test("none") do
-            graph.configuration.columns.total_gaps_fraction = 0
-            test_html(graph, "heatmap.gaps.html")
+        # A gap's width in pixels becomes a width in data units, so that the entries (each 1 unit wide) and the gaps
+        # fill the axis: 4 entries and a gap of 5 pixels on 105 pixels give each entry 25 pixels, so the gap is 0.2.
+        nested_test("positions") do
+            gap_per_entry = SomeGraphs.Heatmaps.entries_gaps(
+                [1, 2, 3, 4],
+                [1, 1, 2, 2],
+                nothing,
+                graph.configuration.columns;
+                pixel_length = 105,
+            )
+            @test gap_per_entry == Float32[0, 0, 0.2, 0]
+            @test SomeGraphs.Heatmaps.entries_centers(gap_per_entry) == Float32[1, 2, 3.2, 4.2]
             return nothing
         end
 
-        # A single group has no boundaries, so there is no gap to widen.
+        # A single group has no boundaries, so there is no gap.
         nested_test("single") do
             graph.data.columns.arrangement.groups.vector = [1, 1, 1, 1]
-            graph.configuration.columns.total_gaps_fraction = 3 / 4
             test_html(graph, "heatmap.names.html")
             return nothing
         end
 
         nested_test("invalid") do
-            nested_test("low") do
-                graph.configuration.columns.total_gaps_fraction = -0.5
-                @test_throws chomp("""
-                                   too low graph.configuration.columns.total_gaps_fraction: -0.5
-                                   is not at least: 0
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("high") do
-                graph.configuration.columns.total_gaps_fraction = 1
-                @test_throws chomp("""
-                                   too high graph.configuration.columns.total_gaps_fraction: 1
-                                   is not below: 1
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
             nested_test("gap") do
                 graph.configuration.columns.groups_gap = -1
                 @test_throws chomp("""

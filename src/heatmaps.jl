@@ -142,9 +142,8 @@ end
         linkage::Maybe{HeatmapLinkage} = nothing
         metric::Maybe{PreMetric} = nothing
         include_hidden::Bool = true
-        groups_gap::Integer = 1
+        groups_gap::Integer = 5
         subgroups_gap::Integer = 0
-        total_gaps_fraction::Real = 1 / 20
         dendogram_size::Maybe{Integer} = nothing
         dendogram_line::LineConfiguration = LineConfiguration()
     end
@@ -217,9 +216,8 @@ they come last, joined to the root of the tree. This has no effect on an `Hclust
 is.
 
 If groups are specified for the entries in the [`HeatmapSideData`](@ref), they can be used to constrain the clustering,
-and/or to create visible gaps in the heatmap (between entries of different groups). The `groups_gap` is the number of
-fake entries to add between the separated entries. That is, the default gap of 1 will add a blank gap of one entry
-between adjacent entries of different groups. A gap of 0 is not shown.
+and/or to create visible gaps in the heatmap (between entries of different groups). The `groups_gap` is the width of
+the blank gap between adjacent entries of different groups, in pixels. A gap of 0 is not shown.
 
 If subgroups are also specified, they are a second, finer level of grouping nested in the groups; each group is
 contiguous, and within it each subgroup is contiguous. Their `subgroups_gap` works the same way, and defaults to 0
@@ -229,10 +227,8 @@ because the usual reason to specify subgroups is to constrain the clustering rat
 Groups (or subgroups) which have no effect are rejected: if the side is not clustered, they must be shown with a gap.
 Likewise, an `arrange_by` matrix (in the [`HeatmapSideData`](@ref)) must have an effect.
 
-A gap of a fixed number of entries is invisible in a side holding thousands of them, and is most of a side holding a
-few dozen. The `total_gaps_fraction` fixes this. The gaps are widened together, keeping their ratio, until they take
-this fraction of the axis. They are never narrowed, so `groups_gap` and `subgroups_gap` are minimums. Set it to 0 to
-use the gaps as given.
+The gaps are exact when the figure's size is set. Otherwise they are converted using Plotly's default size, and then
+grow and shrink with the plot when it is resized, as the entries do.
 
 Each level is placed independently: a level specified by numbers is laid out in the order of these numbers, and a level
 specified by names is laid out by the clustering. Numbering both levels therefore lays the entries out in the order of
@@ -254,9 +250,8 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
     linkage::Maybe{HeatmapLinkage} = nothing
     metric::Maybe{PreMetric} = nothing
     include_hidden::Bool = true
-    groups_gap::Integer = 1
+    groups_gap::Integer = 5
     subgroups_gap::Integer = 0
-    total_gaps_fraction::Real = 1 / 20
     dendogram_size::Maybe{Integer} = nothing
     dendogram_line::LineConfiguration = LineConfiguration()
 end
@@ -284,10 +279,6 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
     end
     validate_in(context, "subgroups_gap") do
         return validate_is_at_least(context, configuration.subgroups_gap, 0)
-    end
-    validate_in(context, "total_gaps_fraction") do
-        validate_is_at_least(context, configuration.total_gaps_fraction, 0)
-        return validate_is_below(context, configuration.total_gaps_fraction, 1)
     end
     validate_in(context, "dendogram_size") do
         return validate_is_above(context, configuration.dendogram_size, 0)
@@ -937,21 +928,48 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         values_orientation = VerticalValues,
     )
 
-    rows_position_per_entry = entries_positions(
-        rows_order,
-        graph.data.rows.arrangement.groups.vector,
-        graph.data.rows.arrangement.subgroups.vector,
-        graph.configuration.rows,
-    )
-    columns_position_per_entry = entries_positions(
-        columns_order,
-        graph.data.columns.arrangement.groups.vector,
-        graph.data.columns.arrangement.subgroups.vector,
-        graph.configuration.columns,
-    )
+    # The gaps before the entries of each side for a plot of a given size in pixels. The rows lie along the plot's
+    # height, beside the annotations and the dendogram of the columns, and the columns along its width.
+    function rows_gaps(plot_pixel_height::Real)::Maybe{Vector{Float32}}
+        return entries_gaps(
+            rows_order,
+            graph.data.rows.arrangement.groups.vector,
+            graph.data.rows.arrangement.subgroups.vector,
+            graph.configuration.rows;
+            pixel_length = entries_pixel_length(;
+                plot_pixel_length = plot_pixel_height,
+                n_annotations = n_columns_annotations,
+                annotation_size = graph.configuration.columns.annotations,
+                dendogram_size = graph.configuration.columns.dendogram_size,
+            ),
+        )
+    end
+    function columns_gaps(plot_pixel_width::Real)::Maybe{Vector{Float32}}
+        return entries_gaps(
+            columns_order,
+            graph.data.columns.arrangement.groups.vector,
+            graph.data.columns.arrangement.subgroups.vector,
+            graph.configuration.columns;
+            pixel_length = entries_pixel_length(;
+                plot_pixel_length = plot_pixel_width,
+                n_annotations = n_rows_annotations,
+                annotation_size = graph.configuration.rows.annotations,
+                dendogram_size = graph.configuration.rows.dendogram_size,
+            ),
+        )
+    end
 
-    rows_padded_order = padded_order(rows_order, rows_position_per_entry)
-    columns_padded_order = padded_order(columns_order, columns_position_per_entry)
+    # The traces are built once, with the gaps for the plot's size which the configured margins leave. The layout finds
+    # the final size, and the positions for it then replace these in place (see below). Which entries have gaps doesn't
+    # depend on the size, only how wide the gaps are.
+    configured_plot_pixel_width, configured_plot_pixel_height = configured_plot_pixel_size(graph.configuration.figure)
+    rows_gap_per_entry = rows_gaps(configured_plot_pixel_height)
+    columns_gap_per_entry = columns_gaps(configured_plot_pixel_width)
+    rows_position_per_entry = entries_centers(rows_gap_per_entry)
+    columns_position_per_entry = entries_centers(columns_gap_per_entry)
+
+    rows_padded_order = padded_order(rows_order, rows_gap_per_entry)
+    columns_padded_order = padded_order(columns_order, columns_gap_per_entry)
     final_colors_values = colors.final_colors_values
     @assert final_colors_values isa AbstractMatrix
     expanded_z = expand_z_matrix(final_colors_values, rows_padded_order, columns_padded_order)
@@ -967,12 +985,14 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         hovers = permutedims(hovers)
     end
 
+    rows_boundaries = heatmap_boundaries(length(rows_order), rows_gap_per_entry)
+    columns_boundaries = heatmap_boundaries(length(columns_order), columns_gap_per_entry)
     push!(
         traces,
         heatmap(;
             name = "",
-            x = heatmap_boundaries(length(columns_order), columns_position_per_entry),
-            y = heatmap_boundaries(length(rows_order), rows_position_per_entry),
+            x = columns_boundaries,
+            y = rows_boundaries,
             z = expanded_z,
             xaxis = plotly_axis("x", xaxis_index; short = true),
             yaxis = plotly_axis("y", yaxis_index; short = true),
@@ -1020,12 +1040,15 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         position_per_entry = rows_position_per_entry,
     )
 
+    rows_clusters = nothing
+    rows_dendogram_values = nothing
     if graph.configuration.rows.dendogram_size !== nothing
         rows_hclust = placement.rows.hclust
         @assert rows_hclust !== nothing
-        rows_max_height = push_dendogram_trace!(;
+        rows_clusters = displayed_hclust(rows_hclust, rows_mask)
+        rows_max_height, rows_dendogram_values = push_dendogram_trace!(;
             traces,
-            clusters = displayed_hclust(rows_hclust, rows_mask),
+            clusters = rows_clusters,
             values_orientation = HorizontalValues,
             dendogram_line = graph.configuration.rows.dendogram_line,
             position_per_entry = rows_position_per_entry,
@@ -1043,12 +1066,15 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         rows_max_height = 0
     end
 
+    columns_clusters = nothing
+    columns_dendogram_values = nothing
     if graph.configuration.columns.dendogram_size !== nothing
         columns_hclust = placement.columns.hclust
         @assert columns_hclust !== nothing
-        columns_max_height = push_dendogram_trace!(;
+        columns_clusters = displayed_hclust(columns_hclust, columns_mask)
+        columns_max_height, columns_dendogram_values = push_dendogram_trace!(;
             traces,
-            clusters = displayed_hclust(columns_hclust, columns_mask),
+            clusters = columns_clusters,
             values_orientation = VerticalValues,
             dendogram_line = graph.configuration.columns.dendogram_line,
             position_per_entry = columns_position_per_entry,
@@ -1066,16 +1092,22 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         columns_max_height = 0
     end
 
+    # Each pass of the layout places the entries for its own size of the plot; the last pass is the final one.
+    final_rows_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
+    final_columns_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
+
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
         two_passes_layout(graph.configuration.figure) do plot_pixel_width, plot_pixel_height
+            final_rows_gap_per_entry[] = rows_gaps(plot_pixel_height)
+            final_columns_gap_per_entry[] = columns_gaps(plot_pixel_width)
             return heatmap_layout(;
                 graph,
                 colors,
                 rows_order,
                 columns_order,
-                rows_position_per_entry,
-                columns_position_per_entry,
+                rows_position_per_entry = entries_centers(final_rows_gap_per_entry[]),
+                columns_position_per_entry = entries_centers(final_columns_gap_per_entry[]),
                 xaxis_index,
                 yaxis_index,
                 rows_annotations_data,
@@ -1088,6 +1120,28 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
                 plot_pixel_width,
                 plot_pixel_height,
             )
+        end
+    end
+
+    # The traces hold these vectors, so updating them in place moves the traces to the positions of the final layout.
+    for (position_per_entry, final_gap_per_entry, boundaries, clusters, dendogram_values) in (
+        (rows_position_per_entry, final_rows_gap_per_entry[], rows_boundaries, rows_clusters, rows_dendogram_values),
+        (
+            columns_position_per_entry,
+            final_columns_gap_per_entry[],
+            columns_boundaries,
+            columns_clusters,
+            columns_dendogram_values,
+        ),
+    )
+        if position_per_entry !== nothing
+            @assert final_gap_per_entry !== nothing
+            position_per_entry .= entries_centers(final_gap_per_entry)
+            boundaries .= heatmap_boundaries(length(position_per_entry), final_gap_per_entry)
+            if clusters !== nothing
+                @assert dendogram_values !== nothing
+                dendogram_values .= dendogram_coordinates(clusters, position_per_entry)[1]
+            end
         end
     end
 
@@ -1819,7 +1873,7 @@ function push_dendogram_trace!(;
     position_per_entry::Maybe{AbstractVector{<:Real}},
     basis_sub_graph::SubGraph,
     values_sub_graph::SubGraph,
-)::Real
+)::Tuple{Real, AbstractVector{<:Union{AbstractFloat, Missing}}}
     values, heights = dendogram_coordinates(clusters, position_per_entry)
 
     if values_orientation == VerticalValues
@@ -1852,7 +1906,8 @@ function push_dendogram_trace!(;
         ),
     )
 
-    return maximum(skipmissing(heights))
+    # The trace holds the `values`, so updating them in place moves the dendogram along the axis of the entries.
+    return (maximum(skipmissing(heights)), values)
 end
 
 function dendogram_coordinates(
@@ -1904,13 +1959,15 @@ function dendogram_coordinates(
     return (values, heights)
 end
 
-# The center of each shown entry of a side, in data units, in the order they are shown, or `nothing` if the side has no
-# gaps: consecutive entries are 1 apart, and a gap between groups adds its width.
-function entries_positions(
+# The gap before each shown entry of a side, in data units (0 for none), in the order they are shown, or `nothing` if
+# the side has no gaps. Each entry is 1 unit wide, and a gap's width is converted from pixels so the entries and the
+# gaps together fill the `pixel_length` of the heatmap's part of the axis.
+function entries_gaps(
     order::AbstractVector{<:Integer},
     groups::Maybe{AbstractVector},
     subgroups::Maybe{AbstractVector},
-    side_configuration::HeatmapSideConfiguration,
+    side_configuration::HeatmapSideConfiguration;
+    pixel_length::Real,
 )::Maybe{Vector{Float32}}
     groups_gap = side_configuration.groups_gap
     subgroups_gap = side_configuration.subgroups_gap
@@ -1921,16 +1978,16 @@ function entries_positions(
         return nothing
     end
 
-    ## The gap before each entry, in entries, at the minimal widths. A boundary between the groups is also a boundary
-    ## between the subgroups, and is gapped as the wider of the two.
-    gap_per_entry = zeros(Int, length(order))
+    ## The gap before each entry, in pixels. A boundary between the groups is also a boundary between the subgroups, and
+    ## gets the groups' gap.
+    gap_pixels_per_entry = zeros(Int, length(order))
     prev_group = has_groups_gap ? groups[order[1]] : nothing
     prev_subgroup = has_subgroups_gap ? subgroups[order[1]] : nothing
     for (entry_position, entry_index) in enumerate(order)
         if has_groups_gap && groups[entry_index] != prev_group
-            gap_per_entry[entry_position] = groups_gap
+            gap_pixels_per_entry[entry_position] = groups_gap
         elseif has_subgroups_gap && subgroups[entry_index] != prev_subgroup
-            gap_per_entry[entry_position] = subgroups_gap
+            gap_pixels_per_entry[entry_position] = subgroups_gap
         end
         if has_groups_gap
             prev_group = groups[entry_index]
@@ -1940,31 +1997,67 @@ function entries_positions(
         end
     end
 
-    if all(==(0), gap_per_entry)
+    if all(==(0), gap_pixels_per_entry)
         return nothing
     end
 
-    scale = gaps_scale(length(order), sum(gap_per_entry), side_configuration.total_gaps_fraction)
+    # Each entry takes an equal share of what the gaps leave of the axis, but at least a pixel.
+    n_entries = length(gap_pixels_per_entry)
+    entry_pixels = max(pixel_length - sum(gap_pixels_per_entry), n_entries) / n_entries
+    return Float32.(gap_pixels_per_entry ./ entry_pixels)
+end
 
-    position_per_entry = Vector{Float32}(undef, length(gap_per_entry))
-    position = 0
+# The center of each shown entry of a side, in data units, from the `gap_per_entry` (see `entries_gaps`): the first is
+# at 1, and each is 1 past the previous one, plus its gap. Without gaps, this is `nothing` too.
+function entries_centers(::Nothing)::Nothing
+    return nothing
+end
+
+function entries_centers(gap_per_entry::AbstractVector{<:Real})::Vector{Float32}
+    center_per_entry = Vector{Float32}(undef, length(gap_per_entry))
+    center = 0.0
     for (entry_position, gap) in enumerate(gap_per_entry)
-        position += round(Int, gap * scale) + 1
-        position_per_entry[entry_position] = position
+        center += gap + 1
+        center_per_entry[entry_position] = center
     end
+    return center_per_entry
+end
 
-    return position_per_entry
+# The length in pixels of the heatmap's own part of an axis whose plot is `plot_pixel_length` long: what the
+# `n_annotations` annotation strips of the `annotation_size` and the dendogram of the `dendogram_size` leave of it.
+function entries_pixel_length(;
+    plot_pixel_length::Real,
+    n_annotations::Integer,
+    annotation_size::AnnotationSize,
+    dendogram_size::Maybe{Integer},
+)::Float64
+    domain = plotly_sub_graph_domain(
+        SubGraph(;
+            index = 1,
+            n_graphs = 1,
+            graphs_gap = nothing,
+            n_annotations,
+            annotation_size,
+            dendogram_size,
+            pixel_length = plot_pixel_length,
+        ),
+    )
+    if domain === nothing
+        return plot_pixel_length
+    else
+        return (domain[2] - domain[1]) * plot_pixel_length
+    end
 end
 
 # The order of the columns (or rows) of the heatmap trace: the `order` of the shown entries, with a 0 (a blank column)
-# wherever the `position_per_entry` has a gap before an entry.
-function padded_order(order::AbstractVector{<:Integer}, position_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Int}
-    if position_per_entry === nothing
+# wherever the `gap_per_entry` (see `entries_gaps`) has a gap before an entry.
+function padded_order(order::AbstractVector{<:Integer}, gap_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Int}
+    if gap_per_entry === nothing
         return collect(order)
     end
     padded = Int[]
-    for (entry_position, entry_index) in enumerate(order)
-        if entry_position > 1 && position_per_entry[entry_position] - position_per_entry[entry_position - 1] > 1
+    for (entry_index, gap) in zip(order, gap_per_entry)
+        if gap > 0
             push!(padded, 0)
         end
         push!(padded, entry_index)
@@ -1972,27 +2065,23 @@ function padded_order(order::AbstractVector{<:Integer}, position_per_entry::Mayb
     return padded
 end
 
-# The boundaries of the columns (or rows) of the heatmap trace, from the `position_per_entry`, where a blank column
-# fills each gap; without positions, the entries are 1 apart from 1.
-function heatmap_boundaries(n_entries::Integer, position_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Float32}
-    if position_per_entry === nothing
+# The boundaries of the columns (or rows) of the heatmap trace, from 0.5: each entry is 1 wide, and a blank column fills
+# each gap of the `gap_per_entry` (see `entries_gaps`).
+function heatmap_boundaries(n_entries::Integer, gap_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Float32}
+    if gap_per_entry === nothing
         return Float32[index + 0.5 for index in 0:n_entries]
     end
-    boundaries = Float32[position_per_entry[1] - 0.5]
-    for (entry_position, position) in enumerate(position_per_entry)
-        if entry_position > 1 && position - position_per_entry[entry_position - 1] > 1
-            push!(boundaries, position - 0.5)
+    boundaries = Float32[0.5]
+    boundary = 0.5
+    for gap in gap_per_entry
+        if gap > 0
+            boundary += gap
+            push!(boundaries, boundary)
         end
-        push!(boundaries, position + 0.5)
+        boundary += 1
+        push!(boundaries, boundary)
     end
     return boundaries
-end
-
-# How much to widen every gap (of a positive `total_gap_entries`) so that together they take the `total_gaps_fraction`
-# of the axis. Gaps are never narrowed, so this is at least 1, and a fraction of 0 leaves them as they are.
-function gaps_scale(n_entries::Integer, total_gap_entries::Integer, total_gaps_fraction::Real)::Float64
-    @assert total_gap_entries > 0
-    return max(1.0, n_entries * total_gaps_fraction / total_gap_entries)
 end
 
 # The values of the heatmap trace: the `z` of the entries in the padded orders of the rows and the columns (see
