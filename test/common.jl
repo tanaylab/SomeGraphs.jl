@@ -72,6 +72,15 @@ nested_test("common") do
         graph.configuration.figure.width = nothing
         graph.configuration.figure.height = nothing
         @test reinterpret(UInt32, graph.png[17:24]) == hton.(UInt32[700, 450])
+
+        # Unless its content needs a larger figure: here, a dendogram wider than Plotly's default width.
+        heatmap = heatmap_graph(; entries = MatrixValuesData([0 1 2; 3 4 5]))
+        heatmap.configuration.rows.dendogram_size = 800
+        png = heatmap.png
+        sizes = heatmap.sizes
+        @test sizes.plot_width == 800 + MINIMAL_NET_PLOT_SIZE
+        @test reinterpret(UInt32, png[17:24]) ==
+              hton.(UInt32[sizes.margins[1] + sizes.margins[2] + sizes.plot_width, 450])
         return nothing
     end
 
