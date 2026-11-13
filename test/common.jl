@@ -93,6 +93,12 @@ nested_test("common") do
         @test occursin("<html", html)
         @test occursin("html title", html)
         @test occursin("<script src=\"https://cdn.plot.ly/plotly-4.1.1.min.js\"></script>", html)
+
+        # The figure doesn't shrink below the smallest one the graph fits in.
+        sizes = graph.sizes
+        minimal_size = "min-width: $(sizes.minimal_width)px; min-height: $(sizes.minimal_height)px;"
+        @test occursin("<style>.js-plotly-plot { $(minimal_size) }</style>", html)
+
         mktempdir() do directory
             path = joinpath(directory, "graph.html")
             save_graph(graph, path)

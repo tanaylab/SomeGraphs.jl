@@ -399,7 +399,11 @@
 </code>
 </a> writes to an 
 <code>.html
-</code> file. The page of a graph with the same scale and explicit ranges on both axes, whose size isn&#39;t fully given, includes a small script which keeps its plot area at the size the scale allows, with the legends and color scales right after it, as the page&#39;s width changes.
+</code> file. The page of a graph with the same scale and explicit ranges on both axes, whose size isn&#39;t fully given, includes a small script which keeps its plot area at the size the scale allows, with the legends and color scales right after it, as the page&#39;s width changes. A figure whose size isn&#39;t given follows the page&#39;s size, but never shrinks below the smallest figure the graph fits in (see 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>); the page scrolls instead.
 </p>
 <p>You can just write 
 <code>graph.html

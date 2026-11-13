@@ -357,7 +357,9 @@ Render a graph as an HTML page, which shows the interactive Plotly figure. The p
 unless it is `standalone`, and then it includes it (a few megabytes), so it works offline. This is what
 [`save_graph`](@ref) writes to an `.html` file. The page of a graph with the same scale and explicit ranges on both
 axes, whose size isn't fully given, includes a small script which keeps its plot area at the size the scale allows, with
-the legends and color scales right after it, as the page's width changes.
+the legends and color scales right after it, as the page's width changes. A figure whose size isn't given follows the
+page's size, but never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the page scrolls
+instead.
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
@@ -379,9 +381,13 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     else
         ""
     end
+    # The figure follows the page's size, but not below the smallest one the graph fits in; the page scrolls instead.
+    sizes = graph.sizes
+    minimal_size = "min-width: $(sizes.minimal_width)px; min-height: $(sizes.minimal_height)px;"
+    minimal_size_style = "<style>.js-plotly-plot { $(minimal_size) }</style>"
     return """
         <html>
-        <head><meta charset="utf-8" />$(load_plotly_js)</head>
+        <head><meta charset="utf-8" />$(load_plotly_js)$(minimal_size_style)</head>
         <body>
         $(figure_html)$(same_scale_script)
         </body>
