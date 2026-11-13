@@ -1048,6 +1048,7 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
     place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
     set_layout_margins!(layout, figure_configuration, sides_content)
     fit_same_scale_domains!(layout, graph.configuration)
+    store_graph_sizes!(graph, layout)
     return plotly_figure(traces, layout)
 end
 
@@ -1675,6 +1676,7 @@ function Common.graph_to_figure(graph::LineGraph)::PlotlyFigure
     )
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
     fit_same_scale_domains!(layout, graph.configuration)
+    store_graph_sizes!(graph, layout)
 
     return plotly_figure(traces, layout)
 end
@@ -2236,6 +2238,7 @@ function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
     end
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
     fit_same_scale_domains!(layout, graph.configuration)
+    store_graph_sizes!(graph, layout)
 
     return plotly_figure(traces, layout)
 end

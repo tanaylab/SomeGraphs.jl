@@ -187,6 +187,8 @@ SomeGraphs.Common.VectorValuesData
 SomeGraphs.Common.VectorEntitiesData
 SomeGraphs.Common.ArrangementData
 SomeGraphs.Common.SidePlacement
+SomeGraphs.Common.GraphSizes
+SomeGraphs.Common.MINIMAL_NET_PLOT_SIZE
 SomeGraphs.Common.MatrixValuesData
 SomeGraphs.Common.MatrixEntitiesData
 ```

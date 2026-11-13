@@ -614,42 +614,6 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Utilities.validate_axis_sizes">
-<a class="docstring-binding" href="#SomeGraphs.Utilities.validate_axis_sizes">
-<code>SomeGraphs.Utilities.validate_axis_sizes
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">validate_axis_sizes(;
-    axis_name::AbstractString,
-    graphs_gap::Maybe{Real} = nothing,
-    n_graphs::Integer = 1,
-    annotation_size::AnnotationSize,
-    n_annotations::Integer,
-    dendogram_size::Maybe{Real} = nothing,
-    pixel_length::Real,
-)::Nothing
-</code>
-</pre>
-<p>Verify there is at least some space left for the actual graph after leaving space for gaps and/or annotations. These are in pixels, and the 
-<code>pixel_length
-</code> is the most the axis may have: the length which the configured margins leave in the figure (see 
-<a href="common.html#SomeGraphs.Common.MarginsConfiguration">
-<code>MarginsConfiguration
-</code>
-</a>). The margins grow to hold the content of their sides, so the axis may end up shorter; the layout then scales the gaps, annotations and dendogram down to at most a third of the axis.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
 <summary id="SomeGraphs.Utilities.validate_values">
 <a class="docstring-binding" href="#SomeGraphs.Utilities.validate_values">
 <code>SomeGraphs.Utilities.validate_values
@@ -1450,6 +1414,38 @@ SidesContent(figure_configuration::FigureConfiguration)
 </code>. This must be called last, when the 
 <code>sides_content
 </code> is complete.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Utilities.store_graph_sizes!">
+<a class="docstring-binding" href="#SomeGraphs.Utilities.store_graph_sizes!">
+<code>SomeGraphs.Utilities.store_graph_sizes!
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">store_graph_sizes!(graph::Graph, layout::Layout)::Nothing
+</code>
+</pre>
+<p>Keep the 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a> of the final 
+<code>layout
+</code> of a 
+<code>graph
+</code> in its figure configuration. This is for a graph whose layout doesn&#39;t depend on the plot&#39;s size, so it is laid out once; a graph with sizes in pixels is laid out by 
+<code>two_passes_layout
+</code>, which does this itself. A configured size too small for the graph is an error.
 </p>
 </div>
 </section>
@@ -2692,14 +2688,14 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 </a>
 </li>
 <li>
-<a href="utilities.html#SomeGraphs.Utilities.text_width">
-<code>SomeGraphs.Utilities.text_width
+<a href="utilities.html#SomeGraphs.Utilities.store_graph_sizes!">
+<code>SomeGraphs.Utilities.store_graph_sizes!
 </code>
 </a>
 </li>
 <li>
-<a href="utilities.html#SomeGraphs.Utilities.validate_axis_sizes">
-<code>SomeGraphs.Utilities.validate_axis_sizes
+<a href="utilities.html#SomeGraphs.Utilities.text_width">
+<code>SomeGraphs.Utilities.text_width
 </code>
 </a>
 </li>

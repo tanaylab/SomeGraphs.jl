@@ -34,8 +34,9 @@ import ..Utilities.PLOTLY_Y_TICK_LABELS_GAP
 import ..Utilities.SidePanelItem
 import ..Utilities.add_labels!
 import ..Utilities.categorical_legend_labels
-import ..Utilities.configured_plot_pixel_size
 import ..Utilities.legend_side_panel_item
+import ..Utilities.plot_overheads
+import ..Utilities.sub_graphs_overheads
 import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
@@ -271,15 +272,22 @@ function Common.validate_graph(graph::BarsGraph)::Nothing
         graph.configuration.value_axis,
     )
 
-    plot_pixel_width, plot_pixel_height = configured_plot_pixel_size(graph.configuration.figure)
-    validate_axis_sizes(;
-        axis_name = "value",
-        annotation_size = graph.configuration.annotations,
-        n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
-        pixel_length = graph.configuration.values_orientation == VerticalValues ? plot_pixel_height : plot_pixel_width,
-    )
-
     return nothing
+end
+
+function plot_overheads(
+    graph::BarsGraph,
+)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+    # The annotations are stacked along the value axis.
+    overheads = sub_graphs_overheads(;
+        n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
+        annotation_size = graph.configuration.annotations,
+    )
+    if graph.configuration.values_orientation == VerticalValues
+        return (; horizontal = Pair{String, Int}[], vertical = overheads)
+    else
+        return (; horizontal = overheads, vertical = Pair{String, Int}[])
+    end
 end
 
 function Common.graph_to_figure(graph::BarsGraph)::PlotlyFigure
@@ -356,7 +364,7 @@ function Common.graph_to_figure(graph::BarsGraph)::PlotlyFigure
         order = masked_values(collect(1:n_bars), mask, order),
     )
 
-    layout = two_passes_layout(graph.configuration.figure) do plot_pixel_width, plot_pixel_height
+    layout = two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
         return bars_layout(;
             graph,
             has_tick_names = graph.data.bars.names !== nothing,
@@ -742,17 +750,25 @@ function Common.validate_graph(graph::SeriesBarsGraph)::Nothing
         )
     end
 
-    plot_pixel_width, plot_pixel_height = configured_plot_pixel_size(graph.configuration.figure)
-    validate_axis_sizes(;
-        axis_name = "value",
-        graphs_gap = graph.configuration.series_gap,
-        n_graphs = arrangement.n_axes,
-        annotation_size = graph.configuration.annotations,
-        n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
-        pixel_length = graph.configuration.values_orientation == VerticalValues ? plot_pixel_height : plot_pixel_width,
-    )
-
     return nothing
+end
+
+function plot_overheads(
+    graph::SeriesBarsGraph,
+)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+    # The annotations and the gaps between the series are along the value axis.
+    overheads = sub_graphs_overheads(;
+        n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
+        annotation_size = graph.configuration.annotations,
+        n_graphs = series_arrangement(graph).n_axes,
+        graphs_gap = graph.configuration.series_gap,
+        mirrored = graph.configuration.mirrored,
+    )
+    if graph.configuration.values_orientation == VerticalValues
+        return (; horizontal = Pair{String, Int}[], vertical = overheads)
+    else
+        return (; horizontal = overheads, vertical = Pair{String, Int}[])
+    end
 end
 
 # The combination of the mask shared by all the series and the mask of one series (if any).
@@ -1015,7 +1031,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph)::PlotlyFigure
             implicit_values_range = implicit_values_range,
             specific_scaled_ranges = specific_scaled_ranges
 
-            two_passes_layout(graph.configuration.figure) do plot_pixel_width, plot_pixel_height
+            two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
                 return bars_layout(;
                     graph,
                     has_tick_names = graph.data.bars.names !== nothing,

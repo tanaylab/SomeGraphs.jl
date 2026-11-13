@@ -23,6 +23,7 @@ export DashLine
 export DotLine
 export FigureConfiguration
 export Graph
+export GraphSizes
 export HorizontalValues
 export LegendConfiguration
 export LineConfiguration
@@ -30,6 +31,7 @@ export LineStyle
 export Log10Base
 export Log2Base
 export LogBase
+export MINIMAL_NET_PLOT_SIZE
 export MarginsConfiguration
 export MatrixEntitiesData
 export MatrixValuesData
@@ -111,7 +113,8 @@ which can be displayed in interactive environments (such as Jupyter notebooks or
 language (e.g., to display it in a Python or R Jupyter notebook). Accessing the `.html` property will return it as an
 HTML page, which loads plotly.js from the internet, and the `.standalone_html` property as a page which includes it, so
 it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or `.png` property will return the graph as a
-static image (see [`graph_to_image`](@ref)).
+static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property will return the sizes of its figure in
+pixels, including the smallest figure it fits in (see [`GraphSizes`](@ref)).
 
 !!! note
 
@@ -314,6 +317,13 @@ const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
 
 """
+The least width and height, in pixels, of the net plot area of a graph: the plot's area less what it spends on
+annotations, dendograms and gaps (see [`GraphSizes`](@ref)). A heatmap also needs at least a pixel per row and per
+column.
+"""
+const MINIMAL_NET_PLOT_SIZE = 100
+
+"""
     graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
 
 Render a graph as a static image in the `format` (e.g. `"svg"` or `"png"`), in memory. Unlike the Plotly `savefig`
@@ -492,6 +502,39 @@ function Validations.validate(context::ValidationContext, margins_configuration:
 end
 
 """
+    @kwdef struct GraphSizes
+        margins::NTuple{4, Int}
+        plot_width::Int
+        plot_height::Int
+        minimal_width::Int
+        minimal_height::Int
+    end
+
+The sizes of the figure of a graph, in pixels, as its last figure was laid out.
+
+  - `margins` are the final left, right, top and bottom margins. The right margin includes the side panel of the
+    legends and color scales.
+  - `plot_width` and `plot_height` are the size of the plot's area, which the margins leave in the figure.
+  - `minimal_width` and `minimal_height` are the size of the smallest figure whose net plot area is large enough. The
+    net plot area is the plot's area less what it spends on annotations, dendograms and gaps. It must be at least
+    [`MINIMAL_NET_PLOT_SIZE`](@ref) pixels, and a heatmap needs at least a pixel per row and per column.
+
+Access it through the graph's `sizes`. Every figure of the graph refreshes it, and asking for it first makes the figure.
+"""
+@kwdef struct GraphSizes
+    margins::NTuple{4, Int}
+    plot_width::Int
+    plot_height::Int
+    minimal_width::Int
+    minimal_height::Int
+end
+
+function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+"""
     @kwdef mutable struct FigureConfiguration <: Validated
         margins::MarginsConfiguration = MarginsConfiguration()
         width::Maybe{Int} = nothing
@@ -499,6 +542,7 @@ end
         background_color::AbstractString = "white"
         paper_color::AbstractString = "white"
         legends_gap::Int = 10
+        final_sizes::Maybe{GraphSizes} = nothing
     end
 
 Generic configuration that applies to the whole figure. Each complete [`AbstractGraphConfiguration`](@ref) contains a
@@ -516,6 +560,13 @@ the `margins.right`. The `legends_gap` (in pixels) separates the plot from the p
 the legends of a column from each other. Widths are in pixels, but heights are fractions of the plot's height, so the
 legends follow the plot's height when an interactive graph is resized. When the `height` isn't specified, the fractions
 are computed for Plotly's default height (450 pixels).
+
+A `width` or `height` too small for the graph's content is an error: what the margins leave of it, less what the graph
+spends on annotations, dendograms and gaps, must be at least [`MINIMAL_NET_PLOT_SIZE`](@ref) pixels (and for a heatmap,
+a pixel per row or column).
+
+The `final_sizes` holds the sizes of the graph's last figure (see [`GraphSizes`](@ref)). Every figure refreshes it;
+access it through the graph's `sizes`.
 """
 @kwdef mutable struct FigureConfiguration <: Validated
     margins::MarginsConfiguration = MarginsConfiguration()
@@ -524,11 +575,21 @@ are computed for Plotly's default height (450 pixels).
     background_color::AbstractString = "white"
     paper_color::AbstractString = "white"
     legends_gap::Int = 10
+    final_sizes::Maybe{GraphSizes} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::FigureConfiguration, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
+end
+
+function graph_property(graph::Graph, ::Val{:sizes})::GraphSizes
+    if graph.configuration.figure.final_sizes === nothing
+        graph_to_figure(graph)
+    end
+    final_sizes = graph.configuration.figure.final_sizes
+    @assert final_sizes !== nothing
+    return final_sizes
 end
 
 function Validations.validate(context::ValidationContext, figure_configuration::FigureConfiguration)::Nothing

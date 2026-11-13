@@ -14,7 +14,6 @@ SomeGraphs.Utilities.validate_colors
 SomeGraphs.Utilities.fill_color
 SomeGraphs.Utilities.ConfiguredColors
 SomeGraphs.Utilities.configured_colors
-SomeGraphs.Utilities.validate_axis_sizes
 SomeGraphs.Utilities.validate_values
 SomeGraphs.Utilities.validate_numeric_values
 SomeGraphs.Utilities.numeric_values
@@ -37,6 +36,7 @@ SomeGraphs.Utilities.plotly_legend
 SomeGraphs.Utilities.set_layout_legend!
 SomeGraphs.Utilities.place_side_panel!
 SomeGraphs.Utilities.set_layout_margins!
+SomeGraphs.Utilities.store_graph_sizes!
 SomeGraphs.Utilities.plotly_title
 SomeGraphs.Utilities.axis_ticks_prefix
 SomeGraphs.Utilities.axis_ticks_suffix

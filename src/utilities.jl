@@ -49,9 +49,9 @@ export shared_values_title
 export SidesContent
 export sizes_legend_entries
 export SizesLegendEntry
+export store_graph_sizes!
 export SubGraph
 export text_width
-export validate_axis_sizes
 export validate_colors
 export validate_graph_bands
 export validate_numeric_values
@@ -1740,16 +1740,135 @@ function configured_plot_pixel_size(figure_configuration::FigureConfiguration)::
     )
 end
 
-# Build a layout twice: first for the plot's size which the configured margins leave in the figure (or in Plotly's
-# default size), only to find the final margins; then for the plot's size which these margins leave, which is the
-# layout to use. The `build_layout` takes the plot's width and height in pixels.
-function two_passes_layout(build_layout::Function, figure_configuration::FigureConfiguration)::Layout
-    first_layout = build_layout(configured_plot_pixel_size(figure_configuration)...)
-    margin = first_layout[:margin]
-    return build_layout(
-        prefer_data(figure_configuration.width, PLOTLY_DEFAULT_WIDTH) - margin[:l] - margin[:r],
-        prefer_data(figure_configuration.height, PLOTLY_DEFAULT_HEIGHT) - margin[:t] - margin[:b],
+# What a graph spends of its plot's area along each screen axis on other than its data (annotations, dendograms, gaps),
+# in pixels, each with what it is. This doesn't depend on the plot's size. A graph spends nothing by default.
+function plot_overheads(
+    ::Graph,
+)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+    return (; horizontal = Pair{String, Int}[], vertical = Pair{String, Int}[])
+end
+
+# The least width and height of the net plot area of a graph: what is left of the plot's area after its
+# `plot_overheads`. By default this is `MINIMAL_NET_PLOT_SIZE`.
+function least_net_plot_size(::Graph)::@NamedTuple{width::Int, height::Int}
+    return (; width = MINIMAL_NET_PLOT_SIZE, height = MINIMAL_NET_PLOT_SIZE)
+end
+
+# Build the layout of a `graph` twice: first only to find the final margins, then for the plot's size which these
+# margins leave in the figure, which is the layout to use. The `build_layout` takes the plot's width and height in
+# pixels. The figure's size is its configured one, or Plotly's default size, grown if needed to fit the least net plot
+# area. A configured size which doesn't fit it is an error. The resulting sizes are kept in the figure configuration.
+function two_passes_layout(build_layout::Function, graph::Graph)::Layout
+    # The first pass only finds the margins, so its plot is at least large enough for the graph's overheads.
+    least_plot_width, least_plot_height = least_plot_size(graph)
+    configured_plot_width, configured_plot_height = configured_plot_pixel_size(graph.configuration.figure)
+    first_layout =
+        build_layout(max(configured_plot_width, least_plot_width), max(configured_plot_height, least_plot_height))
+    first_margins = layout_margins(first_layout)
+    figure_width, figure_height = fitting_figure_size(graph, first_margins)
+    layout = build_layout(
+        figure_width - first_margins[1] - first_margins[2],
+        figure_height - first_margins[3] - first_margins[4],
     )
+    store_graph_sizes!(graph, layout, figure_width, figure_height)
+    return layout
+end
+
+"""
+    store_graph_sizes!(graph::Graph, layout::Layout)::Nothing
+
+Keep the [`GraphSizes`](@ref) of the final `layout` of a `graph` in its figure configuration. This is for a graph whose
+layout doesn't depend on the plot's size, so it is laid out once; a graph with sizes in pixels is laid out by
+`two_passes_layout`, which does this itself. A configured size too small for the graph is an error.
+"""
+function store_graph_sizes!(graph::Graph, layout::Layout)::Nothing
+    store_graph_sizes!(graph, layout, fitting_figure_size(graph, layout_margins(layout))...)
+    return nothing
+end
+
+function store_graph_sizes!(graph::Graph, layout::Layout, figure_width::Integer, figure_height::Integer)::Nothing
+    least_plot_width, least_plot_height = least_plot_size(graph)
+    margins = layout_margins(layout)
+    graph.configuration.figure.final_sizes = GraphSizes(;
+        margins,
+        plot_width = figure_width - margins[1] - margins[2],
+        plot_height = figure_height - margins[3] - margins[4],
+        minimal_width = margins[1] + margins[2] + least_plot_width,
+        minimal_height = margins[3] + margins[4] + least_plot_height,
+    )
+    return nothing
+end
+
+# The least width and height of the plot's area of a `graph`: its `plot_overheads` and its `least_net_plot_size`.
+function least_plot_size(graph::Graph)::Tuple{Int, Int}
+    overheads = plot_overheads(graph)
+    least_net_size = least_net_plot_size(graph)
+    return (
+        sum(last, overheads.horizontal; init = 0) + least_net_size.width,
+        sum(last, overheads.vertical; init = 0) + least_net_size.height,
+    )
+end
+
+# The width and height of the figure of a `graph` with the left, right, top and bottom `margins`: the configured ones,
+# or Plotly's default ones grown if needed to fit the least plot's size. A configured size which doesn't fit it is an
+# error.
+function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::Tuple{Int, Int}
+    figure_configuration = graph.configuration.figure
+    overheads = plot_overheads(graph)
+    least_net_size = least_net_plot_size(graph)
+    least_plot_width, least_plot_height = least_plot_size(graph)
+    figure_width = fitting_figure_length(;
+        length = figure_configuration.width,
+        default_length = PLOTLY_DEFAULT_WIDTH,
+        margins = margins[1] + margins[2],
+        least_plot_length = least_plot_width,
+        overheads = overheads.horizontal,
+        least_net_length = least_net_size.width,
+        field = "width",
+    )
+    figure_height = fitting_figure_length(;
+        length = figure_configuration.height,
+        default_length = PLOTLY_DEFAULT_HEIGHT,
+        margins = margins[3] + margins[4],
+        least_plot_length = least_plot_height,
+        overheads = overheads.vertical,
+        least_net_length = least_net_size.height,
+        field = "height",
+    )
+    return (figure_width, figure_height)
+end
+
+# The left, right, top and bottom margins of a `layout`, in whole pixels.
+function layout_margins(layout::Layout)::NTuple{4, Int}
+    margin = layout[:margin]
+    return (margin[:l], margin[:r], margin[:t], margin[:b])
+end
+
+# The length of a figure along one axis: the configured `length`, or else the `default_length` grown if needed so the
+# `margins` leave the `least_plot_length`. A configured `length` which doesn't leave it is an error, which lists the
+# `overheads` (along the axis of the `field`) and the `least_net_length`.
+function fitting_figure_length(;
+    length::Maybe{Integer},
+    default_length::Integer,
+    margins::Integer,
+    least_plot_length::Integer,
+    overheads::AbstractVector{Pair{String, Int}},
+    least_net_length::Integer,
+    field::AbstractString,
+)::Int
+    if length === nothing
+        return max(default_length, margins + least_plot_length)
+    end
+    if length < margins + least_plot_length
+        lines = ["too low graph.configuration.figure.$(field): $(length)", "margins: $(margins)"]
+        for (name, pixels) in overheads
+            push!(lines, "$(name): $(pixels)")
+        end
+        push!(lines, "leave a net plot $(field) of: $(length - margins - least_plot_length + least_net_length)")
+        push!(lines, "which is less than: $(least_net_length)")
+        throw(ArgumentError(join(lines, "\n")))
+    end
+    return length
 end
 
 """
@@ -3514,13 +3633,8 @@ function n_sub_graph_gaps(n_graphs::Integer, mirrored::Bool)::Int
     end
 end
 
-# At most this fraction of an axis is spent on the annotations and on the gaps between the sub-graphs; most of the graph
-# should be the graph itself.
-const MAX_OVERHEAD_FRACTION = 1 / 3
-
 # The size of each annotation, the gap following it, the gap between the sub-graphs, and the size of the dendogram (0
-# if none), as fractions of the axis; if together they would take more than `MAX_OVERHEAD_FRACTION` of the axis, they
-# are all scaled down to fit.
+# if none), as fractions of the axis.
 function sub_graph_overhead_sizes(sub_graph::SubGraph)::NTuple{4, Float64}
     pixel_length = sub_graph.pixel_length
     @assert pixel_length !== nothing
@@ -3532,20 +3646,36 @@ function sub_graph_overhead_sizes(sub_graph::SubGraph)::NTuple{4, Float64}
     end
     graphs_gap = prefer_data(sub_graph.graphs_gap, 0) / pixel_length
     dendogram_size = prefer_data(sub_graph.dendogram_size, 0) / pixel_length
-
-    overhead =
-        sub_graph.n_annotations * (annotation_size + annotation_gap) +
-        n_sub_graph_gaps(sub_graph.n_graphs, sub_graph.mirrored) * graphs_gap +
-        dendogram_size
-    if overhead > MAX_OVERHEAD_FRACTION
-        scale = MAX_OVERHEAD_FRACTION / overhead  # UNTESTED
-        annotation_size *= scale  # UNTESTED
-        annotation_gap *= scale  # UNTESTED
-        graphs_gap *= scale  # UNTESTED
-        dendogram_size *= scale  # UNTESTED
-    end
-
     return (annotation_size, annotation_gap, graphs_gap, dendogram_size)
+end
+
+# The pixels a set of sub-graphs along one axis spend on annotations, gaps between the sub-graphs and a dendogram, each
+# with what it is, for `plot_overheads`.
+function sub_graphs_overheads(;
+    n_annotations::Integer = 0,
+    annotation_size::Maybe{AnnotationSize} = nothing,
+    n_graphs::Integer = 1,
+    graphs_gap::Maybe{Integer} = nothing,
+    mirrored::Bool = false,
+    dendogram_size::Integer = 0,
+)::Vector{Pair{String, Int}}
+    overheads = Pair{String, Int}[]
+    if n_annotations > 0
+        @assert annotation_size !== nothing
+        push!(
+            overheads,
+            "$(n_annotations) annotations of $(annotation_size.size) + $(annotation_size.gap)" =>
+                n_annotations * (annotation_size.size + annotation_size.gap),
+        )
+    end
+    n_gaps = n_sub_graph_gaps(n_graphs, mirrored)
+    if graphs_gap !== nothing && graphs_gap > 0 && n_gaps > 0
+        push!(overheads, "$(n_gaps) gaps between graphs of $(graphs_gap)" => n_gaps * graphs_gap)
+    end
+    if dendogram_size > 0
+        push!(overheads, "dendogram" => dendogram_size)
+    end
+    return overheads
 end
 
 """
@@ -3631,68 +3761,6 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
 
     @assert 0 <= start_graph_offset < end_graph_offset <= 1
     return [start_graph_offset, end_graph_offset]
-end
-
-"""
-    validate_axis_sizes(;
-        axis_name::AbstractString,
-        graphs_gap::Maybe{Real} = nothing,
-        n_graphs::Integer = 1,
-        annotation_size::AnnotationSize,
-        n_annotations::Integer,
-        dendogram_size::Maybe{Real} = nothing,
-        pixel_length::Real,
-    )::Nothing
-
-Verify there is at least some space left for the actual graph after leaving space for gaps and/or annotations. These
-are in pixels, and the `pixel_length` is the most the axis may have: the length which the configured margins leave in
-the figure (see [`MarginsConfiguration`](@ref)). The margins grow to hold the content of their sides, so the axis may
-end up shorter; the layout then scales the gaps, annotations and dendogram down to at most a third of the axis.
-"""
-function validate_axis_sizes(;
-    axis_name::AbstractString,
-    graphs_gap::Maybe{Real} = nothing,
-    n_graphs::Integer = 1,
-    annotation_size::AnnotationSize,
-    n_annotations::Integer,
-    dendogram_size::Maybe{Real} = nothing,
-    pixel_length::Real,
-)::Nothing
-    if graphs_gap === nothing
-        graph_gaps_overhead = 0
-    else
-        graph_gaps_overhead = (n_graphs - 1) * graphs_gap
-    end
-
-    annotations_gaps_overhead = n_annotations * annotation_size.gap
-    annotations_sizes_overhead = n_annotations * annotation_size.size
-
-    dendogram_size_overhead = prefer_data(dendogram_size, 0)
-
-    total_overhead_size =
-        graph_gaps_overhead + annotations_gaps_overhead + annotations_sizes_overhead + dendogram_size_overhead
-
-    if total_overhead_size >= pixel_length
-        text = "no space left in the $(axis_name) axis"
-        if graph_gaps_overhead > 0
-            text *=
-                "\nnumber of graphs: $(n_graphs)" *
-                "\nwith gap between graphs: $(graphs_gap) (total: $(graph_gaps_overhead))"
-        end
-        if n_annotations > 0
-            text *=
-                "\nnumber of annotations: $(n_annotations)" *
-                "\nwith gap between annotations: $(annotation_size.gap) (total: $(annotations_gaps_overhead))" *
-                "\nwith size of each annotation: $(annotation_size.size) (total: $(annotations_sizes_overhead))"
-        end
-        if dendogram_size_overhead > 0
-            text *= "\ndendogram size: $(dendogram_size_overhead)"  # UNTESTED
-        end
-        text *= "\nthe total overhead: $(total_overhead_size)" * "\nis not less than the axis length: $(pixel_length)"
-        throw(ArgumentError(text))
-    end
-
-    return nothing
 end
 
 """

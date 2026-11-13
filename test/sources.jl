@@ -135,6 +135,20 @@ nested_test("sources") do
                 return nothing
             end
 
+            # The sizes of the graph's figure are kept in its configuration once it was made, and are reached too.
+            nested_test("sizes") do
+                @test !(:GraphSizes in visited_names(visit_graph_parts, graph))
+                graph.configuration.figure.final_sizes = GraphSizes(;
+                    margins = (10, 10, 10, 10),
+                    plot_width = 680,
+                    plot_height = 430,
+                    minimal_width = 120,
+                    minimal_height = 120,
+                )
+                @test :GraphSizes in visited_names(visit_graph_parts, graph)
+                return nothing
+            end
+
             nested_test("scales") do
                 # A leaf is not walked into, so the scales held by the axes and the colors are not visited on their own.
                 @test !(:ScaleConfiguration in visited_names(visit_graph_parts, graph))

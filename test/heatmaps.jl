@@ -5,6 +5,48 @@ nested_test("heatmaps") do
         8 9 10 11;
     ]))
 
+    # The figure's sizes are kept for the graph. The smallest figure leaves the least net plot area beside what the
+    # graph spends on the dendogram and the gaps, and a configured size below it is an error.
+    nested_test("sizes") do
+        nested_test("()") do
+            sizes = graph.sizes
+            @test (sizes.plot_width, sizes.plot_height) ==
+                  (700 - sizes.margins[1] - sizes.margins[2], 450 - sizes.margins[3] - sizes.margins[4])
+            @test sizes.minimal_width == sizes.margins[1] + sizes.margins[2] + MINIMAL_NET_PLOT_SIZE
+            @test graph.configuration.figure.final_sizes === sizes
+            return nothing
+        end
+
+        nested_test("overheads") do
+            graph.configuration.rows.dendogram_size = 40
+            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
+            minimal_width = graph.sizes.minimal_width
+            @test minimal_width == graph.sizes.margins[1] + graph.sizes.margins[2] + 40 + 5 + MINIMAL_NET_PLOT_SIZE
+            graph.configuration.figure.width = minimal_width - 1
+            @test_throws chomp("""
+                               dendogram: 40
+                               gaps between the columns groups: 5
+                               leave a net plot width of: 99
+                               which is less than: 100
+                               """) graph.fig
+            return nothing
+        end
+
+        # Without a configured size, the figure grows from Plotly's default size to fit.
+        nested_test("grown") do
+            graph.configuration.rows.dendogram_size = 800
+            @test graph.sizes.plot_width == 800 + MINIMAL_NET_PLOT_SIZE
+            return nothing
+        end
+
+        # Each shown row and column needs at least a pixel.
+        nested_test("entries") do
+            graph = heatmap_graph(; entries = MatrixValuesData(rand(Float32, 3, 150)))
+            @test graph.sizes.minimal_width == graph.sizes.margins[1] + graph.sizes.margins[2] + 150
+            return nothing
+        end
+    end
+
     nested_test("fields") do
         fields = entries_matrix_fields(graph)
         @test fields.data.values === graph.data.entries
@@ -565,13 +607,10 @@ nested_test("heatmaps") do
         # A gap's width in pixels becomes a width in data units, so that the entries (each 1 unit wide) and the gaps
         # fill the axis: 4 entries and a gap of 5 pixels on 105 pixels give each entry 25 pixels, so the gap is 0.2.
         nested_test("positions") do
-            gap_per_entry = SomeGraphs.Heatmaps.entries_gaps(
-                [1, 2, 3, 4],
-                [1, 1, 2, 2],
-                nothing,
-                graph.configuration.columns;
-                pixel_length = 105,
-            )
+            gap_pixels_per_entry =
+                SomeGraphs.Heatmaps.entries_gap_pixels([1, 2, 3, 4], [1, 1, 2, 2], nothing, graph.configuration.columns)
+            @test gap_pixels_per_entry == [0, 0, 5, 0]
+            gap_per_entry = SomeGraphs.Heatmaps.entries_gaps(gap_pixels_per_entry; pixel_length = 105)
             @test gap_per_entry == Float32[0, 0, 0.2, 0]
             @test SomeGraphs.Heatmaps.entries_centers(gap_per_entry) == Float32[1, 2, 3.2, 4.2]
             return nothing

@@ -40,8 +40,10 @@ import ..Utilities.PLOTLY_AXIS_TITLE_FONT_SIZE
 import ..Utilities.PLOTLY_TICK_LABEL_FONT_SIZE
 import ..Utilities.add_labels!
 import ..Utilities.legend_side_panel_item
+import ..Utilities.plot_overheads
 import ..Utilities.rotated_label_extent
 import ..Utilities.shown_indices
+import ..Utilities.sub_graphs_overheads
 import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
@@ -745,7 +747,7 @@ function Common.graph_to_figure(graph::DistributionGraph)::PlotlyFigure
         )
     end
 
-    layout = two_passes_layout(graph.configuration.figure) do plot_pixel_width, plot_pixel_height
+    layout = two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
         return distribution_layout(;
             graph,
             implicit_values_range,
@@ -814,7 +816,7 @@ function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
 
     # Rebound, so the closure doesn't box it.
     layout = let has_hovers = has_hovers
-        two_passes_layout(graph.configuration.figure) do plot_pixel_width, plot_pixel_height
+        two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
             return distribution_layout(;
                 graph,
                 implicit_values_range,
@@ -826,6 +828,21 @@ function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
         end
     end
     return plotly_figure(traces, layout)
+end
+
+function plot_overheads(
+    graph::DistributionsGraph,
+)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+    # The distributions are placed along the density axis.
+    overheads = sub_graphs_overheads(;
+        n_graphs = length(displayed_distributions(graph)),
+        graphs_gap = graph.configuration.distributions_gap,
+    )
+    if graph.configuration.distribution.values_orientation == VerticalValues
+        return (; horizontal = overheads, vertical = Pair{String, Int}[])
+    else
+        return (; horizontal = Pair{String, Int}[], vertical = overheads)
+    end
 end
 
 # The (descending, normalized, percent) flags controlling the cumulative density axis, taken from the `distribution` and

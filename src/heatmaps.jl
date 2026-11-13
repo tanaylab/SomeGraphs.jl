@@ -56,7 +56,10 @@ import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.SidePanelItem
 import ..Utilities.categorical_legend_labels
 import ..Utilities.configured_plot_pixel_size
+import ..Utilities.least_net_plot_size
 import ..Utilities.legend_side_panel_item
+import ..Utilities.plot_overheads
+import ..Utilities.sub_graphs_overheads
 import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
@@ -697,25 +700,6 @@ function Common.validate_graph(graph::HeatmapGraph)::Nothing
         graph.configuration.entries.colors,
     )
 
-    # The annotations and the dendogram of the columns are stacked along the vertical axis, and those of the rows along
-    # the horizontal one.
-    plot_pixel_width, plot_pixel_height = configured_plot_pixel_size(graph.configuration.figure)
-    validate_axis_sizes(;
-        axis_name = "columns",
-        annotation_size = graph.configuration.columns.annotations,
-        n_annotations = length(side_annotations(graph.data.columns)),
-        dendogram_size = graph.configuration.columns.dendogram_size,
-        pixel_length = plot_pixel_height,
-    )
-
-    validate_axis_sizes(;
-        axis_name = "rows",
-        annotation_size = graph.configuration.rows.annotations,
-        n_annotations = length(side_annotations(graph.data.rows)),
-        dendogram_size = graph.configuration.rows.dendogram_size,
-        pixel_length = plot_pixel_width,
-    )
-
     rows_sources = side_sources(graph.data.rows, graph.configuration.rows)
     columns_sources = side_sources(graph.data.columns, graph.configuration.columns)
 
@@ -927,14 +911,24 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         values_orientation = VerticalValues,
     )
 
+    rows_gap_pixels_per_entry = entries_gap_pixels(
+        rows_order,
+        graph.data.rows.arrangement.groups.vector,
+        graph.data.rows.arrangement.subgroups.vector,
+        graph.configuration.rows,
+    )
+    columns_gap_pixels_per_entry = entries_gap_pixels(
+        columns_order,
+        graph.data.columns.arrangement.groups.vector,
+        graph.data.columns.arrangement.subgroups.vector,
+        graph.configuration.columns,
+    )
+
     # The gaps before the entries of each side for a plot of a given size in pixels. The rows lie along the plot's
     # height, beside the annotations and the dendogram of the columns, and the columns along its width.
     function rows_gaps(plot_pixel_height::Real)::Maybe{Vector{Float32}}
         return entries_gaps(
-            rows_order,
-            graph.data.rows.arrangement.groups.vector,
-            graph.data.rows.arrangement.subgroups.vector,
-            graph.configuration.rows;
+            rows_gap_pixels_per_entry;
             pixel_length = entries_pixel_length(;
                 plot_pixel_length = plot_pixel_height,
                 n_annotations = n_columns_annotations,
@@ -945,10 +939,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
     end
     function columns_gaps(plot_pixel_width::Real)::Maybe{Vector{Float32}}
         return entries_gaps(
-            columns_order,
-            graph.data.columns.arrangement.groups.vector,
-            graph.data.columns.arrangement.subgroups.vector,
-            graph.configuration.columns;
+            columns_gap_pixels_per_entry;
             pixel_length = entries_pixel_length(;
                 plot_pixel_length = plot_pixel_width,
                 n_annotations = n_rows_annotations,
@@ -958,12 +949,16 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         )
     end
 
-    # The traces are built once, with the gaps for the plot's size which the configured margins leave. The layout finds
-    # the final size, and the positions for it then replace these in place (see below). Which entries have gaps doesn't
-    # depend on the size, only how wide the gaps are.
+    # The traces are built once, with the gaps for the plot's size which the configured margins leave (but at least the
+    # least plot's size). The layout finds the final size, and the positions for it then replace these in place (see
+    # below). Which entries have gaps doesn't depend on the size, only how wide the gaps are.
+    overheads = plot_overheads(graph)
+    least_net_size = least_net_plot_size(graph)
     configured_plot_pixel_width, configured_plot_pixel_height = configured_plot_pixel_size(graph.configuration.figure)
-    rows_gap_per_entry = rows_gaps(configured_plot_pixel_height)
-    columns_gap_per_entry = columns_gaps(configured_plot_pixel_width)
+    rows_gap_per_entry =
+        rows_gaps(max(configured_plot_pixel_height, sum(last, overheads.vertical; init = 0) + least_net_size.height))
+    columns_gap_per_entry =
+        columns_gaps(max(configured_plot_pixel_width, sum(last, overheads.horizontal; init = 0) + least_net_size.width))
     rows_position_per_entry = entries_centers(rows_gap_per_entry)
     columns_position_per_entry = entries_centers(columns_gap_per_entry)
 
@@ -1100,7 +1095,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
 
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
-        two_passes_layout(graph.configuration.figure) do plot_pixel_width, plot_pixel_height
+        two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
             final_rows_gap_per_entry[] = rows_gaps(plot_pixel_height)
             final_columns_gap_per_entry[] = columns_gaps(plot_pixel_width)
             return heatmap_layout(;
@@ -1992,16 +1987,14 @@ function dendogram_coordinates(
     return (values, heights)
 end
 
-# The gap before each shown entry of a side, in data units (0 for none), in the order they are shown, or `nothing` if
-# the side has no gaps. Each entry is 1 unit wide, and a gap's width is converted from pixels so the entries and the
-# gaps together fill the `pixel_length` of the heatmap's part of the axis.
-function entries_gaps(
+# The gap before each shown entry of a side, in pixels (0 for none), in the order they are shown, or `nothing` if the
+# side has no gaps. A boundary between the groups is also a boundary between the subgroups, and gets the groups' gap.
+function entries_gap_pixels(
     order::AbstractVector{<:Integer},
     groups::Maybe{AbstractVector},
     subgroups::Maybe{AbstractVector},
-    side_configuration::HeatmapSideConfiguration;
-    pixel_length::Real,
-)::Maybe{Vector{Float32}}
+    side_configuration::HeatmapSideConfiguration,
+)::Maybe{Vector{Int}}
     groups_gap = side_configuration.groups_gap
     subgroups_gap = side_configuration.subgroups_gap
 
@@ -2011,8 +2004,6 @@ function entries_gaps(
         return nothing
     end
 
-    ## The gap before each entry, in pixels. A boundary between the groups is also a boundary between the subgroups, and
-    ## gets the groups' gap.
     gap_pixels_per_entry = zeros(Int, length(order))
     prev_group = has_groups_gap ? groups[order[1]] : nothing
     prev_subgroup = has_subgroups_gap ? subgroups[order[1]] : nothing
@@ -2033,11 +2024,74 @@ function entries_gaps(
     if all(==(0), gap_pixels_per_entry)
         return nothing
     end
+    return gap_pixels_per_entry
+end
 
-    # Each entry takes an equal share of what the gaps leave of the axis, but at least a pixel.
+# The gap before each shown entry of a side, in data units, from its `gap_pixels_per_entry` (see
+# `entries_gap_pixels`), or `nothing` if the side has no gaps. Each entry is 1 unit wide, and a gap's width is converted
+# from pixels so the entries and the gaps together fill the `pixel_length` of the heatmap's part of the axis.
+function entries_gaps(::Nothing; pixel_length::Real)::Nothing  # NOLINT
+    return nothing
+end
+
+function entries_gaps(gap_pixels_per_entry::AbstractVector{<:Integer}; pixel_length::Real)::Vector{Float32}
+    # Each entry takes an equal share of what the gaps leave of the axis. The figure's size makes this at least a pixel.
     n_entries = length(gap_pixels_per_entry)
-    entry_pixels = max(pixel_length - sum(gap_pixels_per_entry), n_entries) / n_entries
+    entry_pixels = (pixel_length - sum(gap_pixels_per_entry)) / n_entries
+    @assert entry_pixels >= 1
     return Float32.(gap_pixels_per_entry ./ entry_pixels)
+end
+
+function plot_overheads(
+    graph::HeatmapGraph,
+)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+    # The annotations and the dendogram of the rows are stacked along the horizontal axis, beside the columns and their
+    # gaps, and those of the columns along the vertical axis, beside the rows and their gaps.
+    placement = heatmap_placement(graph)
+    horizontal = sub_graphs_overheads(;
+        n_annotations = length(side_annotations(graph.data.rows)),
+        annotation_size = graph.configuration.rows.annotations,
+        dendogram_size = graph.configuration.rows.dendogram_size,
+    )
+    push_side_gaps_overhead!(horizontal, "columns", placement.columns, graph.data.columns, graph.configuration.columns)
+    vertical = sub_graphs_overheads(;
+        n_annotations = length(side_annotations(graph.data.columns)),
+        annotation_size = graph.configuration.columns.annotations,
+        dendogram_size = graph.configuration.columns.dendogram_size,
+    )
+    push_side_gaps_overhead!(vertical, "rows", placement.rows, graph.data.rows, graph.configuration.rows)
+    return (; horizontal, vertical)
+end
+
+# Add the pixels of the gaps between the groups of the shown entries of a side to its axis' `overheads`.
+function push_side_gaps_overhead!(
+    overheads::Vector{Pair{String, Int}},
+    side_name::AbstractString,
+    side_placement::SidePlacement,
+    side_data::HeatmapSideData,
+    side_configuration::HeatmapSideConfiguration,
+)::Nothing
+    gap_pixels_per_entry = entries_gap_pixels(
+        displayed_order(side_placement.order, side_data.entities.mask, false),
+        side_data.arrangement.groups.vector,
+        side_data.arrangement.subgroups.vector,
+        side_configuration,
+    )
+    if gap_pixels_per_entry !== nothing
+        push!(overheads, "gaps between the $(side_name) groups" => sum(gap_pixels_per_entry))
+    end
+    return nothing
+end
+
+function least_net_plot_size(graph::HeatmapGraph)::@NamedTuple{width::Int, height::Int}
+    # Each shown row and column needs at least a pixel.
+    matrix = graph.data.entries.matrix
+    @assert matrix !== nothing
+    rows_mask = graph.data.rows.entities.mask
+    columns_mask = graph.data.columns.entities.mask
+    n_shown_rows = rows_mask === nothing ? size(matrix, 1) : count(rows_mask)
+    n_shown_columns = columns_mask === nothing ? size(matrix, 2) : count(columns_mask)
+    return (; width = max(MINIMAL_NET_PLOT_SIZE, n_shown_columns), height = max(MINIMAL_NET_PLOT_SIZE, n_shown_rows))
 end
 
 # The center of each shown entry of a side, in data units, from the `gap_per_entry` (see `entries_gaps`): the first is

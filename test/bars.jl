@@ -646,20 +646,17 @@ nested_test("series_bars") do
                                    """) validate(ValidationContext(["graph"]), graph)
             end
 
+            # An explicit size too small for what the graph spends on annotations and gaps is an error.
             nested_test("size") do
+                graph.configuration.figure.height = 450
                 graph.configuration.series_gap = 40
                 graph.configuration.annotations.size = 360
                 graph.configuration.annotations.gap = 320
+                @test_throws "ArgumentError: too low graph.configuration.figure.height: 450" graph.fig
                 @test_throws chomp("""
-                                   ArgumentError: no space left in the value axis
-                                   number of graphs: 2
-                                   with gap between graphs: 40 (total: 40)
-                                   number of annotations: 1
-                                   with gap between annotations: 320 (total: 320)
-                                   with size of each annotation: 360 (total: 360)
-                                   the total overhead: 720
-                                   is not less than the axis length: 430.0
-                                   """) validate(ValidationContext(["graph"]), graph)
+                                   1 annotations of 360 + 320: 680
+                                   1 gaps between graphs of 40: 40
+                                   """) graph.fig
             end
         end
 
