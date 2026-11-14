@@ -40,6 +40,7 @@ import ..Utilities.SIZES_LEGEND_ORDER
 import ..Utilities.SidePanelItem
 import ..Utilities.categorical_legend_labels
 import ..Utilities.far_range
+import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
 import ..Utilities.shown_indices
 
@@ -966,90 +967,104 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
     )
 
     has_hovers = points_hovers !== nothing
-    sides_content = SidesContent(graph.configuration.figure)
-    layout = scatters_layout(;
-        graph,
-        scaled_xs_range = scaled_points_xs.range,
-        scaled_ys_range = scaled_points_ys.range,
-        shapes,
-        has_legend = n_legends > 0,
-        has_hovers,
-        sides_content,
-    )
+    has_legend = n_legends > 0
+    # The traces of the legends of sizes, which each pass of the layout makes anew; the last pass is the final one.
+    sizes_legends_traces = Ref(GenericTrace[])
+    final_layout = finalize_layout(graph) do graph, _, _
+        sides_content = SidesContent(graph.configuration.figure)
+        layout = scatters_layout(;
+            graph,
+            scaled_xs_range = scaled_points_xs.range,
+            scaled_ys_range = scaled_points_ys.range,
+            shapes,
+            has_legend,
+            has_hovers,
+            sides_content,
+        )
 
-    set_layout_selection!(layout, graph)
+        set_layout_selection!(layout, graph)
 
-    # The side panel holds the categorical legends, then the color scales, then the legends of sizes.
-    figure_configuration = graph.configuration.figure
-    side_panel_items = SidePanelItem[]
-    legend_index = 0
-    for configured in (configured_points, configured_borders, configured_edges)
-        if configured.legend !== nothing
-            legend_index += 1
-            set_layout_legend!(layout, legend_index; title = configured.colors.colors_title)
-            push!(
-                side_panel_items,
-                legend_side_panel_item(;
-                    legend = configured.legend,
-                    labels = categorical_legend_labels(configured.colors),
+        # The side panel holds the categorical legends, then the color scales, then the legends of sizes.
+        figure_configuration = graph.configuration.figure
+        side_panel_items = SidePanelItem[]
+        legend_index = 0
+        for configured in (configured_points, configured_borders, configured_edges)
+            if configured.legend !== nothing
+                legend_index += 1
+                set_layout_legend!(layout, legend_index; title = configured.colors.colors_title)
+                push!(
+                    side_panel_items,
+                    legend_side_panel_item(;
+                        legend = configured.legend,
+                        labels = categorical_legend_labels(configured.colors),
+                        title = configured.colors.colors_title,
+                        legend_configuration = configured.colors.colors_configuration.legend,
+                        default_order = CATEGORICAL_LEGEND_ORDER,
+                        figure_configuration,
+                        sides_content,
+                    ),
+                )
+            end
+        end
+
+        for configured in (configured_points, configured_borders, configured_edges)
+            if configured.colors.colors_scale_index !== nothing
+                set_layout_colorscale!(;
+                    layout,
+                    colors_scale_index = configured.colors.colors_scale_index,
+                    colors_configuration = configured.colors.colors_configuration,
+                    scaled_colors_palette = configured.colors.scaled_colors_palette,
+                    range = configured.colors.final_colors_range,
                     title = configured.colors.colors_title,
-                    legend_configuration = configured.colors.colors_configuration.legend,
-                    default_order = CATEGORICAL_LEGEND_ORDER,
+                    show_scale = configured.colors.show_scale,
                     figure_configuration,
+                    side_panel_items,
                     sides_content,
-                ),
-            )
+                )
+            end
         end
-    end
 
-    for configured in (configured_points, configured_borders, configured_edges)
-        if configured.colors.colors_scale_index !== nothing
-            set_layout_colorscale!(;
-                layout,
-                colors_scale_index = configured.colors.colors_scale_index,
-                colors_configuration = configured.colors.colors_configuration,
-                scaled_colors_palette = configured.colors.scaled_colors_palette,
-                range = configured.colors.final_colors_range,
-                title = configured.colors.colors_title,
-                show_scale = configured.colors.show_scale,
-                figure_configuration,
-                side_panel_items,
-                sides_content,
-            )
+        # Each legend of sizes is a Plotly legend of its own, after the categorical ones.
+        sizes_legends_traces[] = GenericTrace[]
+        reference_pixel_size = prefer_data(configured_points.pixel_size, graph.configuration.points.sizes.smallest)
+        for (kind, configured, sizes_configuration) in (
+            (:points, configured_points, graph.configuration.points.sizes),
+            (:borders, configured_borders, graph.configuration.borders.sizes),
+            (:edges, configured_edges, graph.configuration.edges.sizes),
+        )
+            entries = configured.sizes_legend_entries
+            if entries !== nothing
+                legend_index += 1
+                push_sizes_legend!(;
+                    layout,
+                    traces = sizes_legends_traces[],
+                    configured,
+                    kind,
+                    reference_pixel_size,
+                    legend_index,
+                )
+                push!(
+                    side_panel_items,
+                    legend_side_panel_item(;
+                        legend = plotly_legend(legend_index),
+                        labels = String[entry.label for entry in entries],
+                        title = configured.sizes_title,
+                        legend_configuration = sizes_configuration.legend,
+                        default_order = SIZES_LEGEND_ORDER,
+                        figure_configuration,
+                        sides_content,
+                    ),
+                )
+            end
         end
-    end
 
-    # Each legend of sizes is a Plotly legend of its own, after the categorical ones.
-    reference_pixel_size = prefer_data(configured_points.pixel_size, graph.configuration.points.sizes.smallest)
-    for (kind, configured, sizes_configuration) in (
-        (:points, configured_points, graph.configuration.points.sizes),
-        (:borders, configured_borders, graph.configuration.borders.sizes),
-        (:edges, configured_edges, graph.configuration.edges.sizes),
-    )
-        entries = configured.sizes_legend_entries
-        if entries !== nothing
-            legend_index += 1
-            push_sizes_legend!(; layout, traces, configured, kind, reference_pixel_size, legend_index)
-            push!(
-                side_panel_items,
-                legend_side_panel_item(;
-                    legend = plotly_legend(legend_index),
-                    labels = String[entry.label for entry in entries],
-                    title = configured.sizes_title,
-                    legend_configuration = sizes_configuration.legend,
-                    default_order = SIZES_LEGEND_ORDER,
-                    figure_configuration,
-                    sides_content,
-                ),
-            )
-        end
+        place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
+        set_layout_margins!(layout, figure_configuration, sides_content)
+        fit_same_scale_domains!(layout, graph.configuration)
+        return layout
     end
-
-    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
-    set_layout_margins!(layout, figure_configuration, sides_content)
-    fit_same_scale_domains!(layout, graph.configuration)
-    store_graph_sizes!(graph, layout)
-    return plotly_figure(traces, layout)
+    append!(traces, sizes_legends_traces[])
+    return plotly_figure(traces, final_layout)
 end
 
 # The color of the symbols in the legend of sizes. It is neutral, since the sizes do not depend on the colors.
@@ -1664,21 +1679,23 @@ function Common.graph_to_figure(graph::LineGraph)::PlotlyFigure
         is_plotly_log = true,
     )
 
-    sides_content = SidesContent(graph.configuration.figure)
-    layout = scatters_layout(;
-        graph,
-        scaled_xs_range = scaled_points_xs.range,
-        scaled_ys_range = scaled_points_ys.range,
-        shapes,
-        has_legend = false,
-        has_hovers = hovers !== nothing,
-        sides_content,
-    )
-    set_layout_margins!(layout, graph.configuration.figure, sides_content)
-    fit_same_scale_domains!(layout, graph.configuration)
-    store_graph_sizes!(graph, layout)
+    final_layout = finalize_layout(graph) do graph, _, _
+        sides_content = SidesContent(graph.configuration.figure)
+        layout = scatters_layout(;
+            graph,
+            scaled_xs_range = scaled_points_xs.range,
+            scaled_ys_range = scaled_points_ys.range,
+            shapes,
+            has_legend = false,
+            has_hovers = hovers !== nothing,
+            sides_content,
+        )
+        set_layout_margins!(layout, graph.configuration.figure, sides_content)
+        fit_same_scale_domains!(layout, graph.configuration)
+        return layout
+    end
 
-    return plotly_figure(traces, layout)
+    return plotly_figure(traces, final_layout)
 end
 
 """
@@ -2212,35 +2229,42 @@ function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
         is_plotly_log = true,
     )
 
-    sides_content = SidesContent(graph.configuration.figure)
-    layout = scatters_layout(;
-        graph,
-        scaled_xs_range,
-        scaled_ys_range,
-        shapes,
-        has_legend = graph.configuration.legend.show,
-        has_hovers,
-        sides_content,
-    )
+    # Rebound, so the closure doesn't box them.
+    final_layout = let has_hovers = has_hovers, scaled_ys_range = scaled_ys_range
+        finalize_layout(graph) do graph, _, _
+            sides_content = SidesContent(graph.configuration.figure)
+            layout = scatters_layout(;
+                graph,
+                scaled_xs_range,
+                scaled_ys_range,
+                shapes,
+                has_legend = graph.configuration.legend.show,
+                has_hovers,
+                sides_content,
+            )
 
-    if graph.configuration.legend.show
-        set_layout_legend!(layout, 1; title = nothing)
-        item = legend_side_panel_item(;
-            legend = plotly_legend(1),
-            labels = AbstractString[line.name for line in graph.data.lines if line.is_shown && line.name !== nothing],
-            title = nothing,
-            legend_configuration = graph.configuration.legend,
-            default_order = CATEGORICAL_LEGEND_ORDER,
-            figure_configuration = graph.configuration.figure,
-            sides_content,
-        )
-        place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)
+            if graph.configuration.legend.show
+                set_layout_legend!(layout, 1; title = nothing)
+                item = legend_side_panel_item(;
+                    legend = plotly_legend(1),
+                    labels = AbstractString[
+                        line.name for line in graph.data.lines if line.is_shown && line.name !== nothing
+                    ],
+                    title = nothing,
+                    legend_configuration = graph.configuration.legend,
+                    default_order = CATEGORICAL_LEGEND_ORDER,
+                    figure_configuration = graph.configuration.figure,
+                    sides_content,
+                )
+                place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)
+            end
+            set_layout_margins!(layout, graph.configuration.figure, sides_content)
+            fit_same_scale_domains!(layout, graph.configuration)
+            return layout
+        end
     end
-    set_layout_margins!(layout, graph.configuration.figure, sides_content)
-    fit_same_scale_domains!(layout, graph.configuration)
-    store_graph_sizes!(graph, layout)
 
-    return plotly_figure(traces, layout)
+    return plotly_figure(traces, final_layout)
 end
 
 function unify_lines_points(

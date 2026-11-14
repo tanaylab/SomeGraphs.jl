@@ -35,6 +35,28 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # The size of the data area may be given instead of the figure's, which then holds it beside the dendogram. The
+        # data area includes the gaps, so a data size too small for them and the least net data area is an error.
+        nested_test("data_size") do
+            graph.configuration.rows.dendogram_size = 40
+            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
+            graph.configuration.figure.data_size.width = 300
+            sizes = graph.sizes
+            @test sizes.data.width == 300
+            @test sizes.net_data.width == 295
+            @test sizes.figure.width == sizes.margins[1] + sizes.margins[2] + 40 + 300
+            @test graph.fig.layout[:width] == sizes.figure.width
+            @test graph.configuration.figure.size.width === nothing
+            graph.configuration.figure.data_size.width = 104
+            @test_throws chomp("""
+                               too low graph.configuration.figure.data_size.width: 104
+                               gaps between the columns groups: 5
+                               leave a net data width of: 99
+                               which is less than: 100
+                               """) graph.fig
+            return nothing
+        end
+
         # The least net data area may be configured, for each dimension.
         nested_test("minimal") do
             graph.configuration.figure.minimal_net_data_size.width = 50

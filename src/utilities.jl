@@ -49,7 +49,6 @@ export shared_values_title
 export SidesContent
 export sizes_legend_entries
 export SizesLegendEntry
-export store_graph_sizes!
 export SubGraph
 export text_width
 export validate_colors
@@ -1761,51 +1760,106 @@ function least_net_data_size(graph::Graph)::PixelSize
     return graph.configuration.figure.minimal_net_data_size
 end
 
-# Build the layout of a `graph` twice: first only to find the final margins, then for the plot's size which these
-# margins leave in the figure, which is the layout to use. The `build_layout` takes the plot's width and height in
-# pixels. The figure's size is its configured one, or Plotly's default size, grown if needed to fit the least net data
-# area. A configured size which doesn't fit it is an error. The resulting sizes are kept in the figure configuration.
-function two_passes_layout(build_layout::Function, graph::Graph)::Layout
+# Build the layout of a `graph` at least twice: first only to find the final margins, then for the plot's size which
+# these margins leave in the figure, which is the layout to use. The `build_layout` takes the graph to lay out and the
+# plot's width and height in pixels. The figure's size is its configured `size`, or the size which holds its configured
+# `data_size`, or else Plotly's default size, grown if needed to fit the least net data area. A configured size which
+# doesn't fit it is an error. The second pass lays out a copy of the `graph` whose `size` holds the size derived from
+# the `data_size`, if any. The resulting `GraphSizes` are kept in the figure configuration of the `graph`.
+function finalize_layout(build_layout::Function, graph::Graph)::Layout
     # The first pass only finds the margins, so its plot is at least large enough for the graph's overheads.
+    figure_configuration = graph.configuration.figure
+    overheads = data_overheads(graph)
     least_plot_size = least_plot_pixel_size(graph)
-    configured_plot_width, configured_plot_height = configured_plot_pixel_size(graph.configuration.figure)
-    first_layout = build_layout(
-        max(configured_plot_width, least_plot_size.width),
-        max(configured_plot_height, least_plot_size.height),
-    )
-    first_margins = layout_margins(first_layout)
-    figure_size = fitting_figure_size(graph, first_margins)
+    configured_plot_width, configured_plot_height = configured_plot_pixel_size(figure_configuration)
+    first_plot_width = max(configured_plot_width, least_plot_size.width)
+    first_plot_height = max(configured_plot_height, least_plot_size.height)
+    data_width = figure_configuration.data_size.width
+    if data_width !== nothing
+        first_plot_width = sum(last, overheads.width; init = 0) + data_width
+    end
+    data_height = figure_configuration.data_size.height
+    if data_height !== nothing
+        first_plot_height = sum(last, overheads.height; init = 0) + data_height
+    end
+    margins = layout_margins(build_layout(graph, first_plot_width, first_plot_height))
+
+    # The margins depend a little on the figure's size, which depends on the margins, so the passes repeat until the
+    # margins settle (they do at once in practice).
+    figure_size = fitting_figure_size(graph, margins)
     layout = build_layout(
-        figure_size.width - first_margins[1] - first_margins[2],
-        figure_size.height - first_margins[3] - first_margins[4],
+        sized_graph(graph, figure_size),
+        figure_size.width - margins[1] - margins[2],
+        figure_size.height - margins[3] - margins[4],
     )
+    for _ in 3:MAX_LAYOUT_PASSES
+        final_margins = layout_margins(layout)
+        if final_margins == margins
+            break
+        end
+        margins = final_margins
+        figure_size = fitting_figure_size(graph, margins)
+        layout = build_layout(
+            sized_graph(graph, figure_size),
+            figure_size.width - margins[1] - margins[2],
+            figure_size.height - margins[3] - margins[4],
+        )
+    end
     store_graph_sizes!(graph, layout, figure_size)
     return layout
 end
 
-"""
-    store_graph_sizes!(graph::Graph, layout::Layout)::Nothing
+# The most times a layout is built, while its margins don't settle.
+const MAX_LAYOUT_PASSES = 4
 
-Keep the [`GraphSizes`](@ref) of the final `layout` of a `graph` in its figure configuration. This is for a graph whose
-layout doesn't depend on the plot's size, so it is laid out once; a graph with sizes in pixels is laid out by
-`two_passes_layout`, which does this itself. A configured size too small for the graph is an error.
-"""
-function store_graph_sizes!(graph::Graph, layout::Layout)::Nothing
-    store_graph_sizes!(graph, layout, fitting_figure_size(graph, layout_margins(layout)))
-    return nothing
+# The `graph`, or a copy of it whose figure `size` holds the dimensions of the `figure_size` which are given by its
+# `data_size`. The copy shares everything else with the `graph`.
+function sized_graph(graph::Graph, figure_size::PixelSize)::Graph
+    figure_configuration = graph.configuration.figure
+    data_size = figure_configuration.data_size
+    if data_size.width === nothing && data_size.height === nothing
+        return graph
+    end
+    sized_figure_configuration = with_field(
+        with_field(
+            figure_configuration,
+            :size,
+            MaybePixelSize(;
+                width = data_size.width === nothing ? figure_configuration.size.width : figure_size.width,
+                height = data_size.height === nothing ? figure_configuration.size.height : figure_size.height,
+            ),
+        ),
+        :data_size,
+        MaybePixelSize(),
+    )
+    return Graph(graph.data, with_field(graph.configuration, :figure, sized_figure_configuration))
 end
 
+# A shallow copy of the `value` whose `field` is the `field_value` instead.
+function with_field(value::T, field::Symbol, field_value::Any)::T where {T}
+    return T((name == field ? field_value : getfield(value, name) for name in fieldnames(T))...)
+end
+
+# Keep the `GraphSizes` of the final `layout` of a `graph`, whose figure is of the `figure_size`, in its figure
+# configuration.
 function store_graph_sizes!(graph::Graph, layout::Layout, figure_size::PixelSize)::Nothing
     overheads = data_overheads(graph)
+    gaps = data_gaps(graph)
     least_plot_size = least_plot_pixel_size(graph)
     margins = layout_margins(layout)
     plot_size = PixelSize(figure_size.width - margins[1] - margins[2], figure_size.height - margins[3] - margins[4])
+    data_size = PixelSize(
+        plot_size.width - sum(last, overheads.width; init = 0),
+        plot_size.height - sum(last, overheads.height; init = 0),
+    )
     graph.configuration.figure.final_sizes = GraphSizes(;
         margins,
+        figure = figure_size,
         plot = plot_size,
-        data = PixelSize(
-            plot_size.width - sum(last, overheads.width; init = 0),
-            plot_size.height - sum(last, overheads.height; init = 0),
+        data = data_size,
+        net_data = PixelSize(
+            data_size.width - sum(last, gaps.width; init = 0),
+            data_size.height - sum(last, gaps.height; init = 0),
         ),
         minimal = PixelSize(
             margins[1] + margins[2] + least_plot_size.width,
@@ -1826,8 +1880,9 @@ function least_plot_pixel_size(graph::Graph)::PixelSize
     )
 end
 
-# The size of the figure of a `graph` with the left, right, top and bottom `margins`: the configured one, or Plotly's
-# default one grown if needed to fit the least plot's size. A configured size which doesn't fit it is an error.
+# The size of the figure of a `graph` with the left, right, top and bottom `margins`: the configured one, or the one
+# which holds the configured data size, or Plotly's default one grown if needed to fit the least plot's size. A
+# configured size which doesn't fit it is an error.
 function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize
     figure_configuration = graph.configuration.figure
     overheads = data_overheads(graph)
@@ -1836,6 +1891,7 @@ function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize
     return PixelSize(
         fitting_figure_length(;
             length = figure_configuration.size.width,
+            data_length = figure_configuration.data_size.width,
             default_length = PLOTLY_DEFAULT_WIDTH,
             margins = margins[1] + margins[2],
             overheads = overheads.width,
@@ -1845,6 +1901,7 @@ function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize
         ),
         fitting_figure_length(;
             length = figure_configuration.size.height,
+            data_length = figure_configuration.data_size.height,
             default_length = PLOTLY_DEFAULT_HEIGHT,
             margins = margins[3] + margins[4],
             overheads = overheads.height,
@@ -1861,11 +1918,13 @@ function layout_margins(layout::Layout)::NTuple{4, Int}
     return (margin[:l], margin[:r], margin[:t], margin[:b])
 end
 
-# The length of a figure along one axis: the configured `length`, or else the `default_length` grown if needed so that
-# the `margins`, the `overheads` and the `gaps` leave the `least_net_length`. A configured `length` which doesn't leave
-# it is an error, which lists what takes the space along the axis of the `field`.
+# The length of a figure along one axis: the configured `length`, or the length which holds the configured
+# `data_length` beside the `margins` and the `overheads`, or else the `default_length` grown if needed so that the
+# `margins`, the `overheads` and the `gaps` leave the `least_net_length`. A configured length which doesn't leave it is
+# an error, which lists what takes the space along the axis of the `field`.
 function fitting_figure_length(;
     length::Maybe{Integer},
+    data_length::Maybe{Integer},
     default_length::Integer,
     margins::Integer,
     overheads::AbstractVector{Pair{String, Int}},
@@ -1873,20 +1932,55 @@ function fitting_figure_length(;
     least_net_length::Integer,
     field::AbstractString,
 )::Int
-    spent = margins + sum(last, overheads; init = 0) + sum(last, gaps; init = 0)
-    if length === nothing
-        return max(default_length, spent + least_net_length)
-    end
-    if length < spent + least_net_length
-        lines = ["too low graph.configuration.figure.size.$(field): $(length)", "margins: $(margins)"]
-        for (name, pixels) in vcat(overheads, gaps)
-            push!(lines, "$(name): $(pixels)")
+    overheads_length = sum(last, overheads; init = 0)
+    gaps_length = sum(last, gaps; init = 0)
+    if data_length !== nothing
+        if data_length < gaps_length + least_net_length
+            throw(
+                too_small_error(;
+                    lines = ["too low graph.configuration.figure.data_size.$(field): $(data_length)"],
+                    spent = gaps,
+                    net_length = data_length - gaps_length,
+                    least_net_length,
+                    field,
+                ),
+            )
         end
-        push!(lines, "leave a net data $(field) of: $(length - spent)")
-        push!(lines, "which is less than: $(least_net_length)")
-        throw(ArgumentError(join(lines, "\n")))
+        return margins + overheads_length + data_length
+    end
+    spent_length = margins + overheads_length + gaps_length
+    if length === nothing
+        return max(default_length, spent_length + least_net_length)
+    end
+    if length < spent_length + least_net_length
+        throw(
+            too_small_error(;
+                lines = ["too low graph.configuration.figure.size.$(field): $(length)", "margins: $(margins)"],
+                spent = vcat(overheads, gaps),
+                net_length = length - spent_length,
+                least_net_length,
+                field,
+            ),
+        )
     end
     return length
+end
+
+# The error of a configured size which leaves a `net_length` less than the `least_net_length`, which starts with the
+# `lines` and lists what was `spent` along the axis of the `field`.
+function too_small_error(;
+    lines::Vector{String},
+    spent::AbstractVector{Pair{String, Int}},
+    net_length::Integer,
+    least_net_length::Integer,
+    field::AbstractString,
+)::ArgumentError
+    for (name, pixels) in spent
+        push!(lines, "$(name): $(pixels)")
+    end
+    push!(lines, "leave a net data $(field) of: $(net_length)")
+    push!(lines, "which is less than: $(least_net_length)")
+    return ArgumentError(join(lines, "\n"))
 end
 
 """

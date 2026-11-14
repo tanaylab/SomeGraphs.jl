@@ -37,10 +37,10 @@ import ..Utilities.add_labels!
 import ..Utilities.categorical_legend_labels
 import ..Utilities.data_gaps
 import ..Utilities.data_overheads
+import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
 import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
-import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
 """
@@ -365,7 +365,7 @@ function Common.graph_to_figure(graph::BarsGraph)::PlotlyFigure
         order = masked_values(collect(1:n_bars), mask, order),
     )
 
-    layout = two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
+    layout = finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
         return bars_layout(;
             graph,
             has_tick_names = graph.data.bars.names !== nothing,
@@ -1041,7 +1041,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph)::PlotlyFigure
             implicit_values_range = implicit_values_range,
             specific_scaled_ranges = specific_scaled_ranges
 
-            two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
+            finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
                 return bars_layout(;
                     graph,
                     has_tick_names = graph.data.bars.names !== nothing,

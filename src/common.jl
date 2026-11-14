@@ -335,13 +335,7 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     figure = graph_to_figure(graph)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
-    PlotlyKaleido.savefig(
-        image,
-        figure;
-        width = sizes.margins[1] + sizes.margins[2] + sizes.plot.width,
-        height = sizes.margins[3] + sizes.margins[4] + sizes.plot.height,
-        format,
-    )
+    PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)
     return take!(image)
 end
 
@@ -409,8 +403,11 @@ function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)
         return false
     end
     scales = (configuration.x_axis.scale, configuration.y_axis.scale)
-    return all(scale.minimum !== nothing && scale.maximum !== nothing for scale in scales) &&
-           (configuration.figure.size.width === nothing || configuration.figure.size.height === nothing)
+    figure = configuration.figure
+    return all(scale.minimum !== nothing && scale.maximum !== nothing for scale in scales) && (
+        (figure.size.width === nothing && figure.data_size.width === nothing) ||
+        (figure.size.height === nothing && figure.data_size.height === nothing)
+    )
 end
 
 """
@@ -541,8 +538,10 @@ end
 """
     @kwdef struct GraphSizes
         margins::NTuple{4, Int}
+        figure::PixelSize
         plot::PixelSize
         data::PixelSize
+        net_data::PixelSize
         minimal::PixelSize
     end
 
@@ -551,10 +550,11 @@ margins, the plot's area they leave, and within it the data area, beside the ann
 
   - `margins` are the final left, right, top and bottom margins. The right margin includes the side panel of the
     legends and color scales.
+  - `figure` is the size of the whole figure.
   - `plot` is the size of the plot's area, which the margins leave in the figure.
   - `data` is the size of the data area, which is the plot's area less what the graph spends beside it on annotations
-    and dendograms. It includes the gaps between groups of entries or between sub-graphs. The data area less these
-    gaps is the net data area.
+    and dendograms. It includes the gaps between groups of entries or between sub-graphs.
+  - `net_data` is the size of the net data area, which is the data area less these gaps.
   - `minimal` is the size of the smallest figure whose net data area is large enough (see the `minimal_net_data_size`
     of [`FigureConfiguration`](@ref), and the `max_entries_per_pixel` of the sides of a heatmap).
 
@@ -562,8 +562,10 @@ Access it through the graph's `sizes`. Every figure of the graph refreshes it, a
 """
 @kwdef struct GraphSizes
     margins::NTuple{4, Int}
+    figure::PixelSize
     plot::PixelSize
     data::PixelSize
+    net_data::PixelSize
     minimal::PixelSize
 end
 
@@ -576,6 +578,7 @@ end
     @kwdef mutable struct FigureConfiguration <: Validated
         margins::MarginsConfiguration = MarginsConfiguration()
         size::MaybePixelSize = MaybePixelSize()
+        data_size::MaybePixelSize = MaybePixelSize()
         minimal_net_data_size::PixelSize = PixelSize(100, 100)
         background_color::AbstractString = "white"
         paper_color::AbstractString = "white"
@@ -588,6 +591,12 @@ Generic configuration that applies to the whole figure. Each complete [`Abstract
 
 The optional `width` and `height` of the `size` are in pixels, that is, 1/96 of an inch. The `margins` are specified in
 the same units.
+
+Instead of the figure's size, you can specify the size of its data area, by the `width` and `height` of the
+`data_size` (see [`GraphSizes`](@ref)). The figure's size is then whatever holds this data area, beside the margins,
+annotations and dendograms. This gives graphs whose margins, legends or annotations differ data areas of the same size,
+so they can be compared on the same page. Specifying both the `size` and the `data_size` of the same dimension is an
+error.
 
 You can also manually change the `background_color` (inside the graph's area) and `paper_color` (outside the graph's
 area, that is, the margins).
@@ -609,6 +618,7 @@ access it through the graph's `sizes`.
 @kwdef mutable struct FigureConfiguration <: Validated
     margins::MarginsConfiguration = MarginsConfiguration()
     size::MaybePixelSize = MaybePixelSize()
+    data_size::MaybePixelSize = MaybePixelSize()
     minimal_net_data_size::PixelSize = PixelSize(100, 100)
     background_color::AbstractString = "white"
     paper_color::AbstractString = "white"
@@ -632,16 +642,30 @@ end
 
 function Validations.validate(context::ValidationContext, figure_configuration::FigureConfiguration)::Nothing
     validate_field(context, "margins", figure_configuration.margins)
-    validate_in(context, "size") do
-        validate_in(context, "width") do
-            validate_is_above(context, figure_configuration.size.width, 0)
+    for field in ("size", "data_size")
+        size = getfield(figure_configuration, Symbol(field))
+        validate_in(context, field) do
+            validate_in(context, "width") do
+                validate_is_above(context, size.width, 0)
+                return nothing
+            end
+            validate_in(context, "height") do
+                validate_is_above(context, size.height, 0)
+                return nothing
+            end
             return nothing
         end
-        validate_in(context, "height") do
-            validate_is_above(context, figure_configuration.size.height, 0)
-            return nothing
+    end
+    for dimension in (:width, :height)
+        if getfield(figure_configuration.size, dimension) !== nothing &&
+           getfield(figure_configuration.data_size, dimension) !== nothing
+            throw(
+                ArgumentError(
+                    "can't specify both $(location(context)).size.$(dimension)\n" *
+                    "and $(location(context)).data_size.$(dimension)",
+                ),
+            )
         end
-        return nothing
     end
     validate_in(context, "minimal_net_data_size") do
         validate_in(context, "width") do

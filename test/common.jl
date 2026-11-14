@@ -152,6 +152,23 @@ nested_test("common") do
                                """) validate(context, figure)
         end
 
+        nested_test("data_size") do
+            figure.data_size.width = 0
+            @test_throws chomp("""
+                               ArgumentError: too low figure.data_size.width: 0
+                               is not above: 0
+                               """) validate(context, figure)
+        end
+
+        nested_test("both") do
+            figure.size.height = 300
+            figure.data_size.height = 200
+            @test_throws chomp("""
+                               ArgumentError: can't specify both figure.size.height
+                               and figure.data_size.height
+                               """) validate(context, figure)
+        end
+
         nested_test("minimal_net_data_size") do
             figure.minimal_net_data_size.width = 0
             @test_throws chomp("""

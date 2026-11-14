@@ -264,6 +264,17 @@ nested_test("points") do
         return nothing
     end
 
+    # The size of the data area may be given instead of the figure's, which then holds it beside the margins.
+    nested_test("data_size") do
+        graph.configuration.figure.data_size.width = 300
+        graph.configuration.figure.data_size.height = 200
+        sizes = graph.sizes
+        @test (sizes.data.width, sizes.data.height) == (300, 200)
+        @test sizes.figure.width == sizes.margins[1] + sizes.margins[2] + 300
+        @test sizes.figure.height == sizes.margins[3] + sizes.margins[4] + 200
+        return nothing
+    end
+
     nested_test("horizontal") do
         graph.configuration.horizontal_bands.low.offset = 25
         graph.configuration.horizontal_bands.middle.offset = 50

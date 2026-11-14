@@ -1423,38 +1423,6 @@ SidesContent(figure_configuration::FigureConfiguration)
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Utilities.store_graph_sizes!">
-<a class="docstring-binding" href="#SomeGraphs.Utilities.store_graph_sizes!">
-<code>SomeGraphs.Utilities.store_graph_sizes!
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">store_graph_sizes!(graph::Graph, layout::Layout)::Nothing
-</code>
-</pre>
-<p>Keep the 
-<a href="common.html#SomeGraphs.Common.GraphSizes">
-<code>GraphSizes
-</code>
-</a> of the final 
-<code>layout
-</code> of a 
-<code>graph
-</code> in its figure configuration. This is for a graph whose layout doesn&#39;t depend on the plot&#39;s size, so it is laid out once; a graph with sizes in pixels is laid out by 
-<code>two_passes_layout
-</code>, which does this itself. A configured size too small for the graph is an error.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
 <summary id="SomeGraphs.Utilities.plotly_title">
 <a class="docstring-binding" href="#SomeGraphs.Utilities.plotly_title">
 <code>SomeGraphs.Utilities.plotly_title
@@ -2686,12 +2654,6 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <li>
 <a href="utilities.html#SomeGraphs.Utilities.sizes_legend_entries">
 <code>SomeGraphs.Utilities.sizes_legend_entries
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Utilities.store_graph_sizes!">
-<code>SomeGraphs.Utilities.store_graph_sizes!
 </code>
 </a>
 </li>

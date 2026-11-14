@@ -59,11 +59,11 @@ import ..Utilities.categorical_legend_labels
 import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
 import ..Utilities.data_overheads
+import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.least_plot_pixel_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.sub_graphs_overheads
-import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
 """
@@ -1104,7 +1104,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
 
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
-        two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
+        finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
             final_rows_gap_per_entry[] = rows_gaps(plot_pixel_height)
             final_columns_gap_per_entry[] = columns_gaps(plot_pixel_width)
             return heatmap_layout(;

@@ -41,11 +41,11 @@ import ..Utilities.PLOTLY_TICK_LABEL_FONT_SIZE
 import ..Utilities.PixelsSpent
 import ..Utilities.add_labels!
 import ..Utilities.data_gaps
+import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
 import ..Utilities.rotated_label_extent
 import ..Utilities.shown_indices
 import ..Utilities.sub_graphs_gaps
-import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
 """
@@ -748,7 +748,7 @@ function Common.graph_to_figure(graph::DistributionGraph)::PlotlyFigure
         )
     end
 
-    layout = two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
+    layout = finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
         return distribution_layout(;
             graph,
             implicit_values_range,
@@ -817,7 +817,7 @@ function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
 
     # Rebound, so the closure doesn't box it.
     layout = let has_hovers = has_hovers
-        two_passes_layout(graph) do plot_pixel_width, plot_pixel_height
+        finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
             return distribution_layout(;
                 graph,
                 implicit_values_range,
