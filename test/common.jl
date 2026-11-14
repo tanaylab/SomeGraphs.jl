@@ -60,8 +60,8 @@ nested_test("common") do
 
     nested_test("image") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
-        graph.configuration.figure.width = 300
-        graph.configuration.figure.height = 200
+        graph.configuration.figure.size.width = 300
+        graph.configuration.figure.size.height = 200
         svg = graph.svg
         @test startswith(svg, "<svg")
         @test occursin("width=\"300\"", svg)
@@ -69,8 +69,7 @@ nested_test("common") do
 
         # A graph which sets no size is Plotly's default size, as an interactive graph is (the PNG header's width and
         # height are its 17th to 24th bytes).
-        graph.configuration.figure.width = nothing
-        graph.configuration.figure.height = nothing
+        graph.configuration.figure.size = MaybePixelSize()
         @test reinterpret(UInt32, graph.png[17:24]) == hton.(UInt32[700, 450])
 
         # Unless its content needs a larger figure: here, a dendogram wider than Plotly's default width.
@@ -78,9 +77,10 @@ nested_test("common") do
         heatmap.configuration.rows.dendogram_size = 800
         png = heatmap.png
         sizes = heatmap.sizes
-        @test sizes.plot_width == 800 + MINIMAL_NET_PLOT_SIZE
+        @test sizes.plot.width == 800 + 100
+        @test sizes.data.width == 100
         @test reinterpret(UInt32, png[17:24]) ==
-              hton.(UInt32[sizes.margins[1] + sizes.margins[2] + sizes.plot_width, 450])
+              hton.(UInt32[sizes.margins[1] + sizes.margins[2] + sizes.plot.width, 450])
         return nothing
     end
 
@@ -96,7 +96,7 @@ nested_test("common") do
 
         # The figure doesn't shrink below the smallest one the graph fits in.
         sizes = graph.sizes
-        minimal_size = "min-width: $(sizes.minimal_width)px; min-height: $(sizes.minimal_height)px;"
+        minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
         @test occursin("<style>.js-plotly-plot { $(minimal_size) }</style>", html)
 
         mktempdir() do directory
@@ -137,17 +137,25 @@ nested_test("common") do
         end
 
         nested_test("width") do
-            figure.width = 0
+            figure.size.width = 0
             @test_throws chomp("""
-                               ArgumentError: too low figure.width: 0
+                               ArgumentError: too low figure.size.width: 0
                                is not above: 0
                                """) validate(context, figure)
         end
 
         nested_test("height") do
-            figure.height = 0
+            figure.size.height = 0
             @test_throws chomp("""
-                               ArgumentError: too low figure.height: 0
+                               ArgumentError: too low figure.size.height: 0
+                               is not above: 0
+                               """) validate(context, figure)
+        end
+
+        nested_test("minimal_net_data_size") do
+            figure.minimal_net_data_size.width = 0
+            @test_throws chomp("""
+                               ArgumentError: too low figure.minimal_net_data_size.width: 0
                                is not above: 0
                                """) validate(context, figure)
         end

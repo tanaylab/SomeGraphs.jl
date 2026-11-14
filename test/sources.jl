@@ -140,10 +140,9 @@ nested_test("sources") do
                 @test !(:GraphSizes in visited_names(visit_graph_parts, graph))
                 graph.configuration.figure.final_sizes = GraphSizes(;
                     margins = (10, 10, 10, 10),
-                    plot_width = 680,
-                    plot_height = 430,
-                    minimal_width = 120,
-                    minimal_height = 120,
+                    plot = PixelSize(680, 430),
+                    data = PixelSize(680, 430),
+                    minimal = PixelSize(120, 120),
                 )
                 @test :GraphSizes in visited_names(visit_graph_parts, graph)
                 return nothing

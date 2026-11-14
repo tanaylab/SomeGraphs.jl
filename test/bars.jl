@@ -648,11 +648,11 @@ nested_test("series_bars") do
 
             # An explicit size too small for what the graph spends on annotations and gaps is an error.
             nested_test("size") do
-                graph.configuration.figure.height = 450
+                graph.configuration.figure.size.height = 450
                 graph.configuration.series_gap = 40
                 graph.configuration.annotations.size = 360
                 graph.configuration.annotations.gap = 320
-                @test_throws "ArgumentError: too low graph.configuration.figure.height: 450" graph.fig
+                @test_throws "ArgumentError: too low graph.configuration.figure.size.height: 450" graph.fig
                 @test_throws chomp("""
                                    1 annotations of 360 + 320: 680
                                    1 gaps between graphs of 40: 40

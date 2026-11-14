@@ -559,7 +559,7 @@ nested_test("utilities") do
         # by its reach less its distance from that end, for a plot's area at least half the figure (here 200 by 100).
         nested_test("sides_content") do
             add_labels! = SomeGraphs.Utilities.add_labels!
-            sides_content = SidesContent(FigureConfiguration(; width = 400, height = 200))
+            sides_content = SidesContent(FigureConfiguration(; size = MaybePixelSize(; width = 400, height = 200)))
             sides(content) = (; content.left, content.right, content.top, content.bottom)
             @test sides(sides_content) == (; left = 0, right = 0, top = 0, bottom = 0)
 

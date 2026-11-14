@@ -125,13 +125,13 @@ multiplicative (Y = X * offset), and the offset must be positive. This is a rare
 between flags, as switching between linear and log scales must be accompanied by patching the diagonal band offsets to
 match.
 
-If `same_scale` is set, one unit has the same length on both axes, also when the figure is resized interactively.
-Plotly keeps it by widening the range of an axis without an explicit range (only its computed side, if one bound is
-given), or else by shrinking the plot area along an axis with an explicit range (wasting space to the left, or at the
-bottom). If both axes have explicit ranges and the figure's `width` and `height` are given, the plot area is laid out at
-its final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. An HTML
-page of the graph (see [`graph_to_html`](@ref)) does the same whatever its width. Like `diagonal_bands`, this requires
-both axes to have the same `log_base` and `percent`.
+If `same_scale` is set, one unit has the same length on both axes, also when the figure is resized interactively. Plotly
+keeps it by widening the range of an axis without an explicit range (only its computed side, if one bound is given), or
+else by shrinking the plot area along an axis with an explicit range (wasting space to the left, or at the bottom). If
+both axes have explicit ranges and the figure's `size` gives both a width and a height, the plot area is laid out at its
+final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. An HTML page
+of the graph (see [`graph_to_html`](@ref)) does the same whatever its width. Like `diagonal_bands`, this requires both
+axes to have the same `log_base` and `percent`.
 
 A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
 place.
@@ -2549,10 +2549,11 @@ function fit_same_scale_domains!(
     layout::Layout,
     configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
 )::Nothing
-    figure = configuration.figure
+    figure_width = configuration.figure.size.width
+    figure_height = configuration.figure.size.height
     if !configuration.same_scale ||
-       figure.width === nothing ||
-       figure.height === nothing ||
+       figure_width === nothing ||
+       figure_height === nothing ||
        configuration.x_axis.scale.minimum === nothing ||
        configuration.x_axis.scale.maximum === nothing ||
        configuration.y_axis.scale.minimum === nothing ||
@@ -2561,8 +2562,8 @@ function fit_same_scale_domains!(
     end
 
     margin = layout[:margin]
-    plot_width = figure.width - margin[:l] - margin[:r]
-    plot_height = figure.height - margin[:t] - margin[:b]
+    plot_width = figure_width - margin[:l] - margin[:r]
+    plot_height = figure_height - margin[:t] - margin[:b]
     x_span = abs(layout[:xaxis][:range][2] - layout[:xaxis][:range][1])
     y_span = abs(layout[:yaxis][:range][2] - layout[:yaxis][:range][1])
     pixels_per_unit = min(plot_width / x_span, plot_height / y_span)

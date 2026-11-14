@@ -40,8 +40,8 @@ Reduced size:
 ```@example
 using SomeGraphs
 graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
-graph.configuration.figure.width = 300
-graph.configuration.figure.height = 300
+graph.configuration.figure.size.width = 300
+graph.configuration.figure.size.height = 300
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -188,7 +188,9 @@ SomeGraphs.Common.VectorEntitiesData
 SomeGraphs.Common.ArrangementData
 SomeGraphs.Common.SidePlacement
 SomeGraphs.Common.GraphSizes
-SomeGraphs.Common.MINIMAL_NET_PLOT_SIZE
+SomeGraphs.Common.GenericSize
+SomeGraphs.Common.PixelSize
+SomeGraphs.Common.MaybePixelSize
 SomeGraphs.Common.MatrixValuesData
 SomeGraphs.Common.MatrixEntitiesData
 ```

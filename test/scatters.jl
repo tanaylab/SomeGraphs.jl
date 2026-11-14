@@ -435,8 +435,8 @@ nested_test("points") do
             graph.configuration.x_axis.scale.maximum = 100
             graph.configuration.y_axis.scale.minimum = 0
             graph.configuration.y_axis.scale.maximum = 100
-            graph.configuration.figure.width = 900
-            graph.configuration.figure.height = 450
+            graph.configuration.figure.size.width = 900
+            graph.configuration.figure.size.height = 450
             graph.data.points.colors.vector = collect(0:10)
             graph.configuration.points.colors.legend.show = true
             graph.data.points.sizes.vector = collect(1:11)
@@ -824,7 +824,7 @@ nested_test("points") do
                         end
 
                         nested_test("width") do
-                            graph.configuration.figure.width = 900
+                            graph.configuration.figure.size.width = 900
                             test_html(graph, "points.continuous.$(log_name).legend.width.html")
                             return nothing
                         end
@@ -1212,8 +1212,8 @@ nested_test("points") do
         graph.data.points.colors.vector = points_density(graph.data.x.vector, graph.data.y.vector)
         graph.configuration.points.colors.palette = "Viridis"
         graph.configuration.points.sizes.fixed = 16
-        graph.configuration.figure.width = 200
-        graph.configuration.figure.height = 200
+        graph.configuration.figure.size.width = 200
+        graph.configuration.figure.size.height = 200
         graph.configuration.x_axis.scale.minimum = -3
         graph.configuration.y_axis.scale.minimum = -3
         graph.configuration.x_axis.scale.maximum = 3

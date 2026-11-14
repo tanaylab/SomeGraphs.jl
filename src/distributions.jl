@@ -38,12 +38,13 @@ import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
 import ..Utilities.PLOTLY_AXIS_TITLE_FONT_SIZE
 import ..Utilities.PLOTLY_TICK_LABEL_FONT_SIZE
+import ..Utilities.PixelsSpent
 import ..Utilities.add_labels!
+import ..Utilities.data_gaps
 import ..Utilities.legend_side_panel_item
-import ..Utilities.plot_overheads
 import ..Utilities.rotated_label_extent
 import ..Utilities.shown_indices
-import ..Utilities.sub_graphs_overheads
+import ..Utilities.sub_graphs_gaps
 import ..Utilities.two_passes_layout
 import ..Validations.Maybe
 
@@ -830,18 +831,16 @@ function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
     return plotly_figure(traces, layout)
 end
 
-function plot_overheads(
-    graph::DistributionsGraph,
-)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+function data_gaps(graph::DistributionsGraph)::PixelsSpent
     # The distributions are placed along the density axis.
-    overheads = sub_graphs_overheads(;
+    gaps = sub_graphs_gaps(;
         n_graphs = length(displayed_distributions(graph)),
         graphs_gap = graph.configuration.distributions_gap,
     )
     if graph.configuration.distribution.values_orientation == VerticalValues
-        return (; horizontal = overheads, vertical = Pair{String, Int}[])
+        return PixelsSpent(gaps, Pair{String, Int}[])
     else
-        return (; horizontal = Pair{String, Int}[], vertical = overheads)
+        return PixelsSpent(Pair{String, Int}[], gaps)
     end
 end
 

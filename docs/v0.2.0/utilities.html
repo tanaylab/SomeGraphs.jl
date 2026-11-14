@@ -261,16 +261,14 @@
 <code>graph_to_figure(graph)
 </code>.
 </p>
-<div class="admonition is-info" id="Note-c6a75a48d094ead2">
+<div class="admonition is-info" id="Note-c8a1ac6c7abb4978">
 <header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-c6a75a48d094ead2" title="Permalink">
+<a class="admonition-anchor" href="#Note-c8a1ac6c7abb4978" title="Permalink">
 </a>
 </header>
 <div class="admonition-body">
-<p>When saving a figure to a file, Plotly in its infinite wisdom ignores the graph 
-<code>width
-</code> and 
-<code>height
+<p>When saving a figure to a file, Plotly in its infinite wisdom ignores the graph&#39;s figure 
+<code>size
 </code> specified inside the figure, (except for saving HTML file). You should therefore use 
 <a href="common.html#SomeGraphs.Common.save_graph">
 <code>save_graph
@@ -311,16 +309,14 @@
 <code>graph_to_json(graph)
 </code>.
 </p>
-<div class="admonition is-info" id="Note-3683e12c3c613be5">
+<div class="admonition is-info" id="Note-bce46048896894c8">
 <header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-3683e12c3c613be5" title="Permalink">
+<a class="admonition-anchor" href="#Note-bce46048896894c8" title="Permalink">
 </a>
 </header>
 <div class="admonition-body">
-<p>Plotly ignores the graph 
-<code>width
-</code> and 
-<code>height
+<p>Plotly ignores the graph&#39;s figure 
+<code>size
 </code> when rendering the figure, so whoever displays this JSON is responsible for applying them (they are also included in the JSON 
 <code>layout
 </code>).
@@ -356,10 +352,8 @@
 </code>), in memory. Unlike the Plotly 
 <code>savefig
 </code> function, this obeys the 
-<code>width
-</code> and 
-<code>height
-</code> of the graph&#39;s configuration: the image is exactly that size. A graph which doesn&#39;t set them gets Plotly&#39;s default size (700 by 450 pixels), as an interactive graph does, unless its content needs a larger figure (see 
+<code>size
+</code> of the graph&#39;s figure configuration: the image is exactly that size. A graph which doesn&#39;t set them gets Plotly&#39;s default size (700 by 450 pixels), as an interactive graph does, unless its content needs a larger figure (see 
 <a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>

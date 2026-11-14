@@ -22,6 +22,7 @@ export DashDotLine
 export DashLine
 export DotLine
 export FigureConfiguration
+export GenericSize
 export Graph
 export GraphSizes
 export HorizontalValues
@@ -31,11 +32,12 @@ export LineStyle
 export Log10Base
 export Log2Base
 export LogBase
-export MINIMAL_NET_PLOT_SIZE
 export MarginsConfiguration
 export MatrixEntitiesData
 export MatrixValuesData
+export MaybePixelSize
 export NAMED_COLOR_SCALES
+export PixelSize
 export PlotlyFigure
 export ScaleConfiguration
 export SidePlacement
@@ -317,17 +319,10 @@ const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
 
 """
-The least width and height, in pixels, of the net plot area of a graph: the plot's area less what it spends on
-annotations, dendograms and gaps (see [`GraphSizes`](@ref)). A heatmap also needs at least a pixel per row and per
-column.
-"""
-const MINIMAL_NET_PLOT_SIZE = 100
-
-"""
     graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
 
 Render a graph as a static image in the `format` (e.g. `"svg"` or `"png"`), in memory. Unlike the Plotly `savefig`
-function, this obeys the `width` and `height` of the graph's configuration: the image is exactly that size. A graph
+function, this obeys the `size` of the graph's figure configuration: the image is exactly that size. A graph
 which doesn't set them gets Plotly's default size (700 by 450 pixels), as an interactive graph does, unless its content
 needs a larger figure (see [`GraphSizes`](@ref)). Rendering an image starts a Kaleido process, which is slow the first
 time.
@@ -343,8 +338,8 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     PlotlyKaleido.savefig(
         image,
         figure;
-        width = sizes.margins[1] + sizes.margins[2] + sizes.plot_width,
-        height = sizes.margins[3] + sizes.margins[4] + sizes.plot_height,
+        width = sizes.margins[1] + sizes.margins[2] + sizes.plot.width,
+        height = sizes.margins[3] + sizes.margins[4] + sizes.plot.height,
         format,
     )
     return take!(image)
@@ -383,7 +378,7 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     end
     # The figure follows the page's size, but not below the smallest one the graph fits in; the page scrolls instead.
     sizes = graph.sizes
-    minimal_size = "min-width: $(sizes.minimal_width)px; min-height: $(sizes.minimal_height)px;"
+    minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
     minimal_size_style = "<style>.js-plotly-plot { $(minimal_size) }</style>"
     return """
         <html>
@@ -415,7 +410,7 @@ function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)
     end
     scales = (configuration.x_axis.scale, configuration.y_axis.scale)
     return all(scale.minimum !== nothing && scale.maximum !== nothing for scale in scales) &&
-           (configuration.figure.width === nothing || configuration.figure.height === nothing)
+           (configuration.figure.size.width === nothing || configuration.figure.size.height === nothing)
 end
 
 """
@@ -429,7 +424,7 @@ You can just write `graph.fig` instead of `graph_to_figure(graph)`.
 
 !!! note
 
-    When saving a figure to a file, Plotly in its infinite wisdom ignores the graph `width` and `height` specified
+    When saving a figure to a file, Plotly in its infinite wisdom ignores the graph's figure `size` specified
     inside the figure, (except for saving HTML file). You should therefore use [`save_graph`](@ref) rather than call
     `savefig` on the result of `graph_to_figure`.
 """
@@ -446,7 +441,7 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
 
 !!! note
 
-    Plotly ignores the graph `width` and `height` when rendering the figure, so whoever displays this JSON is
+    Plotly ignores the graph's figure `size` when rendering the figure, so whoever displays this JSON is
     responsible for applying them (they are also included in the JSON `layout`).
 """
 function graph_to_json(graph::Graph)::AbstractString
@@ -511,31 +506,65 @@ function Validations.validate(context::ValidationContext, margins_configuration:
 end
 
 """
-    @kwdef struct GraphSizes
-        margins::NTuple{4, Int}
-        plot_width::Int
-        plot_height::Int
-        minimal_width::Int
-        minimal_height::Int
+    @kwdef mutable struct GenericSize{T}
+        width::T
+        height::T
     end
 
-The sizes of the figure of a graph, in pixels, as its last figure was laid out.
+A `width` and a `height`, of any type `T`. Use the aliases [`PixelSize`](@ref) and [`MaybePixelSize`](@ref).
+"""
+@kwdef mutable struct GenericSize{T}
+    width::T
+    height::T
+end
+
+"""
+A [`GenericSize`](@ref) in whole pixels, which are 1/96 of an inch.
+"""
+const PixelSize = GenericSize{Int}
+
+"""
+A [`GenericSize`](@ref) in whole pixels, which may give either or both of the `width` and `height`. A dimension which
+is `nothing` isn't given. By default, neither is given.
+"""
+const MaybePixelSize = GenericSize{Maybe{Int}}
+
+function GenericSize{Maybe{Int}}(; width::Maybe{Integer} = nothing, height::Maybe{Integer} = nothing)::MaybePixelSize
+    return GenericSize{Maybe{Int}}(width, height)
+end
+
+function visit_graph_parts(visitor::Function, part::GenericSize, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+"""
+    @kwdef struct GraphSizes
+        margins::NTuple{4, Int}
+        plot::PixelSize
+        data::PixelSize
+        minimal::PixelSize
+    end
+
+The sizes of the figure of a graph, in pixels, as its last figure was laid out. Along each axis the figure holds the
+margins, the plot's area they leave, and within it the data area, beside the annotations and the dendogram (if any).
 
   - `margins` are the final left, right, top and bottom margins. The right margin includes the side panel of the
     legends and color scales.
-  - `plot_width` and `plot_height` are the size of the plot's area, which the margins leave in the figure.
-  - `minimal_width` and `minimal_height` are the size of the smallest figure whose net plot area is large enough. The
-    net plot area is the plot's area less what it spends on annotations, dendograms and gaps. It must be at least
-    [`MINIMAL_NET_PLOT_SIZE`](@ref) pixels, and a heatmap needs at least a pixel per row and per column.
+  - `plot` is the size of the plot's area, which the margins leave in the figure.
+  - `data` is the size of the data area, which is the plot's area less what the graph spends beside it on annotations
+    and dendograms. It includes the gaps between groups of entries or between sub-graphs. The data area less these
+    gaps is the net data area.
+  - `minimal` is the size of the smallest figure whose net data area is large enough (see the `minimal_net_data_size`
+    of [`FigureConfiguration`](@ref), and the `max_entries_per_pixel` of the sides of a heatmap).
 
 Access it through the graph's `sizes`. Every figure of the graph refreshes it, and asking for it first makes the figure.
 """
 @kwdef struct GraphSizes
     margins::NTuple{4, Int}
-    plot_width::Int
-    plot_height::Int
-    minimal_width::Int
-    minimal_height::Int
+    plot::PixelSize
+    data::PixelSize
+    minimal::PixelSize
 end
 
 function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.IdSet)::Nothing
@@ -546,8 +575,8 @@ end
 """
     @kwdef mutable struct FigureConfiguration <: Validated
         margins::MarginsConfiguration = MarginsConfiguration()
-        width::Maybe{Int} = nothing
-        height::Maybe{Int} = nothing
+        size::MaybePixelSize = MaybePixelSize()
+        minimal_net_data_size::PixelSize = PixelSize(100, 100)
         background_color::AbstractString = "white"
         paper_color::AbstractString = "white"
         legends_gap::Int = 10
@@ -557,8 +586,8 @@ end
 Generic configuration that applies to the whole figure. Each complete [`AbstractGraphConfiguration`](@ref) contains a
 `figure` field of this type.
 
-The optional `width` and `height` are in pixels, that is, 1/96 of an inch. The `margins` are specified in the same
-units.
+The optional `width` and `height` of the `size` are in pixels, that is, 1/96 of an inch. The `margins` are specified in
+the same units.
 
 You can also manually change the `background_color` (inside the graph's area) and `paper_color` (outside the graph's
 area, that is, the margins).
@@ -567,20 +596,20 @@ The legends and color scales of a graph (see [`LegendConfiguration`](@ref)) are 
 plot. The panel is placed in columns, each as wide as its widest legend, and the right margin is the panel's width plus
 the `margins.right`. The `legends_gap` (in pixels) separates the plot from the panel, the columns from each other, and
 the legends of a column from each other. Widths are in pixels, but heights are fractions of the plot's height, so the
-legends follow the plot's height when an interactive graph is resized. When the `height` isn't specified, the fractions
+legends follow the plot's height when an interactive graph is resized. When the height isn't specified, the fractions
 are computed for Plotly's default height (450 pixels).
 
-A `width` or `height` too small for the graph's content is an error: what the margins leave of it, less what the graph
-spends on annotations, dendograms and gaps, must be at least [`MINIMAL_NET_PLOT_SIZE`](@ref) pixels (and for a heatmap,
-a pixel per row or column).
+A size too small for the graph's content is an error. The net data area (see [`GraphSizes`](@ref)) must be at least
+the `minimal_net_data_size`, and a side of a heatmap must not have more than its `max_entries_per_pixel`. A size which
+isn't specified is Plotly's default size (700 by 450 pixels), grown if needed to fit.
 
 The `final_sizes` holds the sizes of the graph's last figure (see [`GraphSizes`](@ref)). Every figure refreshes it;
 access it through the graph's `sizes`.
 """
 @kwdef mutable struct FigureConfiguration <: Validated
     margins::MarginsConfiguration = MarginsConfiguration()
-    width::Maybe{Int} = nothing
-    height::Maybe{Int} = nothing
+    size::MaybePixelSize = MaybePixelSize()
+    minimal_net_data_size::PixelSize = PixelSize(100, 100)
     background_color::AbstractString = "white"
     paper_color::AbstractString = "white"
     legends_gap::Int = 10
@@ -603,14 +632,26 @@ end
 
 function Validations.validate(context::ValidationContext, figure_configuration::FigureConfiguration)::Nothing
     validate_field(context, "margins", figure_configuration.margins)
-    validate_in(context, "width") do
-        validate_is_finite(context, figure_configuration.width)
-        validate_is_above(context, figure_configuration.width, 0)
+    validate_in(context, "size") do
+        validate_in(context, "width") do
+            validate_is_above(context, figure_configuration.size.width, 0)
+            return nothing
+        end
+        validate_in(context, "height") do
+            validate_is_above(context, figure_configuration.size.height, 0)
+            return nothing
+        end
         return nothing
     end
-    validate_in(context, "height") do
-        validate_is_finite(context, figure_configuration.height)
-        validate_is_above(context, figure_configuration.height, 0)
+    validate_in(context, "minimal_net_data_size") do
+        validate_in(context, "width") do
+            validate_is_above(context, figure_configuration.minimal_net_data_size.width, 0)
+            return nothing
+        end
+        validate_in(context, "height") do
+            validate_is_above(context, figure_configuration.minimal_net_data_size.height, 0)
+            return nothing
+        end
         return nothing
     end
     validate_in(context, "legends_gap") do

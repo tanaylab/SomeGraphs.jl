@@ -5,44 +5,57 @@ nested_test("heatmaps") do
         8 9 10 11;
     ]))
 
-    # The figure's sizes are kept for the graph. The smallest figure leaves the least net plot area beside what the
+    # The figure's sizes are kept for the graph. The smallest figure leaves the least net data area beside what the
     # graph spends on the dendogram and the gaps, and a configured size below it is an error.
     nested_test("sizes") do
         nested_test("()") do
             sizes = graph.sizes
-            @test (sizes.plot_width, sizes.plot_height) ==
+            @test (sizes.plot.width, sizes.plot.height) ==
                   (700 - sizes.margins[1] - sizes.margins[2], 450 - sizes.margins[3] - sizes.margins[4])
-            @test sizes.minimal_width == sizes.margins[1] + sizes.margins[2] + MINIMAL_NET_PLOT_SIZE
+            @test sizes.data.width == sizes.plot.width
+            @test sizes.minimal.width == sizes.margins[1] + sizes.margins[2] + 100
             @test graph.configuration.figure.final_sizes === sizes
             return nothing
         end
 
+        # The dendogram is beside the data area, and the gaps are within it.
         nested_test("overheads") do
             graph.configuration.rows.dendogram_size = 40
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-            minimal_width = graph.sizes.minimal_width
-            @test minimal_width == graph.sizes.margins[1] + graph.sizes.margins[2] + 40 + 5 + MINIMAL_NET_PLOT_SIZE
-            graph.configuration.figure.width = minimal_width - 1
+            sizes = graph.sizes
+            @test sizes.data.width == sizes.plot.width - 40
+            @test sizes.minimal.width == sizes.margins[1] + sizes.margins[2] + 40 + 5 + 100
+            graph.configuration.figure.size.width = sizes.minimal.width - 1
             @test_throws chomp("""
                                dendogram: 40
                                gaps between the columns groups: 5
-                               leave a net plot width of: 99
+                               leave a net data width of: 99
                                which is less than: 100
                                """) graph.fig
+            return nothing
+        end
+
+        # The least net data area may be configured, for each dimension.
+        nested_test("minimal") do
+            graph.configuration.figure.minimal_net_data_size.width = 50
+            @test graph.sizes.minimal.width == graph.sizes.margins[1] + graph.sizes.margins[2] + 50
             return nothing
         end
 
         # Without a configured size, the figure grows from Plotly's default size to fit.
         nested_test("grown") do
             graph.configuration.rows.dendogram_size = 800
-            @test graph.sizes.plot_width == 800 + MINIMAL_NET_PLOT_SIZE
+            @test graph.sizes.plot.width == 800 + 100
             return nothing
         end
 
-        # Each shown row and column needs at least a pixel.
+        # A side may have at most 10 shown entries per pixel by default.
         nested_test("entries") do
-            graph = heatmap_graph(; entries = MatrixValuesData(rand(Float32, 3, 150)))
-            @test graph.sizes.minimal_width == graph.sizes.margins[1] + graph.sizes.margins[2] + 150
+            graph = heatmap_graph(; entries = MatrixValuesData(rand(Float32, 3, 1500)))
+            @test graph.sizes.minimal.width == graph.sizes.margins[1] + graph.sizes.margins[2] + 150
+            graph.configuration.columns.max_entries_per_pixel = 5
+            graph.fig
+            @test graph.sizes.minimal.width == graph.sizes.margins[1] + graph.sizes.margins[2] + 300
             return nothing
         end
     end

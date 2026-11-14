@@ -31,11 +31,14 @@ import ..Utilities.PLOTLY_AXIS_TITLE_FONT_SIZE
 import ..Utilities.PLOTLY_TICK_LABEL_FONT_SIZE
 import ..Utilities.PLOTLY_X_TICK_LABELS_GAP
 import ..Utilities.PLOTLY_Y_TICK_LABELS_GAP
+import ..Utilities.PixelsSpent
 import ..Utilities.SidePanelItem
 import ..Utilities.add_labels!
 import ..Utilities.categorical_legend_labels
+import ..Utilities.data_gaps
+import ..Utilities.data_overheads
 import ..Utilities.legend_side_panel_item
-import ..Utilities.plot_overheads
+import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
 import ..Utilities.two_passes_layout
 import ..Validations.Maybe
@@ -275,18 +278,16 @@ function Common.validate_graph(graph::BarsGraph)::Nothing
     return nothing
 end
 
-function plot_overheads(
-    graph::BarsGraph,
-)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
+function data_overheads(graph::BarsGraph)::PixelsSpent
     # The annotations are stacked along the value axis.
     overheads = sub_graphs_overheads(;
         n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
         annotation_size = graph.configuration.annotations,
     )
     if graph.configuration.values_orientation == VerticalValues
-        return (; horizontal = Pair{String, Int}[], vertical = overheads)
+        return PixelsSpent(Pair{String, Int}[], overheads)
     else
-        return (; horizontal = overheads, vertical = Pair{String, Int}[])
+        return PixelsSpent(overheads, Pair{String, Int}[])
     end
 end
 
@@ -753,21 +754,30 @@ function Common.validate_graph(graph::SeriesBarsGraph)::Nothing
     return nothing
 end
 
-function plot_overheads(
-    graph::SeriesBarsGraph,
-)::@NamedTuple{horizontal::Vector{Pair{String, Int}}, vertical::Vector{Pair{String, Int}}}
-    # The annotations and the gaps between the series are along the value axis.
+function data_overheads(graph::SeriesBarsGraph)::PixelsSpent
+    # The annotations are stacked along the value axis.
     overheads = sub_graphs_overheads(;
         n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
         annotation_size = graph.configuration.annotations,
+    )
+    if graph.configuration.values_orientation == VerticalValues
+        return PixelsSpent(Pair{String, Int}[], overheads)
+    else
+        return PixelsSpent(overheads, Pair{String, Int}[])
+    end
+end
+
+function data_gaps(graph::SeriesBarsGraph)::PixelsSpent
+    # The series are placed along the value axis.
+    gaps = sub_graphs_gaps(;
         n_graphs = series_arrangement(graph).n_axes,
         graphs_gap = graph.configuration.series_gap,
         mirrored = graph.configuration.mirrored,
     )
     if graph.configuration.values_orientation == VerticalValues
-        return (; horizontal = Pair{String, Int}[], vertical = overheads)
+        return PixelsSpent(Pair{String, Int}[], gaps)
     else
-        return (; horizontal = overheads, vertical = Pair{String, Int}[])
+        return PixelsSpent(gaps, Pair{String, Int}[])
     end
 end
 
