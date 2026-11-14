@@ -17,10 +17,14 @@ nested_test("utilities") do
         @test length(figure.data) == 1
     end
 
-    # The margins don't grow, and Plotly is told so by a real boolean.
+    # The margins don't grow, and Plotly is told so by a real boolean. The content beside the plot is bounded by the
+    # smallest plot's area, whatever the figure's size.
     nested_test("plotly_layout") do
-        figure_configuration = FigureConfiguration()
-        sides_content = SidesContent(figure_configuration)
+        graph = points_graph()
+        graph.configuration.figure.size.height = 1000
+        figure_configuration = graph.configuration.figure
+        sides_content = SidesContent(graph)
+        @test (sides_content.least_plot_width, sides_content.least_plot_height) == (100, 100)
         layout = plotly_layout(figure_configuration; sides_content, title = nothing, has_legend = false)
         @test layout[:margin][:autoexpand] === false
     end
@@ -556,10 +560,10 @@ nested_test("utilities") do
         end
 
         # Each group of labels reaches its own side. A label near an end of its axis overhangs into the side next to it,
-        # by its reach less its distance from that end, for a plot's area at least half the figure (here 200 by 100).
+        # by its reach less its distance from that end, for a plot's area of at least 200 by 100.
         nested_test("sides_content") do
             add_labels! = SomeGraphs.Utilities.add_labels!
-            sides_content = SidesContent(FigureConfiguration(; size = MaybePixelSize(; width = 400, height = 200)))
+            sides_content = SidesContent(; least_plot_width = 200, least_plot_height = 100)
             sides(content) = (; content.left, content.right, content.top, content.bottom)
             @test sides(sides_content) == (; left = 0, right = 0, top = 0, bottom = 0)
 

@@ -1371,7 +1371,7 @@ function bars_layout(;
         end
     end
 
-    sides_content = SidesContent(figure_configuration)
+    sides_content = SidesContent(graph)
     layout = plotly_layout(
         figure_configuration;
         sides_content,

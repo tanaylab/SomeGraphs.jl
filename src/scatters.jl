@@ -971,7 +971,7 @@ function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
     # The traces of the legends of sizes, which each pass of the layout makes anew; the last pass is the final one.
     sizes_legends_traces = Ref(GenericTrace[])
     final_layout = finalize_layout(graph) do graph, _, _
-        sides_content = SidesContent(graph.configuration.figure)
+        sides_content = SidesContent(graph)
         layout = scatters_layout(;
             graph,
             scaled_xs_range = scaled_points_xs.range,
@@ -1680,7 +1680,7 @@ function Common.graph_to_figure(graph::LineGraph)::PlotlyFigure
     )
 
     final_layout = finalize_layout(graph) do graph, _, _
-        sides_content = SidesContent(graph.configuration.figure)
+        sides_content = SidesContent(graph)
         layout = scatters_layout(;
             graph,
             scaled_xs_range = scaled_points_xs.range,
@@ -2232,7 +2232,7 @@ function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
     # Rebound, so the closure doesn't box them.
     final_layout = let has_hovers = has_hovers, scaled_ys_range = scaled_ys_range
         finalize_layout(graph) do graph, _, _
-            sides_content = SidesContent(graph.configuration.figure)
+            sides_content = SidesContent(graph)
             layout = scatters_layout(;
                 graph,
                 scaled_xs_range,

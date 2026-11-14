@@ -1200,7 +1200,7 @@ function heatmap_layout(;
         entities_hovers(graph.data.rows.entities) !== nothing ||
         entities_hovers(graph.data.columns.entities) !== nothing
 
-    sides_content = SidesContent(figure_configuration)
+    sides_content = SidesContent(graph)
     layout = plotly_layout(
         figure_configuration;
         sides_content,

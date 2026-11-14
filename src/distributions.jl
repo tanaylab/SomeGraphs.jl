@@ -1113,7 +1113,7 @@ function distribution_layout(;
         end
     end
 
-    sides_content = SidesContent(graph.configuration.figure)
+    sides_content = SidesContent(graph)
     layout = plotly_layout(
         graph.configuration.figure;
         sides_content,

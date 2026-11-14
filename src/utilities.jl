@@ -461,7 +461,7 @@ end
         bottom::Float64 = 0
     end
 
-    SidesContent(figure_configuration::FigureConfiguration)
+    SidesContent(graph::Graph)
 
 How far the content beyond the plot's area reaches on each side, in pixels. This is the tick labels, the titles of the
 axes and of the figure, the titles of the annotations, and the side panel. A graph makes one of these for its layout.
@@ -469,9 +469,8 @@ Each part of the layout grows each side to the farthest it reaches. Each margin 
 the configured margin (see [`set_layout_margins!`](@ref)).
 
 A label near an end of its axis may reach past that end, into the side next to it. How far it is from that end is
-bounded from below by the `least_plot_width` and `least_plot_height` of the plot's area. Made from a
-`figure_configuration`, these are half the figure's width and height, or half of Plotly's default size (700 by 450
-pixels) when the figure doesn't set them.
+bounded from below by the `least_plot_width` and `least_plot_height` of the plot's area. Made from a `graph`, these are
+the size of its smallest plot's area. So the content doesn't depend on the figure's size, and neither do the margins.
 """
 @kwdef mutable struct SidesContent
     least_plot_width::Float64
@@ -482,11 +481,9 @@ pixels) when the figure doesn't set them.
     bottom::Float64 = 0
 end
 
-function SidesContent(figure_configuration::FigureConfiguration)::SidesContent
-    return SidesContent(;
-        least_plot_width = prefer_data(figure_configuration.size.width, PLOTLY_DEFAULT_WIDTH) / 2,
-        least_plot_height = prefer_data(figure_configuration.size.height, PLOTLY_DEFAULT_HEIGHT) / 2,
-    )
+function SidesContent(graph::Graph)::SidesContent
+    least_plot_size = least_plot_pixel_size(graph)
+    return SidesContent(; least_plot_width = least_plot_size.width, least_plot_height = least_plot_size.height)
 end
 
 # The font size Plotly uses for the figure's title. Its box is as tall as its font size.
