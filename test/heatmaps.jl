@@ -82,6 +82,17 @@ nested_test("heatmaps") do
         end
     end
 
+    # The values aren't clamped to the color scale's range, since the color axis caps the colors at it.
+    nested_test("unclamped") do
+        graph.configuration.entries.colors.scale.minimum = 2
+        graph.configuration.entries.colors.scale.maximum = 9
+        figure = graph.fig
+        heatmap = only(trace for trace in figure.data if trace[:type] == "heatmap")
+        @test extrema(value for value in heatmap[:z] if value !== nothing) == (0, 11)
+        @test (figure.layout[:coloraxis][:cmin], figure.layout[:coloraxis][:cmax]) == (2, 9)
+        return nothing
+    end
+
     nested_test("fields") do
         fields = entries_matrix_fields(graph)
         @test fields.data.values === graph.data.entries

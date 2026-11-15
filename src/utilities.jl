@@ -4042,7 +4042,9 @@ function configured_colors(;
         colors_scale_index = next_colors_scale_index[1]
         next_colors_scale_index[1] += 1
 
-        final_colors_values = scale_axis_values(colors_configuration.scale, colors_values)
+        # A matrix is a heatmap's, whose color axis caps the colors at its range itself, so its values aren't clamped.
+        final_colors_values =
+            scale_axis_values(colors_configuration.scale, colors_values; clamp = !(colors_values isa AbstractMatrix))
         continuous_palette = colors_configuration.palette
         if continuous_palette isa ContinuousColors
             color_palette_values = Float32[entry[1] for entry in continuous_palette]
