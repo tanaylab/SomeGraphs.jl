@@ -457,6 +457,23 @@ nested_test("points") do
             return nothing
         end
 
+        # A rounding error never puts a domain outside [0, 1] (a range of 0.7 does at some sizes, unless clamped).
+        nested_test("rounding") do
+            graph.configuration.x_axis.scale.minimum = 0
+            graph.configuration.x_axis.scale.maximum = 0.7
+            graph.configuration.y_axis.scale.minimum = 0
+            graph.configuration.y_axis.scale.maximum = 0.7
+            graph.configuration.figure.size.height = 450
+            domains = Float32[]
+            for width in 400:700
+                graph.configuration.figure.size.width = width
+                layout = graph.fig.layout
+                append!(domains, layout[:xaxis][:domain], layout[:yaxis][:domain])
+            end
+            @test all(0 .<= domains .<= 1)
+            return nothing
+        end
+
         # Without a known size, the page has a script which does the same as the page's width changes.
         nested_test("page") do
             graph.configuration.x_axis.scale.minimum = 0

@@ -2591,8 +2591,9 @@ function fit_same_scale_domains!(
     x_span = abs(layout[:xaxis][:range][2] - layout[:xaxis][:range][1])
     y_span = abs(layout[:yaxis][:range][2] - layout[:yaxis][:range][1])
     pixels_per_unit = min(plot_width / x_span, plot_height / y_span)
-    x_fraction = Float32(x_span * pixels_per_unit / plot_width)
-    y_fraction = Float32(y_span * pixels_per_unit / plot_height)
+    # Plotly rejects a domain outside [0, 1], which a rounding error may give (e.g. 1.0000001 for the filled axis).
+    x_fraction = clamp(Float32(x_span * pixels_per_unit / plot_width), 0.0f0, 1.0f0)
+    y_fraction = clamp(Float32(y_span * pixels_per_unit / plot_height), 0.0f0, 1.0f0)
     layout[:xaxis][:domain] = Float32[0, x_fraction]
     layout[:yaxis][:domain] = Float32[1 - y_fraction, 1]
 
