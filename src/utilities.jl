@@ -67,6 +67,7 @@ import .Common.CACHED_COLOR_SCALES
 import .Common.PLOTLY_DEFAULT_HEIGHT
 import .Common.PLOTLY_DEFAULT_WIDTH
 import .Common.categorical_colors_dict
+import .Common.hover_lines_texts
 import .Validations.Maybe
 
 @reexport import .Common.validate_graph
@@ -2354,7 +2355,7 @@ function entities_hovers(
     if names !== nothing && names_title !== nothing
         names = "$(names_title): " .* names
     end
-    return joined_hovers(names, entities.hovers)
+    return joined_hovers(names, hover_lines_texts(entities.hover_lines))
 end
 
 """

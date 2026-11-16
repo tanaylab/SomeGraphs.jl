@@ -3,12 +3,12 @@ nested_test("sources") do
         nested_test("vector") do
             entities = VectorEntitiesData()
             add_hovers!(entities, ["a", "b"])
-            @test entities.hovers == ["a", "b"]
+            @test hover_lines_texts(entities.hover_lines) == ["a", "b"]
             add_hovers!(entities, ["1", "2"]; title = "N")
-            @test entities.hovers == ["a<br>N: 1", "b<br>N: 2"]
+            @test hover_lines_texts(entities.hover_lines) == ["a<br>N: 1", "b<br>N: 2"]
             # A line which an entity's hover already has isn't added again.
             add_hovers!(entities, ["1", "3"]; title = "N")
-            @test entities.hovers == ["a<br>N: 1", "b<br>N: 2<br>N: 3"]
+            @test hover_lines_texts(entities.hover_lines) == ["a<br>N: 1", "b<br>N: 2<br>N: 3"]
             @test_throws chomp("""
                                ArgumentError: invalid size of added hovers: (3,)
                                is different from size of existing hovers: (2,)
@@ -18,9 +18,9 @@ nested_test("sources") do
         nested_test("matrix") do
             entities = MatrixEntitiesData()
             add_hovers!(entities, ["a" "b"; "c" "d"]; title = "L")
-            @test entities.hovers == ["L: a" "L: b"; "L: c" "L: d"]
+            @test hover_lines_texts(entities.hover_lines) == ["L: a" "L: b"; "L: c" "L: d"]
             add_hovers!(entities, ["1" "2"; "3" "4"])
-            @test entities.hovers == ["L: a<br>1" "L: b<br>2"; "L: c<br>3" "L: d<br>4"]
+            @test hover_lines_texts(entities.hover_lines) == ["L: a<br>1" "L: b<br>2"; "L: c<br>3" "L: d<br>4"]
         end
     end
 
@@ -272,26 +272,27 @@ nested_test("sources") do
         nested_test("halves") do
             put_vector_data!(points.data.x, Float32[1.0, 2.0, 3.0, 4.0]; title = "ignored")
             @test points.data.x.vector == Float32[1.0, 2.0, 3.0, 4.0]
-            @test points.data.points.entities.hovers === nothing
+            @test isempty(points.data.points.entities.hover_lines)
 
             put_vector_data!(points_entities(points), Float32[1.0, 2.0, 3.0, 4.0]; title = "X")
-            @test points.data.points.entities.hovers[1] == "X: 1.00"
+            @test hover_lines_texts(points.data.points.entities.hover_lines)[1] == "X: 1.00"
             return nothing
         end
 
         # Without a hover format, floating point values show 3 significant digits, and other values are shown as is.
         nested_test("default") do
             put_vector_data!(points_entities(points), [0.1 + 0.2, 1.0e-5, NaN, 12345.678]; title = "F")
-            @test points.data.points.entities.hovers == ["F: 0.300", "F: 0.000 010 0", "F: NaN", "F: 12 300"]
+            @test hover_lines_texts(points.data.points.entities.hover_lines) ==
+                  ["F: 0.300", "F: 0.000 010 0", "F: NaN", "F: 12 300"]
             put_vector_data!(points_entities(points), [1, 2, 3, 4]; title = "I")
-            @test points.data.points.entities.hovers[1] == "F: 0.300<br>I: 1"
+            @test hover_lines_texts(points.data.points.entities.hover_lines)[1] == "F: 0.300<br>I: 1"
             return nothing
         end
 
         nested_test("strings") do
             put_vector_data!(x_axis_vector_fields(points), ["a", "b"]; title = "S")
             @test points.data.x.vector == ["a", "b"]
-            @test points.data.points.entities.hovers == ["S: a", "S: b"]
+            @test hover_lines_texts(points.data.points.entities.hover_lines) == ["S: a", "S: b"]
             return nothing
         end
 
@@ -299,7 +300,7 @@ nested_test("sources") do
         nested_test("!hovered") do
             put_vector_data!(x_axis_vector_fields(points), ["a", "b"]; title = "S", is_hovered = false)
             @test points.data.x.vector == ["a", "b"]
-            @test points.data.points.entities.hovers === nothing
+            @test isempty(points.data.points.entities.hover_lines)
             return nothing
         end
 
@@ -318,7 +319,7 @@ nested_test("sources") do
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "F", hover_format)
                 @test graph.data.x.vector == values
-                @test graph.data.points.entities.hovers == hovers
+                @test hover_lines_texts(graph.data.points.entities.hover_lines) == hovers
             end
 
             # The digits are grouped by 3 on both sides of the decimal point, but never in the exponent.
@@ -365,7 +366,7 @@ nested_test("sources") do
                 [0.25 1.0; 0.5 0.0];
                 hover_format = percent_format(; digits = 1),
             )
-            @test heatmap.data.cells.hovers == ["25.0%" "100.0%"; "50.0%" "0.0%"]
+            @test hover_lines_texts(heatmap.data.cells.hover_lines) == ["25.0%" "100.0%"; "50.0%" "0.0%"]
             return nothing
         end
 
@@ -426,8 +427,8 @@ nested_test("sources") do
                 ((nothing, ["S: 0.00", "S: 3.00"]), (number_format(; digits = 1), ["S: 0.0", "S: 3.0"]))
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "S", hover_format)
-                @test graph.data.points.entities.hovers == hovers
-                @test graph.data.points.entities.hovers isa Vector{<:AbstractString}
+                @test hover_lines_texts(graph.data.points.entities.hover_lines) == hovers
+                @test hover_lines_texts(graph.data.points.entities.hover_lines) isa Vector{<:AbstractString}
             end
             return nothing
         end
@@ -456,7 +457,7 @@ nested_test("sources") do
         nested_test("matrix") do
             put_matrix_data!(entries_matrix_fields(heatmap), [5.0 6.0; 7.0 8.0]; title = "M")
             @test heatmap.data.entries.matrix == [5.0 6.0; 7.0 8.0]
-            @test heatmap.data.cells.hovers == ["M: 5.00" "M: 6.00"; "M: 7.00" "M: 8.00"]
+            @test hover_lines_texts(heatmap.data.cells.hover_lines) == ["M: 5.00" "M: 6.00"; "M: 7.00" "M: 8.00"]
             return nothing
         end
 
@@ -471,7 +472,7 @@ nested_test("sources") do
             @test heatmap.data.rows.entities.names == ["A", "B"]
             @test heatmap.data.rows.entities.mask == [true, false]
             @test heatmap.data.rows.entities.order == [2, 1]
-            @test heatmap.data.rows.entities.hovers == ["X: 1.00", "X: 2.00"]
+            @test hover_lines_texts(heatmap.data.rows.entities.hover_lines) == ["X: 1.00", "X: 2.00"]
             @test heatmap.data.rows.arrangement.groups.vector === nothing
             @test_throws "can't name the rows and columns of a vector sink" put_matrix_names_data!(side, ["A"], ["B"])
             return nothing
@@ -483,7 +484,7 @@ nested_test("sources") do
             annotation = rows_annotations_colors_vector_fields(heatmap, add_rows_annotation!(heatmap))
             put_vector_data!(annotation, ["P", "Q"]; title = "kind")
             @test heatmap.data.rows.annotations[1].values.vector == ["P", "Q"]
-            @test heatmap.data.rows.entities.hovers == ["kind: P", "kind: Q"]
+            @test hover_lines_texts(heatmap.data.rows.entities.hover_lines) == ["kind: P", "kind: Q"]
             return nothing
         end
 

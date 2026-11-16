@@ -23,6 +23,7 @@ using PlotlyBase
 import ..Common.categorical_colors_dict
 import ..Common.is_categorical_axis
 import ..Common.validate_entities_order
+import ..Common.validate_hover_lines_length
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -195,7 +196,7 @@ function Validations.validate(context::ValidationContext, data::BarsGraphData)::
     n_bars = length(values)
 
     validate_vector_length(context, "bars.names", data.bars.names, "values.vector", n_bars)
-    validate_vector_length(context, "bars.hovers", data.bars.hovers, "values.vector", n_bars)
+    validate_hover_lines_length(context, "bars", data.bars.hover_lines, "values.vector", n_bars)
     validate_vector_length(context, "bars.mask", data.bars.mask, "values.vector", n_bars)
     validate_entities_order(context, "bars", data.bars, "values.vector", n_bars; is_ordered = true)
     validate_vector_length(context, "colors.vector", data.colors.vector, "values.vector", n_bars)
@@ -500,7 +501,7 @@ function Validations.validate(context::ValidationContext, series::SeriesData)::N
     validate_vector_is_not_empty(context, "values.vector", values)
     n_bars = length(values)
 
-    validate_vector_length(context, "bars.hovers", series.bars.hovers, "values.vector", n_bars)
+    validate_hover_lines_length(context, "bars", series.bars.hover_lines, "values.vector", n_bars)
     validate_vector_length(context, "bars.mask", series.bars.mask, "values.vector", n_bars)
     validate_entities_order(context, "bars", series.bars, "values.vector", n_bars; is_ordered = false)
     validate_in(context, "color") do
@@ -579,7 +580,7 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
     end
 
     validate_vector_length(context, "bars.names", data.bars.names, "series[1].values.vector", n_bars)
-    validate_vector_length(context, "bars.hovers", data.bars.hovers, "series[1].values.vector", n_bars)
+    validate_hover_lines_length(context, "bars", data.bars.hover_lines, "series[1].values.vector", n_bars)
     validate_vector_length(context, "bars.mask", data.bars.mask, "series[1].values.vector", n_bars)
     validate_entities_order(context, "bars", data.bars, "series[1].values.vector", n_bars; is_ordered = true)
     validate_vector_entries(context, "annotations", data.annotations) do _, annotation

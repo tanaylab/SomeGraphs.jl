@@ -165,7 +165,7 @@ nested_test("bars") do
 
             nested_test("hovers") do
                 graph.data.bars.names = ["Foo", "Bar", "Baz", "Vaz"]
-                graph.data.bars.hovers = ["H: $(index)" for index in 1:4]
+                graph.data.bars.hover_lines = [["H: $(index)" for index in 1:4]]
                 test_html(graph, "bars.$(orientation_name).hovers.html")
                 return nothing
             end
@@ -923,13 +923,13 @@ nested_test("series_bars") do
                 nested_test("both") do
                     graph.data.series[1].hover = "Foo"
                     graph.data.series[2].hover = "Bar"
-                    graph.data.bars.hovers = "B-" .* string.(collect(0:10))
+                    graph.data.bars.hover_lines = ["B-" .* string.(collect(0:10))]
                     test_html(graph, "series_bars.$(orientation_name).hovers.both.html")
                     return nothing
                 end
 
                 nested_test("bars") do
-                    graph.data.bars.hovers = "B-" .* string.(collect(0:10))
+                    graph.data.bars.hover_lines = ["B-" .* string.(collect(0:10))]
                     test_html(graph, "series_bars.$(orientation_name).hovers.bars.html")
                     return nothing
                 end
@@ -942,8 +942,8 @@ nested_test("series_bars") do
                 end
 
                 nested_test("series_bars") do
-                    graph.data.series[1].bars.hovers = "F-" .* string.(collect(0:10))
-                    graph.data.series[2].bars.hovers = "B-" .* string.(collect(0:10))
+                    graph.data.series[1].bars.hover_lines = ["F-" .* string.(collect(0:10))]
+                    graph.data.series[2].bars.hover_lines = ["B-" .* string.(collect(0:10))]
 
                     nested_test("()") do
                         test_html(graph, "series_bars.$(orientation_name).hovers.series_bars.html")
@@ -951,7 +951,7 @@ nested_test("series_bars") do
                     end
 
                     nested_test("bars") do
-                        graph.data.bars.hovers = "S-" .* string.(collect(0:10))
+                        graph.data.bars.hover_lines = ["S-" .* string.(collect(0:10))]
                         test_html(graph, "series_bars.$(orientation_name).hovers.series_bars.bars.html")
                         return nothing
                     end

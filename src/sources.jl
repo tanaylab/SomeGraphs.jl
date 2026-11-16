@@ -103,10 +103,6 @@ export fill_placement!
 export fill_side!
 export get_matrix_names_data
 export get_vector_names_data
-export HoverFormat
-export log_hover_format
-export number_format
-export percent_format
 export put_matrix_data!
 export put_matrix_names_data!
 export put_vector_data!
@@ -114,17 +110,16 @@ export put_vector_mask_data!
 export put_vector_names_data!
 export put_vector_order_data!
 export put_vector_tree_data!
-export scientific_format
 
 using ..Bars
 using ..Common
 using ..Distributions
 using ..Heatmaps
-using ..NumberTexts
 using ..Scatters
 using ..Validations
 
 import Clustering.Hclust  # NOLINT
+import ..Common.hover_line_entries
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
 import ..Common.visit_graph_parts
@@ -132,8 +127,13 @@ import ..Validations.Maybe
 
 """
     add_hovers!(
-        entities::Union{VectorEntitiesData, MatrixEntitiesData},
-        hovers::AbstractArray{<:AbstractString};
+        entities::VectorEntitiesData,
+        hovers::AbstractVector{<:AbstractString};
+        [title::Maybe{AbstractString} = nothing]
+    )::Nothing
+    add_hovers!(
+        entities::MatrixEntitiesData,
+        hovers::AbstractMatrix{<:AbstractString};
         [title::Maybe{AbstractString} = nothing]
     )::Nothing
 
@@ -144,200 +144,66 @@ entity already has is not added again (e.g. when the same property both annotate
 `hovers` given to the same entities must be of the same size.
 """
 function add_hovers!(
-    entities::Union{VectorEntitiesData, MatrixEntitiesData},
-    hovers::AbstractArray{<:AbstractString};
+    entities::VectorEntitiesData,
+    hovers::AbstractVector{<:AbstractString};
     title::Maybe{AbstractString} = nothing,
 )::Nothing
-    if title !== nothing
-        hovers = "$(title): " .* hovers
-    end
-
-    existing_hovers = entities.hovers
-    if existing_hovers === nothing
-        entities.hovers = hovers
-    else
-        if size(existing_hovers) != size(hovers)
-            throw(
-                ArgumentError(
-                    "invalid size of added hovers: $(size(hovers))\n" *
-                    "is different from size of existing hovers: $(size(existing_hovers))",
-                ),
-            )
-        end
-        joined_hovers = Array{String}(undef, size(hovers))
-        for index in LinearIndices(hovers)
-            existing_hover = existing_hovers[index]
-            hover = hovers[index]
-            if hover in split(existing_hover, "<br>")
-                joined_hovers[index] = existing_hover
-            else
-                joined_hovers[index] = existing_hover * "<br>" * hover
-            end
-        end
-        entities.hovers = joined_hovers
-    end
-
+    add_hover_line!(entities, titled_hovers(hovers, title))
     return nothing
 end
 
-"""
-    struct HoverFormat
-        julia::Function
-        javascript::String
-        plotly::String
-    end
-
-How to show each value as hover text (see [`put_vector_data!`](@ref)), in Julia and in a browser. The `julia` function
-takes a value and returns its text. The `javascript` source is an expression whose value is a JavaScript function giving
-the same text for the same value; it may use the functions of [`NUMBER_TEXTS_JAVASCRIPT`](@ref). A hover built in Julia
-uses the `julia` function, and a hover built in a browser uses the `javascript` one.
-
-The `plotly` template is a fallback, for a browser which doesn't run our code. It is a Plotly hover template of the
-value as Plotly holds it, written with the variable `value` (e.g., `%{value:.2f}`). Plotly holds the scaled value: `100`
-times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if the
-format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so they may
-differ a little from the `julia` and `javascript` text.
-
-A `HoverFormat` is callable: `hover_format(value)` is `hover_format.julia(value)`. The makers [`number_format`](@ref),
-[`percent_format`](@ref), [`scientific_format`](@ref) and [`log_hover_format`](@ref) build all three from the same
-parameters.
-"""
-struct HoverFormat
-    julia::Function
-    javascript::String
-    plotly::String
+function add_hovers!(
+    entities::MatrixEntitiesData,
+    hovers::AbstractMatrix{<:AbstractString};
+    title::Maybe{AbstractString} = nothing,
+)::Nothing
+    add_hover_line!(entities, titled_hovers(hovers, title))
+    return nothing
 end
 
-function (hover_format::HoverFormat)(value::Any)::String
-    return hover_format.julia(value)
-end
-
-# The JavaScript source of a hover format whose text of a `value` is the `body` expression, with the functions of
-# `NUMBER_TEXTS_JAVASCRIPT` in scope.
-function number_texts_javascript(body::AbstractString)::String
-    return "(() => {\n$(NUMBER_TEXTS_JAVASCRIPT)\nreturn (value) => $(body);\n})()"
-end
-
-# The JavaScript literal of a keyword's value: `null` if it isn't given.
-function javascript_literal(value::Maybe{Integer})::String
-    return value === nothing ? "null" : string(value)
-end
-
-# The Plotly template of a value with a fixed number of `digits` after the decimal point, or with `sigdigits`
-# significant digits.
-function plotly_number_template(digits::Maybe{Integer}, sigdigits::Maybe{Integer})::String
-    if digits !== nothing
-        return "%{value:.$(digits)f}"
+# The `hovers` prefixed by the `title` (if any) as `title: hover`.
+function titled_hovers(
+    hovers::AbstractArray{<:AbstractString},
+    title::Maybe{AbstractString},
+)::AbstractArray{<:AbstractString}
+    if title === nothing
+        return hovers
     else
-        return "%{value:.$(sigdigits)g}"
+        return "$(title): " .* hovers
     end
 end
 
-"""
-    number_format(;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value as its [`number_text`](@ref) with these keywords. Exactly one of `digits`
-and `sigdigits` must be given, as in `round`. A fixed number of `digits` suits a linear scale, and `sigdigits` suits a
-log scale. If `separated`, the digits are grouped by 3. The same holds for the other formats.
-"""
-function number_format(;
-    digits::Maybe{Integer} = nothing,
-    sigdigits::Maybe{Integer} = nothing,
-    separated::Bool = true,
-)::HoverFormat
-    @assert (digits === nothing) != (sigdigits === nothing)
-    return HoverFormat(
-        value -> number_text(value; digits, sigdigits, separated),
-        number_texts_javascript(
-            "numberText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
-        ),
-        plotly_number_template(digits, sigdigits),
-    )
+# Add a hover `line` to the `entities`, after checking it has the size of their existing lines.
+function add_hover_line!(entities::VectorEntitiesData, line::VectorHoverLine)::Nothing
+    check_hover_line_size(entities.hover_lines, line)
+    push!(entities.hover_lines, line)
+    return nothing
 end
 
-"""
-    scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value as its [`scientific_text`](@ref) with these keywords (e.g., `1.23e-02` for
-`0.012345` with 2 digits).
-"""
-function scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
-    @assert digits >= 0
-    return HoverFormat(
-        value -> scientific_text(value; digits, separated),
-        number_texts_javascript("scientificText(value, $(digits), $(separated))"),
-        "%{value:.$(digits)e}",
-    )
+function add_hover_line!(entities::MatrixEntitiesData, line::MatrixHoverLine)::Nothing
+    check_hover_line_size(entities.hover_lines, line)
+    push!(entities.hover_lines, line)
+    return nothing
 end
 
-"""
-    percent_format(;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value (a fraction) as its [`percent_text`](@ref) with these keywords (e.g., `25.0%`
-for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3 significant digits). This matches an axis whose
-`scale.percent` is set.
-"""
-function percent_format(;
-    digits::Maybe{Integer} = nothing,
-    sigdigits::Maybe{Integer} = nothing,
-    separated::Bool = true,
-)::HoverFormat
-    @assert (digits === nothing) != (sigdigits === nothing)
-    return HoverFormat(
-        value -> percent_text(value; digits, sigdigits, separated),
-        number_texts_javascript(
-            "percentText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
-        ),
-        plotly_number_template(digits, sigdigits) * "%",
-    )
-end
-
-"""
-    log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value by the `format`, followed by its exponent in the
-`log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (₂2.00)` for `4`, with a `Log2Base`). This matches
-an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as
-for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't
-positive has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `HoverFormat`.
-
-Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
-"""
-function log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
-    if log_base === nothing
-        return format
-    end
-    base = log_base === Log2Base ? 2 : 10
-    scale = percent ? 100 : 1
-    # The exponent is computed in `Float64` as JavaScript computes it, so both give the same text.
-    function log_hover(value::Real)::String
-        if value <= 0
-            return format(value)
+# Check that an added hover `line` has the size of the existing `hover_lines` (if any).
+function check_hover_line_size(
+    hover_lines::Union{AbstractVector{<:VectorHoverLine}, AbstractVector{<:MatrixHoverLine}},
+    line::Union{VectorHoverLine, MatrixHoverLine},
+)::Nothing
+    if !isempty(hover_lines)
+        existing_size = size(hover_line_entries(hover_lines[1]))
+        added_size = size(hover_line_entries(line))
+        if existing_size != added_size
+            throw(
+                ArgumentError(
+                    "invalid size of added hovers: $(added_size)\n" *
+                    "is different from size of existing hovers: $(existing_size)",
+                ),
+            )
         end
-        exponent = number_text(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
-        return "$(format(value)) (<sub>$(base)</sub>$(exponent))"
     end
-    javascript = """
-        (() => {
-        $(NUMBER_TEXTS_JAVASCRIPT)
-        const format = $(format.javascript);
-        return (value) => {
-          if (value <= 0) {
-            return format(value);
-          }
-          const exponent = numberText(Math.log($(scale) * value) / Math.log($(base)), 2, null, false);
-          return `\${format(value)} (<sub>$(base)</sub>\${exponent})`;
-        };
-        })()"""
-    return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
+    return nothing
 end
 
 """
@@ -1221,7 +1087,7 @@ function put_vector_data!(
     is_hovered::Bool = true,
 )::Nothing
     if is_hovered
-        add_hovers!(entities, hover_strings(value_per_entry, hover_format); title)
+        add_hover_line!(entities, VectorHoverValues(; values = value_per_entry, title, hover_format))
     end
     return nothing
 end
@@ -1439,7 +1305,7 @@ function put_matrix_data!(
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{HoverFormat} = nothing,
 )::Nothing
-    add_hovers!(entities, hover_strings(value_per_row_per_column, hover_format); title)
+    add_hover_line!(entities, MatrixHoverValues(; values = value_per_row_per_column, title, hover_format))
     return nothing
 end
 
@@ -1613,10 +1479,19 @@ end
 
 function fill_entities!(entities::VectorEntitiesData, source::VectorEntitiesData)::Nothing
     entities.names = copy_or_nothing(source.names)
-    entities.hovers = copy_or_nothing(source.hovers)
+    entities.hover_lines = VectorHoverLine[copy_hover_line(line) for line in source.hover_lines]
     entities.mask = copy_or_nothing(source.mask)
     entities.order = copy_or_nothing(source.order)
     return nothing
+end
+
+# A copy of a hover `line`, so the filled graph does not share its texts or values with the source.
+function copy_hover_line(line::AbstractVector{<:AbstractString})::AbstractVector{<:AbstractString}
+    return copy(line)
+end
+
+function copy_hover_line(line::VectorHoverValues)::VectorHoverValues
+    return VectorHoverValues(; values = copy(line.values), title = line.title, hover_format = line.hover_format)
 end
 
 # The entities are all that is filled.
@@ -1787,23 +1662,6 @@ end
 function reset_side_placement! end
 
 # The hover text of a floating point value when no `hover_format` is given.
-const FLOAT_HOVER_FORMAT = number_format(; sigdigits = 3)
-
-# The values as the strings a hover shows, by the `hover_format` if there is one. Only strings can be a hover, so
-# anything else is converted. Converted strings are a dense array even if the values are sparse, since `SparseArrays`
-# doesn't support strings (a broadcast would keep the values' sparse type).
-function hover_strings(value_per_entry::AbstractArray, hover_format::HoverFormat)::AbstractArray{<:AbstractString}
-    return String[hover_format(value) for value in value_per_entry]
-end
-
-function hover_strings(value_per_entry::AbstractArray{<:AbstractString}, ::Nothing)::AbstractArray{<:AbstractString}
-    return value_per_entry
-end
-
-function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::AbstractArray{<:AbstractString}
-    return String[value isa AbstractFloat ? FLOAT_HOVER_FORMAT(value) : string(value) for value in value_per_entry]
-end
-
 # The `sinks` as a collection: a single sink (or a whole graph) on its own. A collection is asserted rather than typed,
 # because a literal vector of several kinds of sink is a `Vector{Any}`.
 function sinks_collection(sinks::Union{Tuple, AbstractVector})::Union{Tuple, AbstractVector}

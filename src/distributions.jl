@@ -32,6 +32,7 @@ using ..Validations
 import ..Common.is_categorical_axis
 import ..Common.is_default_axis
 import ..Common.validate_entities_order
+import ..Common.validate_hover_lines_length
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -420,7 +421,7 @@ function Validations.validate(context::ValidationContext, distribution::Distribu
     validate_vector_is_not_empty(context, "values.vector", values)
     n_values = length(values)
 
-    validate_vector_length(context, "points.hovers", distribution.points.hovers, "values.vector", n_values)
+    validate_hover_lines_length(context, "points", distribution.points.hover_lines, "values.vector", n_values)
     validate_vector_length(context, "points.mask", distribution.points.mask, "values.vector", n_values)
     validate_entities_order(context, "points", distribution.points, "values.vector", n_values; is_ordered = false)
 

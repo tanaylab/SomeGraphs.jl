@@ -12,6 +12,7 @@ using SparseArrays
 
 import Random
 import SomeGraphs.Common.Maybe
+import SomeGraphs.Common.hover_lines_texts
 import SomeGraphs.Utilities.entities_hovers
 import SomeGraphs.Utilities.joined_hovers
 

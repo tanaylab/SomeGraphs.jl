@@ -239,11 +239,11 @@ is as Julia prints it. A `hover_format` given to a put (see [`put_vector_data!`]
 percent to match a percent axis.
 
 ```@docs
-SomeGraphs.Sources.HoverFormat
-SomeGraphs.Sources.number_format
-SomeGraphs.Sources.percent_format
-SomeGraphs.Sources.log_hover_format
-SomeGraphs.Sources.scientific_format
+SomeGraphs.Common.HoverFormat
+SomeGraphs.Common.number_format
+SomeGraphs.Common.percent_format
+SomeGraphs.Common.log_hover_format
+SomeGraphs.Common.scientific_format
 ```
 
 **Example:**

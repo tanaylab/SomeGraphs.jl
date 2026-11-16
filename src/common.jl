@@ -26,6 +26,7 @@ export GenericSize
 export Graph
 export GraphSizes
 export HorizontalValues
+export HoverFormat
 export LegendConfiguration
 export LineConfiguration
 export LineStyle
@@ -34,6 +35,8 @@ export Log2Base
 export LogBase
 export MarginsConfiguration
 export MatrixEntitiesData
+export MatrixHoverLine
+export MatrixHoverValues
 export MatrixValuesData
 export MaybePixelSize
 export NAMED_COLOR_SCALES
@@ -48,18 +51,25 @@ export StackValues
 export Stacking
 export ValuesOrientation
 export VectorEntitiesData
+export VectorHoverLine
+export VectorHoverValues
 export VectorValuesData
 export VerticalValues
 export categorical_palette
 export flip_axes
 export flip_axes!
+export log_hover_format
+export number_format
+export percent_format
 export save_graph
+export scientific_format
 
 using Base.Multimedia
 using NamedArrays
 using OrderedCollections
 using PlotlyBase
 
+using ..NumberTexts
 using ..Validations
 using Colors
 using ColorVectorSpace
@@ -2141,9 +2151,311 @@ function VectorValuesData(vector::Union{AbstractVector{<:Real}, AbstractVector{<
 end
 
 """
+    struct HoverFormat
+        julia::Function
+        javascript::String
+        plotly::String
+    end
+
+How to show each value as hover text (see [`put_vector_data!`](@ref SomeGraphs.Sources.put_vector_data!)), in Julia and
+in a browser. The `julia` function takes a value and returns its text. The `javascript` source is an expression whose
+value is a JavaScript function giving the same text for the same value; it may use the functions of
+[`NUMBER_TEXTS_JAVASCRIPT`](@ref). A hover built in Julia uses the `julia` function, and a hover built in a browser uses
+the `javascript` one.
+
+The `plotly` template is a fallback, for a browser which doesn't run our code. It is a Plotly hover template of the
+value as Plotly holds it, written with the variable `value` (e.g., `%{value:.2f}`). Plotly holds the scaled value: `100`
+times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if the
+format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so they may
+differ a little from the `julia` and `javascript` text.
+
+A `HoverFormat` is callable: `hover_format(value)` is `hover_format.julia(value)`. The makers [`number_format`](@ref),
+[`percent_format`](@ref), [`scientific_format`](@ref) and [`log_hover_format`](@ref) build all three from the same
+parameters.
+"""
+struct HoverFormat
+    julia::Function
+    javascript::String
+    plotly::String
+end
+
+function (hover_format::HoverFormat)(value::Any)::String
+    return hover_format.julia(value)
+end
+
+# The JavaScript source of a hover format whose text of a `value` is the `body` expression, with the functions of
+# `NUMBER_TEXTS_JAVASCRIPT` in scope.
+function number_texts_javascript(body::AbstractString)::String
+    return "(() => {\n$(NUMBER_TEXTS_JAVASCRIPT)\nreturn (value) => $(body);\n})()"
+end
+
+# The JavaScript literal of a keyword's value: `null` if it isn't given.
+function javascript_literal(value::Maybe{Integer})::String
+    return value === nothing ? "null" : string(value)
+end
+
+# The Plotly template of a value with a fixed number of `digits` after the decimal point, or with `sigdigits`
+# significant digits.
+function plotly_number_template(digits::Maybe{Integer}, sigdigits::Maybe{Integer})::String
+    if digits !== nothing
+        return "%{value:.$(digits)f}"
+    else
+        return "%{value:.$(sigdigits)g}"
+    end
+end
+
+"""
+    number_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::HoverFormat
+
+A [`HoverFormat`](@ref) showing each value as its [`number_text`](@ref) with these keywords. Exactly one of `digits`
+and `sigdigits` must be given, as in `round`. A fixed number of `digits` suits a linear scale, and `sigdigits` suits a
+log scale. If `separated`, the digits are grouped by 3. The same holds for the other formats.
+"""
+function number_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::HoverFormat
+    @assert (digits === nothing) != (sigdigits === nothing)
+    return HoverFormat(
+        value -> number_text(value; digits, sigdigits, separated),
+        number_texts_javascript(
+            "numberText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
+        ),
+        plotly_number_template(digits, sigdigits),
+    )
+end
+
+"""
+    scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
+
+A [`HoverFormat`](@ref) showing each value as its [`scientific_text`](@ref) with these keywords (e.g., `1.23e-02` for
+`0.012345` with 2 digits).
+"""
+function scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
+    @assert digits >= 0
+    return HoverFormat(
+        value -> scientific_text(value; digits, separated),
+        number_texts_javascript("scientificText(value, $(digits), $(separated))"),
+        "%{value:.$(digits)e}",
+    )
+end
+
+"""
+    percent_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::HoverFormat
+
+A [`HoverFormat`](@ref) showing each value (a fraction) as its [`percent_text`](@ref) with these keywords (e.g., `25.0%`
+for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3 significant digits). This matches an axis whose
+`scale.percent` is set.
+"""
+function percent_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::HoverFormat
+    @assert (digits === nothing) != (sigdigits === nothing)
+    return HoverFormat(
+        value -> percent_text(value; digits, sigdigits, separated),
+        number_texts_javascript(
+            "percentText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
+        ),
+        plotly_number_template(digits, sigdigits) * "%",
+    )
+end
+
+"""
+    log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+
+A [`HoverFormat`](@ref) showing each value by the `format`, followed by its exponent in the
+`log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (₂2.00)` for `4`, with a `Log2Base`). This matches
+an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as
+for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't
+positive has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `HoverFormat`.
+
+Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
+"""
+function log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+    if log_base === nothing
+        return format
+    end
+    base = log_base === Log2Base ? 2 : 10
+    scale = percent ? 100 : 1
+    # The exponent is computed in `Float64` as JavaScript computes it, so both give the same text.
+    function log_hover(value::Real)::String
+        if value <= 0
+            return format(value)
+        end
+        exponent = number_text(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
+        return "$(format(value)) (<sub>$(base)</sub>$(exponent))"
+    end
+    javascript = """
+        (() => {
+        $(NUMBER_TEXTS_JAVASCRIPT)
+        const format = $(format.javascript);
+        return (value) => {
+          if (value <= 0) {
+            return format(value);
+          }
+          const exponent = numberText(Math.log($(scale) * value) / Math.log($(base)), 2, null, false);
+          return `\${format(value)} (<sub>$(base)</sub>\${exponent})`;
+        };
+        })()"""
+    return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
+end
+
+# The format of a floating point hover value when no `hover_format` is given.
+const FLOAT_HOVER_FORMAT = number_format(; sigdigits = 3)
+
+# The values as the strings a hover shows, by the `hover_format` if there is one. Only strings can be a hover, so
+# anything else is converted. Converted strings are a dense array even if the values are sparse, since `SparseArrays`
+# doesn't support strings (a broadcast would keep the values' sparse type).
+function hover_strings(value_per_entry::AbstractArray, hover_format::HoverFormat)::AbstractArray{<:AbstractString}
+    return String[hover_format(value) for value in value_per_entry]
+end
+
+function hover_strings(value_per_entry::AbstractArray{<:AbstractString}, ::Nothing)::AbstractArray{<:AbstractString}
+    return value_per_entry
+end
+
+function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::AbstractArray{<:AbstractString}
+    return String[value isa AbstractFloat ? FLOAT_HOVER_FORMAT(value) : string(value) for value in value_per_entry]
+end
+
+"""
+    @kwdef struct VectorHoverValues
+        values::AbstractVector
+        title::Maybe{AbstractString} = nothing
+        hover_format::Maybe{HoverFormat} = nothing
+    end
+
+A line of the hover of each of some [`VectorEntitiesData`](@ref): its entry of the `values` as text, by the
+`hover_format` (if any), prefixed by the `title` (if any) as `title: value`. Without a `hover_format`, a floating point
+value has 3 significant digits, and any other value is as Julia prints it. The text is made when the figure is built,
+so the line holds the `values` themselves.
+"""
+@kwdef struct VectorHoverValues
+    values::AbstractVector
+    title::Maybe{AbstractString} = nothing
+    hover_format::Maybe{HoverFormat} = nothing
+end
+
+"""
+A line of the hover of each of some [`VectorEntitiesData`](@ref): either the text of each entity, or
+[`VectorHoverValues`](@ref) to show as text.
+"""
+const VectorHoverLine = Union{AbstractVector{<:AbstractString}, VectorHoverValues}
+
+"""
+    @kwdef struct MatrixHoverValues
+        values::AbstractMatrix
+        title::Maybe{AbstractString} = nothing
+        hover_format::Maybe{HoverFormat} = nothing
+    end
+
+The [`VectorHoverValues`](@ref) of a matrix, a line of the hover of each of the cells of [`MatrixEntitiesData`](@ref).
+"""
+@kwdef struct MatrixHoverValues
+    values::AbstractMatrix
+    title::Maybe{AbstractString} = nothing
+    hover_format::Maybe{HoverFormat} = nothing
+end
+
+"""
+A line of the hover of each of the cells of [`MatrixEntitiesData`](@ref): either the text of each cell, or
+[`MatrixHoverValues`](@ref) to show as text.
+"""
+const MatrixHoverLine = Union{AbstractMatrix{<:AbstractString}, MatrixHoverValues}
+
+# The array of the entries of a hover `line`: the texts, or the values to show as text.
+function hover_line_entries(line::AbstractArray{<:AbstractString})::AbstractArray
+    return line
+end
+
+function hover_line_entries(line::Union{VectorHoverValues, MatrixHoverValues})::AbstractArray
+    return line.values
+end
+
+# The text of each entry of a hover `line`.
+function hover_line_texts(line::AbstractArray{<:AbstractString})::AbstractArray{<:AbstractString}
+    return line
+end
+
+function hover_line_texts(line::Union{VectorHoverValues, MatrixHoverValues})::AbstractArray{<:AbstractString}
+    texts = hover_strings(line.values, line.hover_format)
+    if line.title !== nothing
+        texts = "$(line.title): " .* texts
+    end
+    return texts
+end
+
+# The hover text of each entry: its `hover_lines` joined by `<br>`, in their order, or `nothing` if there are none. A
+# line which the hover of an entry already has is not added again (e.g. when the same property both annotates and groups
+# the entities).
+function hover_lines_texts(
+    hover_lines::Union{AbstractVector{<:VectorHoverLine}, AbstractVector{<:MatrixHoverLine}},
+)::Maybe{AbstractArray{<:AbstractString}}
+    if isempty(hover_lines)
+        return nothing
+    end
+    joined_texts = hover_line_texts(first(hover_lines))
+    for line in Iterators.drop(hover_lines, 1)
+        texts = hover_line_texts(line)
+        @assert size(texts) == size(joined_texts)
+        next_joined_texts = Array{String}(undef, size(texts))
+        for index in LinearIndices(texts)
+            joined_text = joined_texts[index]
+            text = texts[index]
+            if text in split(joined_text, "<br>")
+                next_joined_texts[index] = joined_text
+            else
+                next_joined_texts[index] = joined_text * "<br>" * text
+            end
+        end
+        joined_texts = next_joined_texts
+    end
+    return joined_texts
+end
+
+# Validate that each of the `hover_lines` of a `field` of a graph has an entry per entity, as per the `base` field.
+function validate_hover_lines_length(
+    context::ValidationContext,
+    field::AbstractString,
+    hover_lines::AbstractVector{<:VectorHoverLine},
+    base::AbstractString,
+    n_entities::Integer,
+)::Nothing
+    for (index, line) in enumerate(hover_lines)
+        validate_vector_length(context, "$(field).hover_lines[$(index)]", hover_line_entries(line), base, n_entities)
+    end
+    return nothing
+end
+
+# Validate that each of the `hover_lines` of a `field` of a graph has an entry per cell, as per the `base` field.
+function validate_hover_lines_size(
+    context::ValidationContext,
+    field::AbstractString,
+    hover_lines::AbstractVector{<:MatrixHoverLine},
+    base::AbstractString,
+    expected_size::Tuple{Integer, Integer},
+)::Nothing
+    for (index, line) in enumerate(hover_lines)
+        validate_matrix_size(context, "$(field).hover_lines[$(index)]", hover_line_entries(line), base, expected_size)
+    end
+    return nothing
+end
+
+"""
     @kwdef mutable struct VectorEntitiesData
         names::Maybe{AbstractVector{<:AbstractString}} = nothing
-        hovers::Maybe{AbstractVector{<:AbstractString}} = nothing
+        hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
         mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
         order::Maybe{AbstractVector{<:Integer}} = nothing
     end
@@ -2152,9 +2464,11 @@ The names, hovers, mask and order of one set of entities of a graph (the points 
 graph, ...), shared by all the roles of these entities.
 
 The `names` identify the entities. Where the graph has room to label them, they are shown as the tick labels of their
-axis. They are also the first line of the hover of each entity, so the `hovers` are whatever you wish to say about an
-entity *in addition* to its name. Hovers are only shown in interactive graphs (or when saving an HTML file). Without
-any hovers or names, an entity has no hover at all.
+axis. They are also the first line of the hover of each entity, so the `hover_lines` are whatever you wish to say about
+an entity *in addition* to its name. Each line is a [`VectorHoverLine`](@ref), with an entry per entity. They are joined
+when the figure is built, in their order, and a line which the hover of an entity already has is not repeated. A put
+adds a line (see [`add_hovers!`](@ref SomeGraphs.Sources.add_hovers!)). Hovers are only shown in interactive graphs (or
+when saving an HTML file). Without any hover lines or names, an entity has no hover at all.
 
 The name line of a hover is titled by the graph's configuration, as `title: name`. Entities which are laid out along an
 axis of their own (the bars of a bars graph, the rows and columns of a heatmap) are titled by the title of that axis.
@@ -2172,7 +2486,7 @@ rather than ignoring it.
 """
 @kwdef mutable struct VectorEntitiesData
     names::Maybe{AbstractVector{<:AbstractString}} = nothing
-    hovers::Maybe{AbstractVector{<:AbstractString}} = nothing
+    hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
     order::Maybe{AbstractVector{<:Integer}} = nothing
 end
@@ -2300,17 +2614,18 @@ end
 
 """
     @kwdef mutable struct MatrixEntitiesData
-        hovers::Maybe{AbstractMatrix{<:AbstractString}} = nothing
+        hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
     end
 
-The hovers of the entities of a graph which are arranged in rows and columns (the cells of a heatmap). Hovers are only
-shown in interactive graphs (or when saving an HTML file).
+The hovers of the entities of a graph which are arranged in rows and columns (the cells of a heatmap). Each line is a
+[`MatrixHoverLine`](@ref), with an entry per cell. They are joined as the lines of [`VectorEntitiesData`](@ref) are.
+Hovers are only shown in interactive graphs (or when saving an HTML file).
 
 There's no mask here, unlike [`VectorEntitiesData`](@ref). A cell always occupies the slot of its row and its column, so
 there's nothing to hide; to drop a cell, hide its whole row or column.
 """
 @kwdef mutable struct MatrixEntitiesData
-    hovers::Maybe{AbstractMatrix{<:AbstractString}} = nothing
+    hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
 end
 
 function visit_graph_parts(visitor::Function, part::MatrixEntitiesData, visited::Base.IdSet)::Nothing

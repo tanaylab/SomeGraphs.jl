@@ -304,7 +304,7 @@ nested_test("distribution") do
 
     nested_test("hovers") do
         n_values = length(graph.data.distribution.values.vector)
-        graph.data.distribution.points.hovers = ["V: $(index)" for index in 1:n_values]
+        graph.data.distribution.points.hover_lines = [["V: $(index)" for index in 1:n_values]]
 
         nested_test("cumulative") do
             graph.configuration.distribution.style = CumulativeDistribution
@@ -598,7 +598,7 @@ nested_test("distributions") do
         graph.configuration.distribution.style = CumulativeDistribution
         n_values = length(graph.data.distributions[2].values.vector)
         graph.data.distributions[1].hover = "Foo"
-        graph.data.distributions[2].points.hovers = ["V: $(index)" for index in 1:n_values]
+        graph.data.distributions[2].points.hover_lines = [["V: $(index)" for index in 1:n_values]]
         test_html(graph, "distributions.hovers.html")
         return nothing
     end

@@ -304,9 +304,9 @@ nested_test("heatmaps") do
         end
 
         nested_test("~cells") do
-            graph.data.cells.hovers = fill("H", 2, 2)
+            graph.data.cells.hover_lines = [fill("H", 2, 2)]
             @test_throws chomp("""
-                               ArgumentError: invalid size of graph.data.cells.hovers: (2, 2)
+                               ArgumentError: invalid size of graph.data.cells.hover_lines[1]: (2, 2)
                                is different from size of graph.data.entries.matrix: (3, 4)
                                """) validate(ValidationContext(["graph"]), graph)
         end
@@ -688,11 +688,11 @@ nested_test("heatmaps") do
         graph.configuration.columns.subgroups_gap = 1
         graph.data.columns.arrangement.arrange_by = Float32[1 2 3 4; 5 6 7 8]
         graph.configuration.columns.order_source = OptimalTreeReorder
-        graph.data.cells.hovers = [
+        graph.data.cells.hover_lines = [[
             "XA" "XB" "XC" "XD";
             "YA" "YB" "YC" "YD";
             "ZA" "ZB" "ZC" "ZD";
-        ]
+        ]]
 
         nested_test("()") do
             test_html(flip_axes(graph), "heatmap.flip.html")
@@ -702,6 +702,15 @@ nested_test("heatmaps") do
         nested_test("!") do
             flip_axes!(graph)
             test_html(graph, "heatmap.flip.html")
+            return nothing
+        end
+
+        # A line of values is flipped as the matrix of the entries is.
+        nested_test("values") do
+            push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = graph.data.entries.matrix, title = "V"))
+            flipped = flip_axes(graph)
+            @test hover_lines_texts(flipped.data.cells.hover_lines) ==
+                  permutedims(hover_lines_texts(graph.data.cells.hover_lines))
             return nothing
         end
     end
@@ -1082,13 +1091,13 @@ nested_test("heatmaps") do
     nested_test("mask") do
         graph.data.rows.entities.names = ["X", "Y", "Z"]
         graph.data.columns.entities.names = ["A", "B", "C", "D"]
-        graph.data.rows.entities.hovers = ["R:X", "R:Y", "R:Z"]
-        graph.data.columns.entities.hovers = ["C:A", "C:B", "C:C", "C:D"]
-        graph.data.cells.hovers = [
+        graph.data.rows.entities.hover_lines = [["R:X", "R:Y", "R:Z"]]
+        graph.data.columns.entities.hover_lines = [["C:A", "C:B", "C:C", "C:D"]]
+        graph.data.cells.hover_lines = [[
             "XA" "XB" "XC" "XD";
             "YA" "YB" "YC" "YD";
             "ZA" "ZB" "ZC" "ZD";
-        ]
+        ]]
         graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0], "score"))]
         graph.data.columns.annotations = [
             AnnotationData(;
@@ -1219,11 +1228,11 @@ nested_test("heatmaps") do
         graph.data.columns.entities.names = ["A", "B", "C", "D"]
 
         nested_test("entries") do
-            graph.data.cells.hovers = [
+            graph.data.cells.hover_lines = [[
                 "XA" "XB" "XC" "XD";
                 "YA" "YB" "YC" "YD";
                 "ZA" "ZB" "ZC" "ZD";
-            ]
+            ]]
 
             nested_test("()") do
                 test_html(graph, "heatmap.hovers.entries.html")
@@ -1241,8 +1250,8 @@ nested_test("heatmaps") do
         end
 
         nested_test("axes") do
-            graph.data.rows.entities.hovers = ["R:X", "R:Y", "R:Z"]
-            graph.data.columns.entities.hovers = ["C:A", "C:B", "C:C", "C:D"]
+            graph.data.rows.entities.hover_lines = [["R:X", "R:Y", "R:Z"]]
+            graph.data.columns.entities.hover_lines = [["C:A", "C:B", "C:C", "C:D"]]
 
             nested_test("()") do
                 test_html(graph, "heatmap.hovers.axes.html")
@@ -1260,13 +1269,13 @@ nested_test("heatmaps") do
         end
 
         nested_test("both") do
-            graph.data.cells.hovers = [
+            graph.data.cells.hover_lines = [[
                 "XA" "XB" "XC" "XD";
                 "YA" "YB" "YC" "YD";
                 "ZA" "ZB" "ZC" "ZD";
-            ]
-            graph.data.rows.entities.hovers = ["R:X", "R:Y", "R:Z"]
-            graph.data.columns.entities.hovers = ["C:A", "C:B", "C:C", "C:D"]
+            ]]
+            graph.data.rows.entities.hover_lines = [["R:X", "R:Y", "R:Z"]]
+            graph.data.columns.entities.hover_lines = [["C:A", "C:B", "C:C", "C:D"]]
 
             nested_test("()") do
                 test_html(graph, "heatmap.hovers.both.html")
@@ -1449,7 +1458,7 @@ nested_test("heatmaps") do
         # Columns 1 and 3 are close, as are 2 and 4, so a clustering pairs them.
         base = heatmap_graph(; entries = MatrixValuesData(Float32[0 5 1 6; 0 5 1 6; 0 5 1 6]))
         base.data.columns.entities.names = ["A", "B", "C", "D"]
-        base.data.columns.entities.hovers = ["a", "b", "c", "d"]
+        base.data.columns.entities.hover_lines = [["a", "b", "c", "d"]]
         base.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
         base.data.columns.arrangement.subgroups.vector = ["P", "Q", "R", "S"]
         base.data.columns.arrangement.arrange_by = Float32[0 5 1 6]
@@ -1511,9 +1520,13 @@ nested_test("heatmaps") do
 
         nested_test("entities") do
             base.data.columns.entities.order = [4, 3, 2, 1]
+            counts = [1, 2, 3, 4]
+            push!(base.data.columns.entities.hover_lines, VectorHoverValues(; values = counts, title = "n"))
             fill_entities!(columns_side(other), columns_side(base))
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
-            @test other.data.columns.entities.hovers == ["a", "b", "c", "d"]
+            @test hover_lines_texts(other.data.columns.entities.hover_lines) ==
+                  ["a<br>n: 1", "b<br>n: 2", "c<br>n: 3", "d<br>n: 4"]
+            @test other.data.columns.entities.hover_lines[2].values !== counts
             @test other.data.columns.entities.order == [4, 3, 2, 1]
             return nothing
         end

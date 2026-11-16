@@ -50,7 +50,10 @@ using Slanter
 
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
+import ..Common.hover_lines_texts
 import ..Common.validate_entities_order
+import ..Common.validate_hover_lines_length
+import ..Common.validate_hover_lines_size
 import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PixelsSpent
@@ -444,7 +447,7 @@ function Validations.validate(
     base = "entries.matrix.$(name)"
 
     validate_vector_length(context, "$(name).entities.names", side.entities.names, base, n_entries)
-    validate_vector_length(context, "$(name).entities.hovers", side.entities.hovers, base, n_entries)
+    validate_hover_lines_length(context, "$(name).entities", side.entities.hover_lines, base, n_entries)
     validate_vector_length(context, "$(name).entities.mask", side.entities.mask, base, n_entries)
     if side.entities.mask !== nothing && !any(side.entities.mask)
         throw(ArgumentError("all entries hidden by $(location(context)).$(name).entities.mask"))
@@ -564,7 +567,7 @@ function Validations.validate(context::ValidationContext, data::HeatmapGraphData
     n_rows, n_columns = size(values)
 
     validate_matrix_is_finite(context, "entries.matrix", values)
-    validate_matrix_size(context, "cells.hovers", data.cells.hovers, "entries.matrix", size(values))
+    validate_hover_lines_size(context, "cells", data.cells.hover_lines, "entries.matrix", size(values))
 
     validate(context, data.rows, "rows", n_rows)
     validate(context, data.columns, "columns", n_columns)
@@ -982,7 +985,7 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
         columns_padded_order,
         rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title),
         columns_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title),
-        entries_hovers = graph.data.cells.hovers,
+        entries_hovers = hover_lines_texts(graph.data.cells.hover_lines),
     )
     if hovers !== nothing
         hovers = permutedims(hovers)
@@ -1196,7 +1199,7 @@ function heatmap_layout(;
         end
     end
     has_hovers =
-        graph.data.cells.hovers !== nothing ||
+        !isempty(graph.data.cells.hover_lines) ||
         entities_hovers(graph.data.rows.entities) !== nothing ||
         entities_hovers(graph.data.columns.entities) !== nothing
 
@@ -2351,10 +2354,22 @@ function flipped_side_data(side::HeatmapSideData)::HeatmapSideData
     )
 end
 
+# A cells' hover `line` with its rows and columns swapped, as a zero-copy view (`transpose` for numbers,
+# `PermutedDimsArray` for anything else).
+function flipped_hover_line(line::AbstractMatrix{<:AbstractString})::AbstractMatrix{<:AbstractString}
+    return PermutedDimsArray(line, (2, 1))
+end
+
+function flipped_hover_line(line::MatrixHoverValues)::MatrixHoverValues
+    values = line.values
+    flipped_values = values isa AbstractMatrix{<:Real} ? transpose(values) : PermutedDimsArray(values, (2, 1))
+    return MatrixHoverValues(; values = flipped_values, title = line.title, hover_format = line.hover_format)
+end
+
 function Common.flip_axes(graph::HeatmapGraph)::HeatmapGraph
     entries = graph.data.entries
     cells = graph.data.cells
-    return HeatmapGraph(  # NOJET
+    return HeatmapGraph(
         HeatmapGraphData(;
             figure_title = graph.data.figure_title,
             entries = MatrixValuesData(;
@@ -2362,7 +2377,7 @@ function Common.flip_axes(graph::HeatmapGraph)::HeatmapGraph
                 title = entries.title,
             ),
             cells = MatrixEntitiesData(;
-                hovers = cells.hovers === nothing ? nothing : PermutedDimsArray(cells.hovers, (2, 1)),
+                hover_lines = MatrixHoverLine[flipped_hover_line(line) for line in cells.hover_lines],
             ),
             rows = flipped_side_data(graph.data.columns),
             columns = flipped_side_data(graph.data.rows),
@@ -2380,7 +2395,7 @@ end
 function Common.flip_axes!(graph::HeatmapGraph)::HeatmapGraph
     data = graph.data
     data.entries.matrix = data.entries.matrix === nothing ? nothing : transpose(data.entries.matrix)
-    data.cells.hovers = data.cells.hovers === nothing ? nothing : PermutedDimsArray(data.cells.hovers, (2, 1))  # NOJET
+    data.cells.hover_lines = MatrixHoverLine[flipped_hover_line(line) for line in data.cells.hover_lines]
     data.rows, data.columns = data.columns, data.rows
     for side in (data.rows, data.columns)
         arrangement = side.arrangement

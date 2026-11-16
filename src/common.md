@@ -185,6 +185,8 @@ SomeGraphs.Common.AnnotationData
 SomeGraphs.Common.AnnotationSize
 SomeGraphs.Common.VectorValuesData
 SomeGraphs.Common.VectorEntitiesData
+SomeGraphs.Common.VectorHoverLine
+SomeGraphs.Common.VectorHoverValues
 SomeGraphs.Common.ArrangementData
 SomeGraphs.Common.SidePlacement
 SomeGraphs.Common.GraphSizes
@@ -193,6 +195,8 @@ SomeGraphs.Common.PixelSize
 SomeGraphs.Common.MaybePixelSize
 SomeGraphs.Common.MatrixValuesData
 SomeGraphs.Common.MatrixEntitiesData
+SomeGraphs.Common.MatrixHoverLine
+SomeGraphs.Common.MatrixHoverValues
 ```
 
 ## Index

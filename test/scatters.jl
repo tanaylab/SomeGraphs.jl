@@ -200,7 +200,7 @@ nested_test("points") do
 
         # Hovers added through one view of the points are seen through all of them.
         add_hovers!(x_axis_vector_fields(graph).data.entities, string.(1:11); title = "X")
-        @test points_colors_vector_fields(graph).data.entities.hovers == "X: " .* string.(1:11)
+        @test hover_lines_texts(points_colors_vector_fields(graph).data.entities.hover_lines) == "X: " .* string.(1:11)
         return nothing
     end
 
@@ -242,7 +242,7 @@ nested_test("points") do
     end
 
     nested_test("hovers") do
-        graph.data.points.entities.hovers = ["H: $(index)" for index in 1:11]
+        graph.data.points.entities.hover_lines = [["H: $(index)" for index in 1:11]]
 
         nested_test("()") do
             test_html(graph, "points.hovers.html")
@@ -594,7 +594,7 @@ nested_test("points") do
                 end
 
                 nested_test("hovers") do
-                    graph.data.points.entities.hovers = ["H: $(index)" for index in 1:11]
+                    graph.data.points.entities.hover_lines = [["H: $(index)" for index in 1:11]]
                     test_html(graph, "points.$(log_name).hovers.html")
                     return nothing
                 end
@@ -659,7 +659,7 @@ nested_test("points") do
         end
 
         nested_test("hovers") do
-            graph.data.edges.entities.hovers = ["E: $(index)" for index in 1:5]
+            graph.data.edges.entities.hover_lines = [["E: $(index)" for index in 1:5]]
             test_html(graph, "points.edges.hovers.html")
             return nothing
         end
@@ -1369,7 +1369,7 @@ nested_test("line") do
     end
 
     nested_test("hovers") do
-        graph.data.points.hovers = ["H: $(index)" for index in 1:11]
+        graph.data.points.hover_lines = [["H: $(index)" for index in 1:11]]
         test_html(graph, "line.hovers.html")
         return nothing
     end
@@ -1505,9 +1505,9 @@ nested_test("lines") do
 
         nested_test("stacked_hovers") do
             graph.configuration.stacking = StackValues
-            graph.data.lines[2].points.hovers = ["A", "B"]
+            graph.data.lines[2].points.hover_lines = [["A", "B"]]
             @test_throws chomp("""
-                               ArgumentError: can't specify both graph.data.lines[2].points.(names,hovers)
+                               ArgumentError: can't specify both graph.data.lines[2].points.(names,hover_lines)
                                and graph.configuration.stacking
                                """) validate(context, graph)
         end
@@ -1652,8 +1652,8 @@ nested_test("lines") do
 
     nested_test("hovers") do
         nested_test("points") do
-            graph.data.lines[1].points.hovers = ["A: $(index)" for index in 1:11]
-            graph.data.lines[2].points.hovers = ["B: 1", "B: 2"]
+            graph.data.lines[1].points.hover_lines = [["A: $(index)" for index in 1:11]]
+            graph.data.lines[2].points.hover_lines = [["B: 1", "B: 2"]]
             test_html(graph, "lines.hovers.points.html")
             return nothing
         end
@@ -1666,7 +1666,7 @@ nested_test("lines") do
         end
 
         nested_test("both") do
-            graph.data.lines[1].points.hovers = ["A: $(index)" for index in 1:11]
+            graph.data.lines[1].points.hover_lines = [["A: $(index)" for index in 1:11]]
             graph.data.lines[1].hover = "Foo"
             graph.data.lines[2].hover = "Bar"
             test_html(graph, "lines.hovers.both.html")

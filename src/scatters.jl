@@ -32,6 +32,7 @@ using PlotlyBase
 
 import ..Common.categorical_colors_dict
 import ..Common.validate_entities_order
+import ..Common.validate_hover_lines_length
 import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.FAR_TRACE_RANGE_SPANS
@@ -396,7 +397,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     validate_vector_is_finite(context, "points.colors.vector", points.colors.vector)
     validate_vector_length(context, "points.colors.vector", points.colors.vector, "x.vector", n_points)
     validate_vector_length(context, "points.sizes.vector", points.sizes.vector, "x.vector", n_points)
-    validate_vector_length(context, "points.entities.hovers", points.entities.hovers, "x.vector", n_points)
+    validate_hover_lines_length(context, "points.entities", points.entities.hover_lines, "x.vector", n_points)
     validate_vector_length(context, "points.entities.mask", points.entities.mask, "x.vector", n_points)
     validate_entities_order(context, "points.entities", points.entities, "x.vector", n_points; is_ordered = true)
 
@@ -415,7 +416,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     validate_vector_length(context, "edges.colors.vector", edges.colors.vector, "edges.points", n_edges)
     validate_vector_length(context, "edges.sizes.vector", edges.sizes.vector, "edges.points", n_edges)
     validate_vector_length(context, "edges.styles", edges.styles, "edges.points", n_edges)
-    validate_vector_length(context, "edges.entities.hovers", edges.entities.hovers, "edges.points", n_edges)
+    validate_hover_lines_length(context, "edges.entities", edges.entities.hover_lines, "edges.points", n_edges)
     validate_vector_length(context, "edges.entities.mask", edges.entities.mask, "edges.points", n_edges)
     validate_entities_order(context, "edges.entities", edges.entities, "edges.points", n_edges; is_ordered = true)
 
@@ -1550,7 +1551,7 @@ function Validations.validate(context::ValidationContext, data::LineGraphData)::
     n_points = length(xs)
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
-    validate_vector_length(context, "points.hovers", data.points.hovers, "x.vector", n_points)
+    validate_hover_lines_length(context, "points", data.points.hover_lines, "x.vector", n_points)
     validate_vector_length(context, "points.mask", data.points.mask, "x.vector", n_points)
     validate_entities_order(context, "points", data.points, "x.vector", n_points; is_ordered = false)
 
@@ -1853,7 +1854,7 @@ function Validations.validate(context::ValidationContext, line::LineData)::Nothi
     n_points = length(xs)
 
     validate_vector_length(context, "y.vector", line.y.vector, "x.vector", n_points)
-    validate_vector_length(context, "points.hovers", line.points.hovers, "x.vector", n_points)
+    validate_hover_lines_length(context, "points", line.points.hover_lines, "x.vector", n_points)
     validate_vector_length(context, "points.mask", line.points.mask, "x.vector", n_points)
     validate_entities_order(context, "points", line.points, "x.vector", n_points; is_ordered = false)
 
@@ -2006,7 +2007,7 @@ function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing
             if graph.configuration.stacking !== nothing && entities_hovers(line.points) !== nothing
                 throw(
                     ArgumentError(
-                        "can't specify both graph.data.lines[$(line_index)].points.(names,hovers)\n" *
+                        "can't specify both graph.data.lines[$(line_index)].points.(names,hover_lines)\n" *
                         "and graph.configuration.stacking",
                     ),
                 )
