@@ -344,6 +344,11 @@ nested_test("sources") do
             @test log_hover_format(number_format(; digits = 0); log_base = Log10Base)(0) == "0"
             @test log_hover_format(number_format(; digits = 0); log_base = nothing)(100) == "100"
 
+            # Without a given format, a float has 3 significant digits, and anything else is as Julia prints it.
+            @test DEFAULT_HOVER_FORMAT(0.25) == "0.250"
+            @test DEFAULT_HOVER_FORMAT(7) == "7"
+            @test DEFAULT_HOVER_FORMAT.plotly == "%{value:.3g}"
+
             # The Plotly template formats the value as Plotly holds it: the percent, or the exponent on a log scale.
             @test number_format(; digits = 2).plotly == "%{value:.2f}"
             @test number_format(; sigdigits = 3).plotly == "%{value:.3g}"
@@ -391,6 +396,7 @@ nested_test("sources") do
                 1e21,
             ]
             formats = [
+                DEFAULT_HOVER_FORMAT,
                 number_format(; digits = 2),
                 number_format(; sigdigits = 3, separated = false),
                 scientific_format(; digits = 2),

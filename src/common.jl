@@ -18,6 +18,7 @@ export COLOR_SCALES_LOCK
 export CategoricalColors
 export ColorsConfiguration
 export ContinuousColors
+export DEFAULT_HOVER_FORMAT
 export DashDotLine
 export DashLine
 export DotLine
@@ -2311,8 +2312,18 @@ function log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent
     return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
 end
 
-# The format of a floating point hover value when no `hover_format` is given.
-const FLOAT_HOVER_FORMAT = number_format(; sigdigits = 3)
+"""
+The [`HoverFormat`](@ref) of a value when no `hover_format` is given. A floating point value has 3 significant digits
+(as by [`number_format`](@ref) with `sigdigits = 3`), and any other value is as Julia prints it. Its `javascript` and
+`plotly` halves are those of floating point values, since a browser holds every number as one.
+"""
+const DEFAULT_HOVER_FORMAT = let float_format = number_format(; sigdigits = 3)
+    HoverFormat(
+        value -> value isa AbstractFloat ? float_format(value) : string(value),
+        float_format.javascript,
+        float_format.plotly,
+    )
+end
 
 # The values as the strings a hover shows, by the `hover_format` if there is one. Only strings can be a hover, so
 # anything else is converted. Converted strings are a dense array even if the values are sparse, since `SparseArrays`
@@ -2326,7 +2337,7 @@ function hover_strings(value_per_entry::AbstractArray{<:AbstractString}, ::Nothi
 end
 
 function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::AbstractArray{<:AbstractString}
-    return String[value isa AbstractFloat ? FLOAT_HOVER_FORMAT(value) : string(value) for value in value_per_entry]
+    return String[DEFAULT_HOVER_FORMAT(value) for value in value_per_entry]
 end
 
 """

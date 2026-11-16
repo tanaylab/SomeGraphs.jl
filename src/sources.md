@@ -240,6 +240,7 @@ percent to match a percent axis.
 
 ```@docs
 SomeGraphs.Common.HoverFormat
+SomeGraphs.Common.DEFAULT_HOVER_FORMAT
 SomeGraphs.Common.number_format
 SomeGraphs.Common.percent_format
 SomeGraphs.Common.log_hover_format
