@@ -40,7 +40,8 @@ const DIGITS_SEPARATOR = " "
 
 The `value` as text. Exactly one of `digits` and `sigdigits` must be given, as in `round`.
 
-With `digits`, the text has a fixed number of digits after the decimal point (e.g., `0.01` for `0.012345` with 2 digits).
+With `digits`, the text has a fixed number of digits after the decimal point (e.g., `0.01` for `0.012345` with 2
+digits).
 
 With `sigdigits`, the text has that many significant digits (e.g., `0.0123` for `0.012345` with 3 digits). It has as
 many digits after the decimal point as these need, so trailing zeros are kept (e.g., `25.0` for `25` with 3 digits). It

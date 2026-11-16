@@ -343,6 +343,18 @@ nested_test("sources") do
             @test log_hover_format(number_format(; digits = 0); log_base = Log10Base)(0) == "0"
             @test log_hover_format(number_format(; digits = 0); log_base = nothing)(100) == "100"
 
+            # The Plotly template formats the value as Plotly holds it: the percent, or the exponent on a log scale.
+            @test number_format(; digits = 2).plotly == "%{value:.2f}"
+            @test number_format(; sigdigits = 3).plotly == "%{value:.3g}"
+            @test scientific_format(; digits = 2).plotly == "%{value:.2e}"
+            @test percent_format(; digits = 1).plotly == "%{value:.1f}%"
+            @test percent_format(; sigdigits = 3).plotly == "%{value:.3g}%"
+            @test log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base).plotly ==
+                  "<sub>2</sub>%{value:.2f}"
+            @test log_hover_format(percent_format(; digits = 1); log_base = Log10Base, percent = true).plotly ==
+                  "<sub>10</sub>%{value:.2f}"
+            @test log_hover_format(number_format(; digits = 0); log_base = nothing).plotly == "%{value:.0f}"
+
             # Exactly one of the digits and the significant digits.
             @test_throws AssertionError number_format()
             @test_throws AssertionError number_format(; digits = 2, sigdigits = 3)
@@ -354,6 +366,56 @@ nested_test("sources") do
                 hover_format = percent_format(; digits = 1),
             )
             @test heatmap.data.cells.hovers == ["25.0%" "100.0%"; "50.0%" "0.0%"]
+            return nothing
+        end
+
+        # The browser half of each format gives the same text as its Julia half.
+        nested_test("javascript") do
+            values = Float64[
+                0.0,
+                -0.0,
+                NaN,
+                Inf,
+                -Inf,
+                0.125,
+                -0.125,
+                0.001,
+                0.25,
+                1.0,
+                4.0,
+                9.995,
+                1234.5,
+                1e-7,
+                250000.0,
+                1e21,
+            ]
+            formats = [
+                number_format(; digits = 2),
+                number_format(; sigdigits = 3, separated = false),
+                scientific_format(; digits = 2),
+                percent_format(; digits = 1),
+                percent_format(; sigdigits = 3),
+                log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base),
+                log_hover_format(number_format(; digits = 0); log_base = Log10Base),
+                log_hover_format(percent_format(; sigdigits = 3); log_base = Log10Base, percent = true),
+                log_hover_format(percent_format(; digits = 2); log_base = Log2Base, percent = true),
+            ]
+            literals = [
+                isnan(value) ? "NaN" : isinf(value) ? (value > 0 ? "Infinity" : "-Infinity") : repr(value) for
+                value in values
+            ]
+            program = """
+                const values = [$(join(literals, ", "))];
+                const formats = [$(join((format.javascript for format in formats), ",\n"))];
+                for (const value of values) {
+                  for (const format of formats) {
+                    console.log(format(value));
+                  }
+                }
+                """
+            javascript_texts = split(chomp(read(`$(NodeJS_22_jll.node()) -e $(program)`, String)), "\n")
+            julia_texts = [format(value) for value in values for format in formats]
+            @test javascript_texts == julia_texts
             return nothing
         end
 

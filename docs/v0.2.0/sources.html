@@ -2572,7 +2572,7 @@ end
     sinks::VectorDataSinks,
     value_per_entry::Union{AbstractVector{&lt;:Real}, AbstractVector{&lt;:AbstractString}};
     title::Maybe{AbstractString} = nothing,
-    hover_format::Maybe{Function} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,
     is_hovered::Bool = true,
 )::Nothing
 </code>
@@ -2736,7 +2736,7 @@ end
     sinks::MatrixDataSinks,
     value_per_row_per_column::AbstractMatrix{&lt;:Real};
     title::Maybe{AbstractString} = nothing,
-    hover_format::Maybe{Function} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,
 )::Nothing
 </code>
 </pre>
@@ -3208,7 +3208,7 @@ end
 <a class="docs-heading-anchor-permalink" href="#Hover-Formats" title="Permalink">
 </a>
 </h3>
-<p>A hover line shows a value as text. By default this is the value as Julia prints it. A 
+<p>A hover line shows a value as text. By default a floating point value has 3 significant digits, and any other value is as Julia prints it. A 
 <code>hover_format
 </code> given to a put (see 
 <a href="sources.html#SomeGraphs.Sources.put_vector_data!">
@@ -3216,6 +3216,86 @@ end
 </code>
 </a>) shows it differently, e.g. as a percent to match a percent axis.
 </p>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Sources.HoverFormat">
+<a class="docstring-binding" href="#SomeGraphs.Sources.HoverFormat">
+<code>SomeGraphs.Sources.HoverFormat
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">struct HoverFormat
+    julia::Function
+    javascript::String
+    plotly::String
+end
+</code>
+</pre>
+<p>How to show each value as hover text (see 
+<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
+<code>put_vector_data!
+</code>
+</a>), in Julia and in a browser. The 
+<code>julia
+</code> function takes a value and returns its text. The 
+<code>javascript
+</code> source is an expression whose value is a JavaScript function giving the same text for the same value; it may use the functions of 
+<a href="number_texts.html#SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT">
+<code>NUMBER_TEXTS_JAVASCRIPT
+</code>
+</a>. A hover built in Julia uses the 
+<code>julia
+</code> function, and a hover built in a browser uses the 
+<code>javascript
+</code> one.
+</p>
+<p>The 
+<code>plotly
+</code> template is a fallback, for a browser which doesn&#39;t run our code. It is a Plotly hover template of the value as Plotly holds it, written with the variable 
+<code>value
+</code> (e.g., 
+<code>%{value:.2f}
+</code>). Plotly holds the scaled value: 
+<code>100
+</code> times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if the format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so they may differ a little from the 
+<code>julia
+</code> and 
+<code>javascript
+</code> text.
+</p>
+<p>A 
+<code>HoverFormat
+</code> is callable: 
+<code>hover_format(value)
+</code> is 
+<code>hover_format.julia(value)
+</code>. The makers 
+<a href="sources.html#SomeGraphs.Sources.number_format">
+<code>number_format
+</code>
+</a>, 
+<a href="sources.html#SomeGraphs.Sources.percent_format">
+<code>percent_format
+</code>
+</a>, 
+<a href="sources.html#SomeGraphs.Sources.scientific_format">
+<code>scientific_format
+</code>
+</a> and 
+<a href="sources.html#SomeGraphs.Sources.log_hover_format">
+<code>log_hover_format
+</code>
+</a> build all three from the same parameters.
+</p>
+</div>
+</section>
+</details>
+</article>
 <article>
 <details class="docstring" open="true">
 <summary id="SomeGraphs.Sources.number_format">
@@ -3233,54 +3313,30 @@ end
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::Function
+)::HoverFormat
 </code>
 </pre>
 <p>A 
-<code>hover_format
-</code> (see 
-<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
-<code>put_vector_data!
+<a href="sources.html#SomeGraphs.Sources.HoverFormat">
+<code>HoverFormat
 </code>
-</a>) showing each value as a number. Exactly one of 
+</a> showing each value as its 
+<a href="number_texts.html#SomeGraphs.NumberTexts.number_text">
+<code>number_text
+</code>
+</a> with these keywords. Exactly one of 
 <code>digits
 </code> and 
 <code>sigdigits
 </code> must be given, as in 
 <code>round
-</code>.
-</p>
-<p>With 
+</code>. A fixed number of 
 <code>digits
-</code>, the number has a fixed number of digits after the decimal point (e.g., 
-<code>0.01
-</code> for 
-<code>0.012345
-</code> with 2 digits). This suits a linear scale.
-</p>
-<p>With 
+</code> suits a linear scale, and 
 <code>sigdigits
-</code>, the number has that many significant digits (e.g., 
-<code>0.0123
-</code> for 
-<code>0.012345
-</code> with 3 digits). This suits a log scale. It shows as many digits after the decimal point as these need, so trailing zeros are kept (e.g., 
-<code>25.0
-</code> for 
-<code>25
-</code> with 3 digits). It never uses scientific notation (e.g., 
-<code>1230
-</code> for 
-<code>1234
-</code> with 3 digits).
-</p>
-<p>If 
+</code> suits a log scale. If 
 <code>separated
-</code>, the digits are grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g., 
-<code>12 345.678 9
-</code>, or 
-<code>0.000 123
-</code>). This is a no-op for short numbers. The same holds for the other formats.
+</code>, the digits are grouped by 3. The same holds for the other formats.
 </p>
 </div>
 </section>
@@ -3303,20 +3359,18 @@ end
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::Function
+)::HoverFormat
 </code>
 </pre>
 <p>A 
-<code>hover_format
-</code> (see 
-<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
-<code>put_vector_data!
+<a href="sources.html#SomeGraphs.Sources.HoverFormat">
+<code>HoverFormat
 </code>
-</a>) showing each value (a fraction) as a percent, by 
-<a href="sources.html#SomeGraphs.Sources.number_format">
-<code>number_format
+</a> showing each value (a fraction) as its 
+<a href="number_texts.html#SomeGraphs.NumberTexts.percent_text">
+<code>percent_text
 </code>
-</a> of the percent with the same keywords (e.g., 
+</a> with these keywords (e.g., 
 <code>25.0%
 </code> for 
 <code>0.25
@@ -3345,16 +3399,14 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">log_hover_format(format::Function; log_base::Maybe{LogBase}, percent::Bool = false)::Function
+<code class="language-julia hljs">log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
 </code>
 </pre>
 <p>A 
-<code>hover_format
-</code> (see 
-<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
-<code>put_vector_data!
+<a href="sources.html#SomeGraphs.Sources.HoverFormat">
+<code>HoverFormat
 </code>
-</a>) showing each value by the 
+</a> showing each value by the 
 <code>format
 </code>, followed by its exponent in the 
 <code>log_base
@@ -3379,8 +3431,12 @@ end
 </code>, this is just the 
 <code>format
 </code>, so it may wrap any 
-<code>hover_format
+<code>HoverFormat
 </code>.
+</p>
+<p>Its 
+<code>plotly
+</code> template is the exponent alone, since that is the value Plotly holds for a log scale.
 </p>
 </div>
 </section>
@@ -3399,28 +3455,22 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">scientific_format(; digits::Integer, separated::Bool = true)::Function
+<code class="language-julia hljs">scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
 </code>
 </pre>
 <p>A 
-<code>hover_format
-</code> (see 
-<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
-<code>put_vector_data!
+<a href="sources.html#SomeGraphs.Sources.HoverFormat">
+<code>HoverFormat
 </code>
-</a>) showing each value in scientific notation, with 
-<code>digits
-</code> digits after the decimal point (e.g., 
+</a> showing each value as its 
+<a href="number_texts.html#SomeGraphs.NumberTexts.scientific_text">
+<code>scientific_text
+</code>
+</a> with these keywords (e.g., 
 <code>1.23e-02
 </code> for 
 <code>0.012345
-</code> with 2 digits). The digits of the mantissa are 
-<code>separated
-</code> as in 
-<a href="sources.html#SomeGraphs.Sources.number_format">
-<code>number_format
-</code>
-</a>; those of the exponent never are.
+</code> with 2 digits).
 </p>
 </div>
 </section>
@@ -3471,12 +3521,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='W1kfD8GVDQ' class='' style=';'>
+<div id='dGj1RSZ2Zq' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("W1kfD8GVDQ")
+    const PLOT = document.getElementById("dGj1RSZ2Zq")
     const plot_obj = {"data": [{"showlegend":false,"mode":"markers","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1},"size":12.0,"showscale":false},"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],"type":"scatter","customdata":[1,2,3,4,5,6,7,8,9,10,11],"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]}], "layout": {"showlegend":false,"coloraxis":{"cmin":0.0,"cmax":10.0,"showscale":false},"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-1.0,101.0],"title":{"standoff":10,"text":"X"},"automargin":true},"paper_bgcolor":"white","template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"hoverlabel":{"align":"left"},"yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-1.0,101.0],"title":{"standoff":10,"text":"Y"},"automargin":true},"font":{"family":"Lato, sans-serif"},"plot_bgcolor":"white","margin":{"l":60,"b":53,"autoexpand":false,"r":20,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -3600,6 +3650,12 @@ to_documenter(graph.fig)
 <li>
 <a href="sources.html#SomeGraphs.Sources.HeatmapSide">
 <code>SomeGraphs.Sources.HeatmapSide
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.Sources.HoverFormat">
+<code>SomeGraphs.Sources.HoverFormat
 </code>
 </a>
 </li>

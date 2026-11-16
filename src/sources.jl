@@ -103,6 +103,7 @@ export fill_placement!
 export fill_side!
 export get_matrix_names_data
 export get_vector_names_data
+export HoverFormat
 export log_hover_format
 export number_format
 export percent_format
@@ -119,11 +120,11 @@ using ..Bars
 using ..Common
 using ..Distributions
 using ..Heatmaps
+using ..NumberTexts
 using ..Scatters
 using ..Validations
 
 import Clustering.Hclust  # NOLINT
-import Printf
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
 import ..Common.visit_graph_parts
@@ -180,55 +181,97 @@ function add_hovers!(
 end
 
 """
+    struct HoverFormat
+        julia::Function
+        javascript::String
+        plotly::String
+    end
+
+How to show each value as hover text (see [`put_vector_data!`](@ref)), in Julia and in a browser. The `julia` function
+takes a value and returns its text. The `javascript` source is an expression whose value is a JavaScript function giving
+the same text for the same value; it may use the functions of [`NUMBER_TEXTS_JAVASCRIPT`](@ref). A hover built in Julia
+uses the `julia` function, and a hover built in a browser uses the `javascript` one.
+
+The `plotly` template is a fallback, for a browser which doesn't run our code. It is a Plotly hover template of the
+value as Plotly holds it, written with the variable `value` (e.g., `%{value:.2f}`). Plotly holds the scaled value: `100`
+times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if the
+format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so they may
+differ a little from the `julia` and `javascript` text.
+
+A `HoverFormat` is callable: `hover_format(value)` is `hover_format.julia(value)`. The makers [`number_format`](@ref),
+[`percent_format`](@ref), [`scientific_format`](@ref) and [`log_hover_format`](@ref) build all three from the same
+parameters.
+"""
+struct HoverFormat
+    julia::Function
+    javascript::String
+    plotly::String
+end
+
+function (hover_format::HoverFormat)(value::Any)::String
+    return hover_format.julia(value)
+end
+
+# The JavaScript source of a hover format whose text of a `value` is the `body` expression, with the functions of
+# `NUMBER_TEXTS_JAVASCRIPT` in scope.
+function number_texts_javascript(body::AbstractString)::String
+    return "(() => {\n$(NUMBER_TEXTS_JAVASCRIPT)\nreturn (value) => $(body);\n})()"
+end
+
+# The JavaScript literal of a keyword's value: `null` if it isn't given.
+function javascript_literal(value::Maybe{Integer})::String
+    return value === nothing ? "null" : string(value)
+end
+
+# The Plotly template of a value with a fixed number of `digits` after the decimal point, or with `sigdigits`
+# significant digits.
+function plotly_number_template(digits::Maybe{Integer}, sigdigits::Maybe{Integer})::String
+    if digits !== nothing
+        return "%{value:.$(digits)f}"
+    else
+        return "%{value:.$(sigdigits)g}"
+    end
+end
+
+"""
     number_format(;
         digits::Maybe{Integer} = nothing,
         sigdigits::Maybe{Integer} = nothing,
         separated::Bool = true,
-    )::Function
+    )::HoverFormat
 
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value as a number. Exactly one of `digits` and
-`sigdigits` must be given, as in `round`.
-
-With `digits`, the number has a fixed number of digits after the decimal point (e.g., `0.01` for `0.012345` with 2
-digits). This suits a linear scale.
-
-With `sigdigits`, the number has that many significant digits (e.g., `0.0123` for `0.012345` with 3 digits). This suits
-a log scale. It shows as many digits after the decimal point as these need, so trailing zeros are kept (e.g., `25.0`
-for `25` with 3 digits). It never uses scientific notation (e.g., `1230` for `1234` with 3 digits).
-
-If `separated`, the digits are grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g.,
-`12 345.678 9`, or `0.000 123`). This is a no-op for short numbers. The same holds for the other formats.
+A [`HoverFormat`](@ref) showing each value as its [`number_text`](@ref) with these keywords. Exactly one of `digits`
+and `sigdigits` must be given, as in `round`. A fixed number of `digits` suits a linear scale, and `sigdigits` suits a
+log scale. If `separated`, the digits are grouped by 3. The same holds for the other formats.
 """
 function number_format(;
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::Function
-    if digits !== nothing
-        @assert sigdigits === nothing
-        @assert digits >= 0
-        return printf_format("%.$(digits)f"; separated)
-    end
-
-    @assert sigdigits !== nothing
-    @assert sigdigits > 0
-    if separated
-        return value -> separate_digits(significant_text(value, sigdigits))
-    else
-        return value -> significant_text(value, sigdigits)
-    end
+)::HoverFormat
+    @assert (digits === nothing) != (sigdigits === nothing)
+    return HoverFormat(
+        value -> number_text(value; digits, sigdigits, separated),
+        number_texts_javascript(
+            "numberText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
+        ),
+        plotly_number_template(digits, sigdigits),
+    )
 end
 
 """
-    scientific_format(; digits::Integer, separated::Bool = true)::Function
+    scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
 
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value in scientific notation, with `digits` digits after
-the decimal point (e.g., `1.23e-02` for `0.012345` with 2 digits). The digits of the mantissa are `separated` as in
-[`number_format`](@ref); those of the exponent never are.
+A [`HoverFormat`](@ref) showing each value as its [`scientific_text`](@ref) with these keywords (e.g., `1.23e-02` for
+`0.012345` with 2 digits).
 """
-function scientific_format(; digits::Integer, separated::Bool = true)::Function
+function scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
     @assert digits >= 0
-    return printf_format("%.$(digits)e"; separated)
+    return HoverFormat(
+        value -> scientific_text(value; digits, separated),
+        number_texts_javascript("scientificText(value, $(digits), $(separated))"),
+        "%{value:.$(digits)e}",
+    )
 end
 
 """
@@ -236,94 +279,65 @@ end
         digits::Maybe{Integer} = nothing,
         sigdigits::Maybe{Integer} = nothing,
         separated::Bool = true,
-    )::Function
+    )::HoverFormat
 
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value (a fraction) as a percent, by
-[`number_format`](@ref) of the percent with the same keywords (e.g., `25.0%` for `0.25` with 1 digit, or `0.123%` for
-`0.00123` with 3 significant digits). This matches an axis whose `scale.percent` is set.
+A [`HoverFormat`](@ref) showing each value (a fraction) as its [`percent_text`](@ref) with these keywords (e.g., `25.0%`
+for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3 significant digits). This matches an axis whose
+`scale.percent` is set.
 """
 function percent_format(;
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::Function
-    format = number_format(; digits, sigdigits, separated)
-    return value -> format(100 * value) * "%"
+)::HoverFormat
+    @assert (digits === nothing) != (sigdigits === nothing)
+    return HoverFormat(
+        value -> percent_text(value; digits, sigdigits, separated),
+        number_texts_javascript(
+            "percentText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
+        ),
+        plotly_number_template(digits, sigdigits) * "%",
+    )
 end
 
 """
-    log_hover_format(format::Function; log_base::Maybe{LogBase}, percent::Bool = false)::Function
+    log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
 
-A `hover_format` (see [`put_vector_data!`](@ref)) showing each value by the `format`, followed by its exponent in the
+A [`HoverFormat`](@ref) showing each value by the `format`, followed by its exponent in the
 `log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (₂2.00)` for `4`, with a `Log2Base`). This matches
 an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as
 for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't
-positive has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `hover_format`.
+positive has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `HoverFormat`.
+
+Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
 """
-function log_hover_format(format::Function; log_base::Maybe{LogBase}, percent::Bool = false)::Function
+function log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
     if log_base === nothing
         return format
     end
     base = log_base === Log2Base ? 2 : 10
     scale = percent ? 100 : 1
+    # The exponent is computed in `Float64` as JavaScript computes it, so both give the same text.
     function log_hover(value::Real)::String
         if value <= 0
             return format(value)
         end
-        exponent = Printf.format(SIGNIFICANT_DIGITS_FORMAT, 2, log(base, scale * value))
+        exponent = number_text(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
         return "$(format(value)) (<sub>$(base)</sub>$(exponent))"
     end
-    return log_hover
-end
-
-# The format of a value with a number of digits after the decimal point given at run time.
-const SIGNIFICANT_DIGITS_FORMAT = Printf.Format("%.*f")
-
-# The `value` with `sigdigits` significant digits: as many digits after the decimal point as these need, so trailing
-# zeros are kept and there is no scientific notation (e.g., `0.00123`, `25.0` or `1230` with 3 digits). It is rounded
-# first, so a carry (e.g., `9.996` to `10.0`) gets the digits of its new magnitude.
-function significant_text(value::Real, sigdigits::Integer)::String
-    rounded = round(value; sigdigits)
-    if iszero(rounded)
-        decimals = sigdigits - 1
-    elseif isfinite(rounded)
-        decimals = max(0, sigdigits - 1 - floor(Int, log10(abs(rounded))))
-    else
-        decimals = 0
-    end
-    return Printf.format(SIGNIFICANT_DIGITS_FORMAT, decimals, rounded)
-end
-
-# A function formatting a value by a `Printf` `specification` built at run time, with its digits grouped if `separated`.
-function printf_format(specification::AbstractString; separated::Bool)::Function
-    format = Printf.Format(specification)  # NOJET
-    if separated
-        return value -> separate_digits(Printf.format(format, value))
-    else
-        return value -> Printf.format(format, value)
-    end
-end
-
-# The separator of the groups of digits: a narrow no-break space, the SI digit group separator.
-const DIGITS_SEPARATOR = "\u202f"
-
-# The `text` of a number, with its digits grouped by 3 on both sides of the decimal point: the integer digits from the
-# right, and the fraction digits from the left. What follows them (an exponent, a percent sign) is left as is, and so is
-# a text which doesn't start with a number (e.g., `NaN`).
-function separate_digits(text::AbstractString)::AbstractString
-    parts = match(r"^([+-]?)([0-9]+)(?:\.([0-9]+))?(.*)$"s, text)
-    if parts === nothing
-        return text
-    end
-    sign, integer, fraction, rest = parts.captures
-    @assert integer !== nothing
-    integer = replace(integer, r"(?<=[0-9])(?=(?:[0-9]{3})+$)" => DIGITS_SEPARATOR)
-    if fraction === nothing
-        return "$(sign)$(integer)$(rest)"
-    else
-        fraction = join((String(chunk) for chunk in Iterators.partition(fraction, 3)), DIGITS_SEPARATOR)
-        return "$(sign)$(integer).$(fraction)$(rest)"
-    end
+    javascript = """
+        (() => {
+        $(NUMBER_TEXTS_JAVASCRIPT)
+        const format = $(format.javascript);
+        return (value) => {
+          if (value <= 0) {
+            return format(value);
+          }
+          const exponent = numberText(Math.log($(scale) * value) / Math.log($(base)), 2, null, false);
+          return `\${format(value)} (<sub>$(base)</sub>\${exponent})`;
+        };
+        })()"""
+    return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
 end
 
 """
@@ -1162,7 +1176,7 @@ end
         sinks::VectorDataSinks,
         value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
         title::Maybe{AbstractString} = nothing,
-        hover_format::Maybe{Function} = nothing,
+        hover_format::Maybe{HoverFormat} = nothing,
         is_hovered::Bool = true,
     )::Nothing
 
@@ -1179,7 +1193,7 @@ function put_vector_data!(
     sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,
-    hover_format::Maybe{Function} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,
     is_hovered::Bool = true,
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1192,7 +1206,7 @@ function put_vector_data!(
     values::VectorValuesData,
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,  # NOLINT
-    hover_format::Maybe{Function} = nothing,  # NOLINT
+    hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
     is_hovered::Bool = true,  # NOLINT
 )::Nothing
     values.vector = value_per_entry
@@ -1203,7 +1217,7 @@ function put_vector_data!(
     entities::VectorEntitiesData,
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,
-    hover_format::Maybe{Function} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,
     is_hovered::Bool = true,
 )::Nothing
     if is_hovered
@@ -1218,7 +1232,7 @@ function put_vector_data!(
     ::ArrangementData,
     ::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,  # NOLINT
-    hover_format::Maybe{Function} = nothing,  # NOLINT
+    hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
     is_hovered::Bool = true,  # NOLINT
 )::Nothing
     return nothing
@@ -1228,7 +1242,7 @@ function put_vector_data!(
     leaf::MatrixDataLeaf,
     ::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,  # NOLINT
-    hover_format::Maybe{Function} = nothing,  # NOLINT
+    hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
     is_hovered::Bool = true,  # NOLINT
 )::Nothing
     return throw(matrix_sink_error(leaf))
@@ -1388,7 +1402,7 @@ end
         sinks::MatrixDataSinks,
         value_per_row_per_column::AbstractMatrix{<:Real};
         title::Maybe{AbstractString} = nothing,
-        hover_format::Maybe{Function} = nothing,
+        hover_format::Maybe{HoverFormat} = nothing,
     )::Nothing
 
 Put a `value_per_row_per_column` into the `sinks`: as the values of the entries, and as a hover line on each entry. The
@@ -1401,7 +1415,7 @@ function put_matrix_data!(
     sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
     value_per_row_per_column::AbstractMatrix{<:Real};
     title::Maybe{AbstractString} = nothing,
-    hover_format::Maybe{Function} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,
 )::Nothing
     visit_data_sinks(sinks) do sink
         return put_matrix_data!(sink, value_per_row_per_column; title, hover_format)
@@ -1413,7 +1427,7 @@ function put_matrix_data!(
     values::MatrixValuesData,
     value_per_row_per_column::AbstractMatrix{<:Real};
     title::Maybe{AbstractString} = nothing,  # NOLINT
-    hover_format::Maybe{Function} = nothing,  # NOLINT
+    hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
 )::Nothing
     values.matrix = value_per_row_per_column
     return nothing
@@ -1423,7 +1437,7 @@ function put_matrix_data!(
     entities::MatrixEntitiesData,
     value_per_row_per_column::AbstractMatrix{<:Real};
     title::Maybe{AbstractString} = nothing,
-    hover_format::Maybe{Function} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,
 )::Nothing
     add_hovers!(entities, hover_strings(value_per_row_per_column, hover_format); title)
     return nothing
@@ -1433,7 +1447,7 @@ function put_matrix_data!(
     leaf::VectorDataLeaf,
     ::AbstractMatrix{<:Real};
     title::Maybe{AbstractString} = nothing,  # NOLINT
-    hover_format::Maybe{Function} = nothing,  # NOLINT
+    hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
 )::Nothing
     return throw(vector_sink_error(leaf))
 end
@@ -1778,7 +1792,7 @@ const FLOAT_HOVER_FORMAT = number_format(; sigdigits = 3)
 # The values as the strings a hover shows, by the `hover_format` if there is one. Only strings can be a hover, so
 # anything else is converted. Converted strings are a dense array even if the values are sparse, since `SparseArrays`
 # doesn't support strings (a broadcast would keep the values' sparse type).
-function hover_strings(value_per_entry::AbstractArray, hover_format::Function)::AbstractArray{<:AbstractString}
+function hover_strings(value_per_entry::AbstractArray, hover_format::HoverFormat)::AbstractArray{<:AbstractString}
     return String[hover_format(value) for value in value_per_entry]
 end
 

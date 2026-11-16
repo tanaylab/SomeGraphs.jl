@@ -234,10 +234,12 @@ SomeGraphs.Sources.add_hovers!
 
 ### Hover Formats
 
-A hover line shows a value as text. By default this is the value as Julia prints it. A `hover_format` given to a put
-(see [`put_vector_data!`](@ref)) shows it differently, e.g. as a percent to match a percent axis.
+A hover line shows a value as text. By default a floating point value has 3 significant digits, and any other value
+is as Julia prints it. A `hover_format` given to a put (see [`put_vector_data!`](@ref)) shows it differently, e.g. as a
+percent to match a percent axis.
 
 ```@docs
+SomeGraphs.Sources.HoverFormat
 SomeGraphs.Sources.number_format
 SomeGraphs.Sources.percent_format
 SomeGraphs.Sources.log_hover_format
