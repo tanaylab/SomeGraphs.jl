@@ -123,11 +123,12 @@ The type of a figure we can display. This is a combination of some [`AbstractGra
 [`AbstractGraphConfiguration`](@ref). Accessing the `.fig` property of the graph will return it as a `PlotlyFigure`,
 which can be displayed in interactive environments (such as Jupyter notebooks or a Plotly-aware IDE). Accessing the
 `.json` property will return the same figure as a JSON string, for handing the graph over to another programming
-language (e.g., to display it in a Python or R Jupyter notebook). Accessing the `.html` property will return it as an
-HTML page, which loads plotly.js from the internet, and the `.standalone_html` property as a page which includes it, so
-it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or `.png` property will return the graph as a
-static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property will return the sizes of its figure in
-pixels, including the smallest figure it fits in (see [`GraphSizes`](@ref)).
+language (e.g., to display it in a Python or R Jupyter notebook), and the `.scripted_json` property a scripted one, for
+a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref) (see [`graph_to_figure`](@ref)). Accessing the `.html` property will
+return it as an HTML page, which loads plotly.js from the internet, and the `.standalone_html` property as a page which
+includes it, so it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or `.png` property will return the
+graph as a static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property will return the sizes of its
+figure in pixels, including the smallest figure it fits in (see [`GraphSizes`](@ref)).
 
 !!! note
 
@@ -156,6 +157,10 @@ end
 
 function graph_property(graph::Graph, ::Val{:json})::AbstractString
     return graph_to_json(graph)
+end
+
+function graph_property(graph::Graph, ::Val{:scripted_json})::AbstractString
+    return graph_to_json(graph; scripted = true)
 end
 
 function graph_property(graph::Graph, ::Val{:html})::String
@@ -343,7 +348,8 @@ You can just write `graph.svg` (as a string) or `graph.png` instead.
 function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     image = IOBuffer()
     start_kaleido()
-    figure = graph_to_figure(graph)
+    # A static image has no hovers, so the smaller scripted figure draws the same.
+    figure = graph_to_figure(graph; scripted = true)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
     PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)
@@ -355,16 +361,16 @@ end
 
 Render a graph as an HTML page, which shows the interactive Plotly figure. The page loads plotly.js from the internet,
 unless it is `standalone`, and then it includes it (a few megabytes), so it works offline. This is what
-[`save_graph`](@ref) writes to an `.html` file. The page of a graph with the same scale and explicit ranges on both
-axes, whose size isn't fully given, includes a small script which keeps its plot area at the size the scale allows, with
-the legends and color scales right after it, as the page's width changes. A figure whose size isn't given follows the
-page's size, but never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the page scrolls
-instead.
+[`save_graph`](@ref) writes to an `.html` file. The page shows a scripted figure (see [`graph_to_figure`](@ref)). Where
+the graph needs it, the page includes [`SOME_GRAPHS_SCRIPT`](@ref), which builds the hovers of a heatmap's cells, and
+keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn't fully given, at
+the size the scale allows, as the page's width changes. A figure whose size isn't given follows the page's size, but
+never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the page scrolls instead.
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
 function graph_to_html(graph::Graph; standalone::Bool = false)::String
-    figure = graph_to_figure(graph)
+    figure = graph_to_figure(graph; scripted = true)
     # PlotlyBase can't load a given plotly.js (it fails for a file or a URL), so the page around its figure is ours.
     figure_html = sprint() do io
         PlotlyBase.to_html(io, figure; include_plotlyjs = missing, full_html = false)
@@ -375,9 +381,9 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     else
         "<script src=\"$(PLOTLY_JS_URL)\"></script>"
     end
-    same_scale_script = if is_same_scale_fitted_in_page(graph.configuration)
-        "<script>$(SAME_SCALE_SCRIPT)window.addEventListener(\"load\", () => " *
-        "document.querySelectorAll(\".js-plotly-plot\").forEach((graph) => someGraphsFitSameScale(graph)));</script>"
+    some_graphs_script = if is_scripted_page(graph.configuration, figure)
+        "<script>$(SOME_GRAPHS_SCRIPT)window.addEventListener(\"load\", () => " *
+        "document.querySelectorAll(\".js-plotly-plot\").forEach((graph) => someGraphsAttach(graph)));</script>"
     else
         ""
     end
@@ -389,26 +395,54 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
         <html>
         <head><meta charset="utf-8" />$(load_plotly_js)$(minimal_size_style)</head>
         <body>
-        $(figure_html)$(same_scale_script)
+        $(figure_html)$(some_graphs_script)
         </body>
         </html>
         """
 end
 
-include_dependency(joinpath(@__DIR__, "same_scale.js"))
+include_dependency(joinpath(@__DIR__, "some_graphs.js"))
 
 """
-The JavaScript which keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size
-the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
-It defines `someGraphsFitSameScale(graph, plotly)`, which applies this to a drawn Plotly graph element (and leaves any
-other graph alone). The `plotly` is the copy of Plotly which drew the graph, by default the global `Plotly` (a page may
-hold several copies). [`graph_to_html`](@ref) includes it where needed. It is exposed so other front ends showing the
-figure (e.g. a notebook widget) can do the same.
-"""
-const SAME_SCALE_SCRIPT = read(joinpath(@__DIR__, "same_scale.js"), String)  # NOLINT
+The JavaScript which completes a scripted figure (see [`graph_to_figure`](@ref)) once a browser draws it. It defines
+`someGraphsAttach(graph, plotly)`, which applies this to a drawn Plotly graph element. The `plotly` is the copy of
+Plotly which drew the graph, by default the global `Plotly` (a page may hold several copies). It does two things, each
+only to a graph which needs it:
 
-# Whether a page of a graph of the `configuration` needs `SAME_SCALE_SCRIPT`: it keeps the same scale with explicit
-# ranges on both axes, and the figure's size isn't fully given (else the graph's layout already fits the plot area).
+  - It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale
+    allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
+  - It builds the hover of each cell of a heatmap, which a scripted figure doesn't hold.
+
+[`graph_to_html`](@ref) includes it where needed. It is exposed so other front ends showing a scripted figure (e.g. a
+notebook widget) can do the same.
+"""
+const SOME_GRAPHS_SCRIPT = read(joinpath(@__DIR__, "some_graphs.js"), String)  # NOLINT
+
+# The key of a trace's `meta` holding what the script needs to build the trace's hovers.
+const SOME_GRAPHS_HOVERS_KEY = "some_graphs_hovers"  # NOLINT
+
+# Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
+# trace whose hovers the script builds, or it keeps the same scale in the page.
+function is_scripted_page(configuration::AbstractGraphConfiguration, figure::PlotlyFigure)::Bool
+    if is_same_scale_fitted_in_page(configuration)
+        return true
+    end
+    for trace in figure.data
+        if is_scripted_trace(trace)
+            return true
+        end
+    end
+    return false
+end
+
+# Whether the script builds the hovers of a `trace`.
+function is_scripted_trace(trace::AbstractTrace)::Bool
+    meta = get(trace.fields, :meta, nothing)
+    return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
+end
+
+# Whether the graph of the `configuration` keeps the same scale with explicit ranges on both axes, and the figure's size
+# isn't fully given (else the graph's layout already fits the plot area).
 function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)::Bool
     if !hasproperty(configuration, :same_scale) || !configuration.same_scale
         return false
@@ -422,11 +456,16 @@ function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)
 end
 
 """
-    graph_to_figure(graph::Graph)::PlotlyFigure
+    graph_to_figure(graph::Graph; scripted::Bool = false)::PlotlyFigure
 
 Render a graph given its data and configuration. Technically this just converts the graph to a [`PlotlyFigure`](@ref)
 which Julia knows how display for us, rather than actually display the graph. The implementation depends on the specific
 graph type.
+
+A `scripted` figure is for a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref) where it draws the figure (e.g. the page
+of [`graph_to_html`](@ref)). It may leave out what the script builds in the browser: the hover of each cell of a
+heatmap is built from the values, and the hovers of the rows and the columns, so the figure is much smaller. Without the
+script, a cell's hover shows only its value. Graphs of other types are the same either way.
 
 You can just write `graph.fig` instead of `graph_to_figure(graph)`.
 
@@ -439,11 +478,11 @@ You can just write `graph.fig` instead of `graph_to_figure(graph)`.
 function graph_to_figure end
 
 """
-    graph_to_json(graph::Graph)::AbstractString
+    graph_to_json(graph::Graph; scripted::Bool = false)::AbstractString
 
-Render a graph given its data and configuration, as a JSON string describing the Plotly figure. Since this is plain
-text, it can be handed to any other programming language that has a Plotly binding (e.g., to display the interactive
-graph in a Python or R Jupyter notebook).
+Render a graph given its data and configuration, as a JSON string describing the Plotly figure (`scripted` as in
+[`graph_to_figure`](@ref)). Since this is plain text, it can be handed to any other programming language that has a
+Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
 
 You can just write `graph.json` instead of `graph_to_json(graph)`.
 
@@ -452,8 +491,8 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
     Plotly ignores the graph's figure `size` when rendering the figure, so whoever displays this JSON is
     responsible for applying them (they are also included in the JSON `layout`).
 """
-function graph_to_json(graph::Graph)::AbstractString
-    return JSON.json(graph_to_figure(graph))
+function graph_to_json(graph::Graph; scripted::Bool = false)::AbstractString
+    return JSON.json(graph_to_figure(graph; scripted))
 end
 
 """

@@ -11,6 +11,7 @@ using OrderedCollections
 using SparseArrays
 
 import Random
+import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.hover_lines_texts
 import SomeGraphs.Utilities.entities_hovers

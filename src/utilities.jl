@@ -73,7 +73,7 @@ import .Validations.Maybe
 @reexport import .Common.validate_graph
 @reexport import .Common.graph_to_figure
 @reexport import .Common.graph_to_html
-@reexport import .Common.SAME_SCALE_SCRIPT
+@reexport import .Common.SOME_GRAPHS_SCRIPT
 @reexport import .Common.graph_to_image
 @reexport import .Common.graph_to_json
 @reexport import .Common.flip_axes

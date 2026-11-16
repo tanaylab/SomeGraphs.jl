@@ -50,6 +50,7 @@ using Slanter
 
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
+import ..Common.SOME_GRAPHS_HOVERS_KEY
 import ..Common.hover_lines_texts
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
@@ -867,7 +868,7 @@ function validate_side_sources(
     return nothing
 end
 
-function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
+function Common.graph_to_figure(graph::HeatmapGraph; scripted::Bool = false)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -978,39 +979,60 @@ function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
     columns_padded_order = padded_order(columns_order, columns_gap_per_entry)
     final_colors_values = colors.final_colors_values
     @assert final_colors_values isa AbstractMatrix
-    expanded_z = expand_z_matrix(final_colors_values, rows_padded_order, columns_padded_order)
+    # The gap cells are `missing` (serialized as JSON `null`) rather than `NaN`: Plotly renders both as blank, but the
+    # JSON writer used by `to_html` rejects `NaN`.
+    expanded_z = padded_matrix(final_colors_values, rows_padded_order, columns_padded_order, missing)
 
-    hovers = expand_hovers(;
-        rows_padded_order,
-        columns_padded_order,
-        rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title),
-        columns_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title),
-        entries_hovers = hover_lines_texts(graph.data.cells.hover_lines),
-    )
-    if hovers !== nothing
-        hovers = permutedims(hovers)
+    rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title)
+    columns_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title)
+    if scripted
+        hovers = nothing
+        scripted_hovers =
+            heatmap_scripted_hovers(graph; rows_padded_order, columns_padded_order, rows_hovers, columns_hovers)
+    else
+        hovers = expand_hovers(;
+            rows_padded_order,
+            columns_padded_order,
+            rows_hovers,
+            columns_hovers,
+            entries_hovers = hover_lines_texts(graph.data.cells.hover_lines),
+        )
+        if hovers !== nothing
+            hovers = permutedims(hovers)
+        end
+        scripted_hovers = nothing
     end
 
     rows_boundaries = heatmap_boundaries(length(rows_order), rows_gap_per_entry)
     columns_boundaries = heatmap_boundaries(length(columns_order), columns_gap_per_entry)
-    push!(
-        traces,
-        heatmap(;
-            name = "",
-            x = columns_boundaries,
-            y = rows_boundaries,
-            z = expanded_z,
-            xaxis = plotly_axis("x", xaxis_index; short = true),
-            yaxis = plotly_axis("y", yaxis_index; short = true),
-            text = hovers,
-            # The hover is the text alone, without Plotly's lines of the position and the value.
-            hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
-            hoverinfo = hovers === nothing ? "none" : nothing,
-            # The gaps between the groups, and missing values, have no hover.
-            hoverongaps = false,
-            coloraxis = plotly_axis("color", 1),
-        ),
+    # The hover is the text alone, without Plotly's lines of the position and the value. A scripted figure has no text;
+    # its fallback template shows the value until the script builds the text.
+    if hovers !== nothing
+        hovertemplate = "%{text}<extra></extra>"
+    elseif scripted_hovers !== nothing
+        hovertemplate = scripted_hovers.fallback_template
+    else
+        hovertemplate = nothing
+    end
+    heatmap_trace = heatmap(;
+        name = "",
+        x = columns_boundaries,
+        y = rows_boundaries,
+        z = expanded_z,
+        xaxis = plotly_axis("x", xaxis_index; short = true),
+        yaxis = plotly_axis("y", yaxis_index; short = true),
+        text = hovers,
+        hovertemplate,
+        hoverinfo = hovertemplate === nothing ? "none" : nothing,
+        # The gaps between the groups, and missing values, have no hover.
+        hoverongaps = false,
+        coloraxis = plotly_axis("color", 1),
     )
+    if scripted_hovers !== nothing
+        # Set directly, since `heatmap` would take the keys of a `Dict` as the path of a nested attribute.
+        heatmap_trace.fields[:meta] = scripted_hovers.meta
+    end
+    push!(traces, heatmap_trace)
 
     has_legend_only_traces = [false]
     next_legend_index = [0]
@@ -2262,23 +2284,114 @@ function heatmap_boundaries(n_entries::Integer, gap_per_entry::Maybe{AbstractVec
     return boundaries
 end
 
-# The values of the heatmap trace: the `z` of the entries in the padded orders of the rows and the columns (see
-# `padded_order`), with a blank cell in each gap.
-function expand_z_matrix(
-    z::AbstractMatrix{<:Union{Real, Missing}},
+# A `matrix` of the entries in the padded orders of the rows and the columns (see `padded_order`), with the `gap_value`
+# in each gap cell.
+function padded_matrix(
+    matrix::AbstractMatrix{T},
     rows_padded_order::AbstractVector{<:Integer},
     columns_padded_order::AbstractVector{<:Integer},
-)::AbstractMatrix{<:Union{Real, Missing}}
-    # The gap cells are `missing` (serialized as JSON `null`) rather than `NaN`: Plotly renders both as blank, but the
-    # JSON writer used by `to_html` rejects `NaN`.
-    expanded_z = Matrix{Union{eltype(z), Missing}}(undef, length(rows_padded_order), length(columns_padded_order))
-    for (column_position, column_index) in enumerate(columns_padded_order)
-        for (row_position, row_index) in enumerate(rows_padded_order)
-            expanded_z[row_position, column_position] =
-                row_index == 0 || column_index == 0 ? missing : z[row_index, column_index]
+    gap_value::G,
+)::AbstractMatrix where {T, G}
+    return Union{T, G}[
+        row_index == 0 || column_index == 0 ? gap_value : matrix[row_index, column_index] for
+        row_index in rows_padded_order, column_index in columns_padded_order
+    ]
+end
+
+# The `hovers` of the entries of one side (if any) in its padded order, an empty hover for each gap.
+function padded_hovers(
+    hovers::Maybe{AbstractVector{<:AbstractString}},
+    padded_order::AbstractVector{<:Integer},
+)::Maybe{Vector{String}}
+    if hovers === nothing
+        return nothing
+    end
+    return String[index == 0 ? "" : hovers[index] for index in padded_order]
+end
+
+# What a scripted heatmap trace holds for `SOME_GRAPHS_SCRIPT` to build the hovers of its cells, in the padded orders of
+# the rows and the columns, and the template of the fallback hover, which shows the value of the colors matrix (if it is
+# a line of the hovers). This is `nothing` if the cells have no hovers at all.
+function heatmap_scripted_hovers(
+    graph::HeatmapGraph;
+    rows_padded_order::AbstractVector{<:Integer},
+    columns_padded_order::AbstractVector{<:Integer},
+    rows_hovers::Maybe{AbstractVector{<:AbstractString}},
+    columns_hovers::Maybe{AbstractVector{<:AbstractString}},
+)::Maybe{@NamedTuple{meta::Dict{String, Any}, fallback_template::Maybe{String}}}
+    hover_lines = graph.data.cells.hover_lines
+    if rows_hovers === nothing && columns_hovers === nothing && isempty(hover_lines)
+        return nothing
+    end
+
+    scale = graph.configuration.entries.colors.scale
+    fallback_template = nothing
+    cells = Dict{String, Any}[]
+    for line in hover_lines
+        if line isa AbstractMatrix
+            push!(cells, Dict{String, Any}("texts" => padded_matrix(line, rows_padded_order, columns_padded_order, "")))
+        elseif line.values === graph.data.entries.matrix
+            push!(
+                cells,
+                Dict{String, Any}("z" => true, "title" => line.title, "format" => hover_values_javascript(line)),
+            )
+            if fallback_template === nothing
+                title_prefix = line.title === nothing ? "" : "$(line.title): "
+                fallback_template = title_prefix * scaled_value_template(line, scale) * "<extra></extra>"
+            end
+        else
+            push!(
+                cells,
+                Dict{String, Any}(
+                    "values" => padded_matrix(line.values, rows_padded_order, columns_padded_order, missing),
+                    "title" => line.title,
+                    "format" => hover_values_javascript(line),
+                ),
+            )
         end
     end
-    return expanded_z
+
+    log_base = scale.log_base === Log2Base ? 2 : scale.log_base === Log10Base ? 10 : nothing
+    hovers = Dict{String, Any}(
+        "rows" => padded_hovers(rows_hovers, rows_padded_order),
+        "columns" => padded_hovers(columns_hovers, columns_padded_order),
+        "cells" => cells,
+        "z_scale" => Dict{String, Any}(
+            "log_base" => log_base,
+            "regularization" => scale.log_regularization,
+            "percent" => scale.percent,
+        ),
+    )
+    return (; meta = Dict{String, Any}(SOME_GRAPHS_HOVERS_KEY => hovers), fallback_template)
+end
+
+# The JavaScript source of the format of a hover `line` of values. Without a `hover_format`, this is the default for
+# floating point values, and plain printing for any other values (as `DEFAULT_HOVER_FORMAT` shows them).
+function hover_values_javascript(line::MatrixHoverValues)::String
+    if line.hover_format !== nothing
+        return line.hover_format.javascript
+    elseif eltype(line.values) <: AbstractFloat
+        return DEFAULT_HOVER_FORMAT.javascript
+    else
+        return "(value) => String(value)"
+    end
+end
+
+# The Plotly template of the value of the colors matrix, as `z` holds it (scaled by the colors `scale`).
+function scaled_value_template(line::MatrixHoverValues, scale::ScaleConfiguration)::String
+    if line.hover_format !== nothing
+        return replace(line.hover_format.plotly, "%{value" => "%{z")
+    elseif scale.log_base === Log2Base
+        return "<sub>2</sub>%{z:.2f}"
+    elseif scale.log_base === Log10Base
+        return "<sub>10</sub>%{z:.2f}"
+    elseif scale.percent
+        return replace(DEFAULT_HOVER_FORMAT.plotly, "%{value" => "%{z") * "%"
+    elseif eltype(line.values) <: AbstractFloat
+        return replace(DEFAULT_HOVER_FORMAT.plotly, "%{value" => "%{z")
+    else
+        return "%{z}"
+    end
 end
 
 # The hovers of the heatmap trace, in the padded orders of the rows and the columns (see `padded_order`), each combining

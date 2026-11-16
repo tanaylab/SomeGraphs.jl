@@ -713,7 +713,7 @@ function Common.validate_graph(graph::DistributionsGraph)::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::DistributionGraph)::PlotlyFigure
+function Common.graph_to_figure(graph::DistributionGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -762,7 +762,7 @@ function Common.graph_to_figure(graph::DistributionGraph)::PlotlyFigure
     return plotly_figure(traces, layout)
 end
 
-function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
+function Common.graph_to_figure(graph::DistributionsGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     implicit_values_range = MaybeRange()

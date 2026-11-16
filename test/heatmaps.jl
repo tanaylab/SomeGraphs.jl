@@ -1,3 +1,23 @@
+# The hover text of each cell of the heatmap of a full figure of the `graph`, as Plotly reads it.
+function full_hovers_texts(graph::HeatmapGraph)::Any
+    trace = only(trace for trace in graph_to_figure(graph).data if haskey(trace.fields, :z))
+    return JSON.parse(JSON.json(trace.fields[:text]))
+end
+
+# The hover text of each cell of the heatmap of a scripted figure of the `graph`, as `SOME_GRAPHS_SCRIPT` builds it.
+function scripted_hovers_texts(graph::HeatmapGraph)::Any
+    program = """
+        $(SOME_GRAPHS_SCRIPT)
+        const figure = $(graph_to_json(graph; scripted = true));
+        const graph = { data: figure.data, layout: figure.layout, on: () => {} };
+        let texts = null;
+        const plotly = { restyle: (_graph, update) => { texts = update.text[0]; }, relayout: () => {} };
+        someGraphsAttach(graph, plotly);
+        console.log(JSON.stringify(texts));
+        """
+    return JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+end
+
 nested_test("heatmaps") do
     graph = heatmap_graph(; entries = MatrixValuesData([
         0 1 2 3;
@@ -1290,6 +1310,62 @@ nested_test("heatmaps") do
                 test_html(graph, "heatmap.hovers.both.gaps.html")
                 return nothing
             end
+        end
+
+        # The hovers which the browser script builds for a scripted figure are the full figure's, on every scale: from
+        # the colors values (recovered from `z`), another matrix of values, finished texts, and the rows and columns.
+        nested_test("scripted") do
+            graph.data.rows.entities.hover_lines = [["R:X", "R:Y", "R:Z"]]
+            graph.data.columns.entities.hover_lines = [["C:A", "C:B", "C:C", "C:D"]]
+            graph.data.rows.arrangement.groups.vector = [1, 2, 2]
+            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
+            values = Float32[0.25 0.5 1 2; 4 8 16 32; 0.125 64 128 256]
+            for (log_base, percent, hover_format, fallback_template) in (
+                (nothing, false, nothing, "V: %{z:.3g}<extra></extra>"),
+                (nothing, true, nothing, "V: %{z:.3g}%<extra></extra>"),
+                (Log2Base, false, nothing, "V: <sub>2</sub>%{z:.2f}<extra></extra>"),
+                (Log10Base, false, nothing, "V: <sub>10</sub>%{z:.2f}<extra></extra>"),
+                (nothing, true, percent_format(; digits = 1), "V: %{z:.1f}%<extra></extra>"),
+                (
+                    Log2Base,
+                    false,
+                    log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base),
+                    "V: <sub>2</sub>%{z:.2f}<extra></extra>",
+                ),
+                (
+                    Log10Base,
+                    true,
+                    log_hover_format(percent_format(; sigdigits = 3); log_base = Log10Base, percent = true),
+                    "V: <sub>10</sub>%{z:.2f}<extra></extra>",
+                ),
+            )
+                graph.configuration.entries.colors.scale.log_base = log_base
+                graph.configuration.entries.colors.scale.percent = percent
+                graph.data.cells.hover_lines = MatrixHoverLine[]
+                put_matrix_data!(entries_matrix_fields(graph), values; title = "V", hover_format)
+                push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = values .* 2, title = "W"))
+                push!(graph.data.cells.hover_lines, ["XA" "XB" "XC" "XD"; "YA" "YB" "YC" "YD"; "ZA" "ZB" "ZC" "ZD"])
+                @test scripted_hovers_texts(graph) == full_hovers_texts(graph)
+                trace =
+                    only(trace for trace in graph_to_figure(graph; scripted = true).data if haskey(trace.fields, :z))
+                @test trace.fields[:hovertemplate] == fallback_template
+            end
+
+            # Values which aren't floating point are shown as Julia prints them, also without the column hovers.
+            graph.configuration.entries.colors.scale.log_base = nothing
+            graph.configuration.entries.colors.scale.percent = false
+            graph.data.cells.hover_lines = MatrixHoverLine[]
+            graph.data.columns.entities.names = nothing
+            graph.data.columns.entities.hover_lines = VectorHoverLine[]
+            counts = [1 2 3 4; 5 6 7 8; 9 10 11 12]
+            put_matrix_data!(entries_matrix_fields(graph), counts; title = "N")
+            push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = counts .* 2))
+            @test scripted_hovers_texts(graph) == full_hovers_texts(graph)
+            trace = only(trace for trace in graph_to_figure(graph; scripted = true).data if haskey(trace.fields, :z))
+            @test trace.fields[:hovertemplate] == "N: %{z}<extra></extra>"
+            @test occursin("some_graphs_hovers", graph.scripted_json)
+            @test !occursin("some_graphs_hovers", graph.json)
+            return nothing
         end
     end
 

@@ -250,7 +250,7 @@
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">graph_to_figure(graph::Graph)::PlotlyFigure
+<code class="language-julia hljs">graph_to_figure(graph::Graph; scripted::Bool = false)::PlotlyFigure
 </code>
 </pre>
 <p>Render a graph given its data and configuration. Technically this just converts the graph to a 
@@ -258,6 +258,18 @@
 <code>PlotlyFigure
 </code>
 </a> which Julia knows how display for us, rather than actually display the graph. The implementation depends on the specific graph type.
+</p>
+<p>A 
+<code>scripted
+</code> figure is for a front end which runs 
+<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SOME_GRAPHS_SCRIPT
+</code>
+</a> where it draws the figure (e.g. the page of 
+<a href="utilities.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a>). It may leave out what the script builds in the browser: the hover of each cell of a heatmap is built from the values, and the hovers of the rows and the columns, so the figure is much smaller. Without the script, a cell&#39;s hover shows only its value. Graphs of other types are the same either way.
 </p>
 <p>You can just write 
 <code>graph.fig
@@ -302,10 +314,16 @@
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">graph_to_json(graph::Graph)::AbstractString
+<code class="language-julia hljs">graph_to_json(graph::Graph; scripted::Bool = false)::AbstractString
 </code>
 </pre>
-<p>Render a graph given its data and configuration, as a JSON string describing the Plotly figure. Since this is plain text, it can be handed to any other programming language that has a Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
+<p>Render a graph given its data and configuration, as a JSON string describing the Plotly figure (
+<code>scripted
+</code> as in 
+<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
+<code>graph_to_figure
+</code>
+</a>). Since this is plain text, it can be handed to any other programming language that has a Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
 </p>
 <p>You can just write 
 <code>graph.json
@@ -397,7 +415,15 @@
 </code>
 </a> writes to an 
 <code>.html
-</code> file. The page of a graph with the same scale and explicit ranges on both axes, whose size isn&#39;t fully given, includes a small script which keeps its plot area at the size the scale allows, with the legends and color scales right after it, as the page&#39;s width changes. A figure whose size isn&#39;t given follows the page&#39;s size, but never shrinks below the smallest figure the graph fits in (see 
+</code> file. The page shows a scripted figure (see 
+<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
+<code>graph_to_figure
+</code>
+</a>). Where the graph needs it, the page includes 
+<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SOME_GRAPHS_SCRIPT
+</code>
+</a>, which builds the hovers of a heatmap&#39;s cells, and keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn&#39;t fully given, at the size the scale allows, as the page&#39;s width changes. A figure whose size isn&#39;t given follows the page&#39;s size, but never shrinks below the smallest figure the graph fits in (see 
 <a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>
@@ -415,9 +441,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Common.SAME_SCALE_SCRIPT">
-<a class="docstring-binding" href="#SomeGraphs.Common.SAME_SCALE_SCRIPT">
-<code>SomeGraphs.Common.SAME_SCALE_SCRIPT
+<summary id="SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<a class="docstring-binding" href="#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
 </code>
 </a> — 
 <span class="docstring-category">Constant
@@ -425,17 +451,29 @@
 </summary>
 <section>
 <div>
-<p>The JavaScript which keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at. It defines 
-<code>someGraphsFitSameScale(graph, plotly)
-</code>, which applies this to a drawn Plotly graph element (and leaves any other graph alone). The 
+<p>The JavaScript which completes a scripted figure (see 
+<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
+<code>graph_to_figure
+</code>
+</a>) once a browser draws it. It defines 
+<code>someGraphsAttach(graph, plotly)
+</code>, which applies this to a drawn Plotly graph element. The 
 <code>plotly
 </code> is the copy of Plotly which drew the graph, by default the global 
 <code>Plotly
-</code> (a page may hold several copies). 
+</code> (a page may hold several copies). It does two things, each only to a graph which needs it:
+</p>
+<ul>
+<li>It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
+</li>
+<li>It builds the hover of each cell of a heatmap, which a scripted figure doesn&#39;t hold.
+</li>
+</ul>
+<p>
 <a href="utilities.html#SomeGraphs.Common.graph_to_html">
 <code>graph_to_html
 </code>
-</a> includes it where needed. It is exposed so other front ends showing the figure (e.g. a notebook widget) can do the same.
+</a> includes it where needed. It is exposed so other front ends showing a scripted figure (e.g. a notebook widget) can do the same.
 </p>
 </div>
 </section>
@@ -2344,8 +2382,8 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 </a>
 </li>
 <li>
-<a href="utilities.html#SomeGraphs.Common.SAME_SCALE_SCRIPT">
-<code>SomeGraphs.Common.SAME_SCALE_SCRIPT
+<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
 </code>
 </a>
 </li>

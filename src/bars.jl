@@ -292,7 +292,7 @@ function data_overheads(graph::BarsGraph)::PixelsSpent
     end
 end
 
-function Common.graph_to_figure(graph::BarsGraph)::PlotlyFigure
+function Common.graph_to_figure(graph::BarsGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -823,7 +823,7 @@ function value_axes_gap(configuration::SeriesBarsGraphConfiguration)::Maybe{Real
     end
 end
 
-function Common.graph_to_figure(graph::SeriesBarsGraph)::PlotlyFigure
+function Common.graph_to_figure(graph::SeriesBarsGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
