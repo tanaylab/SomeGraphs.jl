@@ -1,0 +1,527 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Number Texts · SomeGraphs.jl v0.2.0
+</title>
+<meta name="title" content="Number Texts · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="Number Texts · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="Number Texts · SomeGraphs.jl v0.2.0"/>
+<meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<script data-outdated-warner src="assets/warner.js">
+</script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/>
+<script>documenterBaseURL="."
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js">
+</script>
+<script src="search_index.js">
+</script>
+<script src="siteinfo.js">
+</script>
+<script src="../versions.js">
+</script>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/>
+<script src="assets/themeswap.js">
+</script>
+<link href="assets/table.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<div id="documenter">
+<nav class="docs-sidebar">
+<div class="docs-package-name">
+<span class="docs-autofit">
+<a href="index.html">SomeGraphs.jl v0.2.0
+</a>
+</span>
+</div>
+<button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)
+</button>
+<ul class="docs-menu">
+<li>
+<a class="tocitem" href="index.html">SomeGraphs
+</a>
+</li>
+<li>
+<a class="tocitem" href="validations.html">Validations
+</a>
+</li>
+<li class="is-active">
+<a class="tocitem" href="number_texts.html">Number Texts
+</a>
+<ul class="internal">
+<li>
+<a class="tocitem" href="#Index">
+<span>Index
+</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a class="tocitem" href="common.html">Common
+</a>
+</li>
+<li>
+<a class="tocitem" href="distributions.html">Distributions
+</a>
+</li>
+<li>
+<a class="tocitem" href="scatters.html">Scatter Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="bars.html">Bar Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="heatmaps.html">Heatmaps
+</a>
+</li>
+<li>
+<a class="tocitem" href="sources.html">Sources
+</a>
+</li>
+<li>
+<a class="tocitem" href="utilities.html">Utilities
+</a>
+</li>
+</ul>
+<div class="docs-version-selector field has-addons">
+<div class="control">
+<span class="docs-label button is-static is-size-7">Version
+</span>
+</div>
+<div class="docs-selector control is-expanded">
+<div class="select is-fullwidth is-size-7">
+<select id="documenter-version-selector">
+</select>
+</div>
+</div>
+</div>
+</nav>
+<div class="docs-main">
+<header class="docs-navbar">
+<a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#">
+</a>
+<nav class="breadcrumb">
+<ul class="is-hidden-mobile">
+<li class="is-active">
+<a href="number_texts.html">Number Texts
+</a>
+</li>
+</ul>
+<ul class="is-hidden-tablet">
+<li class="is-active">
+<a href="number_texts.html">Number Texts
+</a>
+</li>
+</ul>
+</nav>
+<div class="docs-right">
+<a class="docs-navbar-link" href="https://github.com/tanaylab/SomeGraphs.jl/blob/main{path}?plain=1#L{line}" title="View the repository on GitHub">
+<span class="docs-icon fa-brands">
+</span>
+<span class="docs-label is-hidden-touch">GitHub
+</span>
+</a>
+<a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings">
+</a>
+<a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings">
+</a>
+</div>
+</header>
+<article class="content" id="documenter-page">
+<h1 id="Number-Texts">
+<a class="docs-heading-anchor" href="#Number-Texts">Number Texts
+</a>
+<a id="Number-Texts-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Number-Texts" title="Permalink">
+</a>
+</h1>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.NumberTexts">
+<a class="docstring-binding" href="#SomeGraphs.NumberTexts">
+<code>SomeGraphs.NumberTexts
+</code>
+</a> — 
+<span class="docstring-category">Module
+</span>
+</summary>
+<section>
+<div>
+<p>Write numbers as text, the same way in Julia and in a browser.
+</p>
+<p>Each function rounds the exact binary value of the number. A tie rounds away from zero (e.g., 
+<code>0.125
+</code> to 
+<code>0.13
+</code> with 2 digits). A value which rounds to zero has no sign (never 
+<code>-0.00
+</code>). A value which isn&#39;t finite is 
+<code>NaN
+</code>, 
+<code>Inf
+</code> or 
+<code>-Inf
+</code>. A large number has all its digits (never 
+<code>1e+21
+</code>).
+</p>
+<p>
+<a href="number_texts.html#SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT">
+<code>NUMBER_TEXTS_JAVASCRIPT
+</code>
+</a> is the browser half: JavaScript functions which give the same text for the same value.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.NumberTexts.number_text">
+<a class="docstring-binding" href="#SomeGraphs.NumberTexts.number_text">
+<code>SomeGraphs.NumberTexts.number_text
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">number_text(
+    value::Real;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::String
+</code>
+</pre>
+<p>The 
+<code>value
+</code> as text. Exactly one of 
+<code>digits
+</code> and 
+<code>sigdigits
+</code> must be given, as in 
+<code>round
+</code>.
+</p>
+<p>With 
+<code>digits
+</code>, the text has a fixed number of digits after the decimal point (e.g., 
+<code>0.01
+</code> for 
+<code>0.012345
+</code> with 2 digits).
+</p>
+<p>With 
+<code>sigdigits
+</code>, the text has that many significant digits (e.g., 
+<code>0.0123
+</code> for 
+<code>0.012345
+</code> with 3 digits). It has as many digits after the decimal point as these need, so trailing zeros are kept (e.g., 
+<code>25.0
+</code> for 
+<code>25
+</code> with 3 digits). It never uses scientific notation (e.g., 
+<code>1230
+</code> for 
+<code>1234
+</code> with 3 digits).
+</p>
+<p>If 
+<code>separated
+</code>, the digits are grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g., 
+<code>12 345.678 9
+</code>, or 
+<code>0.000 123
+</code>). This is a no-op for short numbers.
+</p>
+<pre>
+<code class="language-julia hljs">using SomeGraphs
+
+println(number_text(0.125; digits = 2))
+println(number_text(1234.5; sigdigits = 3, separated = false))
+println(number_text(-0.001; digits = 2))
+
+# output
+
+0.13
+1230
+0.00
+</code>
+</pre>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.NumberTexts.percent_text">
+<a class="docstring-binding" href="#SomeGraphs.NumberTexts.percent_text">
+<code>SomeGraphs.NumberTexts.percent_text
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">percent_text(
+    value::Real;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::String
+</code>
+</pre>
+<p>The 
+<code>value
+</code> (a fraction) as a percent: the 
+<a href="number_texts.html#SomeGraphs.NumberTexts.number_text">
+<code>number_text
+</code>
+</a> of the percent (
+<code>100
+</code> times the 
+<code>value
+</code>), with the same keywords, followed by 
+<code>%
+</code> (e.g., 
+<code>25.0%
+</code> for 
+<code>0.25
+</code> with 1 digit, or 
+<code>0.123%
+</code> for 
+<code>0.00123
+</code> with 3 significant digits). A value which isn&#39;t finite has no 
+<code>%
+</code>.
+</p>
+<pre>
+<code class="language-julia hljs">using SomeGraphs
+
+println(percent_text(0.25; digits = 1))
+println(percent_text(0.00123; sigdigits = 3))
+
+# output
+
+25.0%
+0.123%
+</code>
+</pre>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.NumberTexts.scientific_text">
+<a class="docstring-binding" href="#SomeGraphs.NumberTexts.scientific_text">
+<code>SomeGraphs.NumberTexts.scientific_text
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">scientific_text(value::Real; digits::Integer, separated::Bool = true)::String
+</code>
+</pre>
+<p>The 
+<code>value
+</code> in scientific notation, with 
+<code>digits
+</code> digits after the decimal point, and an exponent of at least 2 digits (e.g., 
+<code>1.23e-02
+</code> for 
+<code>0.012345
+</code> with 2 digits). The digits of the mantissa are 
+<code>separated
+</code> as in 
+<a href="number_texts.html#SomeGraphs.NumberTexts.number_text">
+<code>number_text
+</code>
+</a>; those of the exponent never are.
+</p>
+<pre>
+<code class="language-julia hljs">using SomeGraphs
+
+println(scientific_text(0.012345; digits = 2))
+println(scientific_text(-98765.0; digits = 1))
+
+# output
+
+1.23e-02
+-9.9e+04
+</code>
+</pre>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT">
+<a class="docstring-binding" href="#SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT">
+<code>SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The source of JavaScript functions giving the same text as the Julia functions of this module, for the same value: 
+<code>numberText(value, digits, sigdigits, separated)
+</code> as 
+<a href="number_texts.html#SomeGraphs.NumberTexts.number_text">
+<code>number_text
+</code>
+</a>, 
+<code>percentText(value, digits, sigdigits, separated)
+</code> as 
+<a href="number_texts.html#SomeGraphs.NumberTexts.percent_text">
+<code>percent_text
+</code>
+</a>, and 
+<code>scientificText(value, digits, separated)
+</code> as 
+<a href="number_texts.html#SomeGraphs.NumberTexts.scientific_text">
+<code>scientific_text
+</code>
+</a>. An absent keyword is 
+<code>null
+</code>. Code which builds text in a browser (e.g., a graph&#39;s hovers) includes this source.
+</p>
+</div>
+</section>
+</details>
+</article>
+<h2 id="Index">
+<a class="docs-heading-anchor" href="#Index">Index
+</a>
+<a id="Index-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Index" title="Permalink">
+</a>
+</h2>
+<ul>
+<li>
+<a href="number_texts.html#SomeGraphs.NumberTexts">
+<code>SomeGraphs.NumberTexts
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT">
+<code>SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.NumberTexts.number_text">
+<code>SomeGraphs.NumberTexts.number_text
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.NumberTexts.percent_text">
+<code>SomeGraphs.NumberTexts.percent_text
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.NumberTexts.scientific_text">
+<code>SomeGraphs.NumberTexts.scientific_text
+</code>
+</a>
+</li>
+</ul>
+</article>
+<nav class="docs-footer">
+<a class="docs-footer-prevpage" href="validations.html">« Validations
+</a>
+<a class="docs-footer-nextpage" href="common.html">Common »
+</a>
+<div class="flexbox-break">
+</div>
+<p class="footer-message">Powered by 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> and the 
+<a href="https://julialang.org/">Julia Programming Language
+</a>.
+</p>
+</nav>
+</div>
+<div class="modal" id="documenter-settings">
+<div class="modal-background">
+</div>
+<div class="modal-card">
+<header class="modal-card-head">
+<p class="modal-card-title">Settings
+</p>
+<button class="delete">
+</button>
+</header>
+<section class="modal-card-body">
+<p>
+<label class="label">Theme
+</label>
+<div class="select">
+<select id="documenter-themepicker">
+<option value="auto">Automatic (OS)
+</option>
+<option value="documenter-light">documenter-light
+</option>
+<option value="documenter-dark">documenter-dark
+</option>
+<option value="catppuccin-latte">catppuccin-latte
+</option>
+<option value="catppuccin-frappe">catppuccin-frappe
+</option>
+<option value="catppuccin-macchiato">catppuccin-macchiato
+</option>
+<option value="catppuccin-mocha">catppuccin-mocha
+</option>
+</select>
+</div>
+</p>
+<hr/>
+<p>This document was generated with 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> version 1.19.0. Using Julia version 1.12.6.
+</p>
+</section>
+<footer class="modal-card-foot">
+</footer>
+</div>
+</div>
+</div>
+</body>
+</html>

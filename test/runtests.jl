@@ -6,9 +6,11 @@ using Distances
 using NamedArrays
 using SomeGraphs
 using NestedTests
+using NodeJS_22_jll
 using OrderedCollections
 using SparseArrays
 
+import Random
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Utilities.entities_hovers
 import SomeGraphs.Utilities.joined_hovers
@@ -152,6 +154,7 @@ end
 mkpath("actual")
 
 include("validations.jl")
+include("number_texts.jl")
 include("common.jl")
 include("utilities.jl")
 include("sources.jl")

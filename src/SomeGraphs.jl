@@ -12,6 +12,9 @@ using Reexport
 include("validations.jl")
 @reexport using .Validations
 
+include("number_texts.jl")
+@reexport using .NumberTexts
+
 include("common.jl")
 @reexport using .Common
 
