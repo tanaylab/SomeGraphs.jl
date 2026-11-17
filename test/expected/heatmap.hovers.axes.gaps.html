@@ -212,13 +212,35 @@ return (z - scale.regularization) / factor;
 return Math.pow(scale.log_base, z) / factor - scale.regularization;
 }
 
-// The text of a cell's hover `line` (an entry of `hovers.cells`), at the `row` and the `column` of the trace. The
-// matrices of the trace are given by column (it is transposed).
+// The typed array of each type of the elements of a binary Plotly array (see `binary_matrix`).
+const SOME_GRAPHS_DTYPES = {
+f4: Float32Array,
+f8: Float64Array,
+i1: Int8Array,
+u1: Uint8Array,
+i2: Int16Array,
+u2: Uint16Array,
+i4: Int32Array,
+u4: Uint32Array,
+};
+
+// The elements of a binary Plotly `matrix` (column by column), and its number of rows. This decodes it itself, since
+// Plotly keeps only its own private copy of the decoded `z`.
+function someGraphsMatrix(matrix) {
+const bytes = Uint8Array.from(atob(matrix.bdata), (character) => character.charCodeAt(0));
+const nRows = Number(matrix.shape.split(",
+")[1]);
+return { elements: new SOME_GRAPHS_DTYPES[matrix.dtype](bytes.buffer), nRows };
+}
+
+// The text of a cell's hover `line` (an entry of `hovers.cells`), at the `row` and the `column` of the trace, whose `z`
+// is given. The matrices of the trace are given by column (it is transposed).
 function someGraphsCellLineText(line, hovers, z, row, column) {
 if (line.texts !== undefined) {
 return line.texts[column][row];
 }
-const value = line.z ? someGraphsUnscaledValue(z[column][row], hovers.z_scale) : line.values[column][row];
+const index = column * z.nRows + row;
+const value = line.z ? someGraphsUnscaledValue(z.elements[index], hovers.z_scale) : line.values.elements[index];
 const text = line.format(value);
 return line.title == null ? text : `${line.title}: ${text}`;
 }
@@ -226,14 +248,20 @@ return line.title == null ? text : `${line.title}: ${text}`;
 // The hover text of each cell of a heatmap `trace`, by row and column, as a full figure holds it: the cell's lines
 // (each but a line it already has), then its row's hover, then its column's. A gap cell has an empty hover.
 function someGraphsCellsTexts(trace, hovers) {
-const z = trace.z;
-const lines = hovers.cells.map((line) =>
-line.format === undefined ? line : { ...line, format: new Function(`return ${line.format};`)() });
+const z = someGraphsMatrix(trace.z);
+const nColumns = z.elements.length / z.nRows;
+const lines = hovers.cells.map((line) => {
+if (line.format === undefined) {
+return line;
+}
+const format = new Function(`return ${line.format};`)();
+return line.z ? { ...line, format } : { ...line, format, values: someGraphsMatrix(line.values) };
+});
 const texts = [];
-for (let row = 0; row < z[0].length; row++) {
+for (let row = 0; row < z.nRows; row++) {
 const rowTexts = [];
-for (let column = 0; column < z.length; column++) {
-if (z[column][row] === null) {
+for (let column = 0; column < nColumns; column++) {
+if (Number.isNaN(z.elements[column * z.nRows + row])) {
 rowTexts.push("");
 continue;
 }

@@ -63,7 +63,38 @@ function normalize_svg(svg::AbstractString)::AbstractString
     return normalize_spaces(svg)
 end
 
+BINARY_ARRAY_REGEX = r"""\{[^{}]*"bdata":[^{}]*\}"""
+
+PLOTLY_ELEMENT_TYPES = Dict(
+    "f4" => Float32,
+    "f8" => Float64,
+    "i1" => Int8,
+    "u1" => UInt8,
+    "i2" => Int16,
+    "u2" => UInt16,
+    "i4" => Int32,
+    "u4" => UInt32,
+)
+
+# A binary Plotly array, as the JSON numbers it holds (column by column, as JSON nests a Julia matrix), so the expected
+# files show the numbers. A gap (`NaN`) is `null`.
+function decoded_binary_array(binary::AbstractString)::String
+    fields = JSON.parse(binary)
+    n_columns, n_rows = split(fields["shape"], ",")
+    elements =
+        reinterpret(PLOTLY_ELEMENT_TYPES[fields["dtype"]], SomeGraphs.Heatmaps.Base64.base64decode(fields["bdata"]))
+    n_rows = parse(Int, n_rows)
+    columns = [
+        [
+            element isa AbstractFloat && isnan(element) ? nothing : element for
+            element in elements[((column_index - 1) * n_rows + 1):(column_index * n_rows)]
+        ] for column_index in 1:parse(Int, n_columns)
+    ]
+    return JSON.json(columns)
+end
+
 function normalize_html(html::AbstractString)::AbstractString
+    html = replace(html, BINARY_ARRAY_REGEX => decoded_binary_array)
     html = normalize_ids(html, "id-", HTML_ID_REGEX, "")
     html = replace(html, ",\"" => ",\n\"", ",{" => ",\n{", ",[" => ",\n[")
     return normalize_spaces(html)

@@ -48,6 +48,8 @@ using Distances
 using PlotlyBase
 using Slanter
 
+import Base64
+
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
 import ..Common.SOME_GRAPHS_HOVERS_KEY
@@ -979,8 +981,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; scripted::Bool = false)::Pl
     columns_padded_order = padded_order(columns_order, columns_gap_per_entry)
     final_colors_values = colors.final_colors_values
     @assert final_colors_values isa AbstractMatrix
-    # The gap cells are `missing` (serialized as JSON `null`) rather than `NaN`: Plotly renders both as blank, but the
-    # JSON writer used by `to_html` rejects `NaN`.
+    # The gap cells are `missing`, which the trace's binary `z` holds as `NaN` (Plotly draws both as blank).
     expanded_z = padded_matrix(final_colors_values, rows_padded_order, columns_padded_order, missing)
 
     rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title)
@@ -1028,8 +1029,10 @@ function Common.graph_to_figure(graph::HeatmapGraph; scripted::Bool = false)::Pl
         hoverongaps = false,
         coloraxis = plotly_axis("color", 1),
     )
+    # Set directly, since `heatmap` would take the keys of a `Dict` as the path of a nested attribute. The trace was
+    # made with the matrix, so it already holds the `transpose` a Julia matrix needs.
+    heatmap_trace.fields[:z] = binary_matrix(expanded_z)
     if scripted_hovers !== nothing
-        # Set directly, since `heatmap` would take the keys of a `Dict` as the path of a nested attribute.
         heatmap_trace.fields[:meta] = scripted_hovers.meta
     end
     push!(traces, heatmap_trace)
@@ -2298,6 +2301,47 @@ function padded_matrix(
     ]
 end
 
+# The type of each element of a binary Plotly array, by the Julia type of the values it holds. plotly.js has no 64-bit
+# integers, so `Int64` and `UInt64` values are given by the narrower types if they fit (see `binary_matrix`).
+const PLOTLY_DTYPES = Dict{Type, String}(
+    Float32 => "f4",
+    Float64 => "f8",
+    Int8 => "i1",
+    UInt8 => "u1",
+    Bool => "u1",
+    Int16 => "i2",
+    UInt16 => "u2",
+    Int32 => "i4",
+    UInt32 => "u4",
+)
+
+# A `matrix` as a binary Plotly array, which is much smaller and faster to read than JSON numbers. The bytes are the
+# elements column by column, so the `shape` is the columns by the rows, as JSON nests a Julia matrix. A missing element
+# (a gap) is `NaN`, or 0 in a matrix of integers.
+function binary_matrix(matrix::AbstractMatrix)::Dict{String, String}
+    element_type = nonmissingtype(eltype(matrix))
+    if element_type === Int64 || element_type === UInt64
+        narrow_type = element_type === Int64 ? Int32 : UInt32
+        is_narrow = all(value -> value === missing || typemin(narrow_type) <= value <= typemax(narrow_type), matrix)
+        element_type = is_narrow ? narrow_type : Float64
+    elseif !haskey(PLOTLY_DTYPES, element_type)
+        element_type = Float64
+    end
+    n_rows, n_columns = size(matrix)
+    # A plain `Dict`, since PlotlyBase writes no other dictionary as a JSON object.
+    return Dict(
+        "dtype" => PLOTLY_DTYPES[element_type],
+        "bdata" => Base64.base64encode(reinterpret(UInt8, binary_elements(element_type, matrix))),
+        "shape" => "$(n_columns),$(n_rows)",
+    )
+end
+
+# The elements of the `matrix`, column by column, as values of the type `T`, with the gap value for a missing one.
+function binary_elements(::Type{T}, matrix::AbstractMatrix)::Vector{T} where {T <: Real}
+    gap = T <: AbstractFloat ? T(NaN) : zero(T)
+    return T[value === missing ? gap : T(value) for value in vec(matrix)]
+end
+
 # The `hovers` of the entries of one side (if any) in its padded order, an empty hover for each gap.
 function padded_hovers(
     hovers::Maybe{AbstractVector{<:AbstractString}},
@@ -2343,7 +2387,8 @@ function heatmap_scripted_hovers(
             push!(
                 cells,
                 Dict{String, Any}(
-                    "values" => padded_matrix(line.values, rows_padded_order, columns_padded_order, missing),
+                    "values" =>
+                        binary_matrix(padded_matrix(line.values, rows_padded_order, columns_padded_order, missing)),
                     "title" => line.title,
                     "format" => hover_values_javascript(line),
                 ),

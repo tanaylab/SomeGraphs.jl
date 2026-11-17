@@ -108,7 +108,8 @@ nested_test("heatmaps") do
         graph.configuration.entries.colors.scale.maximum = 9
         figure = graph.fig
         heatmap = only(trace for trace in figure.data if trace[:type] == "heatmap")
-        @test extrema(value for value in heatmap[:z] if value !== nothing) == (0, 11)
+        columns = JSON.parse(decoded_binary_array(JSON.json(heatmap[:z])))
+        @test extrema(value for column in columns for value in column if value !== nothing) == (0, 11)
         @test (figure.layout[:coloraxis][:cmin], figure.layout[:coloraxis][:cmax]) == (2, 9)
         return nothing
     end
@@ -1367,6 +1368,33 @@ nested_test("heatmaps") do
             @test !occursin("some_graphs_hovers", graph.json)
             return nothing
         end
+    end
+
+    # A matrix is sent as a binary array, of the type of its values, or of the narrowest type which holds them.
+    nested_test("binary") do
+        for (matrix, dtype) in (
+            (Float32[1 2; 3 4], "f4"),
+            (Union{Float32, Missing}[1 missing; 3 4], "f4"),
+            ([1.0 2.0; 3.0 4.0], "f8"),
+            (Int64[1 2; 3 4], "i4"),
+            (UInt64[1 2; 3 4], "u4"),
+            (Int64[1 2; 3 typemax(Int64)], "f8"),
+            (Int16[1 2; 3 4], "i2"),
+            (Bool[true false; false true], "u1"),
+            (Rational{Int}[1//2 1; 3 4], "f8"),
+        )
+            binary = SomeGraphs.Heatmaps.binary_matrix(matrix)
+            @test binary["dtype"] == dtype
+            @test binary["shape"] == "2,2"
+            if dtype != "f8" || eltype(matrix) == Float64
+                columns = JSON.parse(decoded_binary_array(JSON.json(binary)))
+                @test columns == [
+                    [Float64(matrix[1, 1]), Float64(matrix[2, 1])],
+                    [matrix[1, 2] === missing ? nothing : Float64(matrix[1, 2]), Float64(matrix[2, 2])],
+                ]
+            end
+        end
+        return nothing
     end
 
     nested_test("placement") do
