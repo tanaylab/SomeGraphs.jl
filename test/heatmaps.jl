@@ -12,7 +12,7 @@ function scripted_hovers_texts(graph::HeatmapGraph)::Any
         const graph = { data: figure.data, layout: figure.layout, on: () => {} };
         let texts = null;
         const plotly = { restyle: (_graph, update) => { texts = update.text[0]; }, relayout: () => {} };
-        someGraphsAttach(graph, plotly);
+        some_graphs_attach(graph, plotly);
         console.log(JSON.stringify(texts));
         """
     return JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))

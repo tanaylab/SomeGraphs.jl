@@ -87,15 +87,15 @@ nested_test("number_texts") do
             for digits in 0:4
                 push!(
                     calls,
-                    (value -> number_text(value; digits, separated), "numberText(v, $(digits), null, $(separated))"),
+                    (value -> number_text(value; digits, separated), "number_text(v, $(digits), null, $(separated))"),
                 )
                 push!(
                     calls,
-                    (value -> percent_text(value; digits, separated), "percentText(v, $(digits), null, $(separated))"),
+                    (value -> percent_text(value; digits, separated), "percent_text(v, $(digits), null, $(separated))"),
                 )
                 push!(
                     calls,
-                    (value -> scientific_text(value; digits, separated), "scientificText(v, $(digits), $(separated))"),
+                    (value -> scientific_text(value; digits, separated), "scientific_text(v, $(digits), $(separated))"),
                 )
             end
             for sigdigits in 1:6
@@ -103,14 +103,14 @@ nested_test("number_texts") do
                     calls,
                     (
                         value -> number_text(value; sigdigits, separated),
-                        "numberText(v, null, $(sigdigits), $(separated))",
+                        "number_text(v, null, $(sigdigits), $(separated))",
                     ),
                 )
                 push!(
                     calls,
                     (
                         value -> percent_text(value; sigdigits, separated),
-                        "percentText(v, null, $(sigdigits), $(separated))",
+                        "percent_text(v, null, $(sigdigits), $(separated))",
                     ),
                 )
             end

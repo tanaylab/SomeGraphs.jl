@@ -1,11 +1,11 @@
-// The browser half of ``SomeGraphs.NumberTexts``: ``numberText``, ``percentText`` and ``scientificText`` give the same
-// text as ``number_text``, ``percent_text`` and ``scientific_text`` for the same value. An absent keyword is ``null``.
-// Both halves round the exact binary value of the number with the same integer arithmetic.
+// The browser half of ``SomeGraphs.NumberTexts``: ``number_text``, ``percent_text`` and ``scientific_text`` give the
+// same text as the Julia functions of the same names for the same value. An absent keyword is ``null``. Both halves
+// round the exact binary value of the number with the same integer arithmetic.
 
 // The separator of the groups of digits: a narrow no-break space, the SI digit group separator.
-const NUMBER_DIGITS_SEPARATOR = " ";
+const NUMBER_DIGITS_SEPARATOR = "\u{202F}";
 
-function numberExactParts(value) {
+function number_exact_parts(value) {
   // The integer ``mantissa`` and ``exponent`` (a ``BigInt`` and a number) whose ``mantissa * 2 ** exponent`` is exactly
   // the (finite) ``value``.
   const view = new DataView(new ArrayBuffer(8));
@@ -22,9 +22,9 @@ function numberExactParts(value) {
   return [high >>> 31 ? -mantissa : mantissa, exponent];
 }
 
-function numberRoundScaled(value, decimals) {
+function number_round_scaled(value, decimals) {
   // The (finite) ``value`` times ``10 ** decimals``, rounded to an integer (a ``BigInt``), with ties away from zero.
-  const [mantissa, exponent] = numberExactParts(value);
+  const [mantissa, exponent] = number_exact_parts(value);
   let numerator = mantissa;
   let denominator = 1n;
   if (decimals >= 0) {
@@ -37,16 +37,16 @@ function numberRoundScaled(value, decimals) {
   } else {
     denominator *= 2n ** BigInt(-exponent);
   }
-  const isNegative = numerator < 0n;
-  const magnitude = isNegative ? -numerator : numerator;
+  const is_negative = numerator < 0n;
+  const magnitude = is_negative ? -numerator : numerator;
   let rounded = magnitude / denominator;
   if (2n * (magnitude % denominator) >= denominator) {
     rounded += 1n;
   }
-  return isNegative ? -rounded : rounded;
+  return is_negative ? -rounded : rounded;
 }
 
-function numberPlacePoint(scaled, decimals) {
+function number_place_point(scaled, decimals) {
   // The text of ``scaled * 10 ** -decimals``: a point before the last ``decimals`` digits, or trailing zeros if
   // ``decimals`` is negative. A zero has no sign.
   const sign = scaled < 0n ? "-" : "";
@@ -58,7 +58,7 @@ function numberPlacePoint(scaled, decimals) {
   return `${sign}${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`;
 }
 
-function numberSeparateDigits(text) {
+function number_separate_digits(text) {
   // The ``text`` of a number, with its digits grouped by 3 on both sides of the decimal point: the integer digits from
   // the right, and the fraction digits from the left. What follows them (an exponent, a percent sign) is left as is.
   const parts = /^([+-]?)([0-9]+)(?:\.([0-9]+))?(.*)$/s.exec(text);
@@ -73,7 +73,7 @@ function numberSeparateDigits(text) {
   return `${sign}${grouped}.${fraction.match(/.{1,3}/g).join(NUMBER_DIGITS_SEPARATOR)}${rest}`;
 }
 
-function numberSpecialText(value) {
+function number_special_text(value) {
   // The text of a ``value`` which isn't finite, or ``null`` for a finite one.
   if (Number.isNaN(value)) {
     return "NaN";
@@ -84,12 +84,12 @@ function numberSpecialText(value) {
   return null;
 }
 
-function numberDigitsDecimals(value, digits) {
+function number_digits_decimals(value, digits) {
   // The ``decimals`` for which the ``value`` times ``10 ** decimals``, rounded, has exactly ``digits`` digits (a
   // nonzero, finite ``value``). A floating estimate is corrected exactly, so it can't change the result.
   let decimals = digits - 1 - Math.floor(Math.log10(Math.abs(value)));
   for (;;) {
-    const scaled = numberRoundScaled(value, decimals);
+    const scaled = number_round_scaled(value, decimals);
     const magnitude = scaled < 0n ? -scaled : scaled;
     if (magnitude >= 10n ** BigInt(digits)) {
       decimals -= 1;
@@ -101,41 +101,41 @@ function numberDigitsDecimals(value, digits) {
   }
 }
 
-function numberText(value, digits, sigdigits, separated) {
-  const special = numberSpecialText(value);
+function number_text(value, digits, sigdigits, separated) {
+  const special = number_special_text(value);
   if (special !== null) {
     return special;
   }
   let text;
   if (digits !== null) {
-    text = numberPlacePoint(numberRoundScaled(value, digits), digits);
+    text = number_place_point(number_round_scaled(value, digits), digits);
   } else if (value === 0) {
-    text = numberPlacePoint(0n, sigdigits - 1);
+    text = number_place_point(0n, sigdigits - 1);
   } else {
-    const decimals = numberDigitsDecimals(value, sigdigits);
-    text = numberPlacePoint(numberRoundScaled(value, decimals), decimals);
+    const decimals = number_digits_decimals(value, sigdigits);
+    text = number_place_point(number_round_scaled(value, decimals), decimals);
   }
-  return separated ? numberSeparateDigits(text) : text;
+  return separated ? number_separate_digits(text) : text;
 }
 
-function percentText(value, digits, sigdigits, separated) {
-  const special = numberSpecialText(value);
-  return special !== null ? special : `${numberText(100 * value, digits, sigdigits, separated)}%`;
+function percent_text(value, digits, sigdigits, separated) {
+  const special = number_special_text(value);
+  return special !== null ? special : `${number_text(100 * value, digits, sigdigits, separated)}%`;
 }
 
-function scientificText(value, digits, separated) {
-  const special = numberSpecialText(value);
+function scientific_text(value, digits, separated) {
+  const special = number_special_text(value);
   if (special !== null) {
     return special;
   }
   let scaled = 0n;
   let power = 0;
   if (value !== 0) {
-    const decimals = numberDigitsDecimals(value, digits + 1);
-    scaled = numberRoundScaled(value, decimals);
+    const decimals = number_digits_decimals(value, digits + 1);
+    scaled = number_round_scaled(value, decimals);
     power = digits - decimals;
   }
-  const mantissa = numberPlacePoint(scaled, digits);
+  const mantissa = number_place_point(scaled, digits);
   const exponent = `${power < 0 ? "-" : "+"}${String(Math.abs(power)).padStart(2, "0")}`;
-  return `${separated ? numberSeparateDigits(mantissa) : mantissa}e${exponent}`;
+  return `${separated ? number_separate_digits(mantissa) : mantissa}e${exponent}`;
 }

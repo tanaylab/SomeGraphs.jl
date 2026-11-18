@@ -386,7 +386,7 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     end
     some_graphs_script = if is_scripted_page(graph.configuration, figure)
         "<script>$(SOME_GRAPHS_SCRIPT)window.addEventListener(\"load\", () => " *
-        "document.querySelectorAll(\".js-plotly-plot\").forEach((graph) => someGraphsAttach(graph)));</script>"
+        "document.querySelectorAll(\".js-plotly-plot\").forEach((graph) => some_graphs_attach(graph)));</script>"
     else
         ""
     end
@@ -408,7 +408,7 @@ include_dependency(joinpath(@__DIR__, "some_graphs.js"))
 
 """
 The JavaScript which completes a `ScriptedFigure` (see [`FigureKind`](@ref)) once a browser draws it. It defines
-`someGraphsAttach(graph, plotly)`, which applies this to a drawn Plotly graph element. The `plotly` is the copy of
+`some_graphs_attach(graph, plotly)`, which applies this to a drawn Plotly graph element. The `plotly` is the copy of
 Plotly which drew the graph, by default the global `Plotly` (a page may hold several copies). It does two things, each
 only to a graph which needs it:
 
@@ -2278,7 +2278,7 @@ function number_format(;
     return HoverFormat(
         value -> number_text(value; digits, sigdigits, separated),
         number_texts_javascript(
-            "numberText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
+            "number_text(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
         ),
         plotly_number_template(digits, sigdigits),
     )
@@ -2294,7 +2294,7 @@ function scientific_format(; digits::Integer, separated::Bool = true)::HoverForm
     @assert digits >= 0
     return HoverFormat(
         value -> scientific_text(value; digits, separated),
-        number_texts_javascript("scientificText(value, $(digits), $(separated))"),
+        number_texts_javascript("scientific_text(value, $(digits), $(separated))"),
         "%{value:.$(digits)e}",
     )
 end
@@ -2319,7 +2319,7 @@ function percent_format(;
     return HoverFormat(
         value -> percent_text(value; digits, sigdigits, separated),
         number_texts_javascript(
-            "percentText(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
+            "percent_text(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
         ),
         plotly_number_template(digits, sigdigits) * "%",
     )
@@ -2358,7 +2358,7 @@ function log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent
           if (value <= 0) {
             return format(value);
           }
-          const exponent = numberText(Math.log($(scale) * value) / Math.log($(base)), 2, null, false);
+          const exponent = number_text(Math.log($(scale) * value) / Math.log($(base)), 2, null, false);
           return `\${format(value)} (<sub>$(base)</sub>\${exponent})`;
         };
         })()"""

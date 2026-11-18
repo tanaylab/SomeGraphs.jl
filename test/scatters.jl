@@ -486,7 +486,7 @@ nested_test("points") do
             graph.data.points.sizes.title = "Sizes"
             graph.configuration.points.sizes.legend.show = true
             test_html(graph, "points.same_scale.page.html")
-            @test occursin("function someGraphsAttach(graph, plotly", SOME_GRAPHS_SCRIPT)
+            @test occursin("function some_graphs_attach(graph, plotly", SOME_GRAPHS_SCRIPT)
             return nothing
         end
 

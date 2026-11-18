@@ -20,9 +20,9 @@ include_dependency(joinpath(@__DIR__, "number_texts.js"))
 
 """
 The source of JavaScript functions giving the same text as the Julia functions of this module, for the same value:
-`numberText(value, digits, sigdigits, separated)` as [`number_text`](@ref),
-`percentText(value, digits, sigdigits, separated)` as [`percent_text`](@ref), and
-`scientificText(value, digits, separated)` as [`scientific_text`](@ref). An absent keyword is `null`. Code which builds
+`number_text(value, digits, sigdigits, separated)` as [`number_text`](@ref),
+`percent_text(value, digits, sigdigits, separated)` as [`percent_text`](@ref), and
+`scientific_text(value, digits, separated)` as [`scientific_text`](@ref). An absent keyword is `null`. Code which builds
 text in a browser (e.g., a graph's hovers) includes this source.
 """
 const NUMBER_TEXTS_JAVASCRIPT = read(joinpath(@__DIR__, "number_texts.js"), String)
