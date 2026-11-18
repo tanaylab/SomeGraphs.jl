@@ -1137,10 +1137,12 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     # Each pass of the layout places the entries for its own size of the plot; the last pass is the final one.
     final_rows_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
     final_columns_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
+    final_plot_pixel_size = Ref((0.0, 0.0))
 
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
         finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+            final_plot_pixel_size[] = (Float64(plot_pixel_width), Float64(plot_pixel_height))
             final_rows_gap_per_entry[] = rows_gaps(plot_pixel_height)
             final_columns_gap_per_entry[] = columns_gaps(plot_pixel_width)
             return heatmap_layout(;
@@ -1187,66 +1189,114 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         end
     end
 
-    # The script keeps the gaps exact in pixels when the browser draws the plot at another size. The rows lie along the
-    # plot's height, beside the annotations and the dendogram of the columns, and the columns along its width.
+    # The script keeps the pixel sizes exact when the browser draws the plot at another size. The rows lie along the
+    # plot's height, beside the annotations and the dendogram of the columns (which are along the height), and their
+    # gaps span the annotations of the rows across the plot's width. The columns are the other way around.
     if kind === ScriptedFigure
         pixel_patches = PixelPatches()
-        final_sizes = graph.configuration.figure.final_sizes
-        @assert final_sizes !== nothing
+        add_pixel_scalar!(pixel_patches, "width"; axis = "x")
+        add_pixel_scalar!(pixel_patches, "height"; axis = "y")
+        final_plot_pixel_width, final_plot_pixel_height = final_plot_pixel_size[]
         for (
             name,
+            is_rows,
             axis_letter,
             axis_index,
             gap_pixels_per_entry,
+            final_gap_per_entry,
             padded_order,
             position_per_entry,
             boundaries,
             clusters,
             dendogram_values,
-            plot_pixel_length,
-            n_annotations,
-            other_side_configuration,
+            along_pixel_length,
+            along_n_annotations,
+            along_configuration,
+            across_scalar,
+            across_pixel_length,
+            across_n_annotations,
+            across_configuration,
         ) in (
             (
                 "rows",
+                true,
                 "y",
                 yaxis_index,
                 rows_gap_pixels_per_entry,
+                final_rows_gap_per_entry[],
                 rows_padded_order,
                 rows_position_per_entry,
                 rows_boundaries,
                 rows_clusters,
                 rows_dendogram_values,
-                final_sizes.plot.height,
+                final_plot_pixel_height,
                 n_columns_annotations,
                 graph.configuration.columns,
+                "width",
+                final_plot_pixel_width,
+                n_rows_annotations,
+                graph.configuration.rows,
             ),
             (
                 "columns",
+                false,
                 "x",
                 xaxis_index,
                 columns_gap_pixels_per_entry,
+                final_columns_gap_per_entry[],
                 columns_padded_order,
                 columns_position_per_entry,
                 columns_boundaries,
                 columns_clusters,
                 columns_dendogram_values,
-                final_sizes.plot.width,
+                final_plot_pixel_width,
                 n_rows_annotations,
                 graph.configuration.rows,
+                "height",
+                final_plot_pixel_height,
+                n_columns_annotations,
+                graph.configuration.columns,
             ),
         )
+            add_heatmap_side_domains_pixel_patches!(
+                pixel_patches;
+                layout,
+                axis_letter,
+                heatmap_axis_index = axis_index,
+                n_annotations = along_n_annotations,
+                annotation_size = along_configuration.annotations,
+                dendogram_size = along_configuration.dendogram_size,
+                plot_pixel_length = along_pixel_length,
+            )
             if position_per_entry !== nothing
-                @assert gap_pixels_per_entry !== nothing
+                @assert gap_pixels_per_entry !== nothing && final_gap_per_entry !== nothing
                 part_base, part_rate = affine_coefficients(
                     pixel_length -> entries_pixel_length(;
                         plot_pixel_length = pixel_length,
-                        n_annotations,
-                        annotation_size = other_side_configuration.annotations,
-                        dendogram_size = other_side_configuration.dendogram_size,
+                        n_annotations = along_n_annotations,
+                        annotation_size = along_configuration.annotations,
+                        dendogram_size = along_configuration.dendogram_size,
                     ),
-                    plot_pixel_length,
-                    2 * plot_pixel_length,
+                    along_pixel_length,
+                    2 * along_pixel_length,
+                )
+                across_letter = is_rows ? "x" : "y"
+                across_coefficients = affine_coefficients(
+                    inverse_pixel_length -> begin
+                        shape = gaps_shapes(;
+                            gap_per_entry = final_gap_per_entry,
+                            is_rows,
+                            axis_index,
+                            n_annotations = across_n_annotations,
+                            annotation_size = across_configuration.annotations,
+                            dendogram_size = across_configuration.dendogram_size,
+                            pixel_length = 1 / inverse_pixel_length,
+                            color = "",
+                        )[1]
+                        return Float64[shape["$(across_letter)0"], shape["$(across_letter)1"]]
+                    end,
+                    1 / across_pixel_length,
+                    1 / (2 * across_pixel_length),
                 )
                 add_heatmap_side_pixel_patches!(
                     pixel_patches;
@@ -1262,6 +1312,8 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                     clusters,
                     dendogram_values,
                     part = [part_rate, part_base],
+                    across_scalar,
+                    across_coefficients,
                 )
             end
         end
@@ -2352,7 +2404,9 @@ end
 # fields of the `traces` which hold the side's `position_per_entry`, `boundaries` or `dendogram_values` (of its
 # `clusters`), and in the `layout`, the ticks and the range of the side's axis (the `axis_letter` axis of the
 # `axis_index`), and the shapes which cover the side's gaps (the blank entries of its `padded_order`). The side's own
-# part of the axis is `part[1] * L + part[2]` pixels, where `L` is the plot's length along it.
+# part of the axis is `part[1] * L + part[2]` pixels, where `L` is the plot's length along it. Across the plot, the
+# shapes span the fractions whose `across_coefficients` (the `base` and `rate` of the low and high ends) are of the
+# `across_scalar`.
 function add_heatmap_side_pixel_patches!(
     pixel_patches::PixelPatches;
     traces::AbstractVector{<:GenericTrace},
@@ -2367,6 +2421,8 @@ function add_heatmap_side_pixel_patches!(
     clusters::Maybe{Hclust},
     dendogram_values::Maybe{AbstractVector},
     part::AbstractVector{<:Real},
+    across_scalar::AbstractString,
+    across_coefficients::Tuple{AbstractVector{<:Real}, AbstractVector{<:Real}},
 )::Nothing
     n_entries = length(gap_pixels_per_entry)
     add_pixel_scalar!(
@@ -2438,25 +2494,85 @@ function add_heatmap_side_pixel_patches!(
 
     # The shape of each gap spans the boundaries of the gap's blank entry.
     along_reference = plotly_axis(axis_letter, axis_index; short = true)
+    across_letter = axis_letter == "x" ? "y" : "x"
     blank_indices = findall(==(0), padded_order)
     boundaries_base, boundaries_rate = boundaries_coefficients
+    across_base, across_rate = across_coefficients
     n_gaps = 0
     for (shape_index, shape) in enumerate(get(layout.fields, :shapes, Dict{String, Any}[]))
         if get(shape, "$(axis_letter)ref", nothing) == along_reference
             n_gaps += 1
             blank_index = blank_indices[n_gaps]
-            for (key, offset) in (("$(axis_letter)0", 0), ("$(axis_letter)1", 1))
+            for (end_index, end_name) in enumerate(("0", "1"))
                 add_pixel_patch!(
                     pixel_patches;
-                    path = "shapes[$(shape_index - 1)].$(key)",
+                    path = "shapes[$(shape_index - 1)].$(axis_letter)$(end_name)",
                     scalar = name,
-                    base = boundaries_base[blank_index + offset],
-                    rate = boundaries_rate[blank_index + offset],
+                    base = boundaries_base[blank_index + end_index - 1],
+                    rate = boundaries_rate[blank_index + end_index - 1],
+                )
+                add_pixel_patch!(
+                    pixel_patches;
+                    path = "shapes[$(shape_index - 1)].$(across_letter)$(end_name)",
+                    scalar = across_scalar,
+                    base = across_base[end_index],
+                    rate = across_rate[end_index],
                 )
             end
         end
     end
     @assert n_gaps == length(blank_indices)
+    return nothing
+end
+
+# Add to the `pixel_patches` how `SOME_GRAPHS_SCRIPT` keeps the domains along the `axis_letter` axis exact when the plot
+# is drawn at another size: those of the heatmap (its axis is the `heatmap_axis_index`), of the `n_annotations` strips
+# of the `annotation_size` beside it, and of its dendogram of the `dendogram_size`, as `heatmap_layout` places them
+# along the `plot_pixel_length`. Each is affine in the scalar `1 / L` (named `"width"` or `"height"`), where `L` is the
+# plot's length along the axis.
+function add_heatmap_side_domains_pixel_patches!(
+    pixel_patches::PixelPatches;
+    layout::Layout,
+    axis_letter::AbstractString,
+    heatmap_axis_index::Maybe{Integer},
+    n_annotations::Integer,
+    annotation_size::AnnotationSize,
+    dendogram_size::Integer,
+    plot_pixel_length::Real,
+)::Nothing
+    axes = [(1, plotly_axis(axis_letter, heatmap_axis_index))]
+    for annotation_index in 1:n_annotations
+        push!(axes, (-annotation_index, plotly_axis(axis_letter, annotation_index)))
+    end
+    if dendogram_size > 0
+        push!(axes, (0, plotly_axis(axis_letter, n_annotations + 1 + 1)))
+    end
+
+    for (index, axis) in axes
+        domain_of(inverse_pixel_length::Real)::Maybe{AbstractVector{<:AbstractFloat}} = plotly_sub_graph_domain(
+            SubGraph(;
+                index,
+                n_graphs = 1,
+                graphs_gap = nothing,
+                n_annotations,
+                annotation_size,
+                dendogram_size,
+                pixel_length = 1 / inverse_pixel_length,
+            ),
+        )
+        domain = domain_of(1 / plot_pixel_length)
+        if domain !== nothing
+            @assert layout.fields[Symbol(axis)][:domain] ≈ domain
+            base, rate = affine_coefficients(domain_of, 1 / plot_pixel_length, 1 / (2 * plot_pixel_length))
+            add_pixel_patch!(
+                pixel_patches;
+                path = "$(axis).domain",
+                scalar = axis_letter == "x" ? "width" : "height",
+                base,
+                rate,
+            )
+        end
+    end
     return nothing
 end
 

@@ -37,8 +37,9 @@ function is_same_field_value(left::Any, right::Any)::Bool
     end
 end
 
-# The paths of the patched fields which differ, when `SOME_GRAPHS_SCRIPT` patches the scripted figure of the `graph`
-# laid out at the `from_size` for the plot's size at the `to_size`, from the figure laid out at the `to_size`.
+# The paths of the fields which differ, when `SOME_GRAPHS_SCRIPT` patches the scripted figure of the `graph` laid out
+# at the `from_size` for the plot's size at the `to_size`, from the figure laid out at the `to_size`. These are checked
+# for the patched fields, every axis domain, and every shape.
 function pixels_mismatches(graph::HeatmapGraph; from_size::PixelSize, to_size::PixelSize)::Vector{String}
     graph.configuration.figure.size = MaybePixelSize(; width = from_size.width, height = from_size.height)
     from_json = graph_to_json(graph; kind = ScriptedFigure)
@@ -82,6 +83,21 @@ function pixels_mismatches(graph::HeatmapGraph; from_size::PixelSize, to_size::P
         expected = trace === nothing ? to_figure["layout"] : to_figure["data"][trace + 1]
         if !is_same_field_value(json_path_value(patched, patch["path"]), json_path_value(expected, patch["path"]))
             push!(mismatches, trace === nothing ? patch["path"] : "data[$(trace)].$(patch["path"])")  # UNTESTED
+        end
+    end
+    # Every domain and every shape follow too, patched or not.
+    for (key, value) in to_figure["layout"]
+        if value isa AbstractDict &&
+           haskey(value, "domain") &&
+           !is_same_field_value(get(patched_figure["layout"][key], "domain", nothing), value["domain"])
+            push!(mismatches, "$(key).domain")  # UNTESTED
+        end
+    end
+    for (index, shape) in enumerate(get(to_figure["layout"], "shapes", []))
+        for key in ("x0", "x1", "y0", "y1")
+            if !is_same_field_value(patched_figure["layout"]["shapes"][index][key], shape[key])
+                push!(mismatches, "shapes[$(index - 1)].$(key)")  # UNTESTED
+            end
         end
     end
     return mismatches
@@ -971,8 +987,9 @@ nested_test("heatmaps") do
                 return nothing
             end
 
-            # The browser script moves the gaps of a figure laid out at one size to where the layout at another size
-            # puts them: the positions, the boundaries, the dendogram lines, the ticks, the ranges and the gap shapes.
+            # The browser script moves a figure laid out at one size to where the layout at another size puts things:
+            # the positions, the boundaries, the dendogram lines, the ticks, the ranges, the gap shapes, and the domains
+            # of the heatmap, its strips and its dendograms.
             nested_test("pixels") do
                 graph.data.rows.arrangement.groups.vector = [1, 2, 2]
                 graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
@@ -981,10 +998,11 @@ nested_test("heatmaps") do
                 @test isempty(pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900)))
                 @test isempty(pixels_mismatches(graph; from_size = PixelSize(1300, 900), to_size = PixelSize(500, 700)))
                 meta = JSON.parse(graph.scripted_json)["layout"]["meta"]["some_graphs_pixels"]
-                @test sort(collect(keys(meta["scalars"]))) == ["columns", "rows"]
+                @test sort(collect(keys(meta["scalars"]))) == ["columns", "height", "rows", "width"]
                 paths = Set(patch["path"] for patch in meta["patches"])
                 @test "x" in paths && "y" in paths
-                for (prefix, suffix) in (("", ".range"), ("", ".tickvals"), ("shapes[", ".x0"), ("shapes[", ".y1"))
+                for (prefix, suffix) in
+                    (("", ".range"), ("", ".tickvals"), ("", ".domain"), ("shapes[", ".x0"), ("shapes[", ".y1"))
                     @test any(startswith(path, prefix) && endswith(path, suffix) for path in paths)
                 end
                 @test !occursin("some_graphs_pixels", graph.json)
