@@ -870,7 +870,7 @@ function validate_side_sources(
     return nothing
 end
 
-function Common.graph_to_figure(graph::HeatmapGraph; scripted::Bool = false)::PlotlyFigure
+function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -986,7 +986,10 @@ function Common.graph_to_figure(graph::HeatmapGraph; scripted::Bool = false)::Pl
 
     rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title)
     columns_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title)
-    if scripted
+    if kind === StaticFigure
+        hovers = nothing
+        scripted_hovers = nothing
+    elseif kind === ScriptedFigure
         hovers = nothing
         scripted_hovers =
             heatmap_scripted_hovers(graph; rows_padded_order, columns_padded_order, rows_hovers, columns_hovers)

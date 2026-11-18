@@ -4,6 +4,7 @@
 SomeGraphs.Utilities
 SomeGraphs.Utilities.Maybe
 SomeGraphs.Utilities.validate_graph
+SomeGraphs.Common.FigureKind
 SomeGraphs.Utilities.graph_to_figure
 SomeGraphs.Utilities.graph_to_json
 SomeGraphs.Utilities.graph_to_image

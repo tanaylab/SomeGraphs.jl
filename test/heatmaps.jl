@@ -8,7 +8,7 @@ end
 function scripted_hovers_texts(graph::HeatmapGraph)::Any
     program = """
         $(SOME_GRAPHS_SCRIPT)
-        const figure = $(graph_to_json(graph; scripted = true));
+        const figure = $(graph_to_json(graph; kind = ScriptedFigure));
         const graph = { data: figure.data, layout: figure.layout, on: () => {} };
         let texts = null;
         const plotly = { restyle: (_graph, update) => { texts = update.text[0]; }, relayout: () => {} };
@@ -1347,8 +1347,9 @@ nested_test("heatmaps") do
                 push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = values .* 2, title = "W"))
                 push!(graph.data.cells.hover_lines, ["XA" "XB" "XC" "XD"; "YA" "YB" "YC" "YD"; "ZA" "ZB" "ZC" "ZD"])
                 @test scripted_hovers_texts(graph) == full_hovers_texts(graph)
-                trace =
-                    only(trace for trace in graph_to_figure(graph; scripted = true).data if haskey(trace.fields, :z))
+                trace = only(
+                    trace for trace in graph_to_figure(graph; kind = ScriptedFigure).data if haskey(trace.fields, :z)
+                )
                 @test trace.fields[:hovertemplate] == fallback_template
             end
 
@@ -1362,10 +1363,18 @@ nested_test("heatmaps") do
             put_matrix_data!(entries_matrix_fields(graph), counts; title = "N")
             push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = counts .* 2))
             @test scripted_hovers_texts(graph) == full_hovers_texts(graph)
-            trace = only(trace for trace in graph_to_figure(graph; scripted = true).data if haskey(trace.fields, :z))
+            trace =
+                only(trace for trace in graph_to_figure(graph; kind = ScriptedFigure).data if haskey(trace.fields, :z))
             @test trace.fields[:hovertemplate] == "N: %{z}<extra></extra>"
             @test occursin("some_graphs_hovers", graph.scripted_json)
             @test !occursin("some_graphs_hovers", graph.json)
+
+            # A static figure has neither the text of the cells nor what the script needs to build it.
+            trace =
+                only(trace for trace in graph_to_figure(graph; kind = StaticFigure).data if haskey(trace.fields, :z))
+            @test get(trace.fields, :text, nothing) === nothing
+            @test !haskey(trace.fields, :meta)
+            @test trace.fields[:hoverinfo] == "none"
             return nothing
         end
     end

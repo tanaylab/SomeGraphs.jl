@@ -23,6 +23,7 @@ export DashDotLine
 export DashLine
 export DotLine
 export FigureConfiguration
+export FigureKind
 export GenericSize
 export Graph
 export GraphSizes
@@ -42,14 +43,17 @@ export MatrixValuesData
 export MaybePixelSize
 export NAMED_COLOR_SCALES
 export PixelSize
+export PlainFigure
 export PlotlyFigure
 export ScaleConfiguration
+export ScriptedFigure
 export SidePlacement
 export SizesConfiguration
 export SolidLine
 export StackFractions
 export StackValues
 export Stacking
+export StaticFigure
 export ValuesOrientation
 export VectorEntitiesData
 export VectorHoverLine
@@ -123,8 +127,8 @@ The type of a figure we can display. This is a combination of some [`AbstractGra
 [`AbstractGraphConfiguration`](@ref). Accessing the `.fig` property of the graph will return it as a `PlotlyFigure`,
 which can be displayed in interactive environments (such as Jupyter notebooks or a Plotly-aware IDE). Accessing the
 `.json` property will return the same figure as a JSON string, for handing the graph over to another programming
-language (e.g., to display it in a Python or R Jupyter notebook), and the `.scripted_json` property a scripted one, for
-a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref) (see [`graph_to_figure`](@ref)). Accessing the `.html` property will
+language (e.g., to display it in a Python or R Jupyter notebook), and the `.scripted_json` property a `ScriptedFigure`
+(see [`FigureKind`](@ref)), for a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref). Accessing the `.html` property will
 return it as an HTML page, which loads plotly.js from the internet, and the `.standalone_html` property as a page which
 includes it, so it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or `.png` property will return the
 graph as a static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property will return the sizes of its
@@ -160,7 +164,7 @@ function graph_property(graph::Graph, ::Val{:json})::AbstractString
 end
 
 function graph_property(graph::Graph, ::Val{:scripted_json})::AbstractString
-    return graph_to_json(graph; scripted = true)
+    return graph_to_json(graph; kind = ScriptedFigure)
 end
 
 function graph_property(graph::Graph, ::Val{:html})::String
@@ -348,8 +352,7 @@ You can just write `graph.svg` (as a string) or `graph.png` instead.
 function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     image = IOBuffer()
     start_kaleido()
-    # A static image has no hovers, so the smaller scripted figure draws the same.
-    figure = graph_to_figure(graph; scripted = true)
+    figure = graph_to_figure(graph; kind = StaticFigure)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
     PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)
@@ -361,7 +364,7 @@ end
 
 Render a graph as an HTML page, which shows the interactive Plotly figure. The page loads plotly.js from the internet,
 unless it is `standalone`, and then it includes it (a few megabytes), so it works offline. This is what
-[`save_graph`](@ref) writes to an `.html` file. The page shows a scripted figure (see [`graph_to_figure`](@ref)). Where
+[`save_graph`](@ref) writes to an `.html` file. The page shows a `ScriptedFigure` (see [`FigureKind`](@ref)). Where
 the graph needs it, the page includes [`SOME_GRAPHS_SCRIPT`](@ref), which builds the hovers of a heatmap's cells, and
 keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn't fully given, at
 the size the scale allows, as the page's width changes. A figure whose size isn't given follows the page's size, but
@@ -370,7 +373,7 @@ never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@r
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
 function graph_to_html(graph::Graph; standalone::Bool = false)::String
-    figure = graph_to_figure(graph; scripted = true)
+    figure = graph_to_figure(graph; kind = ScriptedFigure)
     # PlotlyBase can't load a given plotly.js (it fails for a file or a URL), so the page around its figure is ours.
     figure_html = sprint() do io
         PlotlyBase.to_html(io, figure; include_plotlyjs = missing, full_html = false)
@@ -404,7 +407,7 @@ end
 include_dependency(joinpath(@__DIR__, "some_graphs.js"))
 
 """
-The JavaScript which completes a scripted figure (see [`graph_to_figure`](@ref)) once a browser draws it. It defines
+The JavaScript which completes a `ScriptedFigure` (see [`FigureKind`](@ref)) once a browser draws it. It defines
 `someGraphsAttach(graph, plotly)`, which applies this to a drawn Plotly graph element. The `plotly` is the copy of
 Plotly which drew the graph, by default the global `Plotly` (a page may hold several copies). It does two things, each
 only to a graph which needs it:
@@ -456,16 +459,27 @@ function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)
 end
 
 """
-    graph_to_figure(graph::Graph; scripted::Bool = false)::PlotlyFigure
+The kind of figure which [`graph_to_figure`](@ref) builds:
 
-Render a graph given its data and configuration. Technically this just converts the graph to a [`PlotlyFigure`](@ref)
-which Julia knows how display for us, rather than actually display the graph. The implementation depends on the specific
-graph type.
+`PlainFigure` - A complete figure, which plain Plotly shows as is. This is what `graph.fig` and `graph.json` give.
 
-A `scripted` figure is for a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref) where it draws the figure (e.g. the page
-of [`graph_to_html`](@ref)). It may leave out what the script builds in the browser: the hover of each cell of a
-heatmap is built from the values, and the hovers of the rows and the columns, so the figure is much smaller. Without the
-script, a cell's hover shows only its value. Graphs of other types are the same either way.
+`ScriptedFigure` - A figure which [`SOME_GRAPHS_SCRIPT`](@ref) completes in the browser. This is what
+`graph.scripted_json` and the page of [`graph_to_html`](@ref) give. A heatmap's figure is much smaller, since the script
+builds the hover of each cell. Shown by Plotly without the script, a cell's hover shows only its value.
+
+`StaticFigure` - A figure for a static image (SVG or PNG, see [`graph_to_image`](@ref)). A heatmap's figure has no
+hovers for its cells, since an image shows no hovers.
+
+Only heatmaps differ between the three kinds.
+"""
+@enum FigureKind PlainFigure ScriptedFigure StaticFigure
+
+"""
+    graph_to_figure(graph::Graph; kind::FigureKind = PlainFigure)::PlotlyFigure
+
+Render a graph given its data and configuration, as the `kind` of figure (see [`FigureKind`](@ref)). Technically this
+just converts the graph to a [`PlotlyFigure`](@ref) which Julia knows how display for us, rather than actually display
+the graph. The implementation depends on the specific graph type.
 
 You can just write `graph.fig` instead of `graph_to_figure(graph)`.
 
@@ -478,9 +492,9 @@ You can just write `graph.fig` instead of `graph_to_figure(graph)`.
 function graph_to_figure end
 
 """
-    graph_to_json(graph::Graph; scripted::Bool = false)::AbstractString
+    graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
 
-Render a graph given its data and configuration, as a JSON string describing the Plotly figure (`scripted` as in
+Render a graph given its data and configuration, as a JSON string describing the Plotly figure (`kind` as in
 [`graph_to_figure`](@ref)). Since this is plain text, it can be handed to any other programming language that has a
 Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
 
@@ -491,8 +505,8 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
     Plotly ignores the graph's figure `size` when rendering the figure, so whoever displays this JSON is
     responsible for applying them (they are also included in the JSON `layout`).
 """
-function graph_to_json(graph::Graph; scripted::Bool = false)::AbstractString
-    return JSON.json(graph_to_figure(graph; scripted))
+function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
+    return JSON.json(graph_to_figure(graph; kind))
 end
 
 """

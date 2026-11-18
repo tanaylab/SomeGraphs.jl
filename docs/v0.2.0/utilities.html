@@ -239,6 +239,60 @@
 </article>
 <article>
 <details class="docstring" open="true">
+<summary id="SomeGraphs.Common.FigureKind">
+<a class="docstring-binding" href="#SomeGraphs.Common.FigureKind">
+<code>SomeGraphs.Common.FigureKind
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<p>The kind of figure which 
+<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
+<code>graph_to_figure
+</code>
+</a> builds:
+</p>
+<p>
+<code>PlainFigure
+</code> - A complete figure, which plain Plotly shows as is. This is what 
+<code>graph.fig
+</code> and 
+<code>graph.json
+</code> give.
+</p>
+<p>
+<code>ScriptedFigure
+</code> - A figure which 
+<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SOME_GRAPHS_SCRIPT
+</code>
+</a> completes in the browser. This is what 
+<code>graph.scripted_json
+</code> and the page of 
+<a href="utilities.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a> give. A heatmap&#39;s figure is much smaller, since the script builds the hover of each cell. Shown by Plotly without the script, a cell&#39;s hover shows only its value.
+</p>
+<p>
+<code>StaticFigure
+</code> - A figure for a static image (SVG or PNG, see 
+<a href="utilities.html#SomeGraphs.Common.graph_to_image">
+<code>graph_to_image
+</code>
+</a>). A heatmap&#39;s figure has no hovers for its cells, since an image shows no hovers.
+</p>
+<p>Only heatmaps differ between the three kinds.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
 <summary id="SomeGraphs.Common.graph_to_figure">
 <a class="docstring-binding" href="#SomeGraphs.Common.graph_to_figure">
 <code>SomeGraphs.Common.graph_to_figure
@@ -250,26 +304,20 @@
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">graph_to_figure(graph::Graph; scripted::Bool = false)::PlotlyFigure
+<code class="language-julia hljs">graph_to_figure(graph::Graph; kind::FigureKind = PlainFigure)::PlotlyFigure
 </code>
 </pre>
-<p>Render a graph given its data and configuration. Technically this just converts the graph to a 
+<p>Render a graph given its data and configuration, as the 
+<code>kind
+</code> of figure (see 
+<a href="utilities.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
+</code>
+</a>). Technically this just converts the graph to a 
 <a href="common.html#SomeGraphs.Common.PlotlyFigure">
 <code>PlotlyFigure
 </code>
 </a> which Julia knows how display for us, rather than actually display the graph. The implementation depends on the specific graph type.
-</p>
-<p>A 
-<code>scripted
-</code> figure is for a front end which runs 
-<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<code>SOME_GRAPHS_SCRIPT
-</code>
-</a> where it draws the figure (e.g. the page of 
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
-<code>graph_to_html
-</code>
-</a>). It may leave out what the script builds in the browser: the hover of each cell of a heatmap is built from the values, and the hovers of the rows and the columns, so the figure is much smaller. Without the script, a cell&#39;s hover shows only its value. Graphs of other types are the same either way.
 </p>
 <p>You can just write 
 <code>graph.fig
@@ -314,11 +362,11 @@
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">graph_to_json(graph::Graph; scripted::Bool = false)::AbstractString
+<code class="language-julia hljs">graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
 </code>
 </pre>
 <p>Render a graph given its data and configuration, as a JSON string describing the Plotly figure (
-<code>scripted
+<code>kind
 </code> as in 
 <a href="utilities.html#SomeGraphs.Common.graph_to_figure">
 <code>graph_to_figure
@@ -415,9 +463,11 @@
 </code>
 </a> writes to an 
 <code>.html
-</code> file. The page shows a scripted figure (see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
-<code>graph_to_figure
+</code> file. The page shows a 
+<code>ScriptedFigure
+</code> (see 
+<a href="utilities.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
 </code>
 </a>). Where the graph needs it, the page includes 
 <a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
@@ -451,9 +501,11 @@
 </summary>
 <section>
 <div>
-<p>The JavaScript which completes a scripted figure (see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
-<code>graph_to_figure
+<p>The JavaScript which completes a 
+<code>ScriptedFigure
+</code> (see 
+<a href="utilities.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
 </code>
 </a>) once a browser draws it. It defines 
 <code>someGraphsAttach(graph, plotly)
@@ -2384,6 +2436,12 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <li>
 <a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
 <code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
+</code>
+</a>
+</li>
+<li>
+<a href="utilities.html#SomeGraphs.Common.FigureKind">
+<code>SomeGraphs.Common.FigureKind
 </code>
 </a>
 </li>

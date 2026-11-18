@@ -846,7 +846,7 @@ function set_layout_selection!(layout::Layout, graph::PointsGraph)::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::PointsGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -1594,7 +1594,7 @@ function line_graph(;
     )
 end
 
-function Common.graph_to_figure(graph::LineGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     points_xs = numeric_values(graph.data.x)
@@ -2061,7 +2061,7 @@ function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::LinesGraph; scripted::Bool = false)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
     validate(ValidationContext(["graph"]), graph)
 
     lines = graph.data.lines
