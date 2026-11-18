@@ -319,6 +319,15 @@ nested_test("bars") do
                         return nothing
                     end
 
+                    # The browser script keeps the annotation strip exact when the plot is drawn at another size.
+                    nested_test("pixels") do
+                        mismatches, n_patches =
+                            pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+                        @test mismatches == []
+                        @test n_patches > 0
+                        return nothing
+                    end
+
                     nested_test("ticks_angle") do
                         graph.configuration.value_axis.ticks_angle = 45
                         test_html(graph, "bars.$(orientation_name).continuous.ticks_angle.html")
@@ -762,6 +771,24 @@ nested_test("series_bars") do
                                 ),
                             ]
                             test_html(graph, "series_bars.$(orientation_name).mirrored.pairs.gap.annotations.html")
+                            return nothing
+                        end
+
+                        # The browser script keeps the gaps between the pairs and the annotation strips exact when the
+                        # plot is drawn at another size.
+                        nested_test("pixels") do
+                            graph.data.annotations = [
+                                AnnotationData(;
+                                    values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                ),
+                            ]
+                            mismatches, n_patches = pixels_mismatches(
+                                graph;
+                                from_size = PixelSize(700, 450),
+                                to_size = PixelSize(1300, 900),
+                            )
+                            @test mismatches == []
+                            @test n_patches > 0
                             return nothing
                         end
 

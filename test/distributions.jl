@@ -517,6 +517,15 @@ nested_test("distributions") do
         ],
     )
 
+    # The browser script keeps the gap between the distributions exact when the plot is drawn at another size.
+    nested_test("pixels") do
+        mismatches, n_patches =
+            pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+        @test mismatches == []
+        @test n_patches > 0
+        return nothing
+    end
+
     nested_test("fields") do
         fields = distribution_part_fields(graph, 2).values
         @test fields.data.values === graph.data.distributions[2].values

@@ -32,14 +32,17 @@ import ..Utilities.PLOTLY_AXIS_TITLE_FONT_SIZE
 import ..Utilities.PLOTLY_TICK_LABEL_FONT_SIZE
 import ..Utilities.PLOTLY_X_TICK_LABELS_GAP
 import ..Utilities.PLOTLY_Y_TICK_LABELS_GAP
+import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
 import ..Utilities.SidePanelItem
 import ..Utilities.add_labels!
+import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.categorical_legend_labels
 import ..Utilities.data_gaps
 import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
+import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
 import ..Validations.Maybe
@@ -292,7 +295,7 @@ function data_overheads(graph::BarsGraph)::PixelsSpent
     end
 end
 
-function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -366,7 +369,10 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
         order = masked_values(collect(1:n_bars), mask, order),
     )
 
+    # Each pass of the layout records its own pixel patches; the last pass is the final one.
+    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
     layout = finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+        final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         return bars_layout(;
             graph,
             has_tick_names = graph.data.bars.names !== nothing,
@@ -378,8 +384,10 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
             has_legend_only_traces,
             plot_pixel_width,
             plot_pixel_height,
+            pixel_patches = final_pixel_patches[],
         )
     end
+    set_layout_pixel_patches!(layout, final_pixel_patches[])
 
     return plotly_figure(traces, layout)
 end
@@ -823,7 +831,7 @@ function value_axes_gap(configuration::SeriesBarsGraphConfiguration)::Maybe{Real
     end
 end
 
-function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -1036,6 +1044,9 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
     else
         String[]
     end
+    # Each pass of the layout records its own pixel patches; the last pass is the final one.
+    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
+
     # Rebound, so the closure doesn't box them.
     layout =
         let has_hovers = has_hovers,
@@ -1043,6 +1054,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
             specific_scaled_ranges = specific_scaled_ranges
 
             finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+                final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
                 return bars_layout(;
                     graph,
                     has_tick_names = graph.data.bars.names !== nothing,
@@ -1054,9 +1066,11 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
                     has_legend_only_traces,
                     plot_pixel_width,
                     plot_pixel_height,
+                    pixel_patches = final_pixel_patches[],
                 )
             end
         end
+    set_layout_pixel_patches!(layout, final_pixel_patches[])
 
     return plotly_figure(traces, layout)
 end
@@ -1314,6 +1328,7 @@ function bars_layout(;
     has_legend_only_traces::AbstractVector{Bool},
     plot_pixel_width::Real,
     plot_pixel_height::Real,
+    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     scaled_values_range = final_scaled_range(implicit_values_range, graph.configuration.value_axis)
     # The sub-graphs and annotations are placed along the value axis.
@@ -1427,6 +1442,7 @@ function bars_layout(;
 
     if specific_scaled_ranges === nothing
         axis_index = 1 + n_annotations
+        sub_graph = SubGraph(; index = 1, n_graphs, graphs_gap, mirrored, n_annotations, annotation_size, pixel_length)
         set_layout_axis!(
             layout,
             plotly_axis(value_axis_letter, axis_index),
@@ -1434,11 +1450,10 @@ function bars_layout(;
             sides_content,
             title = prefer_data(value_axis_title, graph.configuration.value_axis.title),
             range = scaled_values_range,
-            domain = plotly_sub_graph_domain(
-                SubGraph(; index = 1, n_graphs, graphs_gap, mirrored, n_annotations, annotation_size, pixel_length),
-            ),
+            domain = plotly_sub_graph_domain(sub_graph),
             is_plotly_log = true,
         )
+        add_sub_graph_domain_pixel_patch!(pixel_patches; axis = plotly_axis(value_axis_letter, axis_index), sub_graph)
     else
         @assert graph isa SeriesBarsGraph
         for value_axis_position in 1:n_graphs
@@ -1455,6 +1470,15 @@ function bars_layout(;
                     prefer_data(value_axis_title, graph.configuration.value_axis.title),
                 )
             end
+            sub_graph = SubGraph(;
+                index = value_axis_position,
+                n_graphs,
+                graphs_gap,
+                mirrored,
+                n_annotations,
+                annotation_size,
+                pixel_length,
+            )
             set_layout_axis!(
                 layout,
                 plotly_axis(value_axis_letter, axis_index),
@@ -1462,20 +1486,15 @@ function bars_layout(;
                 sides_content,
                 title,
                 range = specific_scaled_ranges[value_axis_position],
-                domain = plotly_sub_graph_domain(
-                    SubGraph(;
-                        index = value_axis_position,
-                        n_graphs,
-                        graphs_gap,
-                        mirrored,
-                        n_annotations,
-                        annotation_size,
-                        pixel_length,
-                    ),
-                ),
+                domain = plotly_sub_graph_domain(sub_graph),
                 # Mirrored, the 1st axis of each pair grows away from the shared bar axis, which is to its right.
                 is_reversed = mirrored && value_axis_position % 2 == 1,
                 is_plotly_log = true,
+            )
+            add_sub_graph_domain_pixel_patch!(
+                pixel_patches;
+                axis = plotly_axis(value_axis_letter, axis_index),
+                sub_graph,
             )
         end
     end
@@ -1559,6 +1578,11 @@ function bars_layout(;
             domain = plotly_sub_graph_domain(sub_graph),
             is_tick_axis = false,
             is_zeroable = false,
+        )
+        add_sub_graph_domain_pixel_patch!(
+            pixel_patches;
+            axis = plotly_axis(value_axis_letter, annotation_index),
+            sub_graph,
         )
     end
 

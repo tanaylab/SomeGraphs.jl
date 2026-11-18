@@ -180,6 +180,95 @@ function test_legend(set_title::Function, graph::Graph, path_prefix::AbstractStr
     return nothing
 end
 
+# The value at a `path` of a parsed JSON `value`, as Plotly's `update` takes it (e.g. `xaxis2.range` or `shapes[3].x0`).
+function json_path_value(value::Any, path::AbstractString)::Any
+    for part in split(path, r"[.\[\]]"; keepempty = false)
+        value = value isa AbstractVector ? value[parse(Int, part) + 1] : value[part]
+    end
+    return value
+end
+
+# Whether two values of a figure's field (numbers, `nothing`, or vectors of them) are the same, up to rounding.
+function is_same_field_value(left::Any, right::Any)::Bool
+    if left isa AbstractVector && right isa AbstractVector
+        return length(left) == length(right) && all(is_same_field_value.(left, right))
+    elseif left === nothing || right === nothing || left isa AbstractString || right isa AbstractString
+        return left == right
+    else
+        return isapprox(left, right; rtol = 1e-4, atol = 1e-4)
+    end
+end
+
+# The paths of the fields which differ, when `SOME_GRAPHS_SCRIPT` patches the scripted figure of the `graph` laid out
+# at the `from_size` for the plot's size at the `to_size`, from the figure laid out at the `to_size`. These are checked
+# for the patched fields, every axis domain, and every shape. Also gives the number of patches.
+function pixels_mismatches(graph::Graph; from_size::PixelSize, to_size::PixelSize)::Tuple{Vector{String}, Int}
+    graph.configuration.figure.size = MaybePixelSize(; width = from_size.width, height = from_size.height)
+    from_json = graph_to_json(graph; kind = ScriptedFigure)
+    graph.configuration.figure.size = MaybePixelSize(; width = to_size.width, height = to_size.height)
+    to_figure = JSON.parse(graph_to_json(graph; kind = ScriptedFigure))
+    plot_size = graph.sizes.plot
+    program = """
+        $(SOME_GRAPHS_SCRIPT)
+        const figure = $(from_json);
+        const size = { w: $(plot_size.width), h: $(plot_size.height) };
+        const graph = { data: figure.data, layout: figure.layout, on: () => {}, _fullLayout: { _size: size } };
+        const set = (object, path, value) => {
+          const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
+          const last = parts.pop();
+          parts.reduce((each, part) => each[part], object)[last] = value;
+        };
+        const plotly = {
+          update: (graph, data_update, layout_update, traces) => {
+            for (const [path, values] of Object.entries(data_update)) {
+              if (path !== "_doNotReportToPy") {
+                traces.forEach((trace, index) => { graph.data[trace][path] = values[index]; });
+              }
+            }
+            for (const [path, value] of Object.entries(layout_update)) {
+              if (path !== "_doNotReportToPy") {
+                set(graph.layout, path, value);
+              }
+            }
+          },
+          restyle: () => {},
+          relayout: () => {},
+        };
+        some_graphs_attach(graph, plotly);
+        console.log(JSON.stringify({ data: graph.data, layout: graph.layout }));
+        """
+    patched_figure = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+    mismatches = String[]
+    patches = get(get(get(patched_figure["layout"], "meta", Dict()), "some_graphs_pixels", Dict()), "patches", [])
+    for patch in patches
+        trace = get(patch, "trace", nothing)
+        patched = trace === nothing ? patched_figure["layout"] : patched_figure["data"][trace + 1]
+        expected = trace === nothing ? to_figure["layout"] : to_figure["data"][trace + 1]
+        if !is_same_field_value(json_path_value(patched, patch["path"]), json_path_value(expected, patch["path"]))
+            push!(mismatches, trace === nothing ? patch["path"] : "data[$(trace)].$(patch["path"])")  # UNTESTED
+        end
+    end
+    # Every domain and every shape follow too, patched or not.
+    for (key, value) in to_figure["layout"]
+        if value isa AbstractDict &&
+           haskey(value, "domain") &&
+           !is_same_field_value(get(patched_figure["layout"][key], "domain", nothing), value["domain"])
+            push!(mismatches, "$(key).domain")  # UNTESTED
+        end
+    end
+    for (index, shape) in enumerate(get(to_figure["layout"], "shapes", []))
+        for key in ("x0", "x1", "y0", "y1")
+            if !is_same_field_value(
+                get(patched_figure["layout"]["shapes"][index], key, nothing),
+                get(shape, key, nothing),
+            )
+                push!(mismatches, "shapes[$(index - 1)].$(key)")  # UNTESTED
+            end
+        end
+    end
+    return (mismatches, length(patches))
+end
+
 nested_test("doctests") do
     return doctest(SomeGraphs; manual = "src")
 end

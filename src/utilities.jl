@@ -66,6 +66,7 @@ using ..Common
 import .Common.CACHED_COLOR_SCALES
 import .Common.PLOTLY_DEFAULT_HEIGHT
 import .Common.PLOTLY_DEFAULT_WIDTH
+import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
 import .Validations.Maybe
@@ -1869,6 +1870,16 @@ function affine_coefficients(value_of::Function, scalar_1::Real, scalar_2::Real)
     rate = (value_2 .- value_1) ./ (scalar_2 - scalar_1)  # NOJET
     base = value_1 .- rate .* scalar_1
     return (base, rate)
+end
+
+# Write the `pixel_patches` (unless they are `nothing`, or hold no patches) into the `meta` of the `layout` (see
+# `PixelPatches`).
+function set_layout_pixel_patches!(layout::Layout, pixel_patches::Maybe{PixelPatches})::Nothing
+    if pixel_patches !== nothing && !isempty(pixel_patches.patches)
+        layout.fields[:meta] =
+            Dict(SOME_GRAPHS_PIXELS_KEY => Dict("scalars" => pixel_patches.scalars, "patches" => pixel_patches.patches))
+    end
+    return nothing
 end
 
 # The `graph`, or a copy of it whose figure `size` holds the dimensions of the `figure_size` which are given by its
@@ -3938,6 +3949,33 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
 
     @assert 0 <= start_graph_offset < end_graph_offset <= 1
     return [start_graph_offset, end_graph_offset]
+end
+
+# Add to the `pixel_patches` (unless they are `nothing`) how `SOME_GRAPHS_SCRIPT` keeps the domain of the `axis` exact
+# when the plot is drawn at another size: the domain of the `sub_graph`, placed along its `pixel_length`. It is affine
+# in the scalar `1 / L` (named `"width"` or `"height"`, by the `axis`), where `L` is the plot's length along the axis. A
+# sub-graph without a domain has nothing to patch.
+function add_sub_graph_domain_pixel_patch!(
+    pixel_patches::Maybe{PixelPatches};
+    axis::AbstractString,
+    sub_graph::SubGraph,
+)::Nothing
+    if pixel_patches === nothing
+        return nothing
+    end
+    pixel_length = sub_graph.pixel_length
+    @assert pixel_length !== nothing
+    domain_of(inverse_pixel_length::Real)::Maybe{AbstractVector{<:AbstractFloat}} =
+        plotly_sub_graph_domain(with_field(sub_graph, :pixel_length, 1 / inverse_pixel_length))
+    if domain_of(1 / pixel_length) === nothing
+        return nothing
+    end
+    axis_letter = axis[1:1]
+    scalar = axis_letter == "x" ? "width" : "height"
+    add_pixel_scalar!(pixel_patches, scalar; axis = axis_letter)
+    base, rate = affine_coefficients(domain_of, 1 / pixel_length, 1 / (2 * pixel_length))
+    add_pixel_patch!(pixel_patches; path = "$(axis).domain", scalar, base, rate)
+    return nothing
 end
 
 """

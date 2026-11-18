@@ -53,7 +53,6 @@ import Base64
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
 import ..Common.SOME_GRAPHS_HOVERS_KEY
-import ..Common.SOME_GRAPHS_PIXELS_KEY
 import ..Common.hover_lines_texts
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
@@ -65,6 +64,7 @@ import ..Utilities.PixelsSpent
 import ..Utilities.SidePanelItem
 import ..Utilities.add_pixel_patch!
 import ..Utilities.add_pixel_scalar!
+import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.affine_coefficients
 import ..Utilities.categorical_legend_labels
 import ..Utilities.configured_plot_pixel_size
@@ -74,6 +74,7 @@ import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.least_plot_pixel_size
 import ..Utilities.legend_side_panel_item
+import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.sub_graphs_overheads
 import ..Validations.Maybe
 
@@ -1138,11 +1139,13 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     final_rows_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
     final_columns_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
     final_plot_pixel_size = Ref((0.0, 0.0))
+    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
 
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
         finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
             final_plot_pixel_size[] = (Float64(plot_pixel_width), Float64(plot_pixel_height))
+            final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
             final_rows_gap_per_entry[] = rows_gaps(plot_pixel_height)
             final_columns_gap_per_entry[] = columns_gaps(plot_pixel_width)
             return heatmap_layout(;
@@ -1163,6 +1166,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 has_legend_only_traces,
                 plot_pixel_width,
                 plot_pixel_height,
+                pixel_patches = final_pixel_patches[],
             )
         end
     end
@@ -1193,7 +1197,9 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     # plot's height, beside the annotations and the dendogram of the columns (which are along the height), and their
     # gaps span the annotations of the rows across the plot's width. The columns are the other way around.
     if kind === ScriptedFigure
-        pixel_patches = PixelPatches()
+        # The domains were recorded by the final pass of the layout.
+        pixel_patches = final_pixel_patches[]
+        @assert pixel_patches !== nothing
         add_pixel_scalar!(pixel_patches, "width"; axis = "x")
         add_pixel_scalar!(pixel_patches, "height"; axis = "y")
         final_plot_pixel_width, final_plot_pixel_height = final_plot_pixel_size[]
@@ -1258,16 +1264,6 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 graph.configuration.columns,
             ),
         )
-            add_heatmap_side_domains_pixel_patches!(
-                pixel_patches;
-                layout,
-                axis_letter,
-                heatmap_axis_index = axis_index,
-                n_annotations = along_n_annotations,
-                annotation_size = along_configuration.annotations,
-                dendogram_size = along_configuration.dendogram_size,
-                plot_pixel_length = along_pixel_length,
-            )
             if position_per_entry !== nothing
                 @assert gap_pixels_per_entry !== nothing && final_gap_per_entry !== nothing
                 part_base, part_rate = affine_coefficients(
@@ -1317,12 +1313,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 )
             end
         end
-        if !isempty(pixel_patches.patches)
-            layout.fields[:meta] = Dict(
-                SOME_GRAPHS_PIXELS_KEY =>
-                    Dict("scalars" => pixel_patches.scalars, "patches" => pixel_patches.patches),
-            )
-        end
+        set_layout_pixel_patches!(layout, pixel_patches)
     end
 
     return plotly_figure(traces, layout)
@@ -1346,6 +1337,7 @@ function heatmap_layout(;
     has_legend_only_traces::AbstractVector{Bool},
     plot_pixel_width::Real,
     plot_pixel_height::Real,
+    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     n_rows_annotations = length(rows_annotations_data)
     n_columns_annotations = length(columns_annotations_data)
@@ -1387,6 +1379,15 @@ function heatmap_layout(;
     shown_rows_names = rows_names === nothing ? nothing : rows_names[rows_order]
     rows_position_per_entry = entries_centers(rows_gap_per_entry)
     rows_positions = rows_position_per_entry === nothing ? collect(1:length(rows_order)) : rows_position_per_entry
+    rows_axis_sub_graph = SubGraph(;
+        index = 1,
+        n_graphs = 1,
+        graphs_gap = nothing,
+        n_annotations = n_columns_annotations,
+        annotation_size = graph.configuration.columns.annotations,
+        dendogram_size = graph.configuration.columns.dendogram_size,
+        pixel_length = plot_pixel_height,
+    )
     set_layout_axis!(
         layout,
         plotly_axis("y", yaxis_index),
@@ -1400,18 +1401,13 @@ function heatmap_layout(;
         ticks_values = shown_rows_names === nothing ? nothing : rows_positions,
         ticks_labels = shown_rows_names,
         range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
-        domain = plotly_sub_graph_domain(
-            SubGraph(;
-                index = 1,
-                n_graphs = 1,
-                graphs_gap = nothing,
-                n_annotations = n_columns_annotations,
-                annotation_size = graph.configuration.columns.annotations,
-                dendogram_size = graph.configuration.columns.dendogram_size,
-                pixel_length = plot_pixel_height,
-            ),
-        ),
+        domain = plotly_sub_graph_domain(rows_axis_sub_graph),
         is_zeroable = false,
+    )
+    add_sub_graph_domain_pixel_patch!(
+        pixel_patches;
+        axis = plotly_axis("y", yaxis_index),
+        sub_graph = rows_axis_sub_graph,
     )
 
     columns_names = graph.data.columns.entities.names
@@ -1419,6 +1415,15 @@ function heatmap_layout(;
     columns_position_per_entry = entries_centers(columns_gap_per_entry)
     columns_positions =
         columns_position_per_entry === nothing ? collect(1:length(columns_order)) : columns_position_per_entry
+    columns_axis_sub_graph = SubGraph(;
+        index = 1,
+        n_graphs = 1,
+        graphs_gap = nothing,
+        n_annotations = n_rows_annotations,
+        annotation_size = graph.configuration.rows.annotations,
+        dendogram_size = graph.configuration.rows.dendogram_size,
+        pixel_length = plot_pixel_width,
+    )
     set_layout_axis!(
         layout,
         plotly_axis("x", xaxis_index),
@@ -1432,18 +1437,13 @@ function heatmap_layout(;
         ticks_values = shown_columns_names === nothing ? nothing : columns_positions,
         ticks_labels = shown_columns_names,
         range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
-        domain = plotly_sub_graph_domain(
-            SubGraph(;
-                index = 1,
-                n_graphs = 1,
-                graphs_gap = nothing,
-                n_annotations = n_rows_annotations,
-                annotation_size = graph.configuration.rows.annotations,
-                dendogram_size = graph.configuration.rows.dendogram_size,
-                pixel_length = plot_pixel_width,
-            ),
-        ),
+        domain = plotly_sub_graph_domain(columns_axis_sub_graph),
         is_zeroable = false,
+    )
+    add_sub_graph_domain_pixel_patch!(
+        pixel_patches;
+        axis = plotly_axis("x", xaxis_index),
+        sub_graph = columns_axis_sub_graph,
     )
 
     # The gaps between columns run across the plot's height, beside the columns' strips; those between rows, across its
@@ -1541,10 +1541,24 @@ function heatmap_layout(;
                     is_tick_axis = false,
                     is_zeroable = false,
                 )
+                add_sub_graph_domain_pixel_patch!(
+                    pixel_patches;
+                    axis = plotly_axis(axis_letter, annotation_index),
+                    sub_graph,
+                )
             end
         end
 
         if dendogram_size > 0
+            dendogram_sub_graph = SubGraph(;
+                index = 0,
+                n_graphs = 1,
+                graphs_gap = nothing,
+                n_annotations,
+                annotation_size,
+                dendogram_size,
+                pixel_length,
+            )
             set_layout_axis!(
                 layout,
                 plotly_axis(axis_letter, n_annotations + 1 + 1),
@@ -1552,19 +1566,14 @@ function heatmap_layout(;
                 sides_content,
                 title = nothing,
                 range = Range(0, max_height),
-                domain = plotly_sub_graph_domain(
-                    SubGraph(;
-                        index = 0,
-                        n_graphs = 1,
-                        graphs_gap = nothing,
-                        n_annotations,
-                        annotation_size,
-                        dendogram_size,
-                        pixel_length,
-                    ),
-                ),
+                domain = plotly_sub_graph_domain(dendogram_sub_graph),
                 is_tick_axis = false,
                 is_zeroable = false,
+            )
+            add_sub_graph_domain_pixel_patch!(
+                pixel_patches;
+                axis = plotly_axis(axis_letter, n_annotations + 1 + 1),
+                sub_graph = dendogram_sub_graph,
             )
         end
     end
@@ -2522,57 +2531,6 @@ function add_heatmap_side_pixel_patches!(
         end
     end
     @assert n_gaps == length(blank_indices)
-    return nothing
-end
-
-# Add to the `pixel_patches` how `SOME_GRAPHS_SCRIPT` keeps the domains along the `axis_letter` axis exact when the plot
-# is drawn at another size: those of the heatmap (its axis is the `heatmap_axis_index`), of the `n_annotations` strips
-# of the `annotation_size` beside it, and of its dendogram of the `dendogram_size`, as `heatmap_layout` places them
-# along the `plot_pixel_length`. Each is affine in the scalar `1 / L` (named `"width"` or `"height"`), where `L` is the
-# plot's length along the axis.
-function add_heatmap_side_domains_pixel_patches!(
-    pixel_patches::PixelPatches;
-    layout::Layout,
-    axis_letter::AbstractString,
-    heatmap_axis_index::Maybe{Integer},
-    n_annotations::Integer,
-    annotation_size::AnnotationSize,
-    dendogram_size::Integer,
-    plot_pixel_length::Real,
-)::Nothing
-    axes = [(1, plotly_axis(axis_letter, heatmap_axis_index))]
-    for annotation_index in 1:n_annotations
-        push!(axes, (-annotation_index, plotly_axis(axis_letter, annotation_index)))
-    end
-    if dendogram_size > 0
-        push!(axes, (0, plotly_axis(axis_letter, n_annotations + 1 + 1)))
-    end
-
-    for (index, axis) in axes
-        domain_of(inverse_pixel_length::Real)::Maybe{AbstractVector{<:AbstractFloat}} = plotly_sub_graph_domain(
-            SubGraph(;
-                index,
-                n_graphs = 1,
-                graphs_gap = nothing,
-                n_annotations,
-                annotation_size,
-                dendogram_size,
-                pixel_length = 1 / inverse_pixel_length,
-            ),
-        )
-        domain = domain_of(1 / plot_pixel_length)
-        if domain !== nothing
-            @assert layout.fields[Symbol(axis)][:domain] ≈ domain
-            base, rate = affine_coefficients(domain_of, 1 / plot_pixel_length, 1 / (2 * plot_pixel_length))
-            add_pixel_patch!(
-                pixel_patches;
-                path = "$(axis).domain",
-                scalar = axis_letter == "x" ? "width" : "height",
-                base,
-                rate,
-            )
-        end
-    end
     return nothing
 end
 
