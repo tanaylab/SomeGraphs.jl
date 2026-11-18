@@ -190,6 +190,7 @@ SomeGraphs.Common.VectorHoverValues
 SomeGraphs.Common.ArrangementData
 SomeGraphs.Common.SidePlacement
 SomeGraphs.Common.GraphSizes
+SomeGraphs.Common.PixelRectangle
 SomeGraphs.Common.GenericSize
 SomeGraphs.Common.PixelSize
 SomeGraphs.Common.MaybePixelSize

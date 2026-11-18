@@ -69,6 +69,7 @@ import ..Utilities.affine_coefficients
 import ..Utilities.categorical_legend_labels
 import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
+import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
@@ -2248,6 +2249,16 @@ function data_overheads(graph::HeatmapGraph)::PixelsSpent
             annotation_size = graph.configuration.columns.annotations,
             dendogram_size = graph.configuration.columns.dendogram_size,
         ),
+    )
+end
+
+function data_leading_overheads(graph::HeatmapGraph)::PixelSize
+    # The annotations of the rows are left of the heatmap (their dendogram is right of it), and the dendogram of the
+    # columns is above it (their annotations are below it).
+    rows_annotation_size = graph.configuration.rows.annotations
+    return PixelSize(
+        length(side_annotations(graph.data.rows)) * (rows_annotation_size.size + rows_annotation_size.gap),
+        graph.configuration.columns.dendogram_size,
     )
 end
 

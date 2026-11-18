@@ -270,8 +270,7 @@ nested_test("points") do
         graph.configuration.figure.data_size.height = 200
         sizes = graph.sizes
         @test (sizes.data.width, sizes.data.height) == (300, 200)
-        @test sizes.figure.width == sizes.margins[1] + sizes.margins[2] + 300
-        @test sizes.figure.height == sizes.margins[3] + sizes.margins[4] + 200
+        @test sizes.data == sizes.plot
         return nothing
     end
 

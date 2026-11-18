@@ -1753,6 +1753,12 @@ function data_gaps(::Graph)::PixelsSpent
     return PixelsSpent(Pair{String, Int}[], Pair{String, Int}[])
 end
 
+# The pixels of the `data_overheads` of a graph which are before its data area: left of it (the `width`) and above it
+# (the `height`). The rest are right of it and below it. A graph spends nothing by default.
+function data_leading_overheads(::Graph)::PixelSize
+    return PixelSize(0, 0)
+end
+
 # The least size of the net data area of a graph: its data area less its `data_gaps`. By default this is the
 # configured `minimal_net_data_size`.
 function least_net_data_size(graph::Graph)::PixelSize
@@ -1917,19 +1923,26 @@ function store_graph_sizes!(graph::Graph, layout::Layout, figure_size::PixelSize
     gaps = data_gaps(graph)
     least_plot_size = least_plot_pixel_size(graph)
     margins = layout_margins(layout)
-    plot_size = PixelSize(figure_size.width - margins[1] - margins[2], figure_size.height - margins[3] - margins[4])
-    data_size = PixelSize(
-        plot_size.width - sum(last, overheads.width; init = 0),
-        plot_size.height - sum(last, overheads.height; init = 0),
+    plot = PixelRectangle(;
+        left = margins[1],
+        top = margins[3],
+        width = figure_size.width - margins[1] - margins[2],
+        height = figure_size.height - margins[3] - margins[4],
+    )
+    leading_overheads = data_leading_overheads(graph)
+    data = PixelRectangle(;
+        left = plot.left + leading_overheads.width,
+        top = plot.top + leading_overheads.height,
+        width = plot.width - sum(last, overheads.width; init = 0),
+        height = plot.height - sum(last, overheads.height; init = 0),
     )
     graph.configuration.figure.final_sizes = GraphSizes(;
-        margins,
         figure = figure_size,
-        plot = plot_size,
-        data = data_size,
+        plot,
+        data,
         net_data = PixelSize(
-            data_size.width - sum(last, gaps.width; init = 0),
-            data_size.height - sum(last, gaps.height; init = 0),
+            data.width - sum(last, gaps.width; init = 0),
+            data.height - sum(last, gaps.height; init = 0),
         ),
         minimal = PixelSize(
             margins[1] + margins[2] + least_plot_size.width,

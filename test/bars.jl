@@ -319,6 +319,22 @@ nested_test("bars") do
                         return nothing
                     end
 
+                    # The annotation strip is beside the data area: left of it if the values are horizontal, else below
+                    # it.
+                    nested_test("sizes") do
+                        sizes = graph.sizes
+                        strip = graph.configuration.annotations.size + graph.configuration.annotations.gap
+                        if graph.configuration.values_orientation == HorizontalValues
+                            @test (sizes.data.left, sizes.data.width) ==
+                                  (sizes.plot.left + strip, sizes.plot.width - strip)
+                            @test (sizes.data.top, sizes.data.height) == (sizes.plot.top, sizes.plot.height)
+                        else
+                            @test (sizes.data.left, sizes.data.width) == (sizes.plot.left, sizes.plot.width)
+                            @test (sizes.data.top, sizes.data.height) == (sizes.plot.top, sizes.plot.height - strip)
+                        end
+                        return nothing
+                    end
+
                     # The browser script keeps the annotation strip exact when the plot is drawn at another size.
                     nested_test("pixels") do
                         mismatches, n_patches =
@@ -728,6 +744,24 @@ nested_test("series_bars") do
                         ),
                     ]
                     test_html(graph, "series_bars.$(orientation_name).mirrored.annotations.html")
+                    return nothing
+                end
+
+                # The annotations between the two sides are a gap inside the data area, which spans both sides.
+                nested_test("sizes") do
+                    graph.data.annotations = [
+                        AnnotationData(;
+                            values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                        ),
+                    ]
+                    sizes = graph.sizes
+                    strip = graph.configuration.annotations.size + graph.configuration.annotations.gap
+                    @test sizes.data == sizes.plot
+                    if graph.configuration.values_orientation == HorizontalValues
+                        @test sizes.net_data.width == sizes.data.width - strip
+                    else
+                        @test sizes.net_data.height == sizes.data.height - strip
+                    end
                     return nothing
                 end
 

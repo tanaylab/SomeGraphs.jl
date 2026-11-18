@@ -42,6 +42,7 @@ export MatrixHoverValues
 export MatrixValuesData
 export MaybePixelSize
 export NAMED_COLOR_SCALES
+export PixelRectangle
 export PixelSize
 export PlainFigure
 export PlotlyFigure
@@ -347,6 +348,12 @@ which doesn't set them gets Plotly's default size (700 by 450 pixels), as an int
 needs a larger figure (see [`GraphSizes`](@ref)). Rendering an image starts a Kaleido process, which is slow the first
 time.
 
+An SVG or a PNG image also holds where the graph's data area is in it (the `data` of its [`GraphSizes`](@ref)), so
+tools can align the data areas of several graphs. An SVG holds it as the attributes `sg:data-left`, `sg:data-top`,
+`sg:data-width` and `sg:data-height` of its root, in the namespace
+`xmlns:sg="https://github.com/tanaylab/SomeGraphs.jl"`. A PNG holds it as text (`tEXt`) chunks with the same keywords.
+The values are whole pixels, from the image's top-left corner.
+
 You can just write `graph.svg` (as a string) or `graph.png` instead.
 """
 function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
@@ -356,7 +363,14 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
     PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)
-    return take!(image)
+    bytes = take!(image)
+    if format == "svg"
+        return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))
+    elseif format == "png"
+        return with_png_data_chunks(bytes, sizes.data)
+    else
+        return bytes
+    end
 end
 
 """
@@ -369,6 +383,10 @@ the graph needs it, the page includes [`SOME_GRAPHS_SCRIPT`](@ref), which builds
 keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn't fully given, at
 the size the scale allows, as the page's width changes. A figure whose size isn't given follows the page's size, but
 never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the page scrolls instead.
+
+The page's `<body>` holds where the graph's data area is (the `data` of its [`GraphSizes`](@ref)) as the attributes
+`data-left`, `data-top`, `data-width` and `data-height`, as for an image (see [`graph_to_image`](@ref)). These are as
+laid out, so they are exact when the figure's size is given.
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
@@ -394,10 +412,11 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     sizes = graph.sizes
     minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
     minimal_size_style = "<style>.js-plotly-plot { $(minimal_size) }</style>"
+    data_attributes = join(" $(name)=\"$(value)\"" for (name, value) in data_area_entries(sizes.data))
     return """
         <html>
         <head><meta charset="utf-8" />$(load_plotly_js)$(minimal_size_style)</head>
-        <body>
+        <body$(data_attributes)>
         $(figure_html)$(some_graphs_script)
         </body>
         </html>
@@ -612,11 +631,32 @@ function visit_graph_parts(visitor::Function, part::GenericSize, visited::Base.I
 end
 
 """
+    @kwdef struct PixelRectangle
+        left::Int
+        top::Int
+        width::Int
+        height::Int
+    end
+
+A rectangle in a figure, in whole pixels. Its `left` and `top` are measured from the figure's top-left corner.
+"""
+@kwdef struct PixelRectangle
+    left::Int
+    top::Int
+    width::Int
+    height::Int
+end
+
+function visit_graph_parts(visitor::Function, part::PixelRectangle, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+"""
     @kwdef struct GraphSizes
-        margins::NTuple{4, Int}
         figure::PixelSize
-        plot::PixelSize
-        data::PixelSize
+        plot::PixelRectangle
+        data::PixelRectangle
         net_data::PixelSize
         minimal::PixelSize
     end
@@ -624,12 +664,14 @@ end
 The sizes of the figure of a graph, in pixels, as its last figure was laid out. Along each axis the figure holds the
 margins, the plot's area they leave, and within it the data area, beside the annotations and the dendogram (if any).
 
-  - `margins` are the final left, right, top and bottom margins. The right margin includes the side panel of the
-    legends and color scales.
   - `figure` is the size of the whole figure.
-  - `plot` is the size of the plot's area, which the margins leave in the figure.
-  - `data` is the size of the data area, which is the plot's area less what the graph spends beside it on annotations
-    and dendograms. It includes the gaps between groups of entries or between sub-graphs.
+  - `plot` is the plot's area, which the margins leave in the figure. Its `left` and `top` are the left and top
+    margins. The right margin (which includes the side panel of the legends and color scales) is the rest of the
+    figure's width, and the bottom margin the rest of its height.
+  - `data` is the data area, which is the plot's area less what the graph spends beside it on annotations and
+    dendograms. It includes the gaps between groups of entries or between sub-graphs. The annotations between the two
+    sides of a mirrored series bars graph are such a gap. SVG and PNG images and HTML pages hold it (see
+    [`graph_to_image`](@ref) and [`graph_to_html`](@ref)).
   - `net_data` is the size of the net data area, which is the data area less these gaps.
   - `minimal` is the size of the smallest figure whose net data area is large enough (see the `minimal_net_data_size`
     of [`FigureConfiguration`](@ref), and the `max_entries_per_pixel` of the sides of a heatmap).
@@ -637,10 +679,9 @@ margins, the plot's area they leave, and within it the data area, beside the ann
 Access it through the graph's `sizes`. Every figure of the graph refreshes it, and asking for it first makes the figure.
 """
 @kwdef struct GraphSizes
-    margins::NTuple{4, Int}
     figure::PixelSize
-    plot::PixelSize
-    data::PixelSize
+    plot::PixelRectangle
+    data::PixelRectangle
     net_data::PixelSize
     minimal::PixelSize
 end
@@ -648,6 +689,49 @@ end
 function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
+end
+
+# The XML namespace of the attributes SomeGraphs adds to an SVG image.
+const SOME_GRAPHS_XML_NAMESPACE = "https://github.com/tanaylab/SomeGraphs.jl"
+
+# The names of the values which say where the `data` area of a graph is in its saved files, and the values.
+function data_area_entries(data::PixelRectangle)::Vector{Pair{String, Int}}
+    return ["data-left" => data.left, "data-top" => data.top, "data-width" => data.width, "data-height" => data.height]
+end
+
+# The `svg` image with the `data` area of its graph as attributes of its root (see `graph_to_image`).
+function with_svg_data_attributes(svg::AbstractString, data::PixelRectangle)::String
+    attributes = join(" sg:$(name)=\"$(value)\"" for (name, value) in data_area_entries(data))
+    @assert occursin("<svg ", svg)
+    return replace(svg, "<svg " => "<svg xmlns:sg=\"$(SOME_GRAPHS_XML_NAMESPACE)\"$(attributes) "; count = 1)
+end
+
+# The length of the signature and of the header (`IHDR`) chunk which start every PNG image.
+const PNG_HEADER_LENGTH = 8 + 4 + 4 + 13 + 4
+
+# The `png` image with the `data` area of its graph as text chunks right after its header (see `graph_to_image`).
+function with_png_data_chunks(png::AbstractVector{UInt8}, data::PixelRectangle)::Vector{UInt8}
+    @assert String(png[13:16]) == "IHDR"
+    chunks = UInt8[]
+    for (name, value) in data_area_entries(data)
+        type_and_data = vcat(codeunits("tEXt"), codeunits("sg:$(name)"), UInt8[0], codeunits(string(value)))
+        append!(chunks, reinterpret(UInt8, [hton(UInt32(length(type_and_data) - 4))]))
+        append!(chunks, type_and_data)
+        append!(chunks, reinterpret(UInt8, [hton(png_crc32(type_and_data))]))
+    end
+    return vcat(png[1:PNG_HEADER_LENGTH], chunks, png[(PNG_HEADER_LENGTH + 1):end])
+end
+
+# The CRC-32 which PNG uses (as zlib does) of the `bytes` of a chunk's type and data.
+function png_crc32(bytes::AbstractVector{UInt8})::UInt32
+    crc = 0xffffffff
+    for byte in bytes
+        crc = xor(crc, byte)
+        for _ in 1:8
+            crc = (crc & 0x1) == 0x1 ? xor(crc >> 1, 0xedb88320) : crc >> 1
+        end
+    end
+    return ~crc
 end
 
 """

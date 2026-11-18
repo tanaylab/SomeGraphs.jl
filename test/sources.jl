@@ -139,14 +139,14 @@ nested_test("sources") do
             nested_test("sizes") do
                 @test !(:GraphSizes in visited_names(visit_graph_parts, graph))
                 graph.configuration.figure.final_sizes = GraphSizes(;
-                    margins = (10, 10, 10, 10),
                     figure = PixelSize(700, 450),
-                    plot = PixelSize(680, 430),
-                    data = PixelSize(680, 430),
+                    plot = PixelRectangle(; left = 10, top = 10, width = 680, height = 430),
+                    data = PixelRectangle(; left = 10, top = 10, width = 680, height = 430),
                     net_data = PixelSize(680, 430),
                     minimal = PixelSize(120, 120),
                 )
                 @test :GraphSizes in visited_names(visit_graph_parts, graph)
+                @test :PixelRectangle in visited_names(visit_graph_parts, graph)
                 return nothing
             end
 

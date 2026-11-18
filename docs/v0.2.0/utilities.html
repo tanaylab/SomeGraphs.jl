@@ -429,6 +429,26 @@
 </code>
 </a>). Rendering an image starts a Kaleido process, which is slow the first time.
 </p>
+<p>An SVG or a PNG image also holds where the graph&#39;s data area is in it (the 
+<code>data
+</code> of its 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>), so tools can align the data areas of several graphs. An SVG holds it as the attributes 
+<code>sg:data-left
+</code>, 
+<code>sg:data-top
+</code>, 
+<code>sg:data-width
+</code> and 
+<code>sg:data-height
+</code> of its root, in the namespace 
+<code>xmlns:sg=&quot;https://github.com/tanaylab/SomeGraphs.jl&quot;
+</code>. A PNG holds it as text (
+<code>tEXt
+</code>) chunks with the same keywords. The values are whole pixels, from the image&#39;s top-left corner.
+</p>
 <p>You can just write 
 <code>graph.svg
 </code> (as a string) or 
@@ -478,6 +498,28 @@
 <code>GraphSizes
 </code>
 </a>); the page scrolls instead.
+</p>
+<p>The page&#39;s 
+<code>&lt;body&gt;
+</code> holds where the graph&#39;s data area is (the 
+<code>data
+</code> of its 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>) as the attributes 
+<code>data-left
+</code>, 
+<code>data-top
+</code>, 
+<code>data-width
+</code> and 
+<code>data-height
+</code>, as for an image (see 
+<a href="utilities.html#SomeGraphs.Common.graph_to_image">
+<code>graph_to_image
+</code>
+</a>). These are as laid out, so they are exact when the figure&#39;s size is given.
 </p>
 <p>You can just write 
 <code>graph.html

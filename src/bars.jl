@@ -39,6 +39,7 @@ import ..Utilities.add_labels!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.categorical_legend_labels
 import ..Utilities.data_gaps
+import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
@@ -292,6 +293,15 @@ function data_overheads(graph::BarsGraph)::PixelsSpent
         return PixelsSpent(Pair{String, Int}[], overheads)
     else
         return PixelsSpent(overheads, Pair{String, Int}[])
+    end
+end
+
+function data_leading_overheads(graph::BarsGraph)::PixelSize
+    # The annotations are at the start of the value axis: left of the bars if it is horizontal, else below them.
+    if graph.configuration.values_orientation == VerticalValues
+        return PixelSize(0, 0)
+    else
+        return PixelSize(sum(last, data_overheads(graph).width; init = 0), 0)
     end
 end
 
@@ -764,11 +774,16 @@ function Common.validate_graph(graph::SeriesBarsGraph)::Nothing
 end
 
 function data_overheads(graph::SeriesBarsGraph)::PixelsSpent
-    # The annotations are stacked along the value axis.
-    overheads = sub_graphs_overheads(;
-        n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
-        annotation_size = graph.configuration.annotations,
-    )
+    # The annotations are stacked along the value axis, outside the data area unless they are the spine between the two
+    # sides of a mirrored graph (see `data_gaps`).
+    if is_annotations_spine(graph)
+        overheads = Pair{String, Int}[]
+    else
+        overheads = sub_graphs_overheads(;
+            n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
+            annotation_size = graph.configuration.annotations,
+        )
+    end
     if graph.configuration.values_orientation == VerticalValues
         return PixelsSpent(Pair{String, Int}[], overheads)
     else
@@ -776,13 +791,40 @@ function data_overheads(graph::SeriesBarsGraph)::PixelsSpent
     end
 end
 
+function data_leading_overheads(graph::SeriesBarsGraph)::PixelSize
+    # The annotations are at the start of the value axis: left of the bars if it is horizontal, else below them.
+    if graph.configuration.values_orientation == VerticalValues
+        return PixelSize(0, 0)
+    else
+        return PixelSize(sum(last, data_overheads(graph).width; init = 0), 0)
+    end
+end
+
+# Whether the annotations of a series bars `graph` are the spine between the two sides of a mirrored graph (see
+# `plotly_sub_graph_domain`), which is inside its data area.
+function is_annotations_spine(graph::SeriesBarsGraph)::Bool
+    return graph.configuration.mirrored &&
+           series_arrangement(graph).n_axes == 2 &&
+           !isempty(displayed_annotations(graph.data.annotations, graph.data.annotations_order))
+end
+
 function data_gaps(graph::SeriesBarsGraph)::PixelsSpent
-    # The series are placed along the value axis.
+    # The series are placed along the value axis, with the spine of annotations between the two sides of a mirrored
+    # graph (see `is_annotations_spine`).
     gaps = sub_graphs_gaps(;
         n_graphs = series_arrangement(graph).n_axes,
         graphs_gap = graph.configuration.series_gap,
         mirrored = graph.configuration.mirrored,
     )
+    if is_annotations_spine(graph)
+        append!(
+            gaps,
+            sub_graphs_overheads(;
+                n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
+                annotation_size = graph.configuration.annotations,
+            ),
+        )
+    end
     if graph.configuration.values_orientation == VerticalValues
         return PixelsSpent(Pair{String, Int}[], gaps)
     else

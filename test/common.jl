@@ -65,7 +65,36 @@ nested_test("common") do
         svg = graph.svg
         @test startswith(svg, "<svg")
         @test occursin("width=\"300\"", svg)
-        @test graph.png[1:4] == [0x89, 0x50, 0x4e, 0x47]
+        png = graph.png
+        @test png[1:4] == [0x89, 0x50, 0x4e, 0x47]
+
+        # Both hold where the data area is: the SVG as attributes of its root, the PNG as text chunks.
+        data = graph.sizes.data
+        @test occursin(
+            "<svg xmlns:sg=\"https://github.com/tanaylab/SomeGraphs.jl\" sg:data-left=\"$(data.left)\" " *
+            "sg:data-top=\"$(data.top)\" sg:data-width=\"$(data.width)\" sg:data-height=\"$(data.height)\" ",
+            svg,
+        )
+        texts = Dict{String, String}()
+        position = 9
+        while position <= length(png)
+            length_of_data = Int(ntoh(reinterpret(UInt32, png[position:(position + 3)])[1]))
+            if String(png[(position + 4):(position + 7)]) == "tEXt"
+                keyword, text = split(String(png[(position + 8):(position + 7 + length_of_data)]), '\0')
+                texts[keyword] = text
+            end
+            position += 4 + 4 + length_of_data + 4
+        end
+        @test texts == Dict(
+            "sg:data-left" => string(data.left),
+            "sg:data-top" => string(data.top),
+            "sg:data-width" => string(data.width),
+            "sg:data-height" => string(data.height),
+        )
+        @test SomeGraphs.Common.png_crc32(codeunits("123456789")) == 0xcbf43926
+
+        # Other formats are as Kaleido renders them.
+        @test graph_to_image(graph, "jpeg")[1:2] == [0xff, 0xd8]
 
         # A graph which sets no size is Plotly's default size, as an interactive graph is (the PNG header's width and
         # height are its 17th to 24th bytes).
@@ -79,8 +108,7 @@ nested_test("common") do
         sizes = heatmap.sizes
         @test sizes.plot.width == 800 + 100
         @test sizes.data.width == 100
-        @test reinterpret(UInt32, png[17:24]) ==
-              hton.(UInt32[sizes.margins[1] + sizes.margins[2] + sizes.plot.width, 450])
+        @test reinterpret(UInt32, png[17:24]) == hton.(UInt32[sizes.figure.width, 450])
         return nothing
     end
 
