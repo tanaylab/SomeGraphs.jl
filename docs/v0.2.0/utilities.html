@@ -513,9 +513,11 @@
 <code>plotly
 </code> is the copy of Plotly which drew the graph, by default the global 
 <code>Plotly
-</code> (a page may hold several copies). It does two things, each only to a graph which needs it:
+</code> (a page may hold several copies). It does three things, each only to a graph which needs it:
 </p>
 <ul>
+<li>It keeps the sizes given in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever the size the graph is drawn at.
+</li>
 <li>It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
 </li>
 <li>It builds the hover of each cell of a heatmap, which a scripted figure doesn&#39;t hold.

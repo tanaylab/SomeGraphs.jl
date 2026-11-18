@@ -53,14 +53,19 @@ import Base64
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
 import ..Common.SOME_GRAPHS_HOVERS_KEY
+import ..Common.SOME_GRAPHS_PIXELS_KEY
 import ..Common.hover_lines_texts
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_hover_lines_size
 import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
+import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
 import ..Utilities.SidePanelItem
+import ..Utilities.add_pixel_patch!
+import ..Utilities.add_pixel_scalar!
+import ..Utilities.affine_coefficients
 import ..Utilities.categorical_legend_labels
 import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
@@ -1182,6 +1187,92 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         end
     end
 
+    # The script keeps the gaps exact in pixels when the browser draws the plot at another size. The rows lie along the
+    # plot's height, beside the annotations and the dendogram of the columns, and the columns along its width.
+    if kind === ScriptedFigure
+        pixel_patches = PixelPatches()
+        final_sizes = graph.configuration.figure.final_sizes
+        @assert final_sizes !== nothing
+        for (
+            name,
+            axis_letter,
+            axis_index,
+            gap_pixels_per_entry,
+            padded_order,
+            position_per_entry,
+            boundaries,
+            clusters,
+            dendogram_values,
+            plot_pixel_length,
+            n_annotations,
+            other_side_configuration,
+        ) in (
+            (
+                "rows",
+                "y",
+                yaxis_index,
+                rows_gap_pixels_per_entry,
+                rows_padded_order,
+                rows_position_per_entry,
+                rows_boundaries,
+                rows_clusters,
+                rows_dendogram_values,
+                final_sizes.plot.height,
+                n_columns_annotations,
+                graph.configuration.columns,
+            ),
+            (
+                "columns",
+                "x",
+                xaxis_index,
+                columns_gap_pixels_per_entry,
+                columns_padded_order,
+                columns_position_per_entry,
+                columns_boundaries,
+                columns_clusters,
+                columns_dendogram_values,
+                final_sizes.plot.width,
+                n_rows_annotations,
+                graph.configuration.rows,
+            ),
+        )
+            if position_per_entry !== nothing
+                @assert gap_pixels_per_entry !== nothing
+                part_base, part_rate = affine_coefficients(
+                    pixel_length -> entries_pixel_length(;
+                        plot_pixel_length = pixel_length,
+                        n_annotations,
+                        annotation_size = other_side_configuration.annotations,
+                        dendogram_size = other_side_configuration.dendogram_size,
+                    ),
+                    plot_pixel_length,
+                    2 * plot_pixel_length,
+                )
+                add_heatmap_side_pixel_patches!(
+                    pixel_patches;
+                    traces,
+                    layout,
+                    name,
+                    axis_letter,
+                    axis_index,
+                    gap_pixels_per_entry,
+                    padded_order,
+                    position_per_entry,
+                    boundaries,
+                    clusters,
+                    dendogram_values,
+                    part = [part_rate, part_base],
+                )
+            end
+        end
+        if !isempty(pixel_patches.patches)
+            layout.fields[:meta] = Dict(
+                SOME_GRAPHS_PIXELS_KEY =>
+                    Dict("scalars" => pixel_patches.scalars, "patches" => pixel_patches.patches),
+            )
+        end
+    end
+
     return plotly_figure(traces, layout)
 end
 
@@ -2253,6 +2344,120 @@ function gaps_shapes(;
         boundary += 1
     end
     return shapes
+end
+
+# Add to the `pixel_patches` how `SOME_GRAPHS_SCRIPT` moves the entries of one side of a heatmap (its `name` is `"rows"`
+# or `"columns"`) when the plot is drawn at another size: the scalar of the side's gaps (of its `gap_pixels_per_entry`),
+# and every field which places something along the side in data units, each affine in that scalar. These are the
+# fields of the `traces` which hold the side's `position_per_entry`, `boundaries` or `dendogram_values` (of its
+# `clusters`), and in the `layout`, the ticks and the range of the side's axis (the `axis_letter` axis of the
+# `axis_index`), and the shapes which cover the side's gaps (the blank entries of its `padded_order`). The side's own
+# part of the axis is `part[1] * L + part[2]` pixels, where `L` is the plot's length along it.
+function add_heatmap_side_pixel_patches!(
+    pixel_patches::PixelPatches;
+    traces::AbstractVector{<:GenericTrace},
+    layout::Layout,
+    name::AbstractString,
+    axis_letter::AbstractString,
+    axis_index::Maybe{Integer},
+    gap_pixels_per_entry::AbstractVector{<:Integer},
+    padded_order::AbstractVector{<:Integer},
+    position_per_entry::AbstractVector{<:Real},
+    boundaries::AbstractVector{<:Real},
+    clusters::Maybe{Hclust},
+    dendogram_values::Maybe{AbstractVector},
+    part::AbstractVector{<:Real},
+)::Nothing
+    n_entries = length(gap_pixels_per_entry)
+    add_pixel_scalar!(
+        pixel_patches,
+        name;
+        axis = axis_letter,
+        entries = n_entries,
+        gap_pixels = sum(gap_pixels_per_entry),
+        part,
+    )
+
+    # Each gap is its pixels times the scalar, so any two positive values of the scalar give the coefficients.
+    positions_of(scalar::Real)::Vector{Float32} = entries_centers(gap_pixels_per_entry .* Float64(scalar))
+    positions_coefficients = affine_coefficients(positions_of, 1, 2)
+    boundaries_coefficients =
+        affine_coefficients(scalar -> heatmap_boundaries(n_entries, gap_pixels_per_entry .* Float64(scalar)), 1, 2)
+    patched_vectors = Tuple{AbstractVector, Tuple{Any, Any}}[
+        (position_per_entry, positions_coefficients),
+        (boundaries, boundaries_coefficients),
+    ]
+    if clusters !== nothing
+        @assert dendogram_values !== nothing
+        push!(
+            patched_vectors,
+            (
+                dendogram_values,
+                affine_coefficients(scalar -> dendogram_coordinates(clusters, positions_of(scalar))[1], 1, 2),
+            ),
+        )
+    end
+
+    for (trace_index, trace) in enumerate(traces)
+        for (field, value) in trace.fields
+            for (vector, (base, rate)) in patched_vectors
+                if value === vector
+                    add_pixel_patch!(
+                        pixel_patches;
+                        trace = trace_index - 1,
+                        path = String(field),
+                        scalar = name,
+                        base,
+                        rate,
+                    )
+                end
+            end
+        end
+    end
+
+    axis = plotly_axis(axis_letter, axis_index)
+    axis_fields = layout.fields[Symbol(axis)]
+    positions_base, positions_rate = positions_coefficients
+    if get(axis_fields, :tickvals, nothing) !== nothing
+        add_pixel_patch!(
+            pixel_patches;
+            path = "$(axis).tickvals",
+            scalar = name,
+            base = positions_base,
+            rate = positions_rate,
+        )
+    end
+    @assert axis_fields[:range] ≈ [0.5, last(position_per_entry) + 0.5]
+    add_pixel_patch!(
+        pixel_patches;
+        path = "$(axis).range",
+        scalar = name,
+        base = [0.5, last(positions_base) + 0.5],
+        rate = [0.0, last(positions_rate)],
+    )
+
+    # The shape of each gap spans the boundaries of the gap's blank entry.
+    along_reference = plotly_axis(axis_letter, axis_index; short = true)
+    blank_indices = findall(==(0), padded_order)
+    boundaries_base, boundaries_rate = boundaries_coefficients
+    n_gaps = 0
+    for (shape_index, shape) in enumerate(get(layout.fields, :shapes, Dict{String, Any}[]))
+        if get(shape, "$(axis_letter)ref", nothing) == along_reference
+            n_gaps += 1
+            blank_index = blank_indices[n_gaps]
+            for (key, offset) in (("$(axis_letter)0", 0), ("$(axis_letter)1", 1))
+                add_pixel_patch!(
+                    pixel_patches;
+                    path = "shapes[$(shape_index - 1)].$(key)",
+                    scalar = name,
+                    base = boundaries_base[blank_index + offset],
+                    rate = boundaries_rate[blank_index + offset],
+                )
+            end
+        end
+    end
+    @assert n_gaps == length(blank_indices)
+    return nothing
 end
 
 # The order of the columns (or rows) of the heatmap trace: the `order` of the shown entries, with a 0 (a blank column)

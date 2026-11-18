@@ -409,9 +409,11 @@ include_dependency(joinpath(@__DIR__, "some_graphs.js"))
 """
 The JavaScript which completes a `ScriptedFigure` (see [`FigureKind`](@ref)) once a browser draws it. It defines
 `some_graphs_attach(graph, plotly)`, which applies this to a drawn Plotly graph element. The `plotly` is the copy of
-Plotly which drew the graph, by default the global `Plotly` (a page may hold several copies). It does two things, each
+Plotly which drew the graph, by default the global `Plotly` (a page may hold several copies). It does three things, each
 only to a graph which needs it:
 
+  - It keeps the sizes given in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever the size the
+    graph is drawn at.
   - It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale
     allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
   - It builds the hover of each cell of a heatmap, which a scripted figure doesn't hold.
@@ -424,10 +426,14 @@ const SOME_GRAPHS_SCRIPT = read(joinpath(@__DIR__, "some_graphs.js"), String)  #
 # The key of a trace's `meta` holding what the script needs to build the trace's hovers.
 const SOME_GRAPHS_HOVERS_KEY = "some_graphs_hovers"  # NOLINT
 
+# The key of a layout's `meta` holding what the script needs to keep the figure's pixel sizes exact (see
+# `PixelPatches`).
+const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels"  # NOLINT
+
 # Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
-# trace whose hovers the script builds, or it keeps the same scale in the page.
+# trace whose hovers the script builds, it keeps the same scale in the page, or its pixel sizes are kept exact.
 function is_scripted_page(configuration::AbstractGraphConfiguration, figure::PlotlyFigure)::Bool
-    if is_same_scale_fitted_in_page(configuration)
+    if is_same_scale_fitted_in_page(configuration) || is_scripted_layout(figure.layout)
         return true
     end
     for trace in figure.data
@@ -442,6 +448,12 @@ end
 function is_scripted_trace(trace::AbstractTrace)::Bool
     meta = get(trace.fields, :meta, nothing)
     return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
+end
+
+# Whether the script keeps the pixel sizes of a `layout` exact.
+function is_scripted_layout(layout::Layout)::Bool
+    meta = get(layout.fields, :meta, nothing)
+    return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_PIXELS_KEY)
 end
 
 # Whether the graph of the `configuration` keeps the same scale with explicit ranges on both axes, and the figure's size

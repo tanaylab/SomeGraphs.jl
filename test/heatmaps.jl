@@ -18,6 +18,75 @@ function scripted_hovers_texts(graph::HeatmapGraph)::Any
     return JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
 end
 
+# The value at a `path` of a parsed JSON `value`, as Plotly's `update` takes it (e.g. `xaxis2.range` or `shapes[3].x0`).
+function json_path_value(value::Any, path::AbstractString)::Any
+    for part in split(path, r"[.\[\]]"; keepempty = false)
+        value = value isa AbstractVector ? value[parse(Int, part) + 1] : value[part]
+    end
+    return value
+end
+
+# Whether two values of a figure's field (numbers, `nothing`, or vectors of them) are the same, up to rounding.
+function is_same_field_value(left::Any, right::Any)::Bool
+    if left isa AbstractVector && right isa AbstractVector
+        return length(left) == length(right) && all(is_same_field_value.(left, right))
+    elseif left === nothing || right === nothing
+        return left === right
+    else
+        return isapprox(left, right; rtol = 1e-4, atol = 1e-4)
+    end
+end
+
+# The paths of the patched fields which differ, when `SOME_GRAPHS_SCRIPT` patches the scripted figure of the `graph`
+# laid out at the `from_size` for the plot's size at the `to_size`, from the figure laid out at the `to_size`.
+function pixels_mismatches(graph::HeatmapGraph; from_size::PixelSize, to_size::PixelSize)::Vector{String}
+    graph.configuration.figure.size = MaybePixelSize(; width = from_size.width, height = from_size.height)
+    from_json = graph_to_json(graph; kind = ScriptedFigure)
+    graph.configuration.figure.size = MaybePixelSize(; width = to_size.width, height = to_size.height)
+    to_figure = JSON.parse(graph_to_json(graph; kind = ScriptedFigure))
+    plot_size = graph.sizes.plot
+    program = """
+        $(SOME_GRAPHS_SCRIPT)
+        const figure = $(from_json);
+        const size = { w: $(plot_size.width), h: $(plot_size.height) };
+        const graph = { data: figure.data, layout: figure.layout, on: () => {}, _fullLayout: { _size: size } };
+        const set = (object, path, value) => {
+          const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
+          const last = parts.pop();
+          parts.reduce((each, part) => each[part], object)[last] = value;
+        };
+        const plotly = {
+          update: (graph, data_update, layout_update, traces) => {
+            for (const [path, values] of Object.entries(data_update)) {
+              if (path !== "_doNotReportToPy") {
+                traces.forEach((trace, index) => { graph.data[trace][path] = values[index]; });
+              }
+            }
+            for (const [path, value] of Object.entries(layout_update)) {
+              if (path !== "_doNotReportToPy") {
+                set(graph.layout, path, value);
+              }
+            }
+          },
+          restyle: () => {},
+          relayout: () => {},
+        };
+        some_graphs_attach(graph, plotly);
+        console.log(JSON.stringify({ data: graph.data, layout: graph.layout }));
+        """
+    patched_figure = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+    mismatches = String[]
+    for patch in patched_figure["layout"]["meta"]["some_graphs_pixels"]["patches"]
+        trace = get(patch, "trace", nothing)
+        patched = trace === nothing ? patched_figure["layout"] : patched_figure["data"][trace + 1]
+        expected = trace === nothing ? to_figure["layout"] : to_figure["data"][trace + 1]
+        if !is_same_field_value(json_path_value(patched, patch["path"]), json_path_value(expected, patch["path"]))
+            push!(mismatches, trace === nothing ? patch["path"] : "data[$(trace)].$(patch["path"])")  # UNTESTED
+        end
+    end
+    return mismatches
+end
+
 nested_test("heatmaps") do
     graph = heatmap_graph(; entries = MatrixValuesData([
         0 1 2 3;
@@ -899,6 +968,26 @@ nested_test("heatmaps") do
                 graph.data.rows.entities.names = ["X", "Y", "Z"]
                 graph.data.columns.entities.names = ["A", "B", "C", "D"]
                 test_html(graph, "heatmap.annotations.dendogram.gaps.html")
+                return nothing
+            end
+
+            # The browser script moves the gaps of a figure laid out at one size to where the layout at another size
+            # puts them: the positions, the boundaries, the dendogram lines, the ticks, the ranges and the gap shapes.
+            nested_test("pixels") do
+                graph.data.rows.arrangement.groups.vector = [1, 2, 2]
+                graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
+                graph.data.rows.entities.names = ["X", "Y", "Z"]
+                graph.data.columns.entities.names = ["A", "B", "C", "D"]
+                @test isempty(pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900)))
+                @test isempty(pixels_mismatches(graph; from_size = PixelSize(1300, 900), to_size = PixelSize(500, 700)))
+                meta = JSON.parse(graph.scripted_json)["layout"]["meta"]["some_graphs_pixels"]
+                @test sort(collect(keys(meta["scalars"]))) == ["columns", "rows"]
+                paths = Set(patch["path"] for patch in meta["patches"])
+                @test "x" in paths && "y" in paths
+                for (prefix, suffix) in (("", ".range"), ("", ".tickvals"), ("shapes[", ".x0"), ("shapes[", ".y1"))
+                    @test any(startswith(path, prefix) && endswith(path, suffix) for path in paths)
+                end
+                @test !occursin("some_graphs_pixels", graph.json)
                 return nothing
             end
         end

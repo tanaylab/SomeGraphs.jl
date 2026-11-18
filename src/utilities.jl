@@ -1810,6 +1810,67 @@ end
 # The most times a layout is built, while its margins don't settle.
 const MAX_LAYOUT_PASSES = 4
 
+# What `SOME_GRAPHS_SCRIPT` needs to keep the pixel sizes of a scripted figure exact when a browser draws it at another
+# size than its layout was built for. Each patch sets a field of the figure to `base + rate * scalar`, and each scalar
+# is computed from the plot's size as drawn (see `add_pixel_scalar!`). They are written into the layout's `meta`.
+@kwdef struct PixelPatches  # NOLINT
+    scalars::Dict{String, Dict{String, Any}} = Dict{String, Dict{String, Any}}()
+    patches::Vector{Dict{String, Any}} = Dict{String, Any}[]
+end
+
+# Add to the `pixel_patches` a scalar of this `name`, computed from the plot's length `L` in pixels along the `axis`
+# (`"x"` or `"y"`). By default it is `1 / L`. With `entries` it is `entries / (part[1] * L + part[2] - gap_pixels)`: the
+# data units per pixel of the entries of a side of a heatmap, whose own part of the axis is `part[1] * L + part[2]`
+# pixels, and whose gaps take `gap_pixels` of it.
+function add_pixel_scalar!(
+    pixel_patches::PixelPatches,
+    name::AbstractString;
+    axis::AbstractString,
+    entries::Maybe{Integer} = nothing,
+    gap_pixels::Maybe{Integer} = nothing,
+    part::Maybe{AbstractVector{<:Real}} = nothing,
+)::Nothing
+    scalar = Dict{String, Any}("axis" => axis)
+    if entries !== nothing
+        @assert gap_pixels !== nothing && part !== nothing
+        scalar["entries"] = entries
+        scalar["gap_pixels"] = gap_pixels
+        scalar["part"] = part
+    end
+    pixel_patches.scalars[name] = scalar
+    return nothing
+end
+
+# Add to the `pixel_patches` a patch which sets the field at the `path` to `base + rate * scalar`, element by element if
+# these are vectors (whose `missing` elements stay `missing`). The `path` is that of a field of the `trace` (its index
+# from 0), or else of the layout, as Plotly's `update` takes it (e.g. `"xaxis2.range"` or `"shapes[3].x0"`).
+function add_pixel_patch!(
+    pixel_patches::PixelPatches;
+    trace::Maybe{Integer} = nothing,
+    path::AbstractString,
+    scalar::AbstractString,
+    base::Any,
+    rate::Any,
+)::Nothing
+    @assert haskey(pixel_patches.scalars, scalar)
+    patch = Dict{String, Any}("path" => path, "scalar" => scalar, "base" => base, "rate" => rate)
+    if trace !== nothing
+        patch["trace"] = trace
+    end
+    push!(pixel_patches.patches, patch)
+    return nothing
+end
+
+# The `base` and the `rate` of a value which is affine in a scalar, from its values (numbers, or vectors of numbers and
+# `missing`) for two different values of the scalar.
+function affine_coefficients(value_of::Function, scalar_1::Real, scalar_2::Real)::Tuple{Any, Any}
+    value_1 = value_of(scalar_1)
+    value_2 = value_of(scalar_2)
+    rate = (value_2 .- value_1) ./ (scalar_2 - scalar_1)  # NOJET
+    base = value_1 .- rate .* scalar_1
+    return (base, rate)
+end
+
 # The `graph`, or a copy of it whose figure `size` holds the dimensions of the `figure_size` which are given by its
 # `data_size`. The copy shares everything else with the `graph`.
 function sized_graph(graph::Graph, figure_size::PixelSize)::Graph
