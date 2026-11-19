@@ -619,13 +619,46 @@ nested_test("series_bars") do
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
-        nested_test("gap") do
+        nested_test("separate") do
             graph.configuration.stacking = StackValues
-            graph.configuration.series_gap = 20
+            graph.configuration.sub_graphs.separate = true
             @test_throws chomp("""
                                ArgumentError: can't specify both graph.configuration.stacking
-                               and graph.configuration.series_gap
+                               and graph.configuration.sub_graphs.separate
                                """) validate(ValidationContext(["graph"]), graph)
+        end
+
+        nested_test("gap") do
+            graph.configuration.sub_graphs.gap = 20
+            message =
+                "can't specify graph.configuration.sub_graphs.gap " * "w/o graph.configuration.sub_graphs.separate"
+            @test_throws message validate(ValidationContext(["graph"]), graph)
+        end
+
+        nested_test("minimal_size") do
+            graph.configuration.sub_graphs.minimal_size = 20
+            message =
+                "can't specify graph.configuration.sub_graphs.minimal_size " *
+                "w/o graph.configuration.sub_graphs.separate"
+            @test_throws message validate(ValidationContext(["graph"]), graph)
+        end
+
+        nested_test("~gap") do
+            graph.configuration.sub_graphs.separate = true
+            graph.configuration.sub_graphs.gap = -1
+            @test_throws "ArgumentError: too low graph.configuration.sub_graphs.gap: -1" validate(
+                ValidationContext(["graph"]),
+                graph,
+            )
+        end
+
+        nested_test("~minimal_size") do
+            graph.configuration.sub_graphs.separate = true
+            graph.configuration.sub_graphs.minimal_size = -1
+            @test_throws "ArgumentError: too low graph.configuration.sub_graphs.minimal_size: -1" validate(
+                ValidationContext(["graph"]),
+                graph,
+            )
         end
 
         nested_test("log") do
@@ -674,7 +707,8 @@ nested_test("series_bars") do
             # An explicit size too small for what the graph spends on annotations and gaps is an error.
             nested_test("size") do
                 graph.configuration.figure.size.height = 450
-                graph.configuration.series_gap = 40
+                graph.configuration.sub_graphs.separate = true
+                graph.configuration.sub_graphs.gap = 40
                 graph.configuration.annotations.size = 360
                 graph.configuration.annotations.gap = 320
                 @test_throws "ArgumentError: too low graph.configuration.figure.size.height: 450" graph.fig
@@ -708,11 +742,12 @@ nested_test("series_bars") do
             graph.data.series[1].values.title = "Values"
             graph.data.series[1].name = "Foo"
             graph.data.series[2].name = "Bar"
-            graph.configuration.series_gap = 4
+            graph.configuration.sub_graphs.separate = true
+            graph.configuration.sub_graphs.gap = 4
             @test_throws chomp(
                 """
                 ArgumentError: can't specify both graph.data.series[*].values.title and graph.data.series[*].name
-                together with graph.configuration.series_gap
+                together with graph.configuration.sub_graphs.separate
                 """,
             ) validate(ValidationContext(["graph"]), graph)
         end
@@ -790,7 +825,8 @@ nested_test("series_bars") do
                     end
 
                     nested_test("gap") do
-                        graph.configuration.series_gap = 20
+                        graph.configuration.sub_graphs.separate = true
+                        graph.configuration.sub_graphs.gap = 20
 
                         nested_test("()") do
                             test_html(graph, "series_bars.$(orientation_name).mirrored.pairs.gap.html")
@@ -875,10 +911,22 @@ nested_test("series_bars") do
             end
 
             nested_test("gap") do
-                graph.configuration.series_gap = 20
+                graph.configuration.sub_graphs.separate = true
+                graph.configuration.sub_graphs.gap = 20
 
                 nested_test("()") do
                     test_html(graph, "series_bars.$(orientation_name).gap.html")
+                    return nothing
+                end
+
+                # Each separate sub-graph is at least its minimal size along the value axis, so the figure grows to fit
+                # them, and an explicit size too small for them is an error.
+                nested_test("minimal_size") do
+                    graph.configuration.sub_graphs.minimal_size = 400
+                    dimension = orientation_value == VerticalValues ? :height : :width
+                    @test getfield(graph.sizes.net_data, dimension) >= 800
+                    setfield!(graph.configuration.figure.size, dimension, 450)
+                    @test_throws "ArgumentError: too low graph.configuration.figure.size.$(dimension): 450" graph.fig
                     return nothing
                 end
 

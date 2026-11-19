@@ -55,6 +55,7 @@ export StackFractions
 export StackValues
 export Stacking
 export StaticFigure
+export SubGraphsConfiguration
 export ValuesOrientation
 export VectorEntitiesData
 export VectorHoverLine
@@ -2893,6 +2894,54 @@ function Validations.validate(context::ValidationContext, annotation_size::Annot
     end
 
     return nothing
+end
+
+"""
+    @kwdef mutable struct SubGraphsConfiguration <: Validated
+        separate::Bool = false
+        gap::Integer = 10
+        minimal_size::Integer = 10
+    end
+
+Specify whether the parts of a graph (e.g., its series or distributions) are shown in `separate` sub-graphs, next to
+each other. If so, the `gap` between the sub-graphs is in pixels; if zero, they are adjacent. Each sub-graph is at least
+`minimal_size` pixels along the axis they are laid out on. That is, the least net data area along that axis (see
+[`FigureConfiguration`](@ref)) is at least the number of sub-graphs times the `minimal_size`. If not `separate`, the
+`gap` and `minimal_size` must be left at their defaults.
+"""
+@kwdef mutable struct SubGraphsConfiguration <: Validated
+    separate::Bool = false
+    gap::Integer = 10
+    minimal_size::Integer = 10
+end
+
+function visit_graph_parts(visitor::Function, part::SubGraphsConfiguration, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+function Validations.validate(context::ValidationContext, sub_graphs_configuration::SubGraphsConfiguration)::Nothing
+    for (field, value) in
+        (("gap", sub_graphs_configuration.gap), ("minimal_size", sub_graphs_configuration.minimal_size))
+        if value != 10 && !sub_graphs_configuration.separate
+            throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).separate"))
+        end
+    end
+
+    validate_in(context, "gap") do
+        return validate_is_at_least(context, sub_graphs_configuration.gap, 0)
+    end
+
+    validate_in(context, "minimal_size") do
+        return validate_is_at_least(context, sub_graphs_configuration.minimal_size, 0)
+    end
+
+    return nothing
+end
+
+# The gap between separate sub-graphs, or `nothing` if they aren't separate.
+function sub_graphs_gap(sub_graphs_configuration::SubGraphsConfiguration)::Maybe{Integer}
+    return sub_graphs_configuration.separate ? sub_graphs_configuration.gap : nothing
 end
 
 end  # module

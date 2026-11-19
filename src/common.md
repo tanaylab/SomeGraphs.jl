@@ -183,6 +183,7 @@ SomeGraphs.Common.COLOR_SCALES_LOCK
 ```@docs
 SomeGraphs.Common.AnnotationData
 SomeGraphs.Common.AnnotationSize
+SomeGraphs.Common.SubGraphsConfiguration
 SomeGraphs.Common.VectorValuesData
 SomeGraphs.Common.VectorEntitiesData
 SomeGraphs.Common.VectorHoverLine

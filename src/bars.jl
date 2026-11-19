@@ -22,6 +22,7 @@ using PlotlyBase
 
 import ..Common.categorical_colors_dict
 import ..Common.is_categorical_axis
+import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.visit_graph_fields
@@ -42,6 +43,7 @@ import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
+import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.sub_graphs_gaps
@@ -410,7 +412,7 @@ end
         values_orientation::ValuesOrientation = VerticalValues
         bars::BarsConfiguration = BarsConfiguration()
         annotations::AnnotationSize = AnnotationSize()
-        series_gap::Maybe{Integer} = nothing
+        sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration()
         stacking::Maybe{Stacking} = nothing
         mirrored::Bool = false
     end
@@ -419,10 +421,10 @@ Configure a graph for showing multiple series of bars.
 
 This is similar to [`BarsGraphConfiguration`](@ref), without the `colors` and `value_bands` (the colors of the bars are
 those of their series), and with an optional `stacking` for stacking the bars of the different series on top of each
-other. Alternatively, specifying a `series_gap` will plot each series in its own separate sub-graph; stacking can't be
-combined with a `series_gap`. The `series_gap` is in pixels. If zero the graphs will be adjacent. If neither is
-specified, then the bars will be shown in groups (adjacent to each other) with the `bars.gap` between the groups.
-Stacking can't be combined with a log `value_axis`.
+other. Alternatively, setting `sub_graphs.separate` will plot each series in its own separate sub-graph (see
+[`SubGraphsConfiguration`](@ref)); stacking can't be combined with separate sub-graphs. If neither is specified, then
+the bars will be shown in groups (adjacent to each other) with the `bars.gap` between the groups. Stacking can't be
+combined with a log `value_axis`.
 
 The `value_axis` always shows zero, which is where a bar is measured from, however far from it the values are - so the
 bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`)
@@ -431,8 +433,9 @@ overrides this. A log scale never reaches zero, so there a bar is measured from 
 If `mirrored`, the series are read in pairs, so their number must be even. The 1st series of each pair grows to the left
 (or down) and the 2nd to the right (or up), away from the bar axis they share - a butterfly graph. Each pair therefore
 needs a value axis per side, and both of them show the same range, so the two sides are drawn to the same scale.
-Without a `series_gap` all the pairs share the same two value axes and are shown as groups (or stacked, given
-`stacking`); with one, each pair is given two value axes of its own and the `series_gap` separates the pairs.
+Without separate sub-graphs all the pairs share the same two value axes and are shown as groups (or stacked, given
+`stacking`). With them, each pair is a sub-graph, with two value axes of its own, and the `sub_graphs.gap` separates the
+pairs.
 """
 @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -441,7 +444,7 @@ Without a `series_gap` all the pairs share the same two value axes and are shown
     values_orientation::ValuesOrientation = VerticalValues
     bars::BarsConfiguration = BarsConfiguration()
     annotations::AnnotationSize = AnnotationSize()
-    series_gap::Maybe{Integer} = nothing
+    sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration()
     stacking::Maybe{Stacking} = nothing
     mirrored::Bool = false
 end
@@ -457,15 +460,12 @@ function Validations.validate(context::ValidationContext, configuration::SeriesB
     validate_bar_axis(context, configuration.bar_axis)
     validate_field(context, "bars", configuration.bars)
     validate_field(context, "annotations", configuration.annotations)
+    validate_field(context, "sub_graphs", configuration.sub_graphs)
 
-    validate_in(context, "series_gap") do
-        return validate_is_at_least(context, configuration.series_gap, 0)
-    end
-
-    if configuration.stacking !== nothing && configuration.series_gap !== nothing
+    if configuration.stacking !== nothing && configuration.sub_graphs.separate
         throw(ArgumentError("""
                             can't specify both $(location(context)).stacking
-                            and $(location(context)).series_gap
+                            and $(location(context)).sub_graphs.separate
                             """))
     end
 
@@ -492,8 +492,8 @@ end
 
 One series of a [`SeriesBarsGraphData`](@ref). The `values` are required and numeric, one per bar; their title is the
 value axis title shared by all the series. The `bars` hold the hovers and mask of the bars of this series alone. The
-`name` is shown in the legend (or, if using `series_gap`, as the title of the series' own axis; the names can't then be
-combined with a title of the values). The `hover` (if any) is
+`name` is shown in the legend (or, with separate sub-graphs, as the title of the series' own axis; the names can't then
+be combined with a title of the values). The `hover` (if any) is
 prefixed to the hover of each bar of the series. A series which is not `is_shown` is left out of the graph. All the bars
 of a series have the same `color`; a `nothing` means the color is chosen automatically by Plotly.
 """
@@ -550,9 +550,9 @@ not an order, as they line up with the shared bars. When stacking, a series can'
 `StackFractions` the (scaled) values must not be negative. At least one series must be `is_shown`. You can even add
 annotations to the bars.
 
-If `order` is specified, we draw the series in that order. Stacked, this is the order of the stack from its base; with a
-`series_gap`, this is the order of the series' own axes. The `order` describes all the series, including the ones that
-are not `is_shown`; these are then left out, so hiding a series shifts the rest rather than leaving a gap.
+If `order` is specified, we draw the series in that order. Stacked, this is the order of the stack from its base; with
+separate sub-graphs, this is the order of the series' own axes. The `order` describes all the series, including the ones
+that are not `is_shown`; these are then left out, so hiding a series shifts the rest rather than leaving a gap.
 
 The hover of a bar in a series is the `hover` of the series, then the shared hover of the bar, then the hover of the bar
 in the series, skipping whichever is not specified.
@@ -668,7 +668,7 @@ end
 function series_arrangement(graph::SeriesBarsGraph)::SeriesArrangement
     series = graph.data.series
     ordered_indices = prefer_data(graph.data.order, 1:length(series))
-    has_gap = graph.configuration.series_gap !== nothing
+    is_separate = graph.configuration.sub_graphs.separate
 
     series_indices = Int[]
     axis_indices = Int[]
@@ -677,10 +677,10 @@ function series_arrangement(graph::SeriesBarsGraph)::SeriesArrangement
         for series_index in ordered_indices
             if series[series_index].is_shown
                 push!(series_indices, series_index)
-                push!(axis_indices, has_gap ? length(series_indices) : 1)
+                push!(axis_indices, is_separate ? length(series_indices) : 1)
             end
         end
-        n_axes = has_gap ? length(series_indices) : 1
+        n_axes = is_separate ? length(series_indices) : 1
     else
         n_pairs = 0
         for pair_position in 1:(length(ordered_indices) ÷ 2)
@@ -692,11 +692,11 @@ function series_arrangement(graph::SeriesBarsGraph)::SeriesArrangement
             for (side, side_index) in enumerate(sides_indices)
                 if series[side_index].is_shown
                     push!(series_indices, side_index)
-                    push!(axis_indices, has_gap ? 2 * (n_pairs - 1) + side : side)
+                    push!(axis_indices, is_separate ? 2 * (n_pairs - 1) + side : side)
                 end
             end
         end
-        n_axes = has_gap ? 2 * n_pairs : 2
+        n_axes = is_separate ? 2 * n_pairs : 2
     end
 
     return SeriesArrangement(series_indices, axis_indices, n_axes)
@@ -755,11 +755,11 @@ function Common.validate_graph(graph::SeriesBarsGraph)::Nothing
 
     if series_value_axis_title(graph) !== nothing &&
        any(graph.data.series[series_index].name !== nothing for series_index in arrangement.series_indices) &&
-       graph.configuration.series_gap !== nothing
+       graph.configuration.sub_graphs.separate
         throw(
             ArgumentError(
                 "can't specify both graph.data.series[*].values.title and graph.data.series[*].name\n" *
-                "together with graph.configuration.series_gap",
+                "together with graph.configuration.sub_graphs.separate",
             ),
         )
     end
@@ -813,7 +813,7 @@ function data_gaps(graph::SeriesBarsGraph)::PixelsSpent
     # graph (see `is_annotations_spine`).
     gaps = sub_graphs_gaps(;
         n_graphs = series_arrangement(graph).n_axes,
-        graphs_gap = graph.configuration.series_gap,
+        graphs_gap = sub_graphs_gap(graph.configuration.sub_graphs),
         mirrored = graph.configuration.mirrored,
     )
     if is_annotations_spine(graph)
@@ -829,6 +829,24 @@ function data_gaps(graph::SeriesBarsGraph)::PixelsSpent
         return PixelsSpent(Pair{String, Int}[], gaps)
     else
         return PixelsSpent(gaps, Pair{String, Int}[])
+    end
+end
+
+function least_net_data_size(graph::SeriesBarsGraph)::PixelSize
+    # Each separate sub-graph (a series, or a pair of series if mirrored) is at least the `minimal_size` along the value
+    # axis, which the sub-graphs are placed along.
+    minimal_net_data_size = graph.configuration.figure.minimal_net_data_size
+    sub_graphs = graph.configuration.sub_graphs
+    if !sub_graphs.separate
+        return minimal_net_data_size
+    end
+    n_axes = series_arrangement(graph).n_axes
+    n_sub_graphs = graph.configuration.mirrored ? div(n_axes, 2) : n_axes
+    least_length = n_sub_graphs * sub_graphs.minimal_size
+    if graph.configuration.values_orientation == VerticalValues
+        return PixelSize(minimal_net_data_size.width, max(minimal_net_data_size.height, least_length))
+    else
+        return PixelSize(max(minimal_net_data_size.width, least_length), minimal_net_data_size.height)
     end
 end
 
@@ -862,14 +880,15 @@ function mirror_value_axis_index(value_axis_index::Integer)::Int
     return value_axis_index + (value_axis_index % 2 == 1 ? 1 : -1)
 end
 
-# The gap between the value axes. Mirrored, the two axes of a pair are adjacent whether or not there is a `series_gap`
-# between the pairs, so they are laid out with an explicit zero gap rather than with no gap at all - which would place
-# them on top of each other.
+# The gap between the value axes. Mirrored, the two axes of a pair are adjacent whether or not the pairs are separate
+# sub-graphs, so they are laid out with an explicit zero gap rather than with no gap at all - which would place them on
+# top of each other.
 function value_axes_gap(configuration::SeriesBarsGraphConfiguration)::Maybe{Real}
+    gap = sub_graphs_gap(configuration.sub_graphs)
     if configuration.mirrored
-        return configuration.series_gap === nothing ? 0.0 : configuration.series_gap
+        return gap === nothing ? 0.0 : gap
     else
-        return configuration.series_gap
+        return gap
     end
 end
 
@@ -908,7 +927,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
 
     show_in_legend =
         any(graph.data.series[series_index].name !== nothing for series_index in series_indices) &&
-        graph.configuration.series_gap === nothing
+        !graph.configuration.sub_graphs.separate
     has_hovers = false
 
     for (position, series_index) in enumerate(series_indices)
@@ -1502,7 +1521,7 @@ function bars_layout(;
             axis_index = value_axis_position + n_annotations
             # Only an axis of its own can be titled by a series; when the pairs share their axes, the series are named
             # in the legend instead.
-            if graph.configuration.series_gap === nothing
+            if !graph.configuration.sub_graphs.separate
                 title = prefer_data(value_axis_title, graph.configuration.value_axis.title)
             else
                 @assert series_index_per_axis !== nothing

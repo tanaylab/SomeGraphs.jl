@@ -267,7 +267,7 @@ graph = distributions_graph(;
         DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
     ],
 )
-graph.configuration.distributions_gap = 80
+graph.configuration.sub_graphs.gap = 80
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -282,7 +282,7 @@ graph = distributions_graph(;
         DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
     ],
 )
-graph.configuration.distributions_gap = nothing
+graph.configuration.sub_graphs.separate = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -297,7 +297,7 @@ graph = distributions_graph(;
         DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), name = "Bar"),
     ],
 )
-graph.configuration.distributions_gap = nothing
+graph.configuration.sub_graphs.separate = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```

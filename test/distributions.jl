@@ -219,12 +219,10 @@ function test_distributions(  # UNTESTED
                     end
 
                     nested_test("!gap") do
-                        graph.configuration.distributions_gap = nothing
+                        graph.configuration.sub_graphs.separate = false
 
                         if contains(kind, "box")
-                            message =
-                                "overlay (no graph.configuration.distributions_gap " *
-                                "specified) for box distributions"
+                            message = "overlay (no graph.configuration.sub_graphs.separate) " * "for box distributions"
                             @test_throws message validate(ValidationContext(["graph"]), graph)
                         else
                             nested_test("()") do
@@ -675,11 +673,11 @@ nested_test("distributions") do
         end
 
         nested_test("~series_axis_title") do
-            graph.configuration.distributions_gap = nothing
+            graph.configuration.sub_graphs.separate = false
             graph.data.series_axis_title = "Series"
             @test_throws chomp("""
                                ArgumentError: can't specify graph.data.series_axis_title: Series
-                               for overlay (no graph.configuration.distributions_gap)
+                               for overlay (no graph.configuration.sub_graphs.separate)
                                """) graph.fig
         end
 
@@ -700,12 +698,24 @@ nested_test("distributions") do
         end
 
         nested_test("~series_axis_overlay") do
-            graph.configuration.distributions_gap = nothing
+            graph.configuration.sub_graphs.separate = false
             graph.configuration.series_axis.ticks_angle = 45
             @test_throws chomp("""
                                ArgumentError: specified graph.configuration.series_axis
-                               for overlay (no graph.configuration.distributions_gap)
+                               for overlay (no graph.configuration.sub_graphs.separate)
                                """) graph.fig
+        end
+
+        # Each separate sub-graph is at least its minimal size along the density axis, so the figure grows to fit them,
+        # and an explicit size too small for them is an error.
+        nested_test("minimal_size") do
+            graph.configuration.sub_graphs.minimal_size = 400
+            n_distributions = length(graph.data.distributions)
+            dimension = graph.configuration.distribution.values_orientation == VerticalValues ? :width : :height
+            @test getfield(graph.sizes.net_data, dimension) >= 400 * n_distributions
+            setfield!(graph.configuration.figure.size, dimension, 450)
+            @test_throws "ArgumentError: too low graph.configuration.figure.size.$(dimension): 450" graph.fig
+            return nothing
         end
 
         nested_test("~both_axis_titles") do

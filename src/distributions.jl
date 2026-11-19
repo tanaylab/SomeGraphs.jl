@@ -31,6 +31,7 @@ using ..Validations
 
 import ..Common.is_categorical_axis
 import ..Common.is_default_axis
+import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.visit_graph_fields
@@ -45,6 +46,7 @@ import ..Utilities.add_labels!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.data_gaps
 import ..Utilities.finalize_layout
+import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.rotated_label_extent
 import ..Utilities.set_layout_pixel_patches!
@@ -268,24 +270,24 @@ end
         value_bands::BandsConfiguration = BandsConfiguration()
         density_axis::AxisConfiguration = AxisConfiguration()
         series_axis::AxisConfiguration = AxisConfiguration()
-        distributions_gap::Maybe{Integer} = 10
+        sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration(; separate = true)
     end
 
 Configure a graph for showing multiple distributions.
 
 This is similar to [`DistributionGraphConfiguration`](@ref), with additions to deal with having multiple distributions.
 The `density_axis` configures the inner density axis as in the single-distribution graph, except for its `title`. The
-inner density axis is titled by the `density_axis_title` of the data. With a gap, the `density_axis.title` is a fallback
-title of the cross-series names axis instead, so it can't be combined with a `series_axis.title`.
+inner density axis is titled by the `density_axis_title` of the data. With separate sub-graphs, the `density_axis.title`
+is a fallback title of the cross-series names axis instead, so it can't be combined with a `series_axis.title`.
 
-If `distributions_gap` is set to `nothing`, overlay the distributions on top of each other; this can't be done for the
-box styles. Otherwise, the distributions are plotted next to each other, with the `distributions_gap` between them, in
-pixels. If zero the graphs will be adjacent.
+By default, the distributions are plotted next to each other, each in its own sub-graph (see
+[`SubGraphsConfiguration`](@ref)). If `sub_graphs.separate` is false, overlay the distributions on top of each other;
+this can't be done for the box styles.
 
-When there is a gap, the `series_axis` configures the cross-series names axis (the per-series names shown next to the
-sub-graphs). Only its `show_ticks` (whether to show the names), `ticks_angle` (by default the names are shown parallel
-to the axis, as if they were its title) and `title` are used; the numeric and grid fields are not applicable. Without a
-gap, the `series_axis` must be left at its default.
+With separate sub-graphs, the `series_axis` configures the cross-series names axis (the per-series names shown next to
+the sub-graphs). Only its `show_ticks` (whether to show the names), `ticks_angle` (by default the names are shown
+parallel to the axis, as if they were its title) and `title` are used; the numeric and grid fields are not applicable.
+Otherwise, the `series_axis` must be left at its default.
 """
 @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -294,7 +296,7 @@ gap, the `series_axis` must be left at its default.
     value_bands::BandsConfiguration = BandsConfiguration()
     density_axis::AxisConfiguration = AxisConfiguration()
     series_axis::AxisConfiguration = AxisConfiguration()
-    distributions_gap::Maybe{Integer} = 10
+    sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration(; separate = true)
 end
 
 function Common.visit_graph_parts(
@@ -316,11 +318,11 @@ function Validations.validate(
     validate_field(context, "value_bands", configuration.value_bands, configuration.value_axis)
     validate_field(context, "density_axis", configuration.density_axis)
 
-    validate_is_at_least(context, configuration.distributions_gap, 0)
+    validate_field(context, "sub_graphs", configuration.sub_graphs)
 
-    if configuration.distributions_gap === nothing && configuration.distribution.style in
+    if !configuration.sub_graphs.separate && configuration.distribution.style in
        (BoxDistribution, BoxOutliersDistribution, ViolinBoxDistribution, CurveBoxDistribution)
-        throw(ArgumentError("overlay (no $(location(context)).distributions_gap specified) for box distributions"))
+        throw(ArgumentError("overlay (no $(location(context)).sub_graphs.separate) for box distributions"))
     end
 
     if configuration.density_axis.scale.log_base !== nothing
@@ -362,11 +364,11 @@ function Validations.validate(
         )
     end
 
-    if configuration.distributions_gap === nothing && !is_default_axis(configuration.series_axis)
+    if !configuration.sub_graphs.separate && !is_default_axis(configuration.series_axis)
         throw(
             ArgumentError(
                 "specified $(location(context)).series_axis\n" *
-                "for overlay (no $(location(context)).distributions_gap)",
+                "for overlay (no $(location(context)).sub_graphs.separate)",
             ),
         )
     end
@@ -492,8 +494,8 @@ If `order` is specified, we reorder the distributions accordingly. This allows c
 appear on top of the others.
 
 The `density_axis_title` titles the inner density axis. The `series_axis_title` titles the cross-series names axis and
-may only be specified when there is a gap (`distributions_gap` is not `nothing`). At most one of the two may be
-specified; when there is a gap, whichever is given is used to title the series axis.
+may only be specified with separate sub-graphs (`sub_graphs.separate`). At most one of the two may be specified; with
+separate sub-graphs, whichever is given is used to title the series axis.
 """
 @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
     figure_title::Maybe{AbstractString} = nothing
@@ -706,10 +708,10 @@ function Common.validate_graph(graph::DistributionsGraph)::Nothing
                                   """)))
     end
 
-    if graph.data.series_axis_title !== nothing && graph.configuration.distributions_gap === nothing
+    if graph.data.series_axis_title !== nothing && !graph.configuration.sub_graphs.separate
         throw(ArgumentError(chomp("""
                                   can't specify graph.data.series_axis_title: $(graph.data.series_axis_title)
-                                  for overlay (no graph.configuration.distributions_gap)
+                                  for overlay (no graph.configuration.sub_graphs.separate)
                                   """)))
     end
 
@@ -788,7 +790,7 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
         hovers =
             displayed_hovers(distribution, length(values); points_title = graph.configuration.distribution.points_title)
         has_hovers |= hovers !== nothing
-        if graph.configuration.distributions_gap === nothing && distribution.name !== nothing
+        if !graph.configuration.sub_graphs.separate && distribution.name !== nothing
             push!(legend_labels, distribution.name)
         end
 
@@ -805,11 +807,11 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
                 sub_graph = SubGraph(;
                     index = position,
                     n_graphs = n_distributions,
-                    graphs_gap = graph.configuration.distributions_gap,
+                    graphs_gap = sub_graphs_gap(graph.configuration.sub_graphs),
                 ),
                 implicit_values_range,
                 scale_group = "Distributions",
-                is_one_of_many = graph.configuration.distributions_gap === nothing,
+                is_one_of_many = !graph.configuration.sub_graphs.separate,
             ),
         )
         collect_hidden_values_range!(implicit_values_range, graph.configuration.value_axis, distribution)
@@ -820,7 +822,7 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
             traces;
             letter = graph.configuration.distribution.values_orientation == VerticalValues ? "y" : "x",
             twin_index = 2,
-            n_cross_axes = graph.configuration.distributions_gap === nothing ? 1 : n_distributions,
+            n_cross_axes = graph.configuration.sub_graphs.separate ? n_distributions : 1,
         )
     end
 
@@ -850,12 +852,28 @@ function data_gaps(graph::DistributionsGraph)::PixelsSpent
     # The distributions are placed along the density axis.
     gaps = sub_graphs_gaps(;
         n_graphs = length(displayed_distributions(graph)),
-        graphs_gap = graph.configuration.distributions_gap,
+        graphs_gap = sub_graphs_gap(graph.configuration.sub_graphs),
     )
     if graph.configuration.distribution.values_orientation == VerticalValues
         return PixelsSpent(gaps, Pair{String, Int}[])
     else
         return PixelsSpent(Pair{String, Int}[], gaps)
+    end
+end
+
+function least_net_data_size(graph::DistributionsGraph)::PixelSize
+    # Each separate sub-graph (a distribution) is at least the `minimal_size` along the density axis, which the
+    # sub-graphs are placed along.
+    minimal_net_data_size = graph.configuration.figure.minimal_net_data_size
+    sub_graphs = graph.configuration.sub_graphs
+    if !sub_graphs.separate
+        return minimal_net_data_size
+    end
+    least_length = length(displayed_distributions(graph)) * sub_graphs.minimal_size
+    if graph.configuration.distribution.values_orientation == VerticalValues
+        return PixelSize(max(minimal_net_data_size.width, least_length), minimal_net_data_size.height)
+    else
+        return PixelSize(minimal_net_data_size.width, max(minimal_net_data_size.height, least_length))
     end
 end
 
@@ -1100,7 +1118,7 @@ function distribution_layout(;
     # Only the density axis is split per distribution; the value axis is shared by all of them, so the value bands
     # apply to a graph of multiple distributions just as they do to a graph of a single one. They are pushed once per
     # sub-graph, using its own density axis, so they do not stretch across the gaps between the distributions.
-    if graph isa DistributionsGraph && graph.configuration.distributions_gap !== nothing
+    if graph isa DistributionsGraph && graph.configuration.sub_graphs.separate
         n_sub_graphs = length(displayed_distributions(graph))
     else
         n_sub_graphs = 1
@@ -1219,7 +1237,7 @@ function distribution_layout(;
 
             distributions = graph.data.distributions[displayed_distributions(graph)]
             counts = Int[length(displayed_values(distribution)) for distribution in distributions]
-            distributions_gap = graph.configuration.distributions_gap
+            distributions_gap = sub_graphs_gap(graph.configuration.sub_graphs)
             if distributions_gap === nothing
                 n_distributions = 1
             else
@@ -1308,7 +1326,7 @@ function distribution_layout(;
 
             distributions = graph.data.distributions[displayed_distributions(graph)]
             n_distributions = length(distributions)
-            distributions_gap = graph.configuration.distributions_gap
+            distributions_gap = sub_graphs_gap(graph.configuration.sub_graphs)
             labels_range = histogram_density_labels_range(
                 graph.configuration,
                 maximum(length(displayed_values(distribution)) for distribution in distributions; init = 0),
@@ -1430,7 +1448,7 @@ function maybe_push_series_annotations!(
     sides_content::SidesContent,
     pixel_length::Real,
 )::Nothing
-    if graph.configuration.distributions_gap !== nothing
+    if graph.configuration.sub_graphs.separate
         push_series_annotations!(layout, graph, value_axis_letter, density_axis_letter, sides_content, pixel_length)
     end
     return nothing
@@ -1521,7 +1539,7 @@ function push_series_annotations!(
                         SubGraph(;
                             index,
                             n_graphs = n_distributions,
-                            graphs_gap = configuration.distributions_gap,
+                            graphs_gap = sub_graphs_gap(configuration.sub_graphs),
                             pixel_length,
                         ),
                     ),
