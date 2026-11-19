@@ -362,7 +362,7 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     figure = graph_to_figure(graph; kind = StaticFigure)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
-    PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)
+    PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)  # NOJET
     bytes = take!(image)
     if format == "svg"
         return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))

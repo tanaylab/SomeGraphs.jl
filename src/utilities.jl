@@ -4163,7 +4163,7 @@ function configured_colors(;
             color_palette_values = Float32[entry[1] for entry in continuous_palette]
             scaled_colors_palette_values = scale_axis_values(colors_configuration.scale, color_palette_values)
             @assert scaled_colors_palette_values !== nothing
-            implicit_scaled_colors_range =  # NOJET
+            implicit_scaled_colors_range =
                 Range(; minimum = scaled_colors_palette_values[1], maximum = scaled_colors_palette_values[end])
             final_colors_range = final_scaled_range(implicit_scaled_colors_range, colors_configuration.scale)
 
