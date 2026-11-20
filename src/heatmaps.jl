@@ -152,20 +152,20 @@ end
 
 """
     @kwdef mutable struct HeatmapSideConfiguration <: Validated
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
         show_ticks::Bool = true
-        ticks_angle::Maybe{Real} = nothing
+        ticks_angle::Maybe{Float32} = nothing
         annotations::AnnotationSize = AnnotationSize()
         tree_source::Maybe{TreeSource} = nothing
         order_source::Maybe{OrderSource} = nothing
         linkage::Maybe{HeatmapLinkage} = nothing
         metric::Maybe{PreMetric} = nothing
         include_hidden::Bool = true
-        groups_gap::Integer = 5
-        subgroups_gap::Integer = 0
-        dendogram_size::Integer = 0
+        groups_gap::Int = 5
+        subgroups_gap::Int = 0
+        dendogram_size::Int = 0
         dendogram_line::LineConfiguration = LineConfiguration()
-        max_entries_per_pixel::Integer = 10
+        max_entries_per_pixel::Int = 10
     end
 
 Configure one side (the rows or the columns) of a heatmap. The `title` is shown on the axis of the side. The
@@ -266,20 +266,20 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
 `is_filled` field shouldn't be set as it has no meaning here.
 """
 @kwdef mutable struct HeatmapSideConfiguration <: Validated
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
     show_ticks::Bool = true
-    ticks_angle::Maybe{Real} = nothing
+    ticks_angle::Maybe{Float32} = nothing
     annotations::AnnotationSize = AnnotationSize()
     tree_source::Maybe{TreeSource} = nothing
     order_source::Maybe{OrderSource} = nothing
     linkage::Maybe{HeatmapLinkage} = nothing
     metric::Maybe{PreMetric} = nothing
     include_hidden::Bool = true
-    groups_gap::Integer = 5
-    subgroups_gap::Integer = 0
-    dendogram_size::Integer = 0
+    groups_gap::Int = 5
+    subgroups_gap::Int = 0
+    dendogram_size::Int = 0
     dendogram_line::LineConfiguration = LineConfiguration()
-    max_entries_per_pixel::Integer = 10
+    max_entries_per_pixel::Int = 10
 end
 
 function Common.visit_graph_parts(visitor::Function, part::HeatmapSideConfiguration, visited::Base.IdSet)::Nothing
@@ -533,7 +533,7 @@ end
 
 """
     @kwdef mutable struct HeatmapGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         entries::MatrixValuesData = MatrixValuesData()
         cells::MatrixEntitiesData = MatrixEntitiesData()
         rows::HeatmapSideData = HeatmapSideData()
@@ -557,7 +557,7 @@ arrangement constrain a `ClusteredTree`. They can still be specified to denote g
 not impact the tree and/or order.
 """
 @kwdef mutable struct HeatmapGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     entries::MatrixValuesData = MatrixValuesData()
     cells::MatrixEntitiesData = MatrixEntitiesData()
     rows::HeatmapSideData = HeatmapSideData()

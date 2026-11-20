@@ -107,8 +107,8 @@ function text_width(text::AbstractString; font_size::Real = 12)::Float64
 end
 
 @kwdef mutable struct ScaledPoint
-    x::Real
-    y::Real
+    x::Float32
+    y::Float32
 end
 
 """
@@ -878,19 +878,19 @@ end
 # fraction of the plot's height, the (1-based) `column` it is pinned to (if any), and its `order` in its column (from
 # the top; ties keep the order of the parts).
 @kwdef struct SidePanelPart
-    width::Real
-    height::Real
-    column::Maybe{Integer} = nothing
-    order::Real
+    width::Float32
+    height::Float32
+    column::Maybe{Int} = nothing
+    order::Float32
 end
 
 # Something to place in the side panel: the Plotly `legend` of this name, or the color bar of the Plotly `color_axis`
 # of this name, with its `title` (if any), and its `part` for packing it.
 @kwdef struct SidePanelItem  # NOLINT
     part::SidePanelPart
-    legend::Maybe{AbstractString} = nothing
-    color_axis::Maybe{AbstractString} = nothing
-    title::Maybe{AbstractString}
+    legend::Maybe{String} = nothing
+    color_axis::Maybe{String} = nothing
+    title::Maybe{String}
 end
 
 """
@@ -1137,12 +1137,12 @@ function order_side_panel_columns!(
     column_per_part::AbstractVector{C},
     parts::AbstractVector{SidePanelPart},
 )::Nothing where {C <: Integer}
-    pinned_columns = Set(part.column for part in parts if part.column !== nothing)
+    pinned_columns = Set{Int}(part.column::Int for part in parts if part.column !== nothing)
     free_columns = sort(C[column for column in unique(column_per_part) if !(column in pinned_columns)])
-    keys_of_free_columns = Tuple{Real, Int}[
+    keys_of_free_columns = Tuple{Float32, Int}[
         (
             minimum(part.order for (part, part_column) in zip(parts, column_per_part) if part_column == column),
-            findfirst(==(column), column_per_part),
+            findfirst(==(column), column_per_part)::Int,
         ) for column in free_columns
     ]
     ordered_free_columns = free_columns[sortperm(keys_of_free_columns)]
@@ -2175,11 +2175,13 @@ default, `clamp` the values to a specified explicit range.
 """
 function scale_axis_value(scale_configuration::ScaleConfiguration, value::Real; clamp::Bool = true)::Float64
     if clamp
-        if scale_configuration.minimum !== nothing && value < scale_configuration.minimum
-            value = scale_configuration.minimum
+        scale_minimum = scale_configuration.minimum
+        if scale_minimum !== nothing && value < scale_minimum
+            value = scale_minimum
         end
-        if scale_configuration.maximum !== nothing && value > scale_configuration.maximum  # NOJET
-            value = scale_configuration.maximum
+        scale_maximum = scale_configuration.maximum
+        if scale_maximum !== nothing && value > scale_maximum
+            value = scale_maximum
         end
     end
 
@@ -2600,9 +2602,9 @@ end
 # How the scaled values of sizes map to pixel sizes, for a specific sizes data.
 struct SizesMapping
     sizes_configuration::SizesConfiguration
-    minimum_value::Real
-    scaled_minimum_value::Real
-    scaled_maximum_value::Real
+    minimum_value::Float32
+    scaled_minimum_value::Float32
+    scaled_maximum_value::Float32
     is_single_value::Bool
     is_minimum_clamped::Bool
     is_maximum_clamped::Bool
@@ -2660,9 +2662,9 @@ end
 
 """
     @kwdef struct SizesLegendEntry
-        value::Real
-        pixel_size::Real
-        label::AbstractString
+        value::Float32
+        pixel_size::Float32
+        label::String
     end
 
 An entry of the legend of sizes. The `value` includes the `log_regularization` (if any). It is drawn with a symbol of
@@ -2670,9 +2672,9 @@ the `pixel_size`, labeled by the `label`. The `label` shows the value the way th
 do: the value for a linear or a `Log10Base` scale, and the log value (the power) for a `Log2Base` scale.
 """
 @kwdef struct SizesLegendEntry
-    value::Real
-    pixel_size::Real
-    label::AbstractString
+    value::Float32
+    pixel_size::Float32
+    label::String
 end
 
 # The minimal difference in pixels between the sizes of consecutive entries of the legend of sizes.
@@ -2821,8 +2823,9 @@ function linear_candidates_of(
     while true
         for multiplier in (1, 2, 5)
             step = multiplier * exp10(power)
-            first_index = ceil(Int, minimum_value / step - 1e-9)
-            last_index = floor(Int, maximum_value / step + 1e-9)
+            # The ends of the range are `Float32`, so a multiple within their precision counts as in the range.
+            first_index = ceil(Int, (minimum_value - eps(Float32(minimum_value))) / step)
+            last_index = floor(Int, (maximum_value + eps(Float32(maximum_value))) / step)
             if last_index - first_index + 1 < 2
                 return candidates
             end
@@ -3778,14 +3781,14 @@ end
 
 """
     @kwdef struct SubGraph
-        index::Integer
-        n_graphs::Integer
-        graphs_gap::Maybe{Real}
+        index::Int
+        n_graphs::Int
+        graphs_gap::Maybe{Float32}
         mirrored::Bool = false
-        n_annotations::Integer = 0
+        n_annotations::Int = 0
         annotation_size::Maybe{AnnotationSize} = nothing
-        dendogram_size::Maybe{Real} = nothing
-        pixel_length::Maybe{Real} = nothing
+        dendogram_size::Maybe{Float32} = nothing
+        pixel_length::Maybe{Float32} = nothing
     end
 
 Identify one sub-graph out of a set of `n_graphs` adjacent graphs along some axis. If the `index` is 1, this is the 1st
@@ -3807,14 +3810,14 @@ area along this axis, in pixels, which turns them into fractions of the axis. It
 sub-graph's domain.
 """
 @kwdef struct SubGraph
-    index::Integer
-    n_graphs::Integer
-    graphs_gap::Maybe{Real}
+    index::Int
+    n_graphs::Int
+    graphs_gap::Maybe{Float32}
     mirrored::Bool = false
-    n_annotations::Integer = 0
+    n_annotations::Int = 0
     annotation_size::Maybe{AnnotationSize} = nothing
-    dendogram_size::Maybe{Real} = nothing
-    pixel_length::Maybe{Real} = nothing
+    dendogram_size::Maybe{Float32} = nothing
+    pixel_length::Maybe{Float32} = nothing
 end
 
 # The number of gaps between the sub-graphs. Mirrored, the gap is only between the pairs, so there is one less gap than
@@ -4054,9 +4057,9 @@ end
 
 """
     @kwdef mutable struct ConfiguredColors
-        colors_title::Maybe{AbstractString}
+        colors_title::Maybe{String}
         colors_configuration::ColorsConfiguration
-        colors_scale_index::Maybe{Integer}
+        colors_scale_index::Maybe{Int}
         original_color_values::Maybe{
             Union{AbstractVector{<:AbstractString}, AbstractVector{<:Real}, AbstractMatrix{<:Real}},
         }
@@ -4074,9 +4077,9 @@ Colors data after applying the configuration. The `final_categorical_palette` is
 categorical colors, either as configured or (for [`AutomaticColors`](@ref)) as picked automatically.
 """
 @kwdef mutable struct ConfiguredColors
-    colors_title::Maybe{AbstractString}
+    colors_title::Maybe{String}
     colors_configuration::ColorsConfiguration
-    colors_scale_index::Maybe{Integer}
+    colors_scale_index::Maybe{Int}
     original_color_values::Maybe{
         Union{AbstractVector{<:AbstractString}, AbstractVector{<:Real}, AbstractMatrix{<:Real}},
     }

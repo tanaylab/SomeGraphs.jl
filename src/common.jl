@@ -754,8 +754,8 @@ end
         size::MaybePixelSize = MaybePixelSize()
         data_size::MaybePixelSize = MaybePixelSize()
         minimal_net_data_size::PixelSize = PixelSize(100, 100)
-        background_color::AbstractString = "white"
-        paper_color::AbstractString = "white"
+        background_color::String = "white"
+        paper_color::String = "white"
         legends_gap::Int = 10
         final_sizes::Maybe{GraphSizes} = nothing
     end
@@ -794,8 +794,8 @@ access it through the graph's `sizes`.
     size::MaybePixelSize = MaybePixelSize()
     data_size::MaybePixelSize = MaybePixelSize()
     minimal_net_data_size::PixelSize = PixelSize(100, 100)
-    background_color::AbstractString = "white"
-    paper_color::AbstractString = "white"
+    background_color::String = "white"
+    paper_color::String = "white"
     legends_gap::Int = 10
     final_sizes::Maybe{GraphSizes} = nothing
 end
@@ -893,13 +893,13 @@ Stacking can't be combined with a log scale.
 
 """
     @kwdef mutable struct ScaleConfiguration <: Validated
-        minimum::Maybe{Real} = nothing
-        maximum::Maybe{Real} = nothing
+        minimum::Maybe{Float32} = nothing
+        maximum::Maybe{Float32} = nothing
         include_hidden::Bool = true
         log_base::Maybe{LogBase} = nothing
-        log_regularization::Real = 0
+        log_regularization::Float32 = 0
         percent::Bool = false
-        ticks_digits::Maybe{Integer} = nothing
+        ticks_digits::Maybe{Int} = nothing
     end
 
 How to map data values to the range they are shown in. This is the numeric half of an [`AxisConfiguration`](@ref), and
@@ -924,13 +924,13 @@ The minimum/maximum, data values, color palette values etc. are all in the origi
 to control log scale and/or percent scaling without changing anything else.
 """
 @kwdef mutable struct ScaleConfiguration <: Validated
-    minimum::Maybe{Real} = nothing
-    maximum::Maybe{Real} = nothing
+    minimum::Maybe{Float32} = nothing
+    maximum::Maybe{Float32} = nothing
     include_hidden::Bool = true
     log_base::Maybe{LogBase} = nothing
-    log_regularization::Real = 0
+    log_regularization::Float32 = 0
     percent::Bool = false
-    ticks_digits::Maybe{Integer} = nothing
+    ticks_digits::Maybe{Int} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::ScaleConfiguration, visited::Base.IdSet)::Nothing
@@ -966,15 +966,17 @@ function Validations.validate(context::ValidationContext, scale_configuration::S
             validate_is_at_least(context, scale_configuration.log_regularization, 0)
             return nothing
         end
-        if scale_configuration.minimum !== nothing
+        scale_minimum = scale_configuration.minimum
+        if scale_minimum !== nothing
             validate_in(context, "(minimum + log_regularization)") do
-                validate_is_above(context, scale_configuration.minimum + scale_configuration.log_regularization, 0)
+                validate_is_above(context, scale_minimum + scale_configuration.log_regularization, 0)
                 return nothing
             end
         end
-        if scale_configuration.maximum !== nothing
+        scale_maximum = scale_configuration.maximum
+        if scale_maximum !== nothing
             validate_in(context, "(maximum + log_regularization)") do
-                validate_is_above(context, scale_configuration.maximum + scale_configuration.log_regularization, 0)
+                validate_is_above(context, scale_maximum + scale_configuration.log_regularization, 0)
                 return nothing
             end
         end
@@ -993,12 +995,12 @@ end
 """
     @kwdef mutable struct AxisConfiguration <: Validated
         scale::ScaleConfiguration = ScaleConfiguration()
-        expand_fraction::Real = 0
+        expand_fraction::Float32 = 0
         show_ticks::Bool = true
-        ticks_angle::Maybe{Real} = nothing
+        ticks_angle::Maybe{Float32} = nothing
         show_grid::Bool = true
-        grid_color::AbstractString = "lightgrey"
-        title::Maybe{AbstractString} = nothing
+        grid_color::String = "lightgrey"
+        title::Maybe{String} = nothing
     end
 
 Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
@@ -1020,12 +1022,12 @@ set, so you can override this in the data.
 """
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
-    expand_fraction::Real = 0
+    expand_fraction::Float32 = 0
     show_ticks::Bool = true
-    ticks_angle::Maybe{Real} = nothing
+    ticks_angle::Maybe{Float32} = nothing
     show_grid::Bool = true
-    grid_color::AbstractString = "lightgrey"
-    title::Maybe{AbstractString} = nothing
+    grid_color::String = "lightgrey"
+    title::Maybe{String} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::AxisConfiguration, visited::Base.IdSet)::Nothing
@@ -1074,10 +1076,10 @@ Styles of drawing a line
 
 """
     @kwdef mutable struct LineConfiguration <: Validated
-        width::Maybe{Real} = nothing
+        width::Maybe{Float32} = nothing
         style::Maybe{LineStyle} = SolidLine
         is_filled::Bool = false
-        color::Maybe{AbstractString} = nothing
+        color::Maybe{String} = nothing
     end
 
 Configure a line in a graph.
@@ -1089,10 +1091,10 @@ is filled. A line with no style and no filled is not drawn but can still be used
 By default, the `color` is chosen automatically.
 """
 @kwdef mutable struct LineConfiguration <: Validated
-    width::Maybe{Real} = nothing
+    width::Maybe{Float32} = nothing
     style::Maybe{LineStyle} = SolidLine
     is_filled::Bool = false
-    color::Maybe{AbstractString} = nothing
+    color::Maybe{String} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::LineConfiguration, visited::Base.IdSet)::Nothing
@@ -1114,7 +1116,7 @@ end
 
 """
     @kwdef mutable struct BandConfiguration <: Validated
-        offset::Maybe{Real} = nothing
+        offset::Maybe{Float32} = nothing
         line::LineConfiguration = LineConfiguration()
     end
 
@@ -1127,7 +1129,7 @@ If both are defined, the middle band `offset` defines the center line of the ban
 this offset is not specified.
 """
 @kwdef mutable struct BandConfiguration <: Validated
-    offset::Maybe{Real} = nothing
+    offset::Maybe{Float32} = nothing
     line::LineConfiguration = LineConfiguration()
 end
 
@@ -1215,17 +1217,17 @@ end
 
 """
     @kwdef mutable struct BandsData
-        low_offset::Maybe{Real} = nothing
-        middle_offset::Maybe{Real} = nothing
-        high_offset::Maybe{Real} = nothing
+        low_offset::Maybe{Float32} = nothing
+        middle_offset::Maybe{Float32} = nothing
+        high_offset::Maybe{Float32} = nothing
     end
 
 Specify data for bands.
 """
 @kwdef mutable struct BandsData
-    low_offset::Maybe{Real} = nothing
-    middle_offset::Maybe{Real} = nothing
-    high_offset::Maybe{Real} = nothing
+    low_offset::Maybe{Float32} = nothing
+    middle_offset::Maybe{Float32} = nothing
+    high_offset::Maybe{Float32} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::BandsData, visited::Base.IdSet)::Nothing
@@ -1922,10 +1924,10 @@ end
 """
     @kwdef mutable struct LegendConfiguration <: Validated
         show::Bool = false
-        width::Maybe{Integer} = nothing
-        height::Maybe{Real} = nothing
-        column::Maybe{Integer} = nothing
-        order::Maybe{Real} = nothing
+        width::Maybe{Int} = nothing
+        height::Maybe{Float32} = nothing
+        column::Maybe{Int} = nothing
+        order::Maybe{Float32} = nothing
     end
 
 Configure the legend (or color scale) of something shown in a graph. It is shown only if `show` is set. The other fields
@@ -1942,10 +1944,10 @@ scales.
 """
 @kwdef mutable struct LegendConfiguration <: Validated
     show::Bool = false
-    width::Maybe{Integer} = nothing
-    height::Maybe{Real} = nothing
-    column::Maybe{Integer} = nothing
-    order::Maybe{Real} = nothing
+    width::Maybe{Int} = nothing
+    height::Maybe{Float32} = nothing
+    column::Maybe{Int} = nothing
+    order::Maybe{Float32} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::LegendConfiguration, visited::Base.IdSet)::Nothing
@@ -2000,12 +2002,12 @@ end
 
 """
     @kwdef mutable struct SizesConfiguration <: Validated
-        fixed::Maybe{Real} = nothing
+        fixed::Maybe{Float32} = nothing
         scale::ScaleConfiguration = ScaleConfiguration()
-        smallest::Real = 6
-        span::Real = 12
+        smallest::Float32 = 6
+        span::Float32 = 12
         legend::LegendConfiguration = LegendConfiguration()
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
     end
 
 Configure how to map sizes data to a size in pixels (1/96th of an inch). If `fixed` is specified, it is the size to be
@@ -2026,12 +2028,12 @@ If `title` is specified, it will be used when showing the legend. However, in so
 the data set, so you can override this in the data.
 """
 @kwdef mutable struct SizesConfiguration <: Validated
-    fixed::Maybe{Real} = nothing
+    fixed::Maybe{Float32} = nothing
     scale::ScaleConfiguration = ScaleConfiguration()
-    smallest::Real = 6
-    span::Real = 12
+    smallest::Float32 = 6
+    span::Float32 = 12
     legend::LegendConfiguration = LegendConfiguration()
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::SizesConfiguration, visited::Base.IdSet)::Nothing
@@ -2091,11 +2093,11 @@ end
 
 """
     @kwdef mutable struct ColorsConfiguration <: Validated
-        palette::Maybe{Union{AbstractString, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
-        fixed::Maybe{AbstractString} = nothing
+        palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
+        fixed::Maybe{String} = nothing
         scale::ScaleConfiguration = ScaleConfiguration()
         legend::LegendConfiguration = LegendConfiguration()
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
     end
 
 Configure how to color some data. Supported combinations of configuration and data are:
@@ -2146,11 +2148,11 @@ If `title` is specified, it will be used when showing the legend (whatever it is
 title depends on the data set, so you can override this in the data.
 """
 @kwdef mutable struct ColorsConfiguration <: Validated
-    palette::Maybe{Union{AbstractString, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
-    fixed::Maybe{AbstractString} = nothing
+    palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
+    fixed::Maybe{String} = nothing
     scale::ScaleConfiguration = ScaleConfiguration()
     legend::LegendConfiguration = LegendConfiguration()
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::ColorsConfiguration, visited::Base.IdSet)::Nothing
@@ -2293,7 +2295,7 @@ of the relevant [`AxisConfiguration`](@ref) to display percents.
 """
     @kwdef mutable struct VectorValuesData
         vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
     end
 
 A value per entity for one role of a graph (the X coordinates of points, their colors, the names of bars, ...), and
@@ -2302,7 +2304,7 @@ the title of these values (which becomes the axis title, the colors title, ...).
 """
 @kwdef mutable struct VectorValuesData
     vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::VectorValuesData, visited::Base.IdSet)::Nothing
@@ -2506,7 +2508,7 @@ end
 """
     @kwdef struct VectorHoverValues
         values::AbstractVector
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
         hover_format::Maybe{HoverFormat} = nothing
     end
 
@@ -2517,7 +2519,7 @@ so the line holds the `values` themselves.
 """
 @kwdef struct VectorHoverValues
     values::AbstractVector
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 
@@ -2530,7 +2532,7 @@ const VectorHoverLine = Union{AbstractVector{<:AbstractString}, VectorHoverValue
 """
     @kwdef struct MatrixHoverValues
         values::AbstractMatrix
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
         hover_format::Maybe{HoverFormat} = nothing
     end
 
@@ -2538,7 +2540,7 @@ The [`VectorHoverValues`](@ref) of a matrix, a line of the hover of each of the 
 """
 @kwdef struct MatrixHoverValues
     values::AbstractMatrix
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 
@@ -2766,7 +2768,7 @@ end
 """
     @kwdef mutable struct MatrixValuesData
         matrix::Maybe{AbstractMatrix{<:Real}} = nothing
-        title::Maybe{AbstractString} = nothing
+        title::Maybe{String} = nothing
     end
 
 A value per row per column of a graph (the entries of a heatmap), and the title of these values (which becomes the
@@ -2774,7 +2776,7 @@ colors title).
 """
 @kwdef mutable struct MatrixValuesData
     matrix::Maybe{AbstractMatrix{<:Real}} = nothing
-    title::Maybe{AbstractString} = nothing
+    title::Maybe{String} = nothing
 end
 
 function visit_graph_parts(visitor::Function, part::MatrixValuesData, visited::Base.IdSet)::Nothing
@@ -2879,8 +2881,8 @@ end
 
 """
     @kwdef mutable struct AnnotationSize <: Validated
-        size::Integer = 16
-        gap::Integer = 2
+        size::Int = 16
+        gap::Int = 2
     end
 
 Specify the sizes of annotations shown to the side of an axis, with a gap between each other and the graph itself, in
@@ -2888,8 +2890,8 @@ pixels. By default, an annotation is as tall as its title (a 12 pixels font with
 the gap is a hairline, so the annotations read as one block.
 """
 @kwdef mutable struct AnnotationSize <: Validated
-    size::Integer = 16
-    gap::Integer = 2
+    size::Int = 16
+    gap::Int = 2
 end
 
 function visit_graph_parts(visitor::Function, part::AnnotationSize, visited::Base.IdSet)::Nothing
@@ -2912,8 +2914,8 @@ end
 """
     @kwdef mutable struct SubGraphsConfiguration <: Validated
         separate::Bool = false
-        gap::Integer = 10
-        minimal_size::Integer = 10
+        gap::Int = 10
+        minimal_size::Int = 10
     end
 
 Specify whether the parts of a graph (e.g., its series or distributions) are shown in `separate` sub-graphs, next to
@@ -2924,8 +2926,8 @@ each other. If so, the `gap` between the sub-graphs is in pixels; if zero, they 
 """
 @kwdef mutable struct SubGraphsConfiguration <: Validated
     separate::Bool = false
-    gap::Integer = 10
-    minimal_size::Integer = 10
+    gap::Int = 10
+    minimal_size::Int = 10
 end
 
 function visit_graph_parts(visitor::Function, part::SubGraphsConfiguration, visited::Base.IdSet)::Nothing

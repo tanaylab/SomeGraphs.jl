@@ -91,7 +91,7 @@ end
         line::LineConfiguration = LineConfiguration(; is_filled = true)
         normalize::Bool = false
         cumulative_descending::Bool = false
-        points_title::Maybe{AbstractString} = nothing
+        points_title::Maybe{String} = nothing
     end
 
 Configure the style of the distribution(s) in a graph.
@@ -116,7 +116,7 @@ The `points_title` (if any) titles the names of the values drawn as points in th
     line::LineConfiguration = LineConfiguration(; is_filled = true)
     normalize::Bool = false
     cumulative_descending::Bool = false
-    points_title::Maybe{AbstractString} = nothing
+    points_title::Maybe{String} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::DistributionConfiguration, visited::Base.IdSet)::Nothing
@@ -389,10 +389,10 @@ end
     @kwdef mutable struct DistributionData <: AbstractPartData
         values::VectorValuesData = VectorValuesData()
         points::VectorEntitiesData = VectorEntitiesData()
-        name::Maybe{AbstractString} = nothing
-        hover::Maybe{AbstractString} = nothing
+        name::Maybe{String} = nothing
+        hover::Maybe{String} = nothing
         is_shown::Bool = true
-        color::Maybe{AbstractString} = nothing
+        color::Maybe{String} = nothing
     end
 
 One distribution of a [`DistributionGraphData`](@ref) or a [`DistributionsGraphData`](@ref). The `values` are required
@@ -407,10 +407,10 @@ configuration default is used.
 @kwdef mutable struct DistributionData <: AbstractPartData
     values::VectorValuesData = VectorValuesData()
     points::VectorEntitiesData = VectorEntitiesData()
-    name::Maybe{AbstractString} = nothing
-    hover::Maybe{AbstractString} = nothing
+    name::Maybe{String} = nothing
+    hover::Maybe{String} = nothing
     is_shown::Bool = true
-    color::Maybe{AbstractString} = nothing
+    color::Maybe{String} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::DistributionData, visited::Base.IdSet)::Nothing
@@ -440,7 +440,7 @@ end
 
 """
     @kwdef mutable struct DistributionGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         distribution::DistributionData = DistributionData()
         value_bands::BandsData = BandsData()
         cumulative_bands::BandsData = BandsData()
@@ -454,7 +454,7 @@ override whatever is specified in the configuration.
 The `cumulative_bands` should only be specified if the `distribution.style` is `CumulativeDistribution`.
 """
 @kwdef mutable struct DistributionGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     distribution::DistributionData = DistributionData()
     value_bands::BandsData = BandsData()
     cumulative_bands::BandsData = BandsData()
@@ -478,11 +478,11 @@ end
 
 """
     @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         distributions::AbstractVector{DistributionData} = DistributionData[]
         order::Maybe{AbstractVector{<:Integer}} = nothing
-        density_axis_title::Maybe{AbstractString} = nothing
-        series_axis_title::Maybe{AbstractString} = nothing
+        density_axis_title::Maybe{String} = nothing
+        series_axis_title::Maybe{String} = nothing
         value_bands::BandsData = BandsData()
     end
 
@@ -498,11 +498,11 @@ may only be specified with separate sub-graphs (`sub_graphs.separate`). At most 
 separate sub-graphs, whichever is given is used to title the series axis.
 """
 @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     distributions::AbstractVector{DistributionData} = DistributionData[]
     order::Maybe{AbstractVector{<:Integer}} = nothing
-    density_axis_title::Maybe{AbstractString} = nothing
-    series_axis_title::Maybe{AbstractString} = nothing
+    density_axis_title::Maybe{String} = nothing
+    series_axis_title::Maybe{String} = nothing
     value_bands::BandsData = BandsData()
 end
 

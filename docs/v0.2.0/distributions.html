@@ -253,7 +253,7 @@
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct DistributionGraphData &lt;: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     distribution::DistributionData = DistributionData()
     value_bands::BandsData = BandsData()
     cumulative_bands::BandsData = BandsData()
@@ -304,10 +304,10 @@ end
 <code class="language-julia hljs">@kwdef mutable struct DistributionData &lt;: AbstractPartData
     values::VectorValuesData = VectorValuesData()
     points::VectorEntitiesData = VectorEntitiesData()
-    name::Maybe{AbstractString} = nothing
-    hover::Maybe{AbstractString} = nothing
+    name::Maybe{String} = nothing
+    hover::Maybe{String} = nothing
     is_shown::Bool = true
-    color::Maybe{AbstractString} = nothing
+    color::Maybe{String} = nothing
 end
 </code>
 </pre>
@@ -352,12 +352,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='UsFFIGAjNT' class='' style=';'>
+<div id='yFmQNatTUM' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("UsFFIGAjNT")
+    const PLOT = document.getElementById("yFmQNatTUM")
     const plot_obj = {"data": [{"side":"positive","type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -381,12 +381,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='b7Qq8FD5Tl' class='' style=';'>
+<div id='SKiBI4mXcq' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("b7Qq8FD5Tl")
+    const PLOT = document.getElementById("SKiBI4mXcq")
     const plot_obj = {"data": [{"side":"positive","type":"violin","name":"Distribution name","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"title":{"standoff":10,"text":"Values axis"},"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"title":{"pad":{"t":10},"yanchor":"top","y":1,"yref":"container","text":"Figure title"},"yaxis":{"showticklabels":false,"title":{"standoff":10,"text":"Distribution name"},"automargin":true},"plot_bgcolor":"white","margin":{"l":34,"b":53,"autoexpand":false,"r":18,"t":37}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -408,12 +408,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='S47PCT9sey' class='' style=';'>
+<div id='tgmmLcnA3W' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("S47PCT9sey")
+    const PLOT = document.getElementById("tgmmLcnA3W")
     const plot_obj = {"data": [{"side":"positive","line":{"color":"red"},"fillcolor":"#FF000080","type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -497,7 +497,7 @@ end
     line::LineConfiguration = LineConfiguration(; is_filled = true)
     normalize::Bool = false
     cumulative_descending::Bool = false
-    points_title::Maybe{AbstractString} = nothing
+    points_title::Maybe{String} = nothing
 end
 </code>
 </pre>
@@ -553,12 +553,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Us8uXoOSLt' class='' style=';'>
+<div id='DxQjUDGXmI' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Us8uXoOSLt")
+    const PLOT = document.getElementById("DxQjUDGXmI")
     const plot_obj = {"data": [{"y":[0.0,0.0,1.0,1.0,1.0,3.0],"type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"v","side":"positive"}], "layout": {"showlegend":false,"xaxis":{"showticklabels":false,"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"margin":{"l":32,"b":16,"autoexpand":false,"r":10,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -634,12 +634,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BJtBMtGmKZ' class='' style=';'>
+<div id='zxft2DkHRn' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BJtBMtGmKZ")
+    const PLOT = document.getElementById("zxft2DkHRn")
     const plot_obj = {"data": [{"type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -661,12 +661,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='wWoeXOdCMR' class='' style=';'>
+<div id='oOex6WtJM7' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("wWoeXOdCMR")
+    const PLOT = document.getElementById("oOex6WtJM7")
     const plot_obj = {"data": [{"boxpoints":false,"type":"box","name":"Trace","hoverinfo":"none","box":{"visible":true},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -688,12 +688,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='1WoRf0OTqv' class='' style=';'>
+<div id='6yOF2sFbvL' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("1WoRf0OTqv")
+    const PLOT = document.getElementById("6yOF2sFbvL")
     const plot_obj = {"data": [{"boxpoints":"outliers","type":"box","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -715,12 +715,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='TBDU0QaOpE' class='' style=';'>
+<div id='SHzqQzjPDl' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("TBDU0QaOpE")
+    const PLOT = document.getElementById("SHzqQzjPDl")
     const plot_obj = {"data": [{"side":"positive","type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":true},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -742,12 +742,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='6RTlwKJups' class='' style=';'>
+<div id='NsymmZJM9f' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("6RTlwKJups")
+    const PLOT = document.getElementById("NsymmZJM9f")
     const plot_obj = {"data": [{"type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":true},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -769,12 +769,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Y9sh3p9fz2' class='' style=';'>
+<div id='hmrzLFWUPq' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Y9sh3p9fz2")
+    const PLOT = document.getElementById("hmrzLFWUPq")
     const plot_obj = {"data": [{"type":"histogram","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"automargin":true},"margin":{"l":22,"b":29,"autoexpand":false,"r":18,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -796,12 +796,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='6KG4uPcHl9' class='' style=';'>
+<div id='u8rHN91nsd' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("6KG4uPcHl9")
+    const PLOT = document.getElementById("u8rHN91nsd")
     const plot_obj = {"data": [{"side":"positive","line":{"color":"red"},"fillcolor":"#FF000080","type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -824,13 +824,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Gu5y8loNFI' class='' style=';'>
+<div id='fpcyiFihwB' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Gu5y8loNFI")
-    const plot_obj = {"data": [{"side":"positive","line":{"width":4},"type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("fpcyiFihwB")
+    const plot_obj = {"data": [{"side":"positive","line":{"width":4.0},"type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -851,12 +851,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='7YDdOnIb6k' class='' style=';'>
+<div id='cYSYXfbTKM' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("7YDdOnIb6k")
+    const PLOT = document.getElementById("cYSYXfbTKM")
     const plot_obj = {"data": [{"side":"positive","type":"violin","name":"Trace","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"shapes":[{"line":{"color":null,"dash":null},"x0":2.0,"type":"line","y0":0,"y1":1,"yref":"y domain","xref":"x","x1":2.0}],"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -883,12 +883,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='lEwLmXJSYy' class='' style=';'>
+<div id='UWUeksPXZs' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("lEwLmXJSYy")
+    const PLOT = document.getElementById("UWUeksPXZs")
     const plot_obj = {"data": [{"mode":"lines","y":[1.0,2.0,3.0,5.0,6.0],"type":"scatter","name":"Trace","fill":"tozeroy","hoverinfo":"none","x":[0.0,0.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[0.0,7.0],"automargin":true},"margin":{"l":22,"b":29,"autoexpand":false,"r":18,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -912,12 +912,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='MEP9Y2DuBh' class='' style=';'>
+<div id='86W4nbJP3X' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("MEP9Y2DuBh")
+    const PLOT = document.getElementById("86W4nbJP3X")
     const plot_obj = {"data": [{"mode":"lines","y":[0.16666667,0.33333334,0.5,0.8333333,1.0],"type":"scatter","name":"Trace","fill":"tozeroy","hoverinfo":"none","x":[0.0,0.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[0.0,1.01],"automargin":true},"margin":{"l":32,"b":29,"autoexpand":false,"r":18,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -942,12 +942,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='qUEOT6c6Px' class='' style=';'>
+<div id='QEzUSxgj5J' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("qUEOT6c6Px")
+    const PLOT = document.getElementById("QEzUSxgj5J")
     const plot_obj = {"data": [{"mode":"lines","y":[16.666666,33.333332,50.0,83.333336,100.0],"type":"scatter","name":"Trace","fill":"tozeroy","hoverinfo":"none","x":[0.0,0.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[0.0,101.0],"ticksuffix":"\u003csub>%\u003c/sub>","automargin":true},"margin":{"l":46,"b":29,"autoexpand":false,"r":18,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -971,12 +971,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='CNkgTAI8Hv' class='' style=';'>
+<div id='N4DY414r3n' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("CNkgTAI8Hv")
+    const PLOT = document.getElementById("N4DY414r3n")
     const plot_obj = {"data": [{"mode":"lines","y":[6.0,5.0,4.0,2.0,1.0],"type":"scatter","name":"Trace","fill":"tozeroy","hoverinfo":"none","x":[0.0,0.0,1.0,1.0,3.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.03,3.03],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[0.0,7.0],"automargin":true},"margin":{"l":22,"b":29,"autoexpand":false,"r":18,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1070,11 +1070,11 @@ to_documenter(graph.fig)
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct DistributionsGraphData &lt;: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     distributions::AbstractVector{DistributionData} = DistributionData[]
     order::Maybe{AbstractVector{&lt;:Integer}} = nothing
-    density_axis_title::Maybe{AbstractString} = nothing
-    series_axis_title::Maybe{AbstractString} = nothing
+    density_axis_title::Maybe{String} = nothing
+    series_axis_title::Maybe{String} = nothing
     value_bands::BandsData = BandsData()
 end
 </code>
@@ -1123,13 +1123,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='jMyzvHBlCM' class='' style=';'>
+<div id='80oRcpHKJd' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("jMyzvHBlCM")
-    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","yaxis":"y2","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"domain":[0.0,0.4878345498783455],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5121654501216545,1.0],"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("80oRcpHKJd")
+    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","yaxis":"y2","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"domain":[0.0,0.48783454950898886],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5121654504910111,1.0],"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1224,13 +1224,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='i50y8Wl7yL' class='' style=';'>
+<div id='TxAfZDBfPW' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("i50y8Wl7yL")
-    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"name":"Foo","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","name":"Bar","yaxis":"y2","orientation":"h","type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"title":{"standoff":10,"text":"Values title"},"automargin":true},"paper_bgcolor":"white","template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"yaxis":{"showticklabels":false,"domain":[0.0,0.4861111111111111],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5138888888888888,1.0],"automargin":true},"font":{"family":"Lato, sans-serif"},"annotations":[{"x":0,"yanchor":"middle","xanchor":"right","y":0.5,"yref":"y domain","showarrow":false,"text":"Foo","xref":"x domain","automargin":true,"textangle":-90},{"x":0,"yanchor":"middle","xanchor":"right","y":0.5,"yref":"y2 domain","showarrow":false,"text":"Bar","xref":"x domain","automargin":true,"textangle":-90}],"title":{"pad":{"t":10},"yanchor":"top","y":1,"yref":"container","text":"Figure title"},"plot_bgcolor":"white","margin":{"l":24,"b":53,"autoexpand":false,"r":18,"t":37}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("TxAfZDBfPW")
+    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"name":"Foo","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","name":"Bar","yaxis":"y2","orientation":"h","type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"title":{"standoff":10,"text":"Values title"},"automargin":true},"paper_bgcolor":"white","template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"yaxis":{"showticklabels":false,"domain":[0.0,0.4861111110076308],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5138888889923692,1.0],"automargin":true},"font":{"family":"Lato, sans-serif"},"annotations":[{"x":0,"yanchor":"middle","xanchor":"right","y":0.5,"yref":"y domain","showarrow":false,"text":"Foo","xref":"x domain","automargin":true,"textangle":-90},{"x":0,"yanchor":"middle","xanchor":"right","y":0.5,"yref":"y2 domain","showarrow":false,"text":"Bar","xref":"x domain","automargin":true,"textangle":-90}],"title":{"pad":{"t":10},"yanchor":"top","y":1,"yref":"container","text":"Figure title"},"plot_bgcolor":"white","margin":{"l":24,"b":53,"autoexpand":false,"r":18,"t":37}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1256,13 +1256,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='QN159g8fMX' class='' style=';'>
+<div id='Zfn6FrCG8c' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("QN159g8fMX")
-    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","yaxis":"y2","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"domain":[0.0,0.402676399026764],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.597323600973236,1.0],"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("Zfn6FrCG8c")
+    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","type":"violin","y0":0.0,"hoverinfo":"none","yaxis":"y2","box":{"visible":false},"spanmode":"hard","orientation":"h","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"domain":[0.0,0.40267639607191086],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5973236039280891,1.0],"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1288,12 +1288,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='zmQv9572J4' class='' style=';'>
+<div id='nTuJXDp7wk' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("zmQv9572J4")
+    const PLOT = document.getElementById("nTuJXDp7wk")
     const plot_obj = {"data": [{"side":"positive","xaxis":"x","scalegroup":"Distributions","yaxis":"y","orientation":"h","y":["Y","Y","Y","Y","Y","Y"],"type":"violin","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","xaxis":"x","scalegroup":"Distributions","yaxis":"y","orientation":"h","y":["Y","Y","Y","Y","Y","Y"],"type":"violin","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1320,13 +1320,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BAufRJerzB' class='' style=';'>
+<div id='60bRxIoVNA' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BAufRJerzB")
-    const plot_obj = {"data": [{"side":"positive","xaxis":"x","scalegroup":"Distributions","name":"Foo","yaxis":"y","orientation":"h","y":["Y","Y","Y","Y","Y","Y"],"type":"violin","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","xaxis":"x","scalegroup":"Distributions","name":"Bar","yaxis":"y","orientation":"h","y":["Y","Y","Y","Y","Y","Y"],"type":"violin","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":true,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0,"xanchor":"left","yanchor":"top","y":1.0,"bgcolor":"rgba(0,0,0,0)","maxheight":0.1192214111922141,"indentation":10.0,"itemdoubleclick":false,"x":1},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":86,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("60bRxIoVNA")
+    const plot_obj = {"data": [{"side":"positive","xaxis":"x","scalegroup":"Distributions","name":"Foo","yaxis":"y","orientation":"h","y":["Y","Y","Y","Y","Y","Y"],"type":"violin","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","xaxis":"x","scalegroup":"Distributions","name":"Bar","yaxis":"y","orientation":"h","y":["Y","Y","Y","Y","Y","Y"],"type":"violin","hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":true,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0,"xanchor":"left","yanchor":"top","y":1.0,"bgcolor":"rgba(0,0,0,0)","maxheight":0.11922141,"indentation":10.0,"itemdoubleclick":false,"x":1},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":86,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1351,13 +1351,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BFqy4RVp5w' class='' style=';'>
+<div id='6oYC6SC1zN' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BFqy4RVp5w")
-    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","fillcolor":"#FF000080","orientation":"h","line":{"color":"red"},"type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","fillcolor":"#00800080","yaxis":"y2","orientation":"h","line":{"color":"green"},"type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"domain":[0.0,0.4878345498783455],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5121654501216545,1.0],"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("6oYC6SC1zN")
+    const plot_obj = {"data": [{"side":"positive","scalegroup":"Distributions","fillcolor":"#FF000080","orientation":"h","line":{"color":"red"},"type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[0.0,0.0,1.0,1.0,1.0,3.0]},{"side":"positive","scalegroup":"Distributions","fillcolor":"#00800080","yaxis":"y2","orientation":"h","line":{"color":"green"},"type":"violin","y0":0.0,"hoverinfo":"none","box":{"visible":false},"spanmode":"hard","x":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"showlegend":false,"xaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showticklabels":false,"domain":[0.0,0.48783454950898886],"automargin":true},"yaxis2":{"showticklabels":false,"domain":[0.5121654504910111,1.0],"automargin":true},"margin":{"l":18,"b":29,"autoexpand":false,"r":18,"t":10}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1385,13 +1385,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='iEfoGO7YGx' class='' style=';'>
+<div id='Z1cq3gBr5e' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("iEfoGO7YGx")
-    const plot_obj = {"data": [{"scalegroup":"Distributions","x0":0.0,"fillcolor":"#FF000080","orientation":"v","boxpoints":"outliers","line":{"color":"red"},"y":[0.0,0.0,1.0,1.0,1.0,3.0],"type":"box","hoverinfo":"none","box":{"visible":false},"spanmode":"hard"},{"xaxis":"x2","scalegroup":"Distributions","x0":0.0,"fillcolor":"#FF000080","orientation":"v","boxpoints":"outliers","line":{"color":"red"},"y":[4.0,4.0,3.0,3.0,3.0,1.0],"type":"box","hoverinfo":"none","box":{"visible":false},"spanmode":"hard"}], "layout": {"showlegend":false,"xaxis":{"showticklabels":false,"domain":[0.0,0.49240121580547114],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"xaxis2":{"showticklabels":false,"domain":[0.5075987841945289,1.0],"automargin":true},"margin":{"l":32,"b":16,"autoexpand":false,"r":10,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
+    const PLOT = document.getElementById("Z1cq3gBr5e")
+    const plot_obj = {"data": [{"scalegroup":"Distributions","x0":0.0,"fillcolor":"#FF000080","orientation":"v","boxpoints":"outliers","line":{"color":"red"},"y":[0.0,0.0,1.0,1.0,1.0,3.0],"type":"box","hoverinfo":"none","box":{"visible":false},"spanmode":"hard"},{"xaxis":"x2","scalegroup":"Distributions","x0":0.0,"fillcolor":"#FF000080","orientation":"v","boxpoints":"outliers","line":{"color":"red"},"y":[4.0,4.0,3.0,3.0,3.0,1.0],"type":"box","hoverinfo":"none","box":{"visible":false},"spanmode":"hard"}], "layout": {"showlegend":false,"xaxis":{"showticklabels":false,"domain":[0.0,0.4924012157134712],"automargin":true},"paper_bgcolor":"white","font":{"family":"Lato, sans-serif"},"template":{"layout":{},"data":{}},"legend":{"tracegroupgap":0},"plot_bgcolor":"white","yaxis":{"showgrid":true,"gridcolor":"lightgrey","showticklabels":true,"zeroline":true,"range":[-0.04,4.04],"automargin":true},"xaxis2":{"showticklabels":false,"domain":[0.5075987842865288,1.0],"automargin":true},"margin":{"l":32,"b":16,"autoexpand":false,"r":10,"t":16}}, "config": {"showLink":false,"editable":false,"responsive":true,"staticPlot":false,"scrollZoom":true}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%

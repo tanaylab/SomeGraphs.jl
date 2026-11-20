@@ -49,8 +49,8 @@ import ..Utilities.shown_indices
     @kwdef mutable struct ScattersConfiguration <: Validated
         colors::ColorsConfiguration = ColorsConfiguration()
         sizes::SizesConfiguration = SizesConfiguration()
-        outline_width::Real = 1
-        outline_color::AbstractString = "white"
+        outline_width::Float32 = 1
+        outline_color::String = "white"
     end
 
 Configure points (or borders, which are just larger points drawn under the actual points) or edges in a scatter graph.
@@ -65,8 +65,8 @@ edge is a solid line under it, even if the edge is dashed. An `outline_width` of
 @kwdef mutable struct ScattersConfiguration <: Validated
     colors::ColorsConfiguration = ColorsConfiguration()
     sizes::SizesConfiguration = SizesConfiguration()
-    outline_width::Real = 1
-    outline_color::AbstractString = "white"
+    outline_width::Float32 = 1
+    outline_color::String = "white"
 end
 
 function Common.visit_graph_parts(visitor::Function, part::ScattersConfiguration, visited::Base.IdSet)::Nothing
@@ -96,7 +96,7 @@ end
         y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
         same_scale::Bool = false
         points::ScattersConfiguration = ScattersConfiguration()
-        points_title::Maybe{AbstractString} = nothing
+        points_title::Maybe{String} = nothing
         borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
         edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
         edges_style::LineStyle = SolidLine
@@ -154,7 +154,7 @@ place.
     y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
     same_scale::Bool = false
     points::ScattersConfiguration = ScattersConfiguration()
-    points_title::Maybe{AbstractString} = nothing
+    points_title::Maybe{String} = nothing
     borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
     edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
     edges_style::LineStyle = SolidLine
@@ -296,7 +296,7 @@ end
 
 """
     @kwdef mutable struct SelectionData
-        box::Maybe{Tuple{Real, Real, Real, Real}} = nothing
+        box::Maybe{Tuple{Float32, Float32, Float32, Float32}} = nothing
         polygon::Maybe{AbstractVector{<:Tuple{Real, Real}}} = nothing
     end
 
@@ -311,7 +311,7 @@ Selecting points in an interactive figure does not change this field; the new se
 interactive figure's own API (e.g., Plotly's `FigureWidget.on_selection`).
 """
 @kwdef mutable struct SelectionData
-    box::Maybe{Tuple{Real, Real, Real, Real}} = nothing
+    box::Maybe{Tuple{Float32, Float32, Float32, Float32}} = nothing
     polygon::Maybe{AbstractVector{<:Tuple{Real, Real}}} = nothing
 end
 
@@ -322,7 +322,7 @@ end
 
 """
     @kwdef mutable struct PointsGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         x::VectorValuesData = VectorValuesData()
         y::VectorValuesData = VectorValuesData()
         points::PointsData = PointsData()
@@ -362,7 +362,7 @@ other category. We therefore compute an overall priority for each category as th
 (or edges) of that category, and reorder the categories based on that.
 """
 @kwdef mutable struct PointsGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     x::VectorValuesData = VectorValuesData()
     y::VectorValuesData = VectorValuesData()
     points::PointsData = PointsData()
@@ -734,16 +734,16 @@ end
 @kwdef mutable struct ConfiguredScatters
     colors::ConfiguredColors
     show_in_legend::Bool
-    legend::Maybe{AbstractString} = nothing
-    legend_group::AbstractString
-    pixel_size::Maybe{Real}
+    legend::Maybe{String} = nothing
+    legend_group::String
+    pixel_size::Maybe{Float32}
     pixel_sizes::Maybe{AbstractVector{<:Real}}
-    sizes_title::Maybe{AbstractString}
+    sizes_title::Maybe{String}
     sizes_legend_entries::Maybe{AbstractVector{SizesLegendEntry}}
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
     order::Maybe{AbstractVector{<:Integer}}
-    outline_width::Real
-    outline_color::AbstractString
+    outline_width::Float32
+    outline_color::String
 end
 
 function configured_scatters(;
@@ -1148,15 +1148,17 @@ function push_sizes_legend!(;
 end
 
 function add_pixel_sizes(configured_points::ConfiguredScatters, configured_borders::ConfiguredScatters)::Nothing
-    if configured_points.pixel_size !== nothing
+    points_pixel_size = configured_points.pixel_size
+    if points_pixel_size !== nothing
         @assert configured_points.pixel_sizes === nothing
 
-        if configured_borders.pixel_size !== nothing
+        borders_pixel_size = configured_borders.pixel_size
+        if borders_pixel_size !== nothing
             @assert configured_borders.pixel_sizes === nothing
-            configured_borders.pixel_size += configured_points.pixel_size
+            configured_borders.pixel_size = borders_pixel_size + points_pixel_size
         else
             @assert configured_borders.pixel_sizes !== nothing
-            configured_borders.pixel_sizes .+= configured_points.pixel_size  # NOJET
+            configured_borders.pixel_sizes .+= points_pixel_size  # NOJET
         end
 
     else
@@ -1475,9 +1477,9 @@ end
         same_scale::Bool = false
         line::LineConfiguration = LineConfiguration()
         show_points::Bool = false
-        points_size::Maybe{Real} = nothing
-        points_color::Maybe{AbstractString} = nothing
-        points_title::Maybe{AbstractString} = nothing
+        points_size::Maybe{Float32} = nothing
+        points_color::Maybe{String} = nothing
+        points_title::Maybe{String} = nothing
         vertical_bands::BandsConfiguration = BandsConfiguration()
         horizontal_bands::BandsConfiguration = BandsConfiguration()
         diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1496,9 +1498,9 @@ similar to [`PointsGraphConfiguration`](@ref).
     same_scale::Bool = false
     line::LineConfiguration = LineConfiguration()
     show_points::Bool = false
-    points_size::Maybe{Real} = nothing
-    points_color::Maybe{AbstractString} = nothing
-    points_title::Maybe{AbstractString} = nothing
+    points_size::Maybe{Float32} = nothing
+    points_color::Maybe{String} = nothing
+    points_title::Maybe{String} = nothing
     vertical_bands::BandsConfiguration = BandsConfiguration()
     horizontal_bands::BandsConfiguration = BandsConfiguration()
     diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1511,7 +1513,7 @@ end
 
 """
     @kwdef mutable struct LineGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         x::VectorValuesData = VectorValuesData()
         y::VectorValuesData = VectorValuesData()
         points::VectorEntitiesData = VectorEntitiesData()
@@ -1527,7 +1529,7 @@ titles. The `points` hold the hovers and mask of the points, which must be of th
 are left out of the line.
 """
 @kwdef mutable struct LineGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     x::VectorValuesData = VectorValuesData()
     y::VectorValuesData = VectorValuesData()
     points::VectorEntitiesData = VectorEntitiesData()
@@ -1707,9 +1709,9 @@ end
         same_scale::Bool = false
         line::LineConfiguration = LineConfiguration()
         show_points::Bool = false
-        points_size::Maybe{Real} = nothing
-        points_color::Maybe{AbstractString} = nothing
-        points_title::Maybe{AbstractString} = nothing
+        points_size::Maybe{Float32} = nothing
+        points_color::Maybe{String} = nothing
+        points_title::Maybe{String} = nothing
         vertical_bands::BandsConfiguration = BandsConfiguration()
         horizontal_bands::BandsConfiguration = BandsConfiguration()
         diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1733,9 +1735,9 @@ the (scaled) values must not be negative.
     same_scale::Bool = false
     line::LineConfiguration = LineConfiguration()
     show_points::Bool = false
-    points_size::Maybe{Real} = nothing
-    points_color::Maybe{AbstractString} = nothing
-    points_title::Maybe{AbstractString} = nothing
+    points_size::Maybe{Float32} = nothing
+    points_color::Maybe{String} = nothing
+    points_title::Maybe{String} = nothing
     vertical_bands::BandsConfiguration = BandsConfiguration()
     horizontal_bands::BandsConfiguration = BandsConfiguration()
     diagonal_bands::BandsConfiguration = BandsConfiguration()
@@ -1809,14 +1811,14 @@ end
         x::VectorValuesData = VectorValuesData()
         y::VectorValuesData = VectorValuesData()
         points::VectorEntitiesData = VectorEntitiesData()
-        name::Maybe{AbstractString} = nothing
-        hover::Maybe{AbstractString} = nothing
+        name::Maybe{String} = nothing
+        hover::Maybe{String} = nothing
         is_shown::Bool = true
-        color::Maybe{AbstractString} = nothing
-        width::Maybe{Real} = nothing
+        color::Maybe{String} = nothing
+        width::Maybe{Float32} = nothing
         style::Maybe{LineStyle} = nothing
-        points_size::Maybe{Real} = nothing
-        points_color::Maybe{AbstractString} = nothing
+        points_size::Maybe{Float32} = nothing
+        points_color::Maybe{String} = nothing
     end
 
 One line of a [`LinesGraphData`](@ref). The `x` and `y` values are required, numeric, and of the same size (the number
@@ -1829,14 +1831,14 @@ The `name` is shown in the legend. The `hover` (if any) is prefixed to the hover
     x::VectorValuesData = VectorValuesData()
     y::VectorValuesData = VectorValuesData()
     points::VectorEntitiesData = VectorEntitiesData()
-    name::Maybe{AbstractString} = nothing
-    hover::Maybe{AbstractString} = nothing
+    name::Maybe{String} = nothing
+    hover::Maybe{String} = nothing
     is_shown::Bool = true
-    color::Maybe{AbstractString} = nothing
-    width::Maybe{Real} = nothing
+    color::Maybe{String} = nothing
+    width::Maybe{Float32} = nothing
     style::Maybe{LineStyle} = nothing
-    points_size::Maybe{Real} = nothing
-    points_color::Maybe{AbstractString} = nothing
+    points_size::Maybe{Float32} = nothing
+    points_color::Maybe{String} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::LineData, visited::Base.IdSet)::Nothing
@@ -1874,7 +1876,7 @@ end
 
 """
     @kwdef mutable struct LinesGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         lines::AbstractVector{LineData} = LineData[]
         order::Maybe{AbstractVector{<:Integer}} = nothing
         vertical_bands::BandsData = BandsData()
@@ -1891,7 +1893,7 @@ If `order` is specified, we draw the lines in that order, so later lines appear 
 earlier ones.
 """
 @kwdef mutable struct LinesGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     lines::AbstractVector{LineData} = LineData[]
     order::Maybe{AbstractVector{<:Integer}} = nothing
     vertical_bands::BandsData = BandsData()

@@ -43,7 +43,7 @@ nested_test("points") do
         nested_test("outline") do
             graph.configuration.points.outline_width = -1
             @test_throws chomp("""
-                               ArgumentError: too low graph.configuration.points.outline_width: -1
+                               ArgumentError: too low graph.configuration.points.outline_width: -1.0
                                is not at least: 0
                                """) validate(context, graph)
 
@@ -771,8 +771,8 @@ nested_test("points") do
             nested_test("range") do
                 graph.data.selection.box = (25, 75, 50, 5)
                 @test_throws chomp("""
-                                   ArgumentError: range low limit graph.data.selection.box[3]: 50
-                                   is above high limit graph.data.selection.box[4]: 5
+                                   ArgumentError: range low limit graph.data.selection.box[3]: 50.0
+                                   is above high limit graph.data.selection.box[4]: 5.0
                                    """) validate(context, graph)
             end
 

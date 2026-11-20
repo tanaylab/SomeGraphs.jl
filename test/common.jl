@@ -214,7 +214,7 @@ nested_test("common") do
         nested_test("smallest") do
             size.smallest = 0
             @test_throws chomp("""
-                               ArgumentError: too low size.smallest: 0
+                               ArgumentError: too low size.smallest: 0.0
                                is not above: 0
                                """) validate(context, size)
         end
@@ -222,7 +222,7 @@ nested_test("common") do
         nested_test("span") do
             size.span = 0
             @test_throws chomp("""
-                               ArgumentError: too low size.span: 0
+                               ArgumentError: too low size.span: 0.0
                                is not above: 0
                                """) validate(context, size)
         end
@@ -310,7 +310,7 @@ nested_test("common") do
         nested_test("~fixed") do
             sizes.fixed = 0
             @test_throws chomp("""
-                               ArgumentError: too low sizes.fixed: 0
+                               ArgumentError: too low sizes.fixed: 0.0
                                is not above: 0
                                """) validate(context, sizes)
         end
@@ -353,8 +353,8 @@ nested_test("common") do
             sizes.scale.minimum = 0
             sizes.scale.maximum = 0
             @test_throws chomp("""
-                               ArgumentError: range low limit sizes.scale.minimum: 0
-                               is not below high limit sizes.scale.maximum: 0
+                               ArgumentError: range low limit sizes.scale.minimum: 0.0
+                               is not below high limit sizes.scale.maximum: 0.0
                                """) validate(context, sizes)
         end
 
@@ -367,7 +367,7 @@ nested_test("common") do
             sizes.scale.log_base = Log2Base
             sizes.scale.log_regularization = -1
             @test_throws chomp("""
-                               ArgumentError: too low sizes.scale.log_regularization: -1
+                               ArgumentError: too low sizes.scale.log_regularization: -1.0
                                is not at least: 0
                                """) validate(context, sizes)
         end
@@ -378,7 +378,7 @@ nested_test("common") do
 
             sizes.scale.minimum = -3
             @test_throws chomp("""
-                               ArgumentError: too low sizes.scale.(minimum + log_regularization): -2
+                               ArgumentError: too low sizes.scale.(minimum + log_regularization): -2.0
                                is not above: 0
                                """) validate(context, sizes)
 
@@ -392,7 +392,7 @@ nested_test("common") do
 
             sizes.scale.maximum = -3
             @test_throws chomp("""
-                               ArgumentError: too low sizes.scale.(maximum + log_regularization): -2
+                               ArgumentError: too low sizes.scale.(maximum + log_regularization): -2.0
                                is not above: 0
                                """) validate(context, sizes)
 
@@ -403,7 +403,7 @@ nested_test("common") do
         nested_test("smallest") do
             sizes.smallest = 0
             @test_throws chomp("""
-                               ArgumentError: too low sizes.smallest: 0
+                               ArgumentError: too low sizes.smallest: 0.0
                                is not above: 0
                                """) validate(context, sizes)
         end
@@ -411,7 +411,7 @@ nested_test("common") do
         nested_test("span") do
             sizes.span = 0
             @test_throws chomp("""
-                               ArgumentError: too low sizes.span: 0
+                               ArgumentError: too low sizes.span: 0.0
                                is not above: 0
                                """) validate(context, sizes)
         end
@@ -426,15 +426,15 @@ nested_test("common") do
             axis.scale.minimum = 0
             axis.scale.maximum = 0
             @test_throws chomp("""
-                               ArgumentError: range low limit axis.scale.minimum: 0
-                               is not below high limit axis.scale.maximum: 0
+                               ArgumentError: range low limit axis.scale.minimum: 0.0
+                               is not below high limit axis.scale.maximum: 0.0
                                """) validate(context, axis)
         end
 
         nested_test("expand_fraction") do
             axis.expand_fraction = -1
             @test_throws chomp("""
-                               ArgumentError: too low axis.expand_fraction: -1
+                               ArgumentError: too low axis.expand_fraction: -1.0
                                is not at least: 0
                                """) validate(context, axis)
         end
@@ -463,7 +463,7 @@ nested_test("common") do
             axis.scale.log_base = Log10Base
             axis.scale.log_regularization = -1
             @test_throws chomp("""
-                               ArgumentError: too low axis.scale.log_regularization: -1
+                               ArgumentError: too low axis.scale.log_regularization: -1.0
                                is not at least: 0
                                """) validate(context, axis)
         end
@@ -474,7 +474,7 @@ nested_test("common") do
 
             axis.scale.minimum = -3
             @test_throws chomp("""
-                               ArgumentError: too low axis.scale.(minimum + log_regularization): -2
+                               ArgumentError: too low axis.scale.(minimum + log_regularization): -2.0
                                is not above: 0
                                """) validate(context, axis)
 
@@ -488,7 +488,7 @@ nested_test("common") do
 
             axis.scale.maximum = -3
             @test_throws chomp("""
-                               ArgumentError: too low axis.scale.(maximum + log_regularization): -2
+                               ArgumentError: too low axis.scale.(maximum + log_regularization): -2.0
                                is not above: 0
                                """) validate(context, axis)
 
@@ -499,13 +499,13 @@ nested_test("common") do
         nested_test("ticks_angle") do
             axis.ticks_angle = 91
             @test_throws chomp("""
-                               ArgumentError: too high axis.ticks_angle: 91
+                               ArgumentError: too high axis.ticks_angle: 91.0
                                is not at most: 90
                                """) validate(context, axis)
 
             axis.ticks_angle = -91
             @test_throws chomp("""
-                               ArgumentError: too low axis.ticks_angle: -91
+                               ArgumentError: too low axis.ticks_angle: -91.0
                                is not at least: -90
                                """) validate(context, axis)
         end
@@ -519,7 +519,7 @@ nested_test("common") do
         nested_test("width") do
             line.width = 0
             @test_throws chomp("""
-                               ArgumentError: too low line.width: 0
+                               ArgumentError: too low line.width: 0.0
                                is not above: 0
                                """) validate(context, line)
         end
@@ -540,7 +540,7 @@ nested_test("common") do
             axis.scale.log_base = Log2Base
             band.offset = -1
             @test_throws chomp("""
-                               ArgumentError: too low root.band.offset: -1
+                               ArgumentError: too low root.band.offset: -1.0
                                is not above: 0
                                """) validate(context, band, axis)
         end
@@ -548,7 +548,7 @@ nested_test("common") do
         nested_test("line") do
             band.line.width = 0
             @test_throws chomp("""
-                               ArgumentError: too low root.band.line.width: 0
+                               ArgumentError: too low root.band.line.width: 0.0
                                is not above: 0
                                """) validate(context, band, axis)
         end
@@ -563,7 +563,7 @@ nested_test("common") do
         nested_test("low") do
             bands.low.line.width = 0
             @test_throws chomp("""
-                               ArgumentError: too low root.bands.low.line.width: 0
+                               ArgumentError: too low root.bands.low.line.width: 0.0
                                is not above: 0
                                """) validate(context, bands, axis)
         end
@@ -593,7 +593,7 @@ nested_test("common") do
         nested_test("middle") do
             bands.middle.line.width = 0
             @test_throws chomp("""
-                               ArgumentError: too low root.bands.middle.line.width: 0
+                               ArgumentError: too low root.bands.middle.line.width: 0.0
                                is not above: 0
                                """) validate(context, bands, axis)
         end
@@ -601,7 +601,7 @@ nested_test("common") do
         nested_test("high") do
             bands.high.line.width = 0
             @test_throws chomp("""
-                               ArgumentError: too low root.bands.high.line.width: 0
+                               ArgumentError: too low root.bands.high.line.width: 0.0
                                is not above: 0
                                """) validate(context, bands, axis)
         end
@@ -610,8 +610,8 @@ nested_test("common") do
             bands.low.offset = 0
             bands.middle.offset = 0
             @test_throws chomp("""
-                               ArgumentError: range low limit root.bands.low.offset: 0
-                               is not below high limit root.bands.middle.offset: 0
+                               ArgumentError: range low limit root.bands.low.offset: 0.0
+                               is not below high limit root.bands.middle.offset: 0.0
                                """) validate(context, bands, axis)
         end
 
@@ -619,8 +619,8 @@ nested_test("common") do
             bands.middle.offset = 0
             bands.high.offset = 0
             @test_throws chomp("""
-                               ArgumentError: range low limit root.bands.middle.offset: 0
-                               is not below high limit root.bands.high.offset: 0
+                               ArgumentError: range low limit root.bands.middle.offset: 0.0
+                               is not below high limit root.bands.high.offset: 0.0
                                """) validate(context, bands, axis)
         end
 
@@ -628,8 +628,8 @@ nested_test("common") do
             bands.low.offset = 0
             bands.high.offset = 0
             @test_throws chomp("""
-                               ArgumentError: range low limit root.bands.low.offset: 0
-                               is not below high limit root.bands.high.offset: 0
+                               ArgumentError: range low limit root.bands.low.offset: 0.0
+                               is not below high limit root.bands.high.offset: 0.0
                                """) validate(context, bands, axis)
         end
     end
@@ -862,7 +862,7 @@ nested_test("common") do
             colors.palette = [0 => "red", 1 => "green", 1 => "blue"]
             colors.scale.log_base = Log10Base
             @test_throws chomp("""
-                               ArgumentError: too low colors.(palette[1].value + scale.log_regularization): 0
+                               ArgumentError: too low colors.(palette[1].value + scale.log_regularization): 0.0
                                is not above: 0
                                """) validate(context, colors)
 

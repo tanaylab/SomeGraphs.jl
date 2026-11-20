@@ -691,9 +691,9 @@ validate_colors(
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct ConfiguredColors
-    colors_title::Maybe{AbstractString}
+    colors_title::Maybe{String}
     colors_configuration::ColorsConfiguration
-    colors_scale_index::Maybe{Integer}
+    colors_scale_index::Maybe{Int}
     original_color_values::Maybe{
         Union{AbstractVector{&lt;:AbstractString}, AbstractVector{&lt;:Real}, AbstractMatrix{&lt;:Real}},
     }
@@ -1222,9 +1222,9 @@ plotly_axis_value(scale_configuration::ScaleConfiguration, scaled_value::Nothing
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef struct SizesLegendEntry
-    value::Real
-    pixel_size::Real
-    label::AbstractString
+    value::Float32
+    pixel_size::Float32
+    label::String
 end
 </code>
 </pre>
@@ -1942,14 +1942,14 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef struct SubGraph
-    index::Integer
-    n_graphs::Integer
-    graphs_gap::Maybe{Real}
+    index::Int
+    n_graphs::Int
+    graphs_gap::Maybe{Float32}
     mirrored::Bool = false
-    n_annotations::Integer = 0
+    n_annotations::Int = 0
     annotation_size::Maybe{AnnotationSize} = nothing
-    dendogram_size::Maybe{Real} = nothing
-    pixel_length::Maybe{Real} = nothing
+    dendogram_size::Maybe{Float32} = nothing
+    pixel_length::Maybe{Float32} = nothing
 end
 </code>
 </pre>

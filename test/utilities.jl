@@ -6,7 +6,8 @@ function test_same_values(
     for (index, (actual_value, expected_value)) in enumerate(zip(actual_values, expected_values))
         @test (actual_value === nothing) == (expected_value === nothing)
         if actual_value !== nothing
-            @assert abs(actual_value - expected_value) < 1e-7 "at $(index): $(actual_value) != $(expected_value)"
+            tolerance = 1e-4 * max(1, abs(expected_value))
+            @assert abs(actual_value - expected_value) <= tolerance "at $(index): $(actual_value) != $(expected_value)"
         end
     end
 end
@@ -764,7 +765,7 @@ nested_test("utilities") do
 
                 @test_throws chomp(
                     """
-                    ArgumentError: too low colors_data[1].(value + colors_configuration.scale.log_regularization): 0
+                    ArgumentError: too low colors_data[1].(value + colors_configuration.scale.log_regularization): 0.0
                     is not above: 0
                     """,
                 ) validate_colors(data_context, data, configuration_context, configuration)

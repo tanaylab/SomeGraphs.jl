@@ -52,14 +52,14 @@ import ..Validations.Maybe
 
 """
     @kwdef mutable struct BarsConfiguration <: Validated
-        gap::Real = 0.02
+        gap::Float32 = 0.02
     end
 
 Configure the bars of a bars graph. The `gap` is added between the bars, and is in the usual inconvenient units of
 fractions of the total graph size.
 """
 @kwdef mutable struct BarsConfiguration <: Validated
-    gap::Real = 0.02
+    gap::Float32 = 0.02
 end
 
 function Common.visit_graph_parts(visitor::Function, part::BarsConfiguration, visited::Base.IdSet)::Nothing
@@ -159,7 +159,7 @@ end
 
 """
     @kwdef mutable struct BarsGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         values::VectorValuesData = VectorValuesData()
         bars::VectorEntitiesData = VectorEntitiesData()
         colors::VectorValuesData = VectorValuesData()
@@ -179,7 +179,7 @@ If `annotations_order` is specified, the annotations are shown in that order. It
 including the ones that are not `is_shown`.
 """
 @kwdef mutable struct BarsGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     values::VectorValuesData = VectorValuesData()
     bars::VectorEntitiesData = VectorEntitiesData()
     colors::VectorValuesData = VectorValuesData()
@@ -484,10 +484,10 @@ end
     @kwdef mutable struct SeriesData <: AbstractPartData
         values::VectorValuesData = VectorValuesData()
         bars::VectorEntitiesData = VectorEntitiesData()
-        name::Maybe{AbstractString} = nothing
-        hover::Maybe{AbstractString} = nothing
+        name::Maybe{String} = nothing
+        hover::Maybe{String} = nothing
         is_shown::Bool = true
-        color::Maybe{AbstractString} = nothing
+        color::Maybe{String} = nothing
     end
 
 One series of a [`SeriesBarsGraphData`](@ref). The `values` are required and numeric, one per bar; their title is the
@@ -500,10 +500,10 @@ of a series have the same `color`; a `nothing` means the color is chosen automat
 @kwdef mutable struct SeriesData <: AbstractPartData
     values::VectorValuesData = VectorValuesData()
     bars::VectorEntitiesData = VectorEntitiesData()
-    name::Maybe{AbstractString} = nothing
-    hover::Maybe{AbstractString} = nothing
+    name::Maybe{String} = nothing
+    hover::Maybe{String} = nothing
     is_shown::Bool = true
-    color::Maybe{AbstractString} = nothing
+    color::Maybe{String} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::SeriesData, visited::Base.IdSet)::Nothing
@@ -532,7 +532,7 @@ end
 
 """
     @kwdef mutable struct SeriesBarsGraphData <: AbstractGraphData
-        figure_title::Maybe{AbstractString} = nothing
+        figure_title::Maybe{String} = nothing
         series::AbstractVector{SeriesData} = SeriesData[]
         order::Maybe{AbstractVector{<:Integer}} = nothing
         bars::VectorEntitiesData = VectorEntitiesData()
@@ -558,7 +558,7 @@ The hover of a bar in a series is the `hover` of the series, then the shared hov
 in the series, skipping whichever is not specified.
 """
 @kwdef mutable struct SeriesBarsGraphData <: AbstractGraphData
-    figure_title::Maybe{AbstractString} = nothing
+    figure_title::Maybe{String} = nothing
     series::AbstractVector{SeriesData} = SeriesData[]
     order::Maybe{AbstractVector{<:Integer}} = nothing
     bars::VectorEntitiesData = VectorEntitiesData()
@@ -1763,7 +1763,7 @@ function push_plotly_annotation!(;
         end
         push!(
             plotly_annotations,
-            Dict(
+            Dict{Symbol, Any}(
                 :text => title,
                 :textangle => textangle,
                 :x => x,

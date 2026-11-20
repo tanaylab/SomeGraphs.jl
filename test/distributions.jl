@@ -34,7 +34,7 @@ function test_distributions(  # UNTESTED
                         nested_test("~width") do
                             graph.configuration.distribution.line.width = 4
                             @test_throws chomp("""
-                                               unsupported graph.configuration.distribution.line.width: 4
+                                               unsupported graph.configuration.distribution.line.width: 4.0
                                                for graph.configuration.distribution.style: HistogramDistribution
                                                """) validate(ValidationContext(["graph"]), graph)
                         end
@@ -400,7 +400,7 @@ nested_test("distribution") do
             graph.configuration.distribution.style = HistogramDistribution
             graph.configuration.density_axis.ticks_angle = 91
             @test_throws chomp("""
-                               ArgumentError: too high graph.configuration.density_axis.ticks_angle: 91
+                               ArgumentError: too high graph.configuration.density_axis.ticks_angle: 91.0
                                is not at most: 90
                                """) graph.fig
         end

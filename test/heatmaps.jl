@@ -656,7 +656,7 @@ nested_test("heatmaps") do
             nested_test("invalid") do
                 graph.configuration.columns.ticks_angle = 91
                 @test_throws chomp("""
-                                   too high graph.configuration.columns.ticks_angle: 91
+                                   too high graph.configuration.columns.ticks_angle: 91.0
                                    is not at most: 90
                                    """) validate(ValidationContext(["graph"]), graph)
             end
