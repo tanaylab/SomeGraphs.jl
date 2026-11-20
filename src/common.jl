@@ -376,7 +376,14 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     figure = graph_to_figure(graph; kind = StaticFigure)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
-    PlotlyKaleido.savefig(image, figure; width = sizes.figure.width, height = sizes.figure.height, format)  # NOJET
+    Base.invokelatest(  # NOLINT
+        PlotlyKaleido.savefig,
+        image,
+        figure;
+        width = sizes.figure.width,
+        height = sizes.figure.height,
+        format,
+    )
     bytes = take!(image)
     if format == "svg"
         return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))
@@ -408,7 +415,7 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     figure = graph_to_figure(graph; kind = ScriptedFigure)
     # PlotlyBase can't load a given plotly.js (it fails for a file or a URL), so the page around its figure is ours.
     figure_html = sprint() do io
-        PlotlyBase.to_html(io, figure; include_plotlyjs = missing, full_html = false)
+        Base.invokelatest(PlotlyBase.to_html, io, figure; include_plotlyjs = missing, full_html = false)  # NOLINT
         return nothing
     end
     load_plotly_js = if standalone
@@ -551,7 +558,7 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
     responsible for applying them (they are also included in the JSON `layout`).
 """
 function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
-    return JSON.json(graph_to_figure(graph; kind))
+    return Base.invokelatest(JSON.json, graph_to_figure(graph; kind))::String  # NOLINT
 end
 
 """

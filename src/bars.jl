@@ -1197,7 +1197,8 @@ function push_bar_trace!(;
 
     push!(
         traces,
-        bar(;
+        Base.invokelatest(  # NOLINT
+            bar;
             x = xs,
             y = ys,
             x0,
@@ -1216,7 +1217,7 @@ function push_bar_trace!(;
             hovertemplate = hovers === nothing ? nothing : "%{customdata}<extra></extra>",
             hoverinfo = hovers === nothing ? "none" : nothing,
             showlegend = show_in_legend,
-        ),
+        )::GenericTrace{Dict{Symbol, Any}},
     )
 
     return scaled_values
@@ -1349,7 +1350,8 @@ function push_annotation_legend_trace!(;
 )::Nothing
     push!(
         traces,
-        bar(;
+        Base.invokelatest(  # NOLINT
+            bar;
             x = [0],
             y = [0],
             x0 = 0,
@@ -1361,7 +1363,7 @@ function push_annotation_legend_trace!(;
             legend,
             showlegend = true,
             hoverinfo = "skip",
-        ),
+        )::GenericTrace{Dict{Symbol, Any}},
     )
 
     return nothing

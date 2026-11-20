@@ -1098,34 +1098,37 @@ function push_sizes_legend!(;
         if kind == :points
             symbol_size = min(entry.pixel_size, PLOTLY_LEGEND_LARGEST_SYMBOL)
             outline_width = clamp(entry.pixel_size - PLOTLY_LEGEND_LARGEST_SYMBOL, 0, PLOTLY_LEGEND_WIDEST_OUTLINE)
-            entry_trace = scatter(;
+            entry_trace = Base.invokelatest(  # NOLINT
+                scatter;
                 mode = "markers",
                 marker_size = symbol_size,
                 marker_color = SIZES_LEGEND_COLOR,
                 marker_line_width = outline_width,
                 marker_line_color = SIZES_LEGEND_COLOR,
-            )
+            )::GenericTrace{Dict{Symbol, Any}}
 
         elseif kind == :borders
             # The outline is centered on the symbol's edge, so a ring of the border's width around the point is a symbol
             # half a border larger than the point, with an outline half a border wide.
             symbol_size = min(reference_pixel_size + entry.pixel_size / 2, PLOTLY_LEGEND_LARGEST_SYMBOL)
             outline_width = min(entry.pixel_size / 2, PLOTLY_LEGEND_WIDEST_OUTLINE)
-            entry_trace = scatter(;
+            entry_trace = Base.invokelatest(  # NOLINT
+                scatter;
                 mode = "markers",
                 marker_size = symbol_size,
                 marker_color = "white",
                 marker_line_width = outline_width,
                 marker_line_color = SIZES_LEGEND_COLOR,
-            )
+            )::GenericTrace{Dict{Symbol, Any}}
 
         else
             @assert kind == :edges
-            entry_trace = scatter(;
+            entry_trace = Base.invokelatest(  # NOLINT
+                scatter;
                 mode = "lines",
                 line_width = min(entry.pixel_size, PLOTLY_LEGEND_WIDEST_LINE),
                 line_color = SIZES_LEGEND_COLOR,
-            )
+            )::GenericTrace{Dict{Symbol, Any}}
         end
 
         # A single `missing` point (serialized as JSON `null`, unlike `nothing`, which is dropped) draws nothing, but
@@ -1229,7 +1232,8 @@ function push_edge_traces!(;
             if configured_edges.outline_width > 0
                 push!(
                     traces,
-                    scatter(;
+                    Base.invokelatest(  # NOLINT
+                        scatter;
                         x = edge_xs,
                         y = edge_ys,
                         line_width = edge_width + 2 * configured_edges.outline_width,
@@ -1238,11 +1242,12 @@ function push_edge_traces!(;
                         legendgroup = show_in_legend ? legend_group : nothing,
                         showlegend = false,
                         hoverinfo = "skip",
-                    ),
+                    )::GenericTrace{Dict{Symbol, Any}},
                 )
             end
 
-            edge_trace = scatter(;  # NOJET
+            edge_trace = Base.invokelatest(  # NOLINT # NOJET
+                scatter;
                 x = edge_xs,
                 y = edge_ys,
                 line_width = edge_width,
@@ -1263,7 +1268,7 @@ function push_edge_traces!(;
                 coloraxis = plotly_axis("color", configured_edges.colors.colors_scale_index),
                 # A two points line is hovered only at its ends, where its points hide it, so edges have no hovers.
                 hoverinfo = "skip",
-            )
+            )::GenericTrace{Dict{Symbol, Any}}
             push!(traces, edge_trace)
         end
     end
@@ -1405,7 +1410,8 @@ function push_points_trace!(;
         else
             angles = nothing
         end
-        return scatter(;
+        return Base.invokelatest(  # NOLINT
+            scatter;
             x = plotly_values(scaled_points_xs, masked_values(scaled_points_xs.values, part_mask, order)),
             y = plotly_values(scaled_points_ys, masked_values(scaled_points_ys.values, part_mask, order)),
             customdata = masked_values(collect(1:n_points), part_mask, order),
@@ -1431,7 +1437,7 @@ function push_points_trace!(;
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
             hoverinfo = hovers === nothing ? "none" : nothing,
             mode = "markers",
-        )
+        )::GenericTrace{Dict{Symbol, Any}}
     end
 
     if !any(is_clamped_per_point)
@@ -1447,7 +1453,8 @@ function push_points_trace!(;
             # All the points are clamped, so the legend entry is a trace of its own, with no points.
             push!(
                 traces,
-                scatter(;
+                Base.invokelatest(  # NOLINT
+                    scatter;
                     x = [missing],
                     y = [missing],
                     marker_size = configured_points.pixel_size,
@@ -1460,7 +1467,7 @@ function push_points_trace!(;
                     name = name,
                     hoverinfo = "skip",
                     mode = "markers",
-                ),
+                )::GenericTrace{Dict{Symbol, Any}},
             )
         end
         push!(traces, part_trace(is_clamped_per_point, true))
@@ -2404,14 +2411,15 @@ function fill_to_bottom_mode!(;
             far_range(scaled_ys_range, y_axis.scale; is_plotly_log = true, spans = FAR_TRACE_RANGE_SPANS)
         push!(
             traces,
-            scatter(;
+            Base.invokelatest(  # NOLINT
+                scatter;
                 x = plotly_values(scaled_points_xs, scaled_points_xs.values),
                 y = fill(far_scaled_ys_range.minimum, length(scaled_points_xs.values)),
                 mode = "lines",
                 line_width = 0,
                 hoverinfo = "skip",
                 showlegend = false,
-            ),
+            )::GenericTrace{Dict{Symbol, Any}},
         )
         return "tonexty"
     else
@@ -2439,7 +2447,8 @@ function push_line_trace!(;
 )::Nothing
     push!(  # NOJET
         traces,
-        scatter(;
+        Base.invokelatest(  # NOLINT
+            scatter;
             x = plotly_values(scaled_points_xs, scaled_points_xs.values),
             y = plotly_values(scaled_points_ys, scaled_points_ys.values),
             text = hovers,
@@ -2457,7 +2466,7 @@ function push_line_trace!(;
             fill,
             stackgroup = stack_group,
             groupnorm = group_norm,
-        ),
+        )::GenericTrace{Dict{Symbol, Any}},
     )
 
     return nothing

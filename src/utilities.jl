@@ -528,7 +528,8 @@ function plotly_layout(
         sides_content.top = max(sides_content.top, PLOTLY_FIGURE_TITLE_FONT_SIZE + FIGURE_TITLE_GAP)
     end
 
-    layout = Layout(;  # NOJET
+    layout = Base.invokelatest(  # NOLINT
+        Layout;
         title = plotly_figure_title,
         showlegend = has_legend,
         legend_tracegroupgap = 0,
@@ -543,7 +544,7 @@ function plotly_layout(
         height = figure_configuration.size.height,
         plot_bgcolor = figure_configuration.background_color,
         paper_bgcolor = figure_configuration.paper_color,
-    )
+    )::Layout{Dict{Symbol, Any}}
 
     # The margins are exactly as computed (see `set_layout_margins!`), so the plot's area is known. They replace
     # PlotlyBase's default margins, a `Dict` of integers, into which `false` would be converted to 0, which isn't a
@@ -816,7 +817,8 @@ function push_twin_log_axis_traces!(
     for cross_axis_index in 1:n_cross_axes
         push!(
             traces,
-            scatter(;
+            Base.invokelatest(  # NOLINT
+                scatter;
                 x = Float32[],
                 y = Float32[],
                 Symbol("$(letter)axis") => plotly_axis(letter, twin_index; short = true),
@@ -824,7 +826,7 @@ function push_twin_log_axis_traces!(
                     plotly_axis(other_letter, cross_axis_index; short = true, force = true),
                 hoverinfo = "skip",
                 showlegend = false,
-            ),
+            )::GenericTrace{Dict{Symbol, Any}},
         )
     end
 
@@ -3067,7 +3069,8 @@ function push_vertical_bands_shapes(
         if scaled_offset !== nothing && line_style !== nothing
             push!(
                 shapes,
-                Shape(
+                Base.invokelatest(  # NOLINT
+                    Shape,
                     "line";
                     line_color = band_configuration.line.color,
                     line_dash = plotly_line_dash(line_style),
@@ -3077,7 +3080,7 @@ function push_vertical_bands_shapes(
                     y0 = 0,
                     y1 = 1,
                     yref = cross_ref,
-                ),
+                )::Shape,
             )
         end
     end
@@ -3085,7 +3088,8 @@ function push_vertical_bands_shapes(
     if scaled_low_offset !== nothing && bands_configuration.low.line.is_filled
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "rect";
                 fillcolor = fill_color(bands_configuration.low.line.color),
                 line_width = 0,
@@ -3096,14 +3100,15 @@ function push_vertical_bands_shapes(
                 y0 = 0,
                 y1 = 1,
                 yref = cross_ref,
-            ),
+            )::Shape,
         )
     end
 
     if scaled_low_offset !== nothing && scaled_high_offset !== nothing && bands_configuration.middle.line.is_filled
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "rect";
                 layer = "below",
                 fillcolor = fill_color(bands_configuration.middle.line.color),
@@ -3114,14 +3119,15 @@ function push_vertical_bands_shapes(
                 y0 = 0,
                 y1 = 1,
                 yref = cross_ref,
-            ),
+            )::Shape,
         )
     end
 
     if scaled_high_offset !== nothing && bands_configuration.high.line.is_filled
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "rect";
                 layer = "below",
                 fillcolor = fill_color(bands_configuration.high.line.color),
@@ -3132,7 +3138,7 @@ function push_vertical_bands_shapes(
                 y0 = 0,
                 y1 = 1,
                 yref = cross_ref,
-            ),
+            )::Shape,
         )
     end
 
@@ -3194,7 +3200,8 @@ function push_horizontal_bands_shapes(
         if scaled_offset !== nothing && line_style !== nothing
             push!(
                 shapes,
-                Shape(
+                Base.invokelatest(  # NOLINT
+                    Shape,
                     "line";
                     line_color = band_configuration.line.color,
                     line_dash = plotly_line_dash(line_style),
@@ -3204,7 +3211,7 @@ function push_horizontal_bands_shapes(
                     x0 = 0,
                     x1 = 1,
                     xref = cross_ref,
-                ),
+                )::Shape,
             )
         end
     end
@@ -3212,7 +3219,8 @@ function push_horizontal_bands_shapes(
     if scaled_low_offset !== nothing && bands_configuration.low.line.is_filled
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "rect";
                 fillcolor = fill_color(bands_configuration.low.line.color),
                 line_width = 0,
@@ -3223,14 +3231,15 @@ function push_horizontal_bands_shapes(
                 x0 = 0,
                 x1 = 1,
                 xref = cross_ref,
-            ),
+            )::Shape,
         )
     end
 
     if scaled_low_offset !== nothing && scaled_high_offset !== nothing && bands_configuration.middle.line.is_filled
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "rect";
                 layer = "below",
                 fillcolor = fill_color(bands_configuration.middle.line.color),
@@ -3241,14 +3250,15 @@ function push_horizontal_bands_shapes(
                 x0 = 0,
                 x1 = 1,
                 xref = cross_ref,
-            ),
+            )::Shape,
         )
     end
 
     if scaled_high_offset !== nothing && bands_configuration.high.line.is_filled
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "rect";
                 layer = "below",
                 fillcolor = fill_color(bands_configuration.high.line.color),
@@ -3259,7 +3269,7 @@ function push_horizontal_bands_shapes(
                 x0 = 0,
                 x1 = 1,
                 xref = cross_ref,
-            ),
+            )::Shape,
         )
     end
 
@@ -3391,7 +3401,8 @@ function push_diagonal_bands_line(
     if line_style !== nothing
         push!(
             shapes,
-            Shape(
+            Base.invokelatest(  # NOLINT
+                Shape,
                 "line";
                 line_color = band_configuration.line.color,
                 line_dash = plotly_line_dash(line_style),
@@ -3401,7 +3412,7 @@ function push_diagonal_bands_line(
                 x0 = plotly_axis_value(axis_configuration.scale, start_point.point.x; is_plotly_log),
                 x1 = plotly_axis_value(axis_configuration.scale, end_point.point.x; is_plotly_log),
                 xref = "x",
-            ),
+            )::Shape,
         )
     end
 
@@ -3620,7 +3631,8 @@ function push_fill_path(
 
     push!(
         shapes,
-        Shape(
+        Base.invokelatest(  # NOLINT
+            Shape,
             "path";
             layer = "below",
             fillcolor = fill_color(band_configuration.line.color),
@@ -3628,7 +3640,7 @@ function push_fill_path(
             line_width = 0,
             yref = "y",
             xref = "x",
-        ),
+        )::Shape,
     )
 
     return nothing

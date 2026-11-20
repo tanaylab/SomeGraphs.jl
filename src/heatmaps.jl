@@ -1025,7 +1025,8 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     else
         hovertemplate = nothing
     end
-    heatmap_trace = heatmap(;
+    heatmap_trace = Base.invokelatest(  # NOLINT
+        heatmap;
         name = "",
         x = columns_boundaries,
         y = rows_boundaries,
@@ -1038,7 +1039,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         # The gaps between the groups, and missing values, have no hover.
         hoverongaps = false,
         coloraxis = plotly_axis("color", 1),
-    )
+    )::GenericTrace{Dict{Symbol, Any}}
     # Set directly, since `heatmap` would take the keys of a `Dict` as the path of a nested attribute. The trace was
     # made with the matrix, so it already holds the `transpose` a Julia matrix needs.
     heatmap_trace.fields[:z] = binary_matrix(expanded_z)
@@ -2111,7 +2112,8 @@ function push_dendogram_trace!(;
 
     push!(
         traces,
-        scatter(;
+        Base.invokelatest(  # NOLINT
+            scatter;
             x = xs,
             y = ys,
             x0 = nothing,
@@ -2125,7 +2127,7 @@ function push_dendogram_trace!(;
             line_dash = plotly_line_dash(prefer_data(dendogram_line.style, SolidLine)),
             showlegend = false,
             hoverinfo = "skip",
-        ),
+        )::GenericTrace{Dict{Symbol, Any}},
     )
 
     # The trace holds the `values`, so updating them in place moves the dendogram along the axis of the entries.

@@ -991,7 +991,8 @@ function distribution_trace(;
             @assert false
         end
 
-        return scatter(;
+        return Base.invokelatest(  # NOLINT
+            scatter;
             x = xs,
             y = ys,
             xaxis = plotly_axis("x", xaxis_index; short = true, force = is_one_of_many),
@@ -1006,7 +1007,7 @@ function distribution_trace(;
             line_color = color,
             line_width = width,
             fill = is_filled ? full : "none",
-        )
+        )::GenericTrace{Dict{Symbol, Any}}
 
     else # All other styles
         orientation = nothing
@@ -1057,7 +1058,8 @@ function distribution_trace(;
             points_hovers = hovers
         end
 
-        return tracer(;
+        return Base.invokelatest(  # NOLINT
+            tracer;
             x = xs,
             y = ys,
             xaxis = plotly_axis("x", xaxis_index; short = true, force = is_one_of_many),
@@ -1085,7 +1087,7 @@ function distribution_trace(;
             fillcolor = is_filled ? fill_color(color) : nothing,
             scalegroup = scale_group,
             spanmode = "hard",
-        )
+        )::GenericTrace{Dict{Symbol, Any}}
     end
 end
 
