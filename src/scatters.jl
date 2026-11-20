@@ -420,7 +420,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     validate_vector_length(context, "edges.entities.mask", edges.entities.mask, "edges.points", n_edges)
     validate_entities_order(context, "edges.entities", edges.entities, "edges.points", n_edges; is_ordered = true)
 
-    if edges.colors.vector !== nothing && eltype(edges.colors.vector) <: Real
+    if edges.colors.vector isa AbstractArray{<:Real}
         throw(ArgumentError("continuous colors for edges are not implemented"))
     end
 
@@ -682,7 +682,7 @@ end
     scale_configuration::ScaleConfiguration
     values::AbstractVector{<:Real}
     range::Range
-    clamping_per_value::Maybe{AbstractVector{Clamping}} = nothing
+    clamping_per_value::Maybe{Vector{Clamping}} = nothing
 end
 
 # The scaled values of an axis, and their range (which covers the hidden values too, unless the axis says otherwise).
@@ -737,9 +737,9 @@ end
     legend::Maybe{String} = nothing
     legend_group::String
     pixel_size::Maybe{Float32}
-    pixel_sizes::Maybe{AbstractVector{<:Real}}
+    pixel_sizes::Maybe{Vector{Float32}}
     sizes_title::Maybe{String}
-    sizes_legend_entries::Maybe{AbstractVector{SizesLegendEntry}}
+    sizes_legend_entries::Maybe{Vector{SizesLegendEntry}}
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
     order::Maybe{AbstractVector{<:Integer}}
     outline_width::Float32
@@ -1223,7 +1223,7 @@ function push_edge_traces!(;
                 scaled_points_ys,
                 [scaled_points_ys.values[from_point], scaled_points_ys.values[to_point]],
             )
-            edge_width = prefer_data(configured_edges.pixel_sizes, edge_index, configured_edges.pixel_size)
+            edge_width = prefer_data(configured_edges.pixel_sizes, edge_index, configured_edges.pixel_size)::Float32
 
             # Plotly lines have no outline, so the outline is a wider solid line drawn just before the edge.
             if configured_edges.outline_width > 0
@@ -1283,8 +1283,8 @@ function push_points_traces!(;
         configured_points.colors.colors_configuration.palette isa AutomaticColors
     )
         colors_masks = Union{AbstractVector{Bool}, BitVector}[]
-        colors_names = AbstractString[]
-        colors = Maybe{AbstractString}[]
+        colors_names = String[]
+        colors = Maybe{String}[]
         if configured_points.order === nothing
             priorities = nothing
             positions = nothing
@@ -2250,9 +2250,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 set_layout_legend!(layout, 1; title = nothing)
                 item = legend_side_panel_item(;
                     legend = plotly_legend(1),
-                    labels = AbstractString[
-                        line.name for line in graph.data.lines if line.is_shown && line.name !== nothing
-                    ],
+                    labels = String[line.name for line in graph.data.lines if line.is_shown && line.name !== nothing],
                     title = nothing,
                     legend_configuration = graph.configuration.legend,
                     default_order = CATEGORICAL_LEGEND_ORDER,
@@ -2591,8 +2589,10 @@ function fit_same_scale_domains!(
     margin = layout[:margin]
     plot_width = figure_width - margin[:l] - margin[:r]
     plot_height = figure_height - margin[:t] - margin[:b]
-    x_span = abs(layout[:xaxis][:range][2] - layout[:xaxis][:range][1])
-    y_span = abs(layout[:yaxis][:range][2] - layout[:yaxis][:range][1])
+    x_range = layout[:xaxis][:range]::Vector{Float32}
+    y_range = layout[:yaxis][:range]::Vector{Float32}
+    x_span = abs(x_range[2] - x_range[1])
+    y_span = abs(y_range[2] - y_range[1])
     pixels_per_unit = min(plot_width / x_span, plot_height / y_span)
     # Plotly rejects a domain outside [0, 1], which a rounding error may give (e.g. 1.0000001 for the filled axis).
     x_fraction = clamp(Float32(x_span * pixels_per_unit / plot_width), 0.0f0, 1.0f0)

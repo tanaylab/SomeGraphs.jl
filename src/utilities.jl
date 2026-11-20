@@ -258,7 +258,7 @@ function validate_colors(
                     "for $(location(colors_configuration_context)).legend.show",
                 ),
             )
-        elseif eltype(colors_data) <: AbstractString && colors_configuration.palette === nothing
+        elseif colors_data isa AbstractArray{<:AbstractString} && colors_configuration.palette === nothing
             throw(
                 ArgumentError(
                     "can't specify $(location(colors_configuration_context)).legend.show\n" *
@@ -376,9 +376,9 @@ function validate_colors(
         end
 
     else
-        @assert colors_configuration.palette isa AbstractString
+        palette_name = colors_configuration.palette::String
         lock(COLOR_SCALES_LOCK) do
-            @assert haskey(CACHED_COLOR_SCALES, colors_configuration.palette)
+            @assert haskey(CACHED_COLOR_SCALES, palette_name)
         end
     end
 
@@ -413,8 +413,9 @@ function validate_colors(
     end
 
     if colors_configuration.palette isa AbstractString
+        palette_name = colors_configuration.palette::String  # UNTESTED
         lock(COLOR_SCALES_LOCK) do  # UNTESTED
-            @assert haskey(CACHED_COLOR_SCALES, colors_configuration.palette)  # FLAKY TESTED
+            @assert haskey(CACHED_COLOR_SCALES, palette_name)  # FLAKY TESTED
         end
     end
 
@@ -843,7 +844,7 @@ result even for the 1st (typically implicit, unnamed) axis.
 """
 function plotly_axis(
     prefix::AbstractString,
-    index::Integer;
+    index::Int;
     short::Bool = false,
     force::Bool = false,
 )::Maybe{AbstractString}
@@ -936,8 +937,9 @@ function set_layout_colorscale!(;
 
     elseif colors_configuration.palette isa AbstractString
         @assert scaled_colors_palette === nothing
+        palette_name = colors_configuration.palette::String
         colorscale = lock(COLOR_SCALES_LOCK) do
-            return CACHED_COLOR_SCALES[colors_configuration.palette]
+            return CACHED_COLOR_SCALES[palette_name]
         end
 
     elseif colors_configuration.palette isa ContinuousColors
@@ -1200,7 +1202,7 @@ end
 # The state of the search for the best split of the parts of the side panel into columns: the column of each part so
 # far (zero for an unplaced one), and the best split found so far with its ranking.
 mutable struct SidePanelSearch
-    parts::AbstractVector{SidePanelPart}
+    parts::Vector{SidePanelPart}
     vertical_gap::Float64
     unpinned_indices::Vector{Int}
     total_area::Float64
@@ -1345,7 +1347,7 @@ function legend_pixel_width(labels::AbstractVector{<:AbstractString}; title::May
 end
 
 # The natural height in pixels of a Plotly legend of `n_entries` (with a title row if it `has_title`).
-function legend_pixel_height(n_entries::Integer; has_title::Bool)::Float64
+function legend_pixel_height(n_entries::Int; has_title::Bool)::Float64
     return PLOTLY_LEGEND_ROW_HEIGHT * (n_entries + Int(has_title)) + PLOTLY_LEGEND_EXTRA_HEIGHT
 end
 
@@ -1860,7 +1862,7 @@ function add_pixel_patch!(
     rate::Any,
 )::Nothing
     @assert haskey(pixel_patches.scalars, scalar)
-    patch = Dict{String, Any}("path" => path, "scalar" => scalar, "base" => base, "rate" => rate)
+    patch = Dict{String, Any}(Pair{String, Any}["path" => path, "scalar" => scalar, "base" => base, "rate" => rate])
     if trace !== nothing
         patch["trace"] = trace
     end
@@ -2251,7 +2253,7 @@ function scale_axis_values(
        scale_configuration.log_base === nothing &&
        scale_configuration.minimum === nothing &&
        scale_configuration.maximum === nothing
-        return copy || eltype(values) <: Maybe{Integer} ? floatify.(values) : values
+        return copy || values isa AbstractArray{<:Maybe{Integer}} ? floatify.(values) : values
     else
         function scale(value)
             scaled_value = scale_axis_value(scale_configuration, value; clamp)
@@ -2271,7 +2273,7 @@ function scale_axis_values(
        scale_configuration.log_base === nothing &&
        scale_configuration.minimum === nothing &&
        scale_configuration.maximum === nothing
-        return copy || eltype(values) <: Maybe{Integer} ? floatify.(values) : values
+        return copy || values isa AbstractArray{<:Maybe{Integer}} ? floatify.(values) : values
     else
         function scale(value)
             scaled_value = scale_axis_value(scale_configuration, value; clamp)
@@ -2404,7 +2406,7 @@ function validate_numeric_values(
         if is_required
             throw(ArgumentError("must specify $(location(context)).$(field)"))
         end
-    elseif !(eltype(values) <: Real)
+    elseif !(values isa AbstractArray{<:Real})
         throw(ArgumentError("non-numeric $(location(context)).$(field)"))
     else
         validate_vector_is_finite(context, field, values)
@@ -2470,7 +2472,7 @@ end
 # The `first_hover` followed by the (non-empty) lines of the `second_hover` which it doesn't already have.
 function joined_hover(first_hover::AbstractString, second_hover::AbstractString)::AbstractString
     first_lines = split(first_hover, "<br>")
-    added_lines = AbstractString[line for line in split(second_hover, "<br>") if line != "" && !(line in first_lines)]
+    added_lines = String[line for line in split(second_hover, "<br>") if line != "" && !(line in first_lines)]
     if isempty(added_lines)
         return first_hover
     elseif first_hover == ""
@@ -2553,7 +2555,7 @@ function masked_values(
     mask::Union{AbstractVector{Bool}, BitVector},
     ::Nothing,
 )::AbstractVector{T} where {T}
-    return values[mask]
+    return values[mask]  # NOJET
 end
 
 function masked_values(
@@ -3567,7 +3569,7 @@ end
 @kwdef struct PathParts
     scale_configuration::ScaleConfiguration
     is_plotly_log::Bool
-    parts::Vector{AbstractString} = AbstractString[]
+    parts::Vector{String} = String[]
 end
 
 function to_point(path_parts::PathParts, x::Real, y::Real)::Nothing
@@ -4153,7 +4155,7 @@ function configured_colors(;
             final_colors_values = colors_values
         end
 
-    elseif colors_values !== nothing && eltype(colors_values) <: Real
+    elseif colors_values isa AbstractArray{<:Real}
         show_scale = colors_configuration.legend.show
         colors_scale_index = next_colors_scale_index[1]
         next_colors_scale_index[1] += 1

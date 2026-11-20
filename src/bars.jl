@@ -655,8 +655,8 @@ end
 # How the series of a graph are laid out: the indices of the series which are actually drawn, in the order they are
 # drawn in, the value axis each of them is drawn on, and the total number of value axes.
 struct SeriesArrangement
-    series_indices::AbstractVector{<:Integer}
-    axis_indices::AbstractVector{<:Integer}
+    series_indices::Vector{Int32}
+    axis_indices::Vector{Int32}
     n_axes::Int
 end
 

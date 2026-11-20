@@ -2399,16 +2399,18 @@ function gaps_shapes(;
             push!(
                 shapes,
                 Dict{String, Any}(
-                    "type" => "rect",
-                    "xref" => x_ref,
-                    "x0" => x0,
-                    "x1" => x1,
-                    "yref" => y_ref,
-                    "y0" => y0,
-                    "y1" => y1,
-                    "fillcolor" => color,
-                    "line" => Dict("width" => 0),
-                    "layer" => "above",
+                    Pair{String, Any}[
+                        "type" => "rect",
+                        "xref" => x_ref,
+                        "x0" => x0,
+                        "x1" => x1,
+                        "yref" => y_ref,
+                        "y0" => y0,
+                        "y1" => y1,
+                        "fillcolor" => color,
+                        "line" => Dict("width" => 0),
+                        "layer" => "above",
+                    ],
                 ),
             )
             boundary += gap
@@ -2670,7 +2672,9 @@ function heatmap_scripted_hovers(
         elseif line.values === graph.data.entries.matrix
             push!(
                 cells,
-                Dict{String, Any}("z" => true, "title" => line.title, "format" => hover_values_javascript(line)),
+                Dict{String, Any}(
+                    Pair{String, Any}["z" => true, "title" => line.title, "format" => hover_values_javascript(line)],
+                ),
             )
             if fallback_template === nothing
                 title_prefix = line.title === nothing ? "" : "$(line.title): "
@@ -2680,10 +2684,13 @@ function heatmap_scripted_hovers(
             push!(
                 cells,
                 Dict{String, Any}(
-                    "values" =>
-                        binary_matrix(padded_matrix(line.values, rows_padded_order, columns_padded_order, missing)),
-                    "title" => line.title,
-                    "format" => hover_values_javascript(line),
+                    Pair{String, Any}[
+                        "values" => binary_matrix(
+                            padded_matrix(line.values, rows_padded_order, columns_padded_order, missing),
+                        ),
+                        "title" => line.title,
+                        "format" => hover_values_javascript(line),
+                    ],
                 ),
             )
         end
@@ -2691,14 +2698,18 @@ function heatmap_scripted_hovers(
 
     log_base = scale.log_base === Log2Base ? 2 : scale.log_base === Log10Base ? 10 : nothing
     hovers = Dict{String, Any}(
-        "rows" => padded_hovers(rows_hovers, rows_padded_order),
-        "columns" => padded_hovers(columns_hovers, columns_padded_order),
-        "cells" => cells,
-        "z_scale" => Dict{String, Any}(
-            "log_base" => log_base,
-            "regularization" => scale.log_regularization,
-            "percent" => scale.percent,
-        ),
+        Pair{String, Any}[
+            "rows" => padded_hovers(rows_hovers, rows_padded_order),
+            "columns" => padded_hovers(columns_hovers, columns_padded_order),
+            "cells" => cells,
+            "z_scale" => Dict{String, Any}(
+                Pair{String, Any}[
+                    "log_base" => log_base,
+                    "regularization" => scale.log_regularization,
+                    "percent" => scale.percent,
+                ],
+            ),
+        ],
     )
     return (; meta = Dict{String, Any}(SOME_GRAPHS_HOVERS_KEY => hovers), fallback_template)
 end
@@ -2708,7 +2719,7 @@ end
 function hover_values_javascript(line::MatrixHoverValues)::String
     if line.hover_format !== nothing
         return line.hover_format.javascript
-    elseif eltype(line.values) <: AbstractFloat
+    elseif line.values isa AbstractArray{<:AbstractFloat}
         return DEFAULT_HOVER_FORMAT.javascript
     else
         return "(value) => String(value)"
@@ -2725,7 +2736,7 @@ function scaled_value_template(line::MatrixHoverValues, scale::ScaleConfiguratio
         return "<sub>10</sub>%{z:.2f}"
     elseif scale.percent
         return replace(DEFAULT_HOVER_FORMAT.plotly, "%{value" => "%{z") * "%"
-    elseif eltype(line.values) <: AbstractFloat
+    elseif line.values isa AbstractArray{<:AbstractFloat}
         return replace(DEFAULT_HOVER_FORMAT.plotly, "%{value" => "%{z")
     else
         return "%{z}"
