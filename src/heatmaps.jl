@@ -2038,20 +2038,21 @@ function finalize_order(
         if configuration_metric === nothing
             configuration_metric = Euclidean()
         end
-        distances = pairwise(configuration_metric, data_arrange_by; dims = 2)
+        distances = convert(Matrix{Float32}, pairwise(configuration_metric, data_arrange_by; dims = 2))
         if tree_source == OrderTree
             @assert target_order !== nothing
             clusters = ehclust(distances; order = target_order, linkage)
             return (target_order, clusters)
         end
         @assert tree_source == ClusteredTree
-        clusters = ehclust(  # NOJET
+        clusters = Core.invokelatest(  # NOLINT
+            ehclust,
             distances;
             linkage,
             groups = side_data.arrangement.groups.vector,
             subgroups = side_data.arrangement.subgroups.vector,
             branchorder = is_tree_reorder(order_source) ? hclust_branchorder(order_source) : nothing,
-        )
+        )::Hclust{Float32}
     end
     @assert clusters !== nothing
 

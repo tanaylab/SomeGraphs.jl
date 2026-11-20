@@ -2582,29 +2582,44 @@ end
 # The hover text of each entry: its `hover_lines` joined by `<br>`, in their order, or `nothing` if there are none. A
 # line which the hover of an entry already has is not added again (e.g. when the same property both annotates and groups
 # the entities).
-function hover_lines_texts(
-    hover_lines::Union{AbstractVector{<:VectorHoverLine}, AbstractVector{<:MatrixHoverLine}},
-)::Maybe{AbstractArray{<:AbstractString}}
-    if isempty(hover_lines)
-        return nothing
-    end
-    joined_texts = hover_line_texts(first(hover_lines))
-    for line in Iterators.drop(hover_lines, 1)
-        texts = hover_line_texts(line)
-        @assert size(texts) == size(joined_texts)
-        next_joined_texts = Array{String}(undef, size(texts))
-        for index in LinearIndices(texts)
-            joined_text = joined_texts[index]
-            text = texts[index]
-            if text in split(joined_text, "<br>")
-                next_joined_texts[index] = joined_text
-            else
-                next_joined_texts[index] = joined_text * "<br>" * text
-            end
-        end
-        joined_texts = next_joined_texts
+function hover_lines_texts(hover_lines::AbstractVector{<:VectorHoverLine})::Maybe{Vector{String}}
+    joined_texts = nothing
+    for line in hover_lines
+        joined_texts = Core.invokelatest(joined_hover_texts, joined_texts, hover_line_texts(line))::Vector{String}
     end
     return joined_texts
+end
+
+function hover_lines_texts(hover_lines::AbstractVector{<:MatrixHoverLine})::Maybe{Matrix{String}}
+    joined_texts = nothing
+    for line in hover_lines
+        joined_texts = Core.invokelatest(joined_hover_texts, joined_texts, hover_line_texts(line))::Matrix{String}
+    end
+    return joined_texts
+end
+
+# The hover text of each entry with the `texts` of one more line added below the `joined_texts` of the lines before it,
+# unless the entry already has that line.
+function joined_hover_texts(::Nothing, texts::AbstractArray{<:AbstractString, N})::Array{String, N} where {N}
+    return convert(Array{String, N}, texts)
+end
+
+function joined_hover_texts(
+    joined_texts::Array{String, N},
+    texts::AbstractArray{<:AbstractString, N},
+)::Array{String, N} where {N}
+    @assert size(texts) == size(joined_texts)
+    next_joined_texts = Array{String, N}(undef, size(texts))
+    for index in LinearIndices(texts)
+        joined_text = joined_texts[index]
+        text = texts[index]
+        if text in split(joined_text, "<br>")
+            next_joined_texts[index] = joined_text
+        else
+            next_joined_texts[index] = joined_text * "<br>" * text
+        end
+    end
+    return next_joined_texts
 end
 
 # Validate that each of the `hover_lines` of a `field` of a graph has an entry per entity, as per the `base` field.
