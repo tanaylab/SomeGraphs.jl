@@ -1669,7 +1669,7 @@ function shown_side_data(
     order = given_entities_order(side)
     if order !== nothing
         shown_positions = cumsum(mask)
-        order = Int[shown_positions[index] for index in order if mask[index]]
+        order = Int32[shown_positions[index] for index in order if mask[index]]
     end
 
     arrange_by = side.arrangement.arrange_by
@@ -1966,6 +1966,7 @@ function displayed_hclust(clusters::Hclust, mask::Union{AbstractVector{Bool}, Bi
         end
     end
 
+    # Clustering's `Hclust` holds its merges and order as `Int`.
     pruned_merges = Int[]
     pruned_heights = eltype(clusters.heights)[]
     for merge_index in 1:n_merges
@@ -2187,7 +2188,7 @@ function entries_gap_pixels(
     groups::Maybe{AbstractVector},
     subgroups::Maybe{AbstractVector},
     side_configuration::HeatmapSideConfiguration,
-)::Maybe{Vector{Int}}
+)::Maybe{Vector{Int32}}
     groups_gap = side_configuration.groups_gap
     subgroups_gap = side_configuration.subgroups_gap
 
@@ -2197,7 +2198,7 @@ function entries_gap_pixels(
         return nothing
     end
 
-    gap_pixels_per_entry = zeros(Int, length(order))
+    gap_pixels_per_entry = zeros(Int32, length(order))
     prev_group = has_groups_gap ? groups[order[1]] : nothing
     prev_subgroup = has_subgroups_gap ? subgroups[order[1]] : nothing
     for (entry_position, entry_index) in enumerate(order)
@@ -2549,11 +2550,11 @@ end
 
 # The order of the columns (or rows) of the heatmap trace: the `order` of the shown entries, with a 0 (a blank column)
 # wherever the `gap_per_entry` (see `entries_gaps`) has a gap before an entry.
-function padded_order(order::AbstractVector{<:Integer}, gap_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Int}
+function padded_order(order::AbstractVector{<:Integer}, gap_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Int32}
     if gap_per_entry === nothing
-        return collect(order)
+        return Vector{Int32}(order)
     end
-    padded = Int[]
+    padded = Int32[]
     for (entry_index, gap) in zip(order, gap_per_entry)
         if gap > 0
             push!(padded, 0)

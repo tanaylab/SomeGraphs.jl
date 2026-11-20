@@ -1154,8 +1154,8 @@ function order_side_panel_columns!(
 end
 
 # The columns of the pinned parts (and zero for the others), and how many columns they take.
-function pinned_side_panel_columns(parts::AbstractVector{SidePanelPart})::Tuple{Vector{Int}, Int}
-    column_per_part = Int[part.column === nothing ? 0 : Int(part.column) for part in parts]
+function pinned_side_panel_columns(parts::AbstractVector{SidePanelPart})::Tuple{Vector{Int32}, Int}
+    column_per_part = Int32[part.column === nothing ? 0 : part.column for part in parts]
     return (column_per_part, maximum(column_per_part))
 end
 
@@ -1204,15 +1204,15 @@ end
 mutable struct SidePanelSearch
     parts::Vector{SidePanelPart}
     vertical_gap::Float64
-    unpinned_indices::Vector{Int}
+    unpinned_indices::Vector{Int}  # As `findall` returns them.
     total_area::Float64
-    column_per_part::Vector{Int}
-    best_column_per_part::Maybe{Vector{Int}}
+    column_per_part::Vector{Int32}
+    best_column_per_part::Maybe{Vector{Int32}}
     best_ranking::Maybe{Tuple{Float64, Float64, Int}}
 end
 
 # The column of each part in the best split, searching every split.
-function best_side_panel_columns(parts::AbstractVector{SidePanelPart}, vertical_gap::Real)::Vector{Int}
+function best_side_panel_columns(parts::AbstractVector{SidePanelPart}, vertical_gap::Real)::Vector{Int32}
     column_per_part, n_pinned_columns = pinned_side_panel_columns(parts)
     search = SidePanelSearch(
         parts,
@@ -1259,7 +1259,7 @@ function search_side_panel_columns!(search::SidePanelSearch, next_unpinned::Inte
 
     part_index = search.unpinned_indices[next_unpinned]
     for column in 1:(n_columns + 1)
-        heights = Real[parts[index].height for index in eachindex(parts) if column_per_part[index] == column]
+        heights = Float32[parts[index].height for index in eachindex(parts) if column_per_part[index] == column]
         push!(heights, parts[part_index].height)
         if side_panel_column_height(heights, search.vertical_gap) <= 1 + SIDE_PANEL_EPSILON
             column_per_part[part_index] = column
@@ -1271,13 +1271,13 @@ function search_side_panel_columns!(search::SidePanelSearch, next_unpinned::Inte
 end
 
 # The column of each part, placing the tallest unpinned parts first, each in the first column with room for it.
-function first_fit_side_panel_columns(parts::AbstractVector{SidePanelPart}, vertical_gap::Real)::Vector{Int}
+function first_fit_side_panel_columns(parts::AbstractVector{SidePanelPart}, vertical_gap::Real)::Vector{Int32}
     column_per_part, n_columns = pinned_side_panel_columns(parts)
     unpinned_indices = findall(==(0), column_per_part)
     sort!(unpinned_indices; by = index -> -parts[index].height, alg = MergeSort)
     for part_index in unpinned_indices
         for column in 1:(n_columns + 1)
-            heights = Real[parts[index].height for index in eachindex(parts) if column_per_part[index] == column]
+            heights = Float32[parts[index].height for index in eachindex(parts) if column_per_part[index] == column]
             push!(heights, parts[part_index].height)
             if side_panel_column_height(heights, vertical_gap) <= 1 + SIDE_PANEL_EPSILON
                 column_per_part[part_index] = column

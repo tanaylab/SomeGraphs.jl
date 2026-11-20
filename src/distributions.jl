@@ -1237,7 +1237,7 @@ function distribution_layout(;
             _, is_normalized, is_percent = cumulative_density_flags(graph.configuration)
 
             distributions = graph.data.distributions[displayed_distributions(graph)]
-            counts = Int[length(displayed_values(distribution)) for distribution in distributions]
+            counts = Int32[length(displayed_values(distribution)) for distribution in distributions]
             distributions_gap = sub_graphs_gap(graph.configuration.sub_graphs)
             if distributions_gap === nothing
                 n_distributions = 1
