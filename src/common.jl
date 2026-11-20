@@ -336,6 +336,19 @@ function start_kaleido()::Nothing
     return nothing
 end
 
+# Stop Kaleido, if it is running. A precompile workload must call this, since Julia can't finish precompiling while a
+# process it started is running. The next image starts Kaleido again.
+function stop_kaleido()::Nothing
+    PlotlyKaleido.kill_kaleido()
+    # PlotlyKaleido doesn't close the process' pipes, which also keep precompiling from finishing.
+    if isdefined(PlotlyKaleido.P, :proc)
+        close(PlotlyKaleido.P.stdin)
+        close(PlotlyKaleido.P.stdout)
+        close(PlotlyKaleido.P.stderr)
+    end
+    return nothing
+end
+
 # Plotly's default size of a graph, in pixels.
 const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
