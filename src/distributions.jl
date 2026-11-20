@@ -479,8 +479,8 @@ end
 """
     @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        distributions::AbstractVector{DistributionData} = DistributionData[]
-        order::Maybe{AbstractVector{<:Integer}} = nothing
+        distributions::Vector{DistributionData} = DistributionData[]
+        order::Maybe{Vector{Int32}} = nothing
         density_axis_title::Maybe{String} = nothing
         series_axis_title::Maybe{String} = nothing
         value_bands::BandsData = BandsData()
@@ -499,8 +499,8 @@ separate sub-graphs, whichever is given is used to title the series axis.
 """
 @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    distributions::AbstractVector{DistributionData} = DistributionData[]
-    order::Maybe{AbstractVector{<:Integer}} = nothing
+    distributions::Vector{DistributionData} = DistributionData[]
+    order::Maybe{Vector{Int32}} = nothing
     density_axis_title::Maybe{String} = nothing
     series_axis_title::Maybe{String} = nothing
     value_bands::BandsData = BandsData()
@@ -790,8 +790,9 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
         hovers =
             displayed_hovers(distribution, length(values); points_title = graph.configuration.distribution.points_title)
         has_hovers |= hovers !== nothing
-        if !graph.configuration.sub_graphs.separate && distribution.name !== nothing
-            push!(legend_labels, distribution.name)
+        name = distribution.name
+        if !graph.configuration.sub_graphs.separate && name !== nothing
+            push!(legend_labels, name)
         end
 
         push!(

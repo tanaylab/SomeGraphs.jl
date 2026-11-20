@@ -297,7 +297,7 @@ end
 """
     @kwdef mutable struct SelectionData
         box::Maybe{Tuple{Float32, Float32, Float32, Float32}} = nothing
-        polygon::Maybe{AbstractVector{<:Tuple{Real, Real}}} = nothing
+        polygon::Maybe{Vector{Tuple{Float32, Float32}}} = nothing
     end
 
 The selection of a [`PointsGraphData`](@ref): an area of the graph. The area is either a `box` (the minimal X, maximal
@@ -312,7 +312,7 @@ interactive figure's own API (e.g., Plotly's `FigureWidget.on_selection`).
 """
 @kwdef mutable struct SelectionData
     box::Maybe{Tuple{Float32, Float32, Float32, Float32}} = nothing
-    polygon::Maybe{AbstractVector{<:Tuple{Real, Real}}} = nothing
+    polygon::Maybe{Vector{Tuple{Float32, Float32}}} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::SelectionData, visited::Base.IdSet)::Nothing
@@ -839,7 +839,7 @@ function set_layout_selection!(layout::Layout, graph::PointsGraph)::Nothing
             ),
         ]
     elseif polygon !== nothing
-        path = "M " * join(String["$(plotly_x(x)),$(plotly_y(y))" for (x, y) in polygon], " L ") * " Z"  # NOJET
+        path = "M " * join(String["$(plotly_x(x)),$(plotly_y(y))" for (x, y) in polygon], " L ") * " Z"
         layout[:selections] = [Dict(:type => "path", :xref => "x", :yref => "y", :path => path)]
     end
 
@@ -1877,8 +1877,8 @@ end
 """
     @kwdef mutable struct LinesGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        lines::AbstractVector{LineData} = LineData[]
-        order::Maybe{AbstractVector{<:Integer}} = nothing
+        lines::Vector{LineData} = LineData[]
+        order::Maybe{Vector{Int32}} = nothing
         vertical_bands::BandsData = BandsData()
         horizontal_bands::BandsData = BandsData()
         diagonal_bands::BandsData = BandsData()
@@ -1894,8 +1894,8 @@ earlier ones.
 """
 @kwdef mutable struct LinesGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    lines::AbstractVector{LineData} = LineData[]
-    order::Maybe{AbstractVector{<:Integer}} = nothing
+    lines::Vector{LineData} = LineData[]
+    order::Maybe{Vector{Int32}} = nothing
     vertical_bands::BandsData = BandsData()
     horizontal_bands::BandsData = BandsData()
     diagonal_bands::BandsData = BandsData()
@@ -2250,7 +2250,9 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 set_layout_legend!(layout, 1; title = nothing)
                 item = legend_side_panel_item(;
                     legend = plotly_legend(1),
-                    labels = String[line.name for line in graph.data.lines if line.is_shown && line.name !== nothing],
+                    labels = String[
+                        line.name::String for line in graph.data.lines if line.is_shown && line.name !== nothing
+                    ],
                     title = nothing,
                     legend_configuration = graph.configuration.legend,
                     default_order = CATEGORICAL_LEGEND_ORDER,

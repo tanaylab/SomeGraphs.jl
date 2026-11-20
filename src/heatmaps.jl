@@ -418,8 +418,8 @@ end
     @kwdef mutable struct HeatmapSideData
         entities::VectorEntitiesData = VectorEntitiesData()
         arrangement::ArrangementData = ArrangementData()
-        annotations::AbstractVector{AnnotationData} = AnnotationData[]
-        annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
+        annotations::Vector{AnnotationData} = AnnotationData[]
+        annotations_order::Maybe{Vector{Int32}} = nothing
     end
 
 The data of one side (the rows or the columns) of a [`HeatmapGraphData`](@ref). The `entities` hold the names, hovers,
@@ -437,8 +437,8 @@ entries. At least one entry must be shown.
 @kwdef mutable struct HeatmapSideData
     entities::VectorEntitiesData = VectorEntitiesData()
     arrangement::ArrangementData = ArrangementData()
-    annotations::AbstractVector{AnnotationData} = AnnotationData[]
-    annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
+    annotations::Vector{AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{Vector{Int32}} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::HeatmapSideData, visited::Base.IdSet)::Nothing

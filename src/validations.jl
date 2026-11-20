@@ -56,7 +56,7 @@ const Maybe = Union{T, Nothing} where {T}  # NOLINT
 A context (path of field names and/or indices) leading to a validated value. A string indicates access of a data member,
 an integer indicates accessing a vector or matrix element.
 """
-const ValidationContext = Vector{Union{AbstractString, Integer}}
+const ValidationContext = Vector{Union{String, Int}}
 
 """
     location(context::ValidationContext)::AbstractString
@@ -64,7 +64,7 @@ const ValidationContext = Vector{Union{AbstractString, Integer}}
 Convert a [`ValidationContext`](@ref) to a string for error messages.
 """
 function location(context::ValidationContext)::AbstractString
-    text = AbstractString[]
+    text = String[]
 
     is_first = true
     last_is_index = false
@@ -127,7 +127,7 @@ end
 Invoke the `validation` function with the `context` updated to include some `where`.
 """
 function validate_in(validation::Function, context::ValidationContext, where::Union{AbstractString, Integer})::Nothing
-    push!(context, where)
+    push!(context, where isa Integer ? Int(where) : String(where))
     try
         validation()
     finally

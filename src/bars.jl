@@ -163,8 +163,8 @@ end
         values::VectorValuesData = VectorValuesData()
         bars::VectorEntitiesData = VectorEntitiesData()
         colors::VectorValuesData = VectorValuesData()
-        annotations::AbstractVector{AnnotationData} = AnnotationData[]
-        annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
+        annotations::Vector{AnnotationData} = AnnotationData[]
+        annotations_order::Maybe{Vector{Int32}} = nothing
         value_bands::BandsData = BandsData()
     end
 
@@ -183,8 +183,8 @@ including the ones that are not `is_shown`.
     values::VectorValuesData = VectorValuesData()
     bars::VectorEntitiesData = VectorEntitiesData()
     colors::VectorValuesData = VectorValuesData()
-    annotations::AbstractVector{AnnotationData} = AnnotationData[]
-    annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
+    annotations::Vector{AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{Vector{Int32}} = nothing
     value_bands::BandsData = BandsData()
 end
 
@@ -533,11 +533,11 @@ end
 """
     @kwdef mutable struct SeriesBarsGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        series::AbstractVector{SeriesData} = SeriesData[]
-        order::Maybe{AbstractVector{<:Integer}} = nothing
+        series::Vector{SeriesData} = SeriesData[]
+        order::Maybe{Vector{Int32}} = nothing
         bars::VectorEntitiesData = VectorEntitiesData()
-        annotations::AbstractVector{AnnotationData} = AnnotationData[]
-        annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
+        annotations::Vector{AnnotationData} = AnnotationData[]
+        annotations_order::Maybe{Vector{Int32}} = nothing
     end
 
 The data for a graph of multiple series of bars, a [`SeriesData`](@ref) per series.
@@ -559,11 +559,11 @@ in the series, skipping whichever is not specified.
 """
 @kwdef mutable struct SeriesBarsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    series::AbstractVector{SeriesData} = SeriesData[]
-    order::Maybe{AbstractVector{<:Integer}} = nothing
+    series::Vector{SeriesData} = SeriesData[]
+    order::Maybe{Vector{Int32}} = nothing
     bars::VectorEntitiesData = VectorEntitiesData()
-    annotations::AbstractVector{AnnotationData} = AnnotationData[]
-    annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
+    annotations::Vector{AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{Vector{Int32}} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::SeriesBarsGraphData, visited::Base.IdSet)::Nothing
@@ -670,8 +670,8 @@ function series_arrangement(graph::SeriesBarsGraph)::SeriesArrangement
     ordered_indices = prefer_data(graph.data.order, 1:length(series))
     is_separate = graph.configuration.sub_graphs.separate
 
-    series_indices = Int[]
-    axis_indices = Int[]
+    series_indices = Int32[]
+    axis_indices = Int32[]
 
     if !graph.configuration.mirrored
         for series_index in ordered_indices
