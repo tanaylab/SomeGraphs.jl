@@ -1025,7 +1025,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     else
         hovertemplate = nothing
     end
-    heatmap_trace = Base.invokelatest(  # NOLINT
+    heatmap_trace = Core.invokelatest(  # NOLINT
         heatmap;
         name = "",
         x = columns_boundaries,
@@ -2112,7 +2112,7 @@ function push_dendogram_trace!(;
 
     push!(
         traces,
-        Base.invokelatest(  # NOLINT
+        Core.invokelatest(  # NOLINT
             scatter;
             x = xs,
             y = ys,

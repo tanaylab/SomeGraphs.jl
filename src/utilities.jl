@@ -528,7 +528,7 @@ function plotly_layout(
         sides_content.top = max(sides_content.top, PLOTLY_FIGURE_TITLE_FONT_SIZE + FIGURE_TITLE_GAP)
     end
 
-    layout = Base.invokelatest(  # NOLINT
+    layout = Core.invokelatest(  # NOLINT
         Layout;
         title = plotly_figure_title,
         showlegend = has_legend,
@@ -817,7 +817,7 @@ function push_twin_log_axis_traces!(
     for cross_axis_index in 1:n_cross_axes
         push!(
             traces,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 scatter;
                 x = Float32[],
                 y = Float32[],
@@ -3069,7 +3069,7 @@ function push_vertical_bands_shapes(
         if scaled_offset !== nothing && line_style !== nothing
             push!(
                 shapes,
-                Base.invokelatest(  # NOLINT
+                Core.invokelatest(  # NOLINT
                     Shape,
                     "line";
                     line_color = band_configuration.line.color,
@@ -3088,7 +3088,7 @@ function push_vertical_bands_shapes(
     if scaled_low_offset !== nothing && bands_configuration.low.line.is_filled
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
                 fillcolor = fill_color(bands_configuration.low.line.color),
@@ -3107,7 +3107,7 @@ function push_vertical_bands_shapes(
     if scaled_low_offset !== nothing && scaled_high_offset !== nothing && bands_configuration.middle.line.is_filled
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
                 layer = "below",
@@ -3126,7 +3126,7 @@ function push_vertical_bands_shapes(
     if scaled_high_offset !== nothing && bands_configuration.high.line.is_filled
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
                 layer = "below",
@@ -3200,7 +3200,7 @@ function push_horizontal_bands_shapes(
         if scaled_offset !== nothing && line_style !== nothing
             push!(
                 shapes,
-                Base.invokelatest(  # NOLINT
+                Core.invokelatest(  # NOLINT
                     Shape,
                     "line";
                     line_color = band_configuration.line.color,
@@ -3219,7 +3219,7 @@ function push_horizontal_bands_shapes(
     if scaled_low_offset !== nothing && bands_configuration.low.line.is_filled
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
                 fillcolor = fill_color(bands_configuration.low.line.color),
@@ -3238,7 +3238,7 @@ function push_horizontal_bands_shapes(
     if scaled_low_offset !== nothing && scaled_high_offset !== nothing && bands_configuration.middle.line.is_filled
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
                 layer = "below",
@@ -3257,7 +3257,7 @@ function push_horizontal_bands_shapes(
     if scaled_high_offset !== nothing && bands_configuration.high.line.is_filled
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
                 layer = "below",
@@ -3401,7 +3401,7 @@ function push_diagonal_bands_line(
     if line_style !== nothing
         push!(
             shapes,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 Shape,
                 "line";
                 line_color = band_configuration.line.color,
@@ -3631,7 +3631,7 @@ function push_fill_path(
 
     push!(
         shapes,
-        Base.invokelatest(  # NOLINT
+        Core.invokelatest(  # NOLINT
             Shape,
             "path";
             layer = "below",

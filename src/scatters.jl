@@ -1098,7 +1098,7 @@ function push_sizes_legend!(;
         if kind == :points
             symbol_size = min(entry.pixel_size, PLOTLY_LEGEND_LARGEST_SYMBOL)
             outline_width = clamp(entry.pixel_size - PLOTLY_LEGEND_LARGEST_SYMBOL, 0, PLOTLY_LEGEND_WIDEST_OUTLINE)
-            entry_trace = Base.invokelatest(  # NOLINT
+            entry_trace = Core.invokelatest(  # NOLINT
                 scatter;
                 mode = "markers",
                 marker_size = symbol_size,
@@ -1112,7 +1112,7 @@ function push_sizes_legend!(;
             # half a border larger than the point, with an outline half a border wide.
             symbol_size = min(reference_pixel_size + entry.pixel_size / 2, PLOTLY_LEGEND_LARGEST_SYMBOL)
             outline_width = min(entry.pixel_size / 2, PLOTLY_LEGEND_WIDEST_OUTLINE)
-            entry_trace = Base.invokelatest(  # NOLINT
+            entry_trace = Core.invokelatest(  # NOLINT
                 scatter;
                 mode = "markers",
                 marker_size = symbol_size,
@@ -1123,7 +1123,7 @@ function push_sizes_legend!(;
 
         else
             @assert kind == :edges
-            entry_trace = Base.invokelatest(  # NOLINT
+            entry_trace = Core.invokelatest(  # NOLINT
                 scatter;
                 mode = "lines",
                 line_width = min(entry.pixel_size, PLOTLY_LEGEND_WIDEST_LINE),
@@ -1232,7 +1232,7 @@ function push_edge_traces!(;
             if configured_edges.outline_width > 0
                 push!(
                     traces,
-                    Base.invokelatest(  # NOLINT
+                    Core.invokelatest(  # NOLINT
                         scatter;
                         x = edge_xs,
                         y = edge_ys,
@@ -1246,7 +1246,7 @@ function push_edge_traces!(;
                 )
             end
 
-            edge_trace = Base.invokelatest(  # NOLINT # NOJET
+            edge_trace = Core.invokelatest(  # NOLINT # NOJET
                 scatter;
                 x = edge_xs,
                 y = edge_ys,
@@ -1410,7 +1410,7 @@ function push_points_trace!(;
         else
             angles = nothing
         end
-        return Base.invokelatest(  # NOLINT
+        return Core.invokelatest(  # NOLINT
             scatter;
             x = plotly_values(scaled_points_xs, masked_values(scaled_points_xs.values, part_mask, order)),
             y = plotly_values(scaled_points_ys, masked_values(scaled_points_ys.values, part_mask, order)),
@@ -1453,7 +1453,7 @@ function push_points_trace!(;
             # All the points are clamped, so the legend entry is a trace of its own, with no points.
             push!(
                 traces,
-                Base.invokelatest(  # NOLINT
+                Core.invokelatest(  # NOLINT
                     scatter;
                     x = [missing],
                     y = [missing],
@@ -2411,7 +2411,7 @@ function fill_to_bottom_mode!(;
             far_range(scaled_ys_range, y_axis.scale; is_plotly_log = true, spans = FAR_TRACE_RANGE_SPANS)
         push!(
             traces,
-            Base.invokelatest(  # NOLINT
+            Core.invokelatest(  # NOLINT
                 scatter;
                 x = plotly_values(scaled_points_xs, scaled_points_xs.values),
                 y = fill(far_scaled_ys_range.minimum, length(scaled_points_xs.values)),
@@ -2447,7 +2447,7 @@ function push_line_trace!(;
 )::Nothing
     push!(  # NOJET
         traces,
-        Base.invokelatest(  # NOLINT
+        Core.invokelatest(  # NOLINT
             scatter;
             x = plotly_values(scaled_points_xs, scaled_points_xs.values),
             y = plotly_values(scaled_points_ys, scaled_points_ys.values),

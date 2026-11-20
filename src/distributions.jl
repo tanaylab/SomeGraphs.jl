@@ -991,7 +991,7 @@ function distribution_trace(;
             @assert false
         end
 
-        return Base.invokelatest(  # NOLINT
+        return Core.invokelatest(  # NOLINT
             scatter;
             x = xs,
             y = ys,
@@ -1058,7 +1058,7 @@ function distribution_trace(;
             points_hovers = hovers
         end
 
-        return Base.invokelatest(  # NOLINT
+        return Core.invokelatest(  # NOLINT
             tracer;
             x = xs,
             y = ys,

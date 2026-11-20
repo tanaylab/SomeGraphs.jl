@@ -1197,7 +1197,7 @@ function push_bar_trace!(;
 
     push!(
         traces,
-        Base.invokelatest(  # NOLINT
+        Core.invokelatest(  # NOLINT
             bar;
             x = xs,
             y = ys,
@@ -1350,7 +1350,7 @@ function push_annotation_legend_trace!(;
 )::Nothing
     push!(
         traces,
-        Base.invokelatest(  # NOLINT
+        Core.invokelatest(  # NOLINT
             bar;
             x = [0],
             y = [0],
