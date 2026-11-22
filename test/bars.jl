@@ -319,6 +319,21 @@ nested_test("bars") do
                         return nothing
                     end
 
+                    # Two annotations with the same range are colored on the same scale, whatever the ranges of their
+                    # values.
+                    nested_test("range") do
+                        push!(
+                            graph.data.annotations,
+                            AnnotationData(; values = VectorValuesData([0.5, 0.6, 0.7, 0.5], "other score")),
+                        )
+                        for annotation in graph.data.annotations
+                            annotation.colors.scale.minimum = 0.25
+                            annotation.colors.scale.maximum = 0.75
+                        end
+                        test_html(graph, "bars.$(orientation_name).continuous.range.html")
+                        return nothing
+                    end
+
                     # The annotation strip is beside the data area: left of it if the values are horizontal, else below
                     # it.
                     nested_test("sizes") do

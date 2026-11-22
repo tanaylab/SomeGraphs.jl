@@ -871,6 +871,20 @@ nested_test("heatmaps") do
             end
         end
 
+        # Two annotations with the same range are colored on the same scale, whatever the ranges of their values.
+        nested_test("range") do
+            push!(
+                graph.data.columns.annotations,
+                AnnotationData(; values = VectorValuesData([0.5, 0.6, 0.7, 0.5], "other score")),
+            )
+            for annotation in graph.data.columns.annotations
+                annotation.colors.scale.minimum = 0.25
+                annotation.colors.scale.maximum = 0.75
+            end
+            test_html(graph, "heatmap.annotations.range.html")
+            return nothing
+        end
+
         nested_test("arrangement") do
             push!(graph.data.columns.annotations, AnnotationData(; values = VectorValuesData([0, 1, 1, 0], "mark")))
 
