@@ -369,7 +369,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
     annotations_colors = push_annotations_traces!(;
         traces,
         names = default_names,
-        show_grid = graph.configuration.value_axis.show_grid,
+        lines = graph.configuration.value_axis.lines,
         values_orientation = graph.configuration.values_orientation,
         next_colors_scale_index,
         has_legend_only_traces,
@@ -1082,7 +1082,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
     annotations_colors = push_annotations_traces!(;
         traces,
         names = default_names,
-        show_grid = graph.configuration.value_axis.show_grid,
+        lines = graph.configuration.value_axis.lines,
         values_orientation = graph.configuration.values_orientation,
         n_graphs = n_axes,
         graphs_gap = value_axes_gap(graph.configuration),
@@ -1226,7 +1226,7 @@ end
 function push_annotations_traces!(;
     traces::Vector{GenericTrace},
     names::Maybe{AbstractVector{<:AbstractString}},
-    show_grid::Bool,
+    lines::AxisLines,
     basis_sub_graph::Maybe{SubGraph} = nothing,
     values_orientation::ValuesOrientation,
     n_graphs::Integer = 1,
@@ -1246,7 +1246,7 @@ function push_annotations_traces!(;
         push_annotation_traces!(;
             traces,
             names,
-            show_grid,
+            lines,
             basis_sub_graph,
             values_orientation,
             n_graphs,
@@ -1272,7 +1272,7 @@ end
 function push_annotation_traces!(;
     traces::Vector{GenericTrace},
     names::Maybe{AbstractVector{<:AbstractString}},
-    show_grid::Bool,
+    lines::AxisLines,
     basis_sub_graph::Maybe{SubGraph},
     values_orientation::ValuesOrientation,
     n_graphs::Integer,
@@ -1325,7 +1325,7 @@ function push_annotation_traces!(;
         value_axis = AxisConfiguration(;
             scale = ScaleConfiguration(; minimum = 0, maximum = 1),
             show_ticks = false,
-            show_grid,
+            lines,
         ),
         basis_sub_graph,
         values_orientation,

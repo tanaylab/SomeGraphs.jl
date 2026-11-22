@@ -155,6 +155,17 @@ nested_test("points") do
         return nothing
     end
 
+    nested_test("lines") do
+        for (lines_name, lines) in (("zero", ZeroLines), ("none", NoLines))
+            nested_test(lines_name) do
+                graph.configuration.x_axis.lines = lines
+                graph.configuration.y_axis.lines = lines
+                test_html(graph, "points.lines.$(lines_name).html")
+                return nothing
+            end
+        end
+    end
+
     nested_test("fields") do
         fields = x_axis_vector_fields(graph)
         @test fields.data.values === graph.data.x

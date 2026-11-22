@@ -78,6 +78,7 @@ to_documenter(graph.fig)
 
 ```@docs
 SomeGraphs.Common.AxisConfiguration
+SomeGraphs.Common.AxisLines
 SomeGraphs.Common.ScaleConfiguration
 ```
 
@@ -93,12 +94,22 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
-Disable grid:
+Only the line at zero:
 
 ```@example
 using SomeGraphs
 graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.show_grid = false
+graph.configuration.value_axis.lines = ZeroLines
+using PlotlyDocumenter
+to_documenter(graph.fig)
+```
+
+No lines:
+
+```@example
+using SomeGraphs
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph.configuration.value_axis.lines = NoLines
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
