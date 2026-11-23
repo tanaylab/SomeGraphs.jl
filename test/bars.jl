@@ -319,6 +319,20 @@ nested_test("bars") do
                         return nothing
                     end
 
+                    # The value bands are on the value axis, not on the axis of the annotation.
+                    nested_test("value_fills") do
+                        graph.configuration.value_bands.low.offset = 0.5
+                        graph.data.value_bands.middle_offset = 1
+                        graph.configuration.value_bands.high.offset = 1.5
+
+                        graph.configuration.value_bands.low.line.is_filled = true
+                        graph.configuration.value_bands.middle.line.is_filled = true
+                        graph.configuration.value_bands.high.line.is_filled = true
+
+                        test_html(graph, "bars.$(orientation_name).continuous.value_fills.html")
+                        return nothing
+                    end
+
                     # Two annotations with the same range are colored on the same scale, whatever the ranges of their
                     # values.
                     nested_test("range") do

@@ -1402,7 +1402,9 @@ function bars_layout(;
     end
 
     shapes = Shape[]
+    n_annotations = length(annotations_colors)
 
+    # The value axis comes after the axes of the annotations.
     if graph isa BarsGraph
         if graph.configuration.values_orientation == VerticalValues
             push_horizontal_bands_shapes(
@@ -1411,6 +1413,7 @@ function bars_layout(;
                 scaled_values_range,
                 graph.data.value_bands,
                 graph.configuration.value_bands;
+                values_ref = plotly_axis("y", 1 + n_annotations; short = true, force = true),
                 is_plotly_log = true,
             )
         else
@@ -1420,6 +1423,7 @@ function bars_layout(;
                 scaled_values_range,
                 graph.data.value_bands,
                 graph.configuration.value_bands;
+                values_ref = plotly_axis("x", 1 + n_annotations; short = true, force = true),
                 is_plotly_log = true,
             )
         end
@@ -1428,7 +1432,6 @@ function bars_layout(;
     # The side panel holds the legend of the series (if any), then one legend per categorical annotation (in the order
     # their traces were pushed), then the color scales.
     figure_configuration = graph.configuration.figure
-    n_annotations = length(annotations_colors)
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
     legends = Tuple{Maybe{AbstractString}, Vector{String}, Maybe{LegendConfiguration}}[]
     if !isempty(series_legend_labels)

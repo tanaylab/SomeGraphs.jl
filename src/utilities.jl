@@ -3020,15 +3020,17 @@ end
         bands_data::BandsData,
         bands_configuration::BandsConfiguration,
         bands_scale::Real = 1;
+        values_ref::AbstractString = "x",
         cross_ref::AbstractString = "y domain",
         is_plotly_log::Bool = false,
     )::Nothing
 
 Push shapes for plotting vertical bands. These shapes need to be places in the layout and not the traces because Plotly.
 
-The bands stretch across the whole of the `cross_ref` axis. When the graph is split into sub-graphs, push the bands
-once per sub-graph, using each one's own axis, so they do not stretch across the gaps between them. The low and high
-fills reach far past the `scaled_values_range`, so they reach the plot's edges even if the axis is widened.
+The offsets of the bands are values of the `values_ref` axis. The bands stretch across the whole of the `cross_ref`
+axis. When the graph is split into sub-graphs, push the bands once per sub-graph, using each one's own axis, so they do
+not stretch across the gaps between them. The low and high fills reach far past the `scaled_values_range`, so they
+reach the plot's edges even if the axis is widened.
 
 If `is_plotly_log`, the coordinates are for a Plotly log axis (see [`plotly_axis_value`](@ref)).
 """
@@ -3039,6 +3041,7 @@ function push_vertical_bands_shapes(
     bands_data::BandsData,
     bands_configuration::BandsConfiguration,
     bands_scale::Real = 1;
+    values_ref::AbstractString = "x",
     cross_ref::AbstractString = "y domain",
     is_plotly_log::Bool = false,
 )::Nothing
@@ -3074,7 +3077,7 @@ function push_vertical_bands_shapes(
                     line_dash = plotly_line_dash(line_style),
                     x0 = plotly_value(scaled_offset * bands_scale),
                     x1 = plotly_value(scaled_offset * bands_scale),
-                    xref = "x",
+                    xref = values_ref,
                     y0 = 0,
                     y1 = 1,
                     yref = cross_ref,
@@ -3094,7 +3097,7 @@ function push_vertical_bands_shapes(
                 layer = "below",
                 x0 = plotly_value(far_scaled_values_range.minimum),
                 x1 = plotly_value(scaled_low_offset * bands_scale),
-                xref = "x",
+                xref = values_ref,
                 y0 = 0,
                 y1 = 1,
                 yref = cross_ref,
@@ -3113,7 +3116,7 @@ function push_vertical_bands_shapes(
                 line_width = 0,
                 x0 = plotly_value(scaled_low_offset * bands_scale),
                 x1 = plotly_value(scaled_high_offset * bands_scale),
-                xref = "x",
+                xref = values_ref,
                 y0 = 0,
                 y1 = 1,
                 yref = cross_ref,
@@ -3132,7 +3135,7 @@ function push_vertical_bands_shapes(
                 line_width = 0,
                 x0 = plotly_value(scaled_high_offset * bands_scale),
                 x1 = plotly_value(far_scaled_values_range.maximum),
-                xref = "x",
+                xref = values_ref,
                 y0 = 0,
                 y1 = 1,
                 yref = cross_ref,
@@ -3151,6 +3154,7 @@ end
         bands_data::BandsData,
         bands_configuration::BandsConfiguration,
         bands_scale::Real = 1;
+        values_ref::AbstractString = "y",
         cross_ref::AbstractString = "x domain",
         is_plotly_log::Bool = false,
     )::Nothing
@@ -3158,9 +3162,10 @@ end
 Push shapes for plotting horizontal bands. These shapes need to be placed in the layout and not the traces because
 Plotly.
 
-The bands stretch across the whole of the `cross_ref` axis. When the graph is split into sub-graphs, push the bands
-once per sub-graph, using each one's own axis, so they do not stretch across the gaps between them. The low and high
-fills reach far past the `scaled_values_range`, so they reach the plot's edges even if the axis is widened.
+The offsets of the bands are values of the `values_ref` axis. The bands stretch across the whole of the `cross_ref`
+axis. When the graph is split into sub-graphs, push the bands once per sub-graph, using each one's own axis, so they do
+not stretch across the gaps between them. The low and high fills reach far past the `scaled_values_range`, so they
+reach the plot's edges even if the axis is widened.
 
 If `is_plotly_log`, the coordinates are for a Plotly log axis (see [`plotly_axis_value`](@ref)).
 """
@@ -3171,6 +3176,7 @@ function push_horizontal_bands_shapes(
     bands_data::BandsData,
     bands_configuration::BandsConfiguration,
     bands_scale::Real = 1;
+    values_ref::AbstractString = "y",
     cross_ref::AbstractString = "x domain",
     is_plotly_log::Bool = false,
 )::Nothing
@@ -3206,7 +3212,7 @@ function push_horizontal_bands_shapes(
                     line_dash = plotly_line_dash(line_style),
                     y0 = plotly_value(scaled_offset * bands_scale),
                     y1 = plotly_value(scaled_offset * bands_scale),
-                    yref = "y",
+                    yref = values_ref,
                     x0 = 0,
                     x1 = 1,
                     xref = cross_ref,
@@ -3226,7 +3232,7 @@ function push_horizontal_bands_shapes(
                 layer = "below",
                 y0 = plotly_value(far_scaled_values_range.minimum),
                 y1 = plotly_value(scaled_low_offset * bands_scale),
-                yref = "y",
+                yref = values_ref,
                 x0 = 0,
                 x1 = 1,
                 xref = cross_ref,
@@ -3245,7 +3251,7 @@ function push_horizontal_bands_shapes(
                 line_width = 0,
                 y0 = plotly_value(scaled_low_offset * bands_scale),
                 y1 = plotly_value(scaled_high_offset * bands_scale),
-                yref = "y",
+                yref = values_ref,
                 x0 = 0,
                 x1 = 1,
                 xref = cross_ref,
@@ -3264,7 +3270,7 @@ function push_horizontal_bands_shapes(
                 line_width = 0,
                 y0 = plotly_value(scaled_high_offset * bands_scale),
                 y1 = plotly_value(far_scaled_values_range.maximum),
-                yref = "y",
+                yref = values_ref,
                 x0 = 0,
                 x1 = 1,
                 xref = cross_ref,
