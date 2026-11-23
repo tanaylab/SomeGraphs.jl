@@ -1763,7 +1763,7 @@ function bars_layout(;
         layout["yaxis99"] = Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false)
     end
 
-    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
+    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content, pixel_patches)
     set_layout_margins!(layout, figure_configuration, sides_content)
     return layout
 end

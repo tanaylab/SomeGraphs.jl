@@ -1068,7 +1068,13 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             end
         end
 
-        place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
+        place_side_panel!(
+            layout,
+            figure_configuration,
+            side_panel_items;
+            sides_content,
+            pixel_patches = final_pixel_patches[],
+        )
         set_layout_margins!(layout, figure_configuration, sides_content)
         fit_same_scale_domains!(layout, graph.configuration)
         return layout
@@ -2290,7 +2296,13 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                     default_order = CATEGORICAL_LEGEND_ORDER,
                     sides_content,
                 )
-                place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)
+                place_side_panel!(
+                    layout,
+                    graph.configuration.figure,
+                    [item];
+                    sides_content,
+                    pixel_patches = final_pixel_patches[],
+                )
             end
             set_layout_margins!(layout, graph.configuration.figure, sides_content)
             fit_same_scale_domains!(layout, graph.configuration)

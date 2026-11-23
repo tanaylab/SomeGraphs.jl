@@ -1415,7 +1415,7 @@ function distribution_layout(;
             default_order = CATEGORICAL_LEGEND_ORDER,
             sides_content,
         )
-        place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)
+        place_side_panel!(layout, graph.configuration.figure, [item]; sides_content, pixel_patches)
     end
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
 

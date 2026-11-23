@@ -859,12 +859,22 @@ function plotly_axis(prefix::AbstractString, ::Nothing; short::Bool = false, for
     end
 end
 
+# What `SOME_GRAPHS_SCRIPT` needs to keep the pixel sizes of a scripted figure exact when a browser draws it at another
+# size than its layout was built for. Each patch sets a field of the figure to `base + rate * scalar`, and each scalar
+# is computed from the plot's size as drawn (see `add_pixel_scalar!`). They are written into the layout's `meta`.
+@kwdef struct PixelPatches  # NOLINT
+    scalars::Dict{String, Dict{String, Any}} = Dict{String, Dict{String, Any}}()
+    patches::Vector{Dict{String, Any}} = Dict{String, Any}[]
+end
+
 # A part of the side panel (a legend or a color bar), before it is placed: its `width` in pixels, its `height` as a
 # fraction of the plot's height, the (1-based) `column` it is pinned to (if any), and its `order` in its column (from
-# the top; ties keep the order of the parts).
+# the top; ties keep the order of the parts). The `pixel_height` (if any) is the pixels of a legend whose `height` is
+# that of its entries, which Plotly draws at this many pixels whatever the plot's height.
 @kwdef struct SidePanelPart
     width::Float32
     height::Float32
+    pixel_height::Maybe{Float32} = nothing
     column::Maybe{Int} = nothing
     order::Float32
 end
@@ -1067,11 +1077,14 @@ function tick_label_pixel_width(label::AbstractString)::Float64
 end
 
 # Where a part of the side panel is placed: its (1-based) `column`, the `x_offset` in pixels from the plot's right edge
-# to its left edge, and the paper `y_top` fraction of its top.
+# to its left edge, and the paper `y_top` fraction of its top. The `n_parts_above` it in its column each add a vertical
+# gap above it, and the `pixels_above` are the `pixel_height`s of those which have one.
 @kwdef struct SidePanelPlace
     column::Int
     x_offset::Float32
     y_top::Float32
+    n_parts_above::Int
+    pixels_above::Float32
 end
 
 # The most parts of the side panel for which every split of them into columns is searched.
@@ -1282,12 +1295,21 @@ function side_panel_places(
 
     # The parts of each column are stacked from the top by their `order` (the sort is stable, so ties keep their order).
     y_top_per_column = Dict{Int, Float32}(column => 1 for column in keys(x_offset_per_column))
+    n_parts_per_column = Dict{Int, Int}(column => 0 for column in keys(x_offset_per_column))
+    pixels_per_column = Dict{Int, Float32}(column => 0 for column in keys(x_offset_per_column))
     places = Vector{SidePanelPlace}(undef, length(parts))
     for part_index in sort(collect(eachindex(parts)); by = index -> parts[index].order, alg = MergeSort)
         column = column_per_part[part_index]
-        places[part_index] =
-            SidePanelPlace(; column, x_offset = x_offset_per_column[column], y_top = y_top_per_column[column])
+        places[part_index] = SidePanelPlace(;
+            column,
+            x_offset = x_offset_per_column[column],
+            y_top = y_top_per_column[column],
+            n_parts_above = n_parts_per_column[column],
+            pixels_above = pixels_per_column[column],
+        )
         y_top_per_column[column] -= parts[part_index].height + vertical_gap
+        n_parts_per_column[column] += 1
+        pixels_per_column[column] += something(parts[part_index].pixel_height, 0)
     end
 
     return (places, panel_width)
@@ -1540,18 +1562,18 @@ function legend_side_panel_item(;
     default_order::Real,
     sides_content::SidesContent,
 )::SidePanelItem
-    natural_height =
-        (legend_pixel_height(length(labels); has_title = title !== nothing) + LEGEND_HEIGHT_SLACK) /
-        sides_content.plot_size.height
+    natural_pixel_height = legend_pixel_height(length(labels); has_title = title !== nothing) + LEGEND_HEIGHT_SLACK
+    natural_height = natural_pixel_height / sides_content.plot_size.height
+    configured_height = legend_configuration === nothing ? nothing : legend_configuration.height
+    # Unless its height is configured, or capped at the plot's height, the legend is as tall as its entries.
+    is_natural_height = configured_height === nothing && natural_height < 1
     part = SidePanelPart(;
         width = something(
             legend_configuration === nothing ? nothing : legend_configuration.width,
             legend_pixel_width(labels; title),
         ),
-        height = something(
-            legend_configuration === nothing ? nothing : legend_configuration.height,
-            min(natural_height, 1.0),
-        ),
+        height = something(configured_height, min(natural_height, 1.0)),
+        pixel_height = is_natural_height ? natural_pixel_height : nothing,
         column = legend_configuration === nothing ? nothing : legend_configuration.column,
         order = something(legend_configuration === nothing ? nothing : legend_configuration.order, default_order),
     )
@@ -1588,6 +1610,7 @@ end
         figure_configuration::FigureConfiguration,
         items::AbstractVector{SidePanelItem};
         sides_content::SidesContent,
+        pixel_patches::Maybe{PixelPatches} = nothing,
     )::Nothing
 
 Place the legends and color bars of the `items` in the side panel to the right of the plot, as described in
@@ -1597,21 +1620,26 @@ everything else was added to the `layout`, and before [`set_layout_margins!`](@r
 Plotly can't place a legend at a pixel offset, so a legend is anchored at the plot's right edge, with its entries
 indented to its column, and a transparent background. Plotly doesn't indent the legend's title, so this is drawn as
 a text label above the legend's (transparent) title. A color bar is placed at its column by its padding.
+
+The gaps between the parts of a column are pixels. The `pixel_patches` (if any) record how to keep them exact when the
+plot is drawn at another height.
 """
 function place_side_panel!(
     layout::Layout,
     figure_configuration::FigureConfiguration,
     items::AbstractVector{SidePanelItem};
     sides_content::SidesContent,
+    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Nothing
     if isempty(items)
         return nothing
     end
 
+    vertical_gap = figure_configuration.legends_gap / sides_content.plot_size.height
     places, panel_width = pack_side_panel_parts(
         SidePanelPart[item.part for item in items];
         horizontal_gap = figure_configuration.legends_gap,
-        vertical_gap = figure_configuration.legends_gap / sides_content.plot_size.height,
+        vertical_gap,
     )
     sides_content.right = max(sides_content.right, panel_width)
 
@@ -1620,16 +1648,46 @@ function place_side_panel!(
     end
     annotations = layout[:annotations]
 
+    # The top of a part below others in its column is below their gaps, and below the legends among them which are as
+    # tall as their entries, which are all pixels. So its `y` (a fraction of the plot's height) is affine in the scalar
+    # `1 / L`, where `L` is the plot's height.
+    function add_y_top_pixel_patch!(path::AbstractString, place::SidePanelPlace)::Nothing
+        if pixel_patches !== nothing && place.n_parts_above > 0
+            pixels_above = place.pixels_above + place.n_parts_above * figure_configuration.legends_gap
+            add_pixel_scalar!(pixel_patches, "height"; axis = "y")
+            add_pixel_patch!(
+                pixel_patches;
+                path,
+                scalar = "height",
+                base = place.y_top + pixels_above / sides_content.plot_size.height,
+                rate = -pixels_above,
+            )
+        end
+        return nothing
+    end
+
     for (item, place) in zip(items, places)
         if item.legend !== nothing
             legend = layout[item.legend]
             legend[:x] = 1
             legend[:xanchor] = "left"
             legend[:y] = place.y_top
+            add_y_top_pixel_patch!("$(item.legend).y", place)
             legend[:yanchor] = "top"
             legend[:indentation] = place.x_offset
             legend[:bgcolor] = NO_COLOR
             legend[:maxheight] = item.part.height
+            pixel_height = item.part.pixel_height
+            if pixel_patches !== nothing && pixel_height !== nothing
+                add_pixel_scalar!(pixel_patches, "height"; axis = "y")
+                add_pixel_patch!(
+                    pixel_patches;
+                    path = "$(item.legend).maxheight",
+                    scalar = "height",
+                    base = 0,
+                    rate = pixel_height,
+                )
+            end
             if item.title !== nothing
                 legend[:title] = Dict(:text => item.title, :font => Dict(:color => NO_COLOR))
                 push!(
@@ -1648,6 +1706,7 @@ function place_side_panel!(
                         :font => Dict(:size => PLOTLY_LEGEND_TITLE_FONT_SIZE),
                     ),
                 )
+                add_y_top_pixel_patch!("annotations[$(length(annotations) - 1)].y", place)
             end
         else
             @assert item.color_axis !== nothing
@@ -1656,6 +1715,7 @@ function place_side_panel!(
             colorbar[:xanchor] = "left"
             colorbar[:xpad] = place.x_offset
             colorbar[:y] = place.y_top
+            add_y_top_pixel_patch!("$(item.color_axis).colorbar.y", place)
             colorbar[:yanchor] = "top"
             colorbar[:ypad] = 0
             colorbar[:len] = item.part.height
@@ -1785,14 +1845,6 @@ end
 
 # The most times a layout is built, while its margins don't settle.
 const MAX_LAYOUT_PASSES = 4
-
-# What `SOME_GRAPHS_SCRIPT` needs to keep the pixel sizes of a scripted figure exact when a browser draws it at another
-# size than its layout was built for. Each patch sets a field of the figure to `base + rate * scalar`, and each scalar
-# is computed from the plot's size as drawn (see `add_pixel_scalar!`). They are written into the layout's `meta`.
-@kwdef struct PixelPatches  # NOLINT
-    scalars::Dict{String, Dict{String, Any}} = Dict{String, Dict{String, Any}}()
-    patches::Vector{Dict{String, Any}} = Dict{String, Any}[]
-end
 
 # Add to the `pixel_patches` a scalar of this `name`, computed from the plot's length `L` in pixels along the `axis`
 # (`"x"` or `"y"`). By default it is `1 / L`. With `entries` it is `entries / (part[1] * L + part[2] - gap_pixels)`: the

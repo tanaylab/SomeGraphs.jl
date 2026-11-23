@@ -1643,7 +1643,7 @@ function heatmap_layout(;
         layout["bargap"] = 0
     end
 
-    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
+    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content, pixel_patches)
     set_layout_margins!(layout, figure_configuration, sides_content)
 
     return layout

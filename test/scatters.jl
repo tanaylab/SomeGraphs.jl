@@ -1109,8 +1109,23 @@ nested_test("points") do
                 graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue")
                 graph.configuration.points.colors.legend.show = true
                 graph.data.points.colors.title = "Colors"
-                test_html(graph, "points.sizes.legend.categorical.html")
-                return nothing
+
+                nested_test("()") do
+                    test_html(graph, "points.sizes.legend.categorical.html")
+                    return nothing
+                end
+
+                # The browser script keeps the pixel gap between the two legends of a column exact when the plot is
+                # drawn at another height.
+                nested_test("pixels") do
+                    mismatches, n_patches =
+                        pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+                    @test mismatches == []
+                    meta = JSON.parse(graph.scripted_json)["layout"]["meta"]["some_graphs_pixels"]
+                    @test any(endswith(patch["path"], ".y") for patch in meta["patches"])
+                    @test n_patches > 0
+                    return nothing
+                end
             end
         end
     end
