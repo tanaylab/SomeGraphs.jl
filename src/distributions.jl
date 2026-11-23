@@ -1492,6 +1492,17 @@ function push_series_annotations!(
     screen_angle = axis_screen_ticks_angle(series_angle, !is_vertical_values)
     textangle = screen_angle != 0 ? screen_angle : nothing
 
+    # The names go past the density tick labels (of a histogram or a cumulative distribution), which are the farthest
+    # content on their side so far.
+    if configuration.density_axis.show_ticks &&
+       configuration.distribution.style in (HistogramDistribution, CumulativeDistribution)
+        density_labels_depth = is_vertical_values ? sides_content.bottom : sides_content.left
+        names_shift = -density_labels_depth
+    else
+        density_labels_depth = 0
+        names_shift = nothing
+    end
+
     plotly_annotations = []
 
     if series_axis.show_ticks
@@ -1513,6 +1524,7 @@ function push_series_annotations!(
                         :y => 0,
                         :yref => "$(value_axis_letter) domain",
                         :yanchor => "top",
+                        :yshift => names_shift,
                         :showarrow => false,
                         :automargin => true,
                     ),
@@ -1526,6 +1538,7 @@ function push_series_annotations!(
                         :x => 0,
                         :xref => "$(value_axis_letter) domain",
                         :xanchor => "right",
+                        :xshift => names_shift,
                         :y => 0.5,
                         :yref => density_ref,
                         :yanchor => "middle",
@@ -1562,10 +1575,12 @@ function push_series_annotations!(
                 push!(names_positions, (domain[1] + domain[2]) / 2)
             end
         end
+    end
+    if isempty(names_widths)
+        names_height = names_gap = 0
+    else
         names_height = PLOTLY_TICK_LABEL_FONT_SIZE
         names_gap = PLOTLY_ANNOTATION_PADDING
-    else
-        names_height = names_gap = 0
     end
     names_depth =
         names_gap + rotated_label_extent(;
@@ -1581,14 +1596,14 @@ function push_series_annotations!(
         height = names_height,
         screen_angle,
         is_vertical_axis = !is_vertical_values,
-        gap = names_gap,
+        gap = density_labels_depth + names_gap,
         title_height = series_title === nothing ? 0 : PLOTLY_TICK_LABEL_FONT_SIZE,
         standoff = AXIS_TITLE_STANDOFF,
     )
 
     if series_title !== nothing
         # The title is a text label (in the default 12 pixels font), placed past the names.
-        names_clearance = names_depth + AXIS_TITLE_STANDOFF + PLOTLY_TICK_LABEL_FONT_SIZE
+        names_clearance = density_labels_depth + names_depth + AXIS_TITLE_STANDOFF + PLOTLY_TICK_LABEL_FONT_SIZE
         if is_vertical_values
             push!(
                 plotly_annotations,
