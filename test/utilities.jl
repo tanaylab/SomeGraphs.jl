@@ -24,8 +24,8 @@ nested_test("utilities") do
         graph = points_graph()
         graph.configuration.figure.size.height = 1000
         figure_configuration = graph.configuration.figure
-        sides_content = SidesContent(graph)
-        @test (sides_content.least_plot_width, sides_content.least_plot_height) == (100, 100)
+        sides_content = SidesContent(graph; plot_size = GenericSize{Float32}(; width = 680, height = 980))
+        @test (sides_content.least_plot_size.width, sides_content.least_plot_size.height) == (100, 100)
         layout = plotly_layout(figure_configuration; sides_content, title = nothing, has_legend = false)
         @test layout[:margin][:autoexpand] === false
     end
@@ -564,7 +564,10 @@ nested_test("utilities") do
         # by its reach less its distance from that end, for a plot's area of at least 200 by 100.
         nested_test("sides_content") do
             add_labels! = SomeGraphs.Utilities.add_labels!
-            sides_content = SidesContent(; least_plot_width = 200, least_plot_height = 100)
+            sides_content = SidesContent(;
+                least_plot_size = GenericSize{Float32}(; width = 200, height = 100),
+                plot_size = GenericSize{Float32}(; width = 200, height = 100),
+            )
             sides(content) = (; content.left, content.right, content.top, content.bottom)
             @test sides(sides_content) == (; left = 0, right = 0, top = 0, bottom = 0)
 

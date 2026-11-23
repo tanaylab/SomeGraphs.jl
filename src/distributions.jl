@@ -756,15 +756,14 @@ function Common.graph_to_figure(graph::DistributionGraph; kind::FigureKind = Pla
 
     # Each pass of the layout records its own pixel patches; the last pass is the final one.
     final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
-    layout = finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+    layout = finalize_layout(graph) do graph, plot_size
         final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         return distribution_layout(;
             graph,
             implicit_values_range,
             legend_labels = String[],
             has_hovers = hovers !== nothing,
-            plot_pixel_width,
-            plot_pixel_height,
+            plot_size,
             pixel_patches = final_pixel_patches[],
         )
     end
@@ -832,15 +831,14 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
 
     # Rebound, so the closure doesn't box it.
     layout = let has_hovers = has_hovers
-        finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+        finalize_layout(graph) do graph, plot_size
             final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
             return distribution_layout(;
                 graph,
                 implicit_values_range,
                 legend_labels,
                 has_hovers,
-                plot_pixel_width,
-                plot_pixel_height,
+                plot_size,
                 pixel_patches = final_pixel_patches[],
             )
         end
@@ -1096,14 +1094,13 @@ function distribution_layout(;
     implicit_values_range::MaybeRange,
     legend_labels::AbstractVector{<:AbstractString},
     has_hovers::Bool,
-    plot_pixel_width::Real,
-    plot_pixel_height::Real,
+    plot_size::GenericSize{Float32},
     pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     has_legend = !isempty(legend_labels)
     # The distributions are placed along the density axis.
     pixel_length =
-        graph.configuration.distribution.values_orientation == VerticalValues ? plot_pixel_width : plot_pixel_height
+        graph.configuration.distribution.values_orientation == VerticalValues ? plot_size.width : plot_size.height
     scaled_values_range = final_scaled_range(implicit_values_range, graph.configuration.value_axis)
 
     shapes = Shape[]
@@ -1150,7 +1147,7 @@ function distribution_layout(;
         end
     end
 
-    sides_content = SidesContent(graph)
+    sides_content = SidesContent(graph; plot_size)
     layout = plotly_layout(
         graph.configuration.figure;
         sides_content,
@@ -1391,7 +1388,6 @@ function distribution_layout(;
             labels = legend_labels,
             title = nothing,
             default_order = CATEGORICAL_LEGEND_ORDER,
-            figure_configuration = graph.configuration.figure,
             sides_content,
         )
         place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)

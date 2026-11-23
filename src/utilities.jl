@@ -456,37 +456,43 @@ end
 
 """
     @kwdef mutable struct SidesContent
-        least_plot_width::Float64
-        least_plot_height::Float64
-        left::Float64 = 0
-        right::Float64 = 0
-        top::Float64 = 0
-        bottom::Float64 = 0
+        least_plot_size::GenericSize{Float32}
+        plot_size::GenericSize{Float32}
+        left::Float32 = 0
+        right::Float32 = 0
+        top::Float32 = 0
+        bottom::Float32 = 0
     end
 
-    SidesContent(graph::Graph)
+    SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 
 How far the content beyond the plot's area reaches on each side, in pixels. This is the tick labels, the titles of the
-axes and of the figure, the titles of the annotations, and the side panel. A graph makes one of these for its layout.
-Each part of the layout grows each side to the farthest it reaches. Each margin is then the content of its side plus
-the configured margin (see [`set_layout_margins!`](@ref)).
+axes and of the figure, the titles of the annotations, and the side panel. A graph makes one of these for each pass of
+its layout. Each part of the layout grows each side to the farthest it reaches. Each margin is then the content of its
+side plus the configured margin (see [`set_layout_margins!`](@ref)).
+
+The `plot_size` is the size of the plot's area in pixels which the layout pass is for. The parts of the side panel,
+whose heights are fractions of the plot's height, are converted with it.
 
 A label near an end of its axis may reach past that end, into the side next to it. How far it is from that end is
-bounded from below by the `least_plot_width` and `least_plot_height` of the plot's area. Made from a `graph`, these are
-the size of its smallest plot's area. So the content doesn't depend on the figure's size, and neither do the margins.
+bounded from below by the `least_plot_size` of the plot's area. Made from a `graph`, this is the size of its smallest
+plot's area. So the content doesn't depend on the figure's size, and neither do the margins.
 """
 @kwdef mutable struct SidesContent
-    least_plot_width::Float64
-    least_plot_height::Float64
-    left::Float64 = 0
-    right::Float64 = 0
-    top::Float64 = 0
-    bottom::Float64 = 0
+    least_plot_size::GenericSize{Float32}
+    plot_size::GenericSize{Float32}
+    left::Float32 = 0
+    right::Float32 = 0
+    top::Float32 = 0
+    bottom::Float32 = 0
 end
 
-function SidesContent(graph::Graph)::SidesContent
+function SidesContent(graph::Graph; plot_size::GenericSize{Float32})::SidesContent
     least_plot_size = least_plot_pixel_size(graph)
-    return SidesContent(; least_plot_width = least_plot_size.width, least_plot_height = least_plot_size.height)
+    return SidesContent(;
+        least_plot_size = GenericSize{Float32}(; width = least_plot_size.width, height = least_plot_size.height),
+        plot_size,
+    )
 end
 
 # The font size Plotly uses for the figure's title. Its box is as tall as its font size.
@@ -910,7 +916,6 @@ end
         ticks_range::Maybe{Range} = range,
         title::Maybe{AbstractString},
         show_scale::Bool,
-        figure_configuration::FigureConfiguration,
         side_panel_items::AbstractVector{SidePanelItem},
         sides_content::SidesContent,
     )::Nothing
@@ -922,8 +927,8 @@ A Plotly color bar shows the ticks of its (scaled) values. For a `Log10Base` sca
 `Log10Base` scale gets its own ticks instead, which show the real values. They are chosen in the `ticks_range`, which
 must be given, the way Plotly chooses the ticks of a log axis.
 
-A color bar's length is a fraction of the plot's area, so its ticks depend on the plot's height. This must therefore be
-called after everything above and below the plot's area was added to the `sides_content`.
+A color bar's length is a fraction of the plot's area, so its ticks depend on the plot's height. This height is the
+`plot_size` of the `sides_content`.
 """
 function set_layout_colorscale!(;
     layout::Layout,
@@ -934,7 +939,6 @@ function set_layout_colorscale!(;
     ticks_range::Maybe{Range} = range,
     title::Maybe{AbstractString},
     show_scale::Bool,
-    figure_configuration::FigureConfiguration,
     side_panel_items::AbstractVector{SidePanelItem},
     sides_content::SidesContent,
 )::Nothing
@@ -966,7 +970,7 @@ function set_layout_colorscale!(;
         if colors_configuration.scale.log_base === Log10Base
             ticks_values, ticks_labels = log10_plotly_ticks(
                 ticks_range,
-                colors_scale_n_ticks(colors_configuration, figure_configuration, sides_content);
+                colors_scale_n_ticks(colors_configuration, sides_content);
                 ticks_digits = colors_configuration.scale.ticks_digits,
             )
             ticks_suffix = axis_ticks_suffix(colors_configuration.scale)
@@ -984,14 +988,7 @@ function set_layout_colorscale!(;
         end
         push!(
             side_panel_items,
-            colors_scale_side_panel_item(;
-                color_axis,
-                colors_configuration,
-                ticks_range,
-                title,
-                figure_configuration,
-                sides_content,
-            ),
+            colors_scale_side_panel_item(; color_axis, colors_configuration, ticks_range, title, sides_content),
         )
     end
 
@@ -1508,7 +1505,7 @@ function add_labels!(
     standoff::Real = 0,
 )::Nothing
     @assert length(widths) == length(positions)
-    least_length = is_vertical_axis ? sides_content.least_plot_height : sides_content.least_plot_width
+    least_length = is_vertical_axis ? sides_content.least_plot_size.height : sides_content.least_plot_size.width
     depth = 0.0
     before = 0.0
     after = 0.0
@@ -1554,23 +1551,10 @@ const LEGEND_TITLE_Y_SHIFT = -5
 # when the entries are taller than this height, and converting the fraction back to pixels may round below them.
 const LEGEND_HEIGHT_SLACK = 1
 
-# The height in pixels of the plot's area: the figure's height (or Plotly's default), less the top and bottom margins.
-# These are the configured margins plus the `sides_content` above and below the plot's area (which must be complete),
-# rounded up as in `set_layout_margins!`.
-function plot_pixel_height(figure_configuration::FigureConfiguration, sides_content::SidesContent)::Float64
-    return prefer_data(figure_configuration.size.height, PLOTLY_DEFAULT_HEIGHT) - figure_configuration.margins.top -
-           ceil(Int, sides_content.top) - figure_configuration.margins.bottom - ceil(Int, sides_content.bottom)
-end
-
 # The number of ticks Plotly aims at on the color bar of the `colors_configuration` (from its length in pixels).
-function colors_scale_n_ticks(
-    colors_configuration::ColorsConfiguration,
-    figure_configuration::FigureConfiguration,
-    sides_content::SidesContent,
-)::Float64
+function colors_scale_n_ticks(colors_configuration::ColorsConfiguration, sides_content::SidesContent)::Float64
     pixel_length =
-        prefer_data(colors_configuration.legend.height, COLORS_SCALE_DEFAULT_HEIGHT) *
-        plot_pixel_height(figure_configuration, sides_content)
+        prefer_data(colors_configuration.legend.height, COLORS_SCALE_DEFAULT_HEIGHT) * sides_content.plot_size.height
     return clamp(pixel_length / PLOTLY_VERTICAL_PIXELS_PER_TICK, 4, 9) + 1
 end
 
@@ -1582,12 +1566,11 @@ function legend_side_panel_item(;
     title::Maybe{AbstractString},
     legend_configuration::Maybe{LegendConfiguration} = nothing,
     default_order::Real,
-    figure_configuration::FigureConfiguration,
     sides_content::SidesContent,
 )::SidePanelItem
     natural_height =
         (legend_pixel_height(length(labels); has_title = title !== nothing) + LEGEND_HEIGHT_SLACK) /
-        plot_pixel_height(figure_configuration, sides_content)
+        sides_content.plot_size.height
     part = SidePanelPart(;
         width = something(
             legend_configuration === nothing ? nothing : legend_configuration.width,
@@ -1610,14 +1593,13 @@ function colors_scale_side_panel_item(;
     colors_configuration::ColorsConfiguration,
     ticks_range::Range,
     title::Maybe{AbstractString},
-    figure_configuration::FigureConfiguration,
     sides_content::SidesContent,
 )::SidePanelItem
     legend_configuration = colors_configuration.legend
     tick_labels = plotly_tick_labels(
         colors_configuration.scale,
         ticks_range,
-        colors_scale_n_ticks(colors_configuration, figure_configuration, sides_content),
+        colors_scale_n_ticks(colors_configuration, sides_content),
     )
     part = SidePanelPart(;
         width = something(legend_configuration.width, colors_scale_pixel_width(tick_labels; title)),
@@ -1657,7 +1639,7 @@ function place_side_panel!(
     places, panel_width = pack_side_panel_parts(
         SidePanelPart[item.part for item in items];
         horizontal_gap = figure_configuration.legends_gap,
-        vertical_gap = figure_configuration.legends_gap / plot_pixel_height(figure_configuration, sides_content),
+        vertical_gap = figure_configuration.legends_gap / sides_content.plot_size.height,
     )
     sides_content.right = max(sides_content.right, panel_width)
 
@@ -1737,12 +1719,12 @@ function set_layout_margins!(
 end
 
 # The size of the plot's area in pixels which the configured margins leave in the figure (or in Plotly's default size),
-# before the margins grow to hold the content of their sides: its width and its height.
-function configured_plot_pixel_size(figure_configuration::FigureConfiguration)::Tuple{Float64, Float64}
+# before the margins grow to hold the content of their sides.
+function configured_plot_pixel_size(figure_configuration::FigureConfiguration)::GenericSize{Float32}
     margins = figure_configuration.margins
-    return (
-        prefer_data(figure_configuration.size.width, PLOTLY_DEFAULT_WIDTH) - margins.left - margins.right,
-        prefer_data(figure_configuration.size.height, PLOTLY_DEFAULT_HEIGHT) - margins.top - margins.bottom,
+    return GenericSize{Float32}(;
+        width = prefer_data(figure_configuration.size.width, PLOTLY_DEFAULT_WIDTH) - margins.left - margins.right,
+        height = prefer_data(figure_configuration.size.height, PLOTLY_DEFAULT_HEIGHT) - margins.top - margins.bottom,
     )
 end
 
@@ -1775,35 +1757,40 @@ end
 
 # Build the layout of a `graph` at least twice: first only to find the final margins, then for the plot's size which
 # these margins leave in the figure, which is the layout to use. The `build_layout` takes the graph to lay out and the
-# plot's width and height in pixels. The figure's size is its configured `size`, or the size which holds its configured
-# `data_size`, or else Plotly's default size, grown if needed to fit the least net data area. A configured size which
-# doesn't fit it is an error. The second pass lays out a copy of the `graph` whose `size` holds the size derived from
-# the `data_size`, if any. The resulting `GraphSizes` are kept in the figure configuration of the `graph`.
+# plot's size in pixels, a `GenericSize{Float32}`. The figure's size is its configured `size`, or the size which holds
+# its configured `data_size`, or else Plotly's default size, grown if needed to fit the least net data area. A
+# configured size which doesn't fit it is an error. The second pass lays out a copy of the `graph` whose `size` holds
+# the size derived from the `data_size`, if any. The resulting `GraphSizes` are kept in the figure configuration of the
+# `graph`.
 function finalize_layout(build_layout::Function, graph::Graph)::Layout
     # The first pass only finds the margins, so its plot is at least large enough for the graph's overheads.
     figure_configuration = graph.configuration.figure
     overheads = data_overheads(graph)
     least_plot_size = least_plot_pixel_size(graph)
-    configured_plot_width, configured_plot_height = configured_plot_pixel_size(figure_configuration)
-    first_plot_width = max(configured_plot_width, least_plot_size.width)
-    first_plot_height = max(configured_plot_height, least_plot_size.height)
+    configured_plot_size = configured_plot_pixel_size(figure_configuration)
+    first_plot_size = GenericSize{Float32}(;
+        width = max(configured_plot_size.width, least_plot_size.width),
+        height = max(configured_plot_size.height, least_plot_size.height),
+    )
     data_width = figure_configuration.data_size.width
     if data_width !== nothing
-        first_plot_width = sum(last, overheads.width; init = 0) + data_width
+        first_plot_size.width = sum(last, overheads.width; init = 0) + data_width
     end
     data_height = figure_configuration.data_size.height
     if data_height !== nothing
-        first_plot_height = sum(last, overheads.height; init = 0) + data_height
+        first_plot_size.height = sum(last, overheads.height; init = 0) + data_height
     end
-    margins = layout_margins(build_layout(graph, first_plot_width, first_plot_height))
+    margins = layout_margins(build_layout(graph, first_plot_size))
 
     # The margins depend a little on the figure's size, which depends on the margins, so the passes repeat until the
     # margins settle (they do at once in practice).
     figure_size = fitting_figure_size(graph, margins)
     layout = build_layout(
         sized_graph(graph, figure_size),
-        figure_size.width - margins[1] - margins[2],
-        figure_size.height - margins[3] - margins[4],
+        GenericSize{Float32}(;
+            width = figure_size.width - margins[1] - margins[2],
+            height = figure_size.height - margins[3] - margins[4],
+        ),
     )
     for _ in 3:MAX_LAYOUT_PASSES
         final_margins = layout_margins(layout)
@@ -1814,8 +1801,10 @@ function finalize_layout(build_layout::Function, graph::Graph)::Layout
         figure_size = fitting_figure_size(graph, margins)
         layout = build_layout(
             sized_graph(graph, figure_size),
-            figure_size.width - margins[1] - margins[2],
-            figure_size.height - margins[3] - margins[4],
+            GenericSize{Float32}(;
+                width = figure_size.width - margins[1] - margins[2],
+                height = figure_size.height - margins[3] - margins[4],
+            ),
         )
     end
     store_graph_sizes!(graph, layout, figure_size)

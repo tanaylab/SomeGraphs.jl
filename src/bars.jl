@@ -383,7 +383,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
 
     # Each pass of the layout records its own pixel patches; the last pass is the final one.
     final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
-    layout = finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+    layout = finalize_layout(graph) do graph, plot_size
         final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         return bars_layout(;
             graph,
@@ -394,8 +394,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
             colors,
             annotations_colors,
             has_legend_only_traces,
-            plot_pixel_width,
-            plot_pixel_height,
+            plot_size,
             pixel_patches = final_pixel_patches[],
         )
     end
@@ -1114,7 +1113,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
             implicit_values_range = implicit_values_range,
             specific_scaled_ranges = specific_scaled_ranges
 
-            finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
+            finalize_layout(graph) do graph, plot_size
                 final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
                 return bars_layout(;
                     graph,
@@ -1125,8 +1124,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
                     specific_scaled_ranges,
                     annotations_colors,
                     has_legend_only_traces,
-                    plot_pixel_width,
-                    plot_pixel_height,
+                    plot_size,
                     pixel_patches = final_pixel_patches[],
                 )
             end
@@ -1389,13 +1387,12 @@ function bars_layout(;
     colors::Maybe{ConfiguredColors} = nothing,
     annotations_colors::AbstractVector{ConfiguredColors},
     has_legend_only_traces::AbstractVector{Bool},
-    plot_pixel_width::Real,
-    plot_pixel_height::Real,
+    plot_size::GenericSize{Float32},
     pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     scaled_values_range = final_scaled_range(implicit_values_range, graph.configuration.value_axis)
     # The sub-graphs and annotations are placed along the value axis.
-    pixel_length = graph.configuration.values_orientation == VerticalValues ? plot_pixel_height : plot_pixel_width
+    pixel_length = graph.configuration.values_orientation == VerticalValues ? plot_size.height : plot_size.width
 
     if specific_scaled_ranges !== nothing
         specific_scaled_ranges = Range[
@@ -1450,7 +1447,7 @@ function bars_layout(;
         end
     end
 
-    sides_content = SidesContent(graph)
+    sides_content = SidesContent(graph; plot_size)
     layout = plotly_layout(
         figure_configuration;
         sides_content,
@@ -1649,7 +1646,6 @@ function bars_layout(;
         )
     end
 
-    # The fractions of the side panel's parts are of the plot's area, which is known only from here on.
     side_panel_items = SidePanelItem[]
     for (legend_index, (legend_title, legend_labels, legend_configuration)) in enumerate(legends)
         set_layout_legend!(layout, legend_index; title = legend_title)
@@ -1661,7 +1657,6 @@ function bars_layout(;
                 title = legend_title,
                 legend_configuration,
                 default_order = CATEGORICAL_LEGEND_ORDER,
-                figure_configuration,
                 sides_content,
             ),
         )
@@ -1676,7 +1671,6 @@ function bars_layout(;
             range = colors.final_colors_range,
             title = colors.colors_title,
             show_scale = colors.show_scale,
-            figure_configuration,
             side_panel_items,
             sides_content,
         )
@@ -1692,7 +1686,6 @@ function bars_layout(;
                 range = annotation_colors.final_colors_range,
                 title = prefer_data(annotation_data.values.title, annotation_data.colors.title),
                 show_scale = annotation_colors.show_scale,
-                figure_configuration,
                 side_panel_items,
                 sides_content,
             )

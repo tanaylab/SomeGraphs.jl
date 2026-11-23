@@ -971,8 +971,8 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
     has_legend = n_legends > 0
     # The traces of the legends of sizes, which each pass of the layout makes anew; the last pass is the final one.
     sizes_legends_traces = Ref(GenericTrace[])
-    final_layout = finalize_layout(graph) do graph, _, _
-        sides_content = SidesContent(graph)
+    final_layout = finalize_layout(graph) do graph, plot_size
+        sides_content = SidesContent(graph; plot_size)
         layout = scatters_layout(;
             graph,
             scaled_xs_range = scaled_points_xs.range,
@@ -1001,7 +1001,6 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
                         title = configured.colors.colors_title,
                         legend_configuration = configured.colors.colors_configuration.legend,
                         default_order = CATEGORICAL_LEGEND_ORDER,
-                        figure_configuration,
                         sides_content,
                     ),
                 )
@@ -1018,7 +1017,6 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
                     range = configured.colors.final_colors_range,
                     title = configured.colors.colors_title,
                     show_scale = configured.colors.show_scale,
-                    figure_configuration,
                     side_panel_items,
                     sides_content,
                 )
@@ -1052,7 +1050,6 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
                         title = configured.sizes_title,
                         legend_configuration = sizes_configuration.legend,
                         default_order = SIZES_LEGEND_ORDER,
-                        figure_configuration,
                         sides_content,
                     ),
                 )
@@ -1689,8 +1686,8 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
         is_plotly_log = true,
     )
 
-    final_layout = finalize_layout(graph) do graph, _, _
-        sides_content = SidesContent(graph)
+    final_layout = finalize_layout(graph) do graph, plot_size
+        sides_content = SidesContent(graph; plot_size)
         layout = scatters_layout(;
             graph,
             scaled_xs_range = scaled_points_xs.range,
@@ -2241,8 +2238,8 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
 
     # Rebound, so the closure doesn't box them.
     final_layout = let has_hovers = has_hovers, scaled_ys_range = scaled_ys_range
-        finalize_layout(graph) do graph, _, _
-            sides_content = SidesContent(graph)
+        finalize_layout(graph) do graph, plot_size
+            sides_content = SidesContent(graph; plot_size)
             layout = scatters_layout(;
                 graph,
                 scaled_xs_range,
@@ -2263,7 +2260,6 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                     title = nothing,
                     legend_configuration = graph.configuration.legend,
                     default_order = CATEGORICAL_LEGEND_ORDER,
-                    figure_configuration = graph.configuration.figure,
                     sides_content,
                 )
                 place_side_panel!(layout, graph.configuration.figure, [item]; sides_content)

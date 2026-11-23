@@ -951,22 +951,22 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
 
     # The gaps before the entries of each side for a plot of a given size in pixels. The rows lie along the plot's
     # height, beside the annotations and the dendogram of the columns, and the columns along its width.
-    function rows_gaps(plot_pixel_height::Real)::Maybe{Vector{Float32}}
+    function rows_gaps(plot_size::GenericSize{Float32})::Maybe{Vector{Float32}}
         return entries_gaps(
             rows_gap_pixels_per_entry;
             pixel_length = entries_pixel_length(;
-                plot_pixel_length = plot_pixel_height,
+                plot_pixel_length = plot_size.height,
                 n_annotations = n_columns_annotations,
                 annotation_size = graph.configuration.columns.annotations,
                 dendogram_size = graph.configuration.columns.dendogram_size,
             ),
         )
     end
-    function columns_gaps(plot_pixel_width::Real)::Maybe{Vector{Float32}}
+    function columns_gaps(plot_size::GenericSize{Float32})::Maybe{Vector{Float32}}
         return entries_gaps(
             columns_gap_pixels_per_entry;
             pixel_length = entries_pixel_length(;
-                plot_pixel_length = plot_pixel_width,
+                plot_pixel_length = plot_size.width,
                 n_annotations = n_rows_annotations,
                 annotation_size = graph.configuration.rows.annotations,
                 dendogram_size = graph.configuration.rows.dendogram_size,
@@ -978,9 +978,13 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     # least plot's size). The layout finds the final size, and the positions for it then replace these in place (see
     # below). Which entries have gaps doesn't depend on the size, only how wide the gaps are.
     least_plot_size = least_plot_pixel_size(graph)
-    configured_plot_pixel_width, configured_plot_pixel_height = configured_plot_pixel_size(graph.configuration.figure)
-    rows_gap_per_entry = rows_gaps(max(configured_plot_pixel_height, least_plot_size.height))
-    columns_gap_per_entry = columns_gaps(max(configured_plot_pixel_width, least_plot_size.width))
+    configured_plot_size = configured_plot_pixel_size(graph.configuration.figure)
+    traces_plot_size = GenericSize{Float32}(;
+        width = max(configured_plot_size.width, least_plot_size.width),
+        height = max(configured_plot_size.height, least_plot_size.height),
+    )
+    rows_gap_per_entry = rows_gaps(traces_plot_size)
+    columns_gap_per_entry = columns_gaps(traces_plot_size)
     rows_position_per_entry = entries_centers(rows_gap_per_entry)
     columns_position_per_entry = entries_centers(columns_gap_per_entry)
 
@@ -1140,16 +1144,16 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     # Each pass of the layout places the entries for its own size of the plot; the last pass is the final one.
     final_rows_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
     final_columns_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
-    final_plot_pixel_size = Ref((0.0, 0.0))
+    final_plot_size = Ref{Maybe{GenericSize{Float32}}}(nothing)
     final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
 
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
-        finalize_layout(graph) do graph, plot_pixel_width, plot_pixel_height
-            final_plot_pixel_size[] = (Float64(plot_pixel_width), Float64(plot_pixel_height))
+        finalize_layout(graph) do graph, plot_size
+            final_plot_size[] = plot_size
             final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
-            final_rows_gap_per_entry[] = rows_gaps(plot_pixel_height)
-            final_columns_gap_per_entry[] = columns_gaps(plot_pixel_width)
+            final_rows_gap_per_entry[] = rows_gaps(plot_size)
+            final_columns_gap_per_entry[] = columns_gaps(plot_size)
             return heatmap_layout(;
                 graph,
                 colors,
@@ -1166,8 +1170,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 rows_max_height,
                 columns_max_height,
                 has_legend_only_traces,
-                plot_pixel_width,
-                plot_pixel_height,
+                plot_size,
                 pixel_patches = final_pixel_patches[],
             )
         end
@@ -1204,7 +1207,8 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         @assert pixel_patches !== nothing
         add_pixel_scalar!(pixel_patches, "width"; axis = "x")
         add_pixel_scalar!(pixel_patches, "height"; axis = "y")
-        final_plot_pixel_width, final_plot_pixel_height = final_plot_pixel_size[]
+        plot_size = final_plot_size[]
+        @assert plot_size !== nothing
         for (
             name,
             is_rows,
@@ -1237,11 +1241,11 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 rows_boundaries,
                 rows_clusters,
                 rows_dendogram_values,
-                final_plot_pixel_height,
+                plot_size.height,
                 n_columns_annotations,
                 graph.configuration.columns,
                 "width",
-                final_plot_pixel_width,
+                plot_size.width,
                 n_rows_annotations,
                 graph.configuration.rows,
             ),
@@ -1257,11 +1261,11 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 columns_boundaries,
                 columns_clusters,
                 columns_dendogram_values,
-                final_plot_pixel_width,
+                plot_size.width,
                 n_rows_annotations,
                 graph.configuration.rows,
                 "height",
-                final_plot_pixel_height,
+                plot_size.height,
                 n_columns_annotations,
                 graph.configuration.columns,
             ),
@@ -1337,8 +1341,7 @@ function heatmap_layout(;
     rows_max_height::Real,
     columns_max_height::Real,
     has_legend_only_traces::AbstractVector{Bool},
-    plot_pixel_width::Real,
-    plot_pixel_height::Real,
+    plot_size::GenericSize{Float32},
     pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     n_rows_annotations = length(rows_annotations_data)
@@ -1368,7 +1371,7 @@ function heatmap_layout(;
         entities_hovers(graph.data.rows.entities) !== nothing ||
         entities_hovers(graph.data.columns.entities) !== nothing
 
-    sides_content = SidesContent(graph)
+    sides_content = SidesContent(graph; plot_size)
     layout = plotly_layout(
         figure_configuration;
         sides_content,
@@ -1388,7 +1391,7 @@ function heatmap_layout(;
         n_annotations = n_columns_annotations,
         annotation_size = graph.configuration.columns.annotations,
         dendogram_size = graph.configuration.columns.dendogram_size,
-        pixel_length = plot_pixel_height,
+        pixel_length = plot_size.height,
     )
     set_layout_axis!(
         layout,
@@ -1424,7 +1427,7 @@ function heatmap_layout(;
         n_annotations = n_rows_annotations,
         annotation_size = graph.configuration.rows.annotations,
         dendogram_size = graph.configuration.rows.dendogram_size,
-        pixel_length = plot_pixel_width,
+        pixel_length = plot_size.width,
     )
     set_layout_axis!(
         layout,
@@ -1458,7 +1461,7 @@ function heatmap_layout(;
             n_annotations = n_columns_annotations,
             annotation_size = graph.configuration.columns.annotations,
             dendogram_size = graph.configuration.columns.dendogram_size,
-            pixel_length = plot_pixel_height,
+            pixel_length = plot_size.height,
             color = figure_configuration.background_color,
         ),
         gaps_shapes(;
@@ -1468,7 +1471,7 @@ function heatmap_layout(;
             n_annotations = n_rows_annotations,
             annotation_size = graph.configuration.rows.annotations,
             dendogram_size = graph.configuration.rows.dendogram_size,
-            pixel_length = plot_pixel_width,
+            pixel_length = plot_size.width,
             color = figure_configuration.background_color,
         ),
     )
@@ -1497,7 +1500,7 @@ function heatmap_layout(;
             graph.configuration.columns.dendogram_size,
             columns_max_height,
             graph.configuration.rows.ticks_angle,
-            plot_pixel_height,
+            plot_size.height,
         ),
         (
             "x",
@@ -1508,7 +1511,7 @@ function heatmap_layout(;
             graph.configuration.rows.dendogram_size,
             rows_max_height,
             graph.configuration.columns.ticks_angle,
-            plot_pixel_width,
+            plot_size.width,
         ),
     )
         n_annotations = 0
@@ -1580,7 +1583,6 @@ function heatmap_layout(;
         end
     end
 
-    # The fractions of the side panel's parts are of the plot's area, which is known only from here on.
     side_panel_items = SidePanelItem[]
     for (legend_index, (legend_title, legend_labels, legend_configuration)) in enumerate(legends)
         set_layout_legend!(layout, legend_index; title = legend_title)
@@ -1592,7 +1594,6 @@ function heatmap_layout(;
                 title = legend_title,
                 legend_configuration,
                 default_order = CATEGORICAL_LEGEND_ORDER,
-                figure_configuration,
                 sides_content,
             ),
         )
@@ -1607,7 +1608,6 @@ function heatmap_layout(;
             range = colors.final_colors_range,
             title = colors.colors_title,
             show_scale = colors.show_scale,
-            figure_configuration,
             side_panel_items,
             sides_content,
         )
@@ -1626,7 +1626,6 @@ function heatmap_layout(;
                         range = annotation_colors.final_colors_range,
                         title = prefer_data(annotation_data.values.title, annotation_data.colors.title),
                         show_scale = annotation_colors.show_scale,
-                        figure_configuration,
                         side_panel_items,
                         sides_content,
                     )

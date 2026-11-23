@@ -1334,30 +1334,32 @@ end
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct SidesContent
-    least_plot_width::Float64
-    least_plot_height::Float64
-    left::Float64 = 0
-    right::Float64 = 0
-    top::Float64 = 0
-    bottom::Float64 = 0
+    least_plot_size::GenericSize{Float32}
+    plot_size::GenericSize{Float32}
+    left::Float32 = 0
+    right::Float32 = 0
+    top::Float32 = 0
+    bottom::Float32 = 0
 end
 
-SidesContent(graph::Graph)
+SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 </code>
 </pre>
-<p>How far the content beyond the plot&#39;s area reaches on each side, in pixels. This is the tick labels, the titles of the axes and of the figure, the titles of the annotations, and the side panel. A graph makes one of these for its layout. Each part of the layout grows each side to the farthest it reaches. Each margin is then the content of its side plus the configured margin (see 
+<p>How far the content beyond the plot&#39;s area reaches on each side, in pixels. This is the tick labels, the titles of the axes and of the figure, the titles of the annotations, and the side panel. A graph makes one of these for each pass of its layout. Each part of the layout grows each side to the farthest it reaches. Each margin is then the content of its side plus the configured margin (see 
 <a href="utilities.html#SomeGraphs.Utilities.set_layout_margins!">
 <code>set_layout_margins!
 </code>
 </a>).
 </p>
+<p>The 
+<code>plot_size
+</code> is the size of the plot&#39;s area in pixels which the layout pass is for. The parts of the side panel, whose heights are fractions of the plot&#39;s height, are converted with it.
+</p>
 <p>A label near an end of its axis may reach past that end, into the side next to it. How far it is from that end is bounded from below by the 
-<code>least_plot_width
-</code> and 
-<code>least_plot_height
+<code>least_plot_size
 </code> of the plot&#39;s area. Made from a 
 <code>graph
-</code>, these are the size of its smallest plot&#39;s area. So the content doesn&#39;t depend on the figure&#39;s size, and neither do the margins.
+</code>, this is the size of its smallest plot&#39;s area. So the content doesn&#39;t depend on the figure&#39;s size, and neither do the margins.
 </p>
 </div>
 </section>
@@ -1866,7 +1868,6 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
     ticks_range::Maybe{Range} = range,
     title::Maybe{AbstractString},
     show_scale::Bool,
-    figure_configuration::FigureConfiguration,
     side_panel_items::AbstractVector{SidePanelItem},
     sides_content::SidesContent,
 )::Nothing
@@ -1894,7 +1895,9 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 <code>ticks_range
 </code>, which must be given, the way Plotly chooses the ticks of a log axis.
 </p>
-<p>A color bar&#39;s length is a fraction of the plot&#39;s area, so its ticks depend on the plot&#39;s height. This must therefore be called after everything above and below the plot&#39;s area was added to the 
+<p>A color bar&#39;s length is a fraction of the plot&#39;s area, so its ticks depend on the plot&#39;s height. This height is the 
+<code>plot_size
+</code> of the 
 <code>sides_content
 </code>.
 </p>

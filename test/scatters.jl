@@ -285,6 +285,22 @@ nested_test("points") do
         return nothing
     end
 
+    # A figure grown to fit its least net data area lays out its side panel for the plot's real height, as it does when
+    # the figure's size is given.
+    nested_test("grown") do
+        graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue")
+        graph.data.points.colors.vector = ["Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz"]
+        graph.configuration.points.colors.legend.show = true
+        graph.configuration.figure.minimal_net_data_size.height = 800
+        sizes = graph.sizes
+        @test sizes.figure.height > 450
+        sized_graph = deepcopy(graph)
+        sized_graph.configuration.figure.size.height = sizes.figure.height
+        @test sized_graph.sizes.plot == sizes.plot
+        @test graph.fig.layout[:legend] == sized_graph.fig.layout[:legend]
+        return nothing
+    end
+
     nested_test("horizontal") do
         graph.configuration.horizontal_bands.low.offset = 25
         graph.configuration.horizontal_bands.middle.offset = 50
