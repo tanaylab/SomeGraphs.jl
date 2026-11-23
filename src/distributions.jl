@@ -1306,9 +1306,12 @@ function distribution_layout(;
                     sides_content,
                     title = prefer_data(graph.data.distribution.name, density_axis.title),
                     range = density_range,
-                    labels_range = histogram_density_labels_range(
-                        graph.configuration,
-                        length(displayed_values(graph.data.distribution)),
+                    labels_range = something(
+                        density_range,
+                        histogram_density_labels_range(
+                            graph.configuration,
+                            length(displayed_values(graph.data.distribution)),
+                        ),
                     ),
                 )
             else
@@ -1335,9 +1338,12 @@ function distribution_layout(;
             distributions = graph.data.distributions[displayed_distributions(graph)]
             n_distributions = length(distributions)
             distributions_gap = sub_graphs_gap(graph.configuration.sub_graphs)
-            labels_range = histogram_density_labels_range(
-                graph.configuration,
-                maximum(length(displayed_values(distribution)) for distribution in distributions; init = 0),
+            labels_range = something(
+                density_range,
+                histogram_density_labels_range(
+                    graph.configuration,
+                    maximum(length(displayed_values(distribution)) for distribution in distributions; init = 0),
+                ),
             )
 
             if distributions_gap === nothing
