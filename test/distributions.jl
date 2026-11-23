@@ -356,6 +356,23 @@ nested_test("distribution") do
                                """) graph.fig
         end
 
+        nested_test("~value_axis_padding") do
+            graph.configuration.value_axis.padding.minimum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.value_axis.padding
+                               for an axis which isn't padded
+                               """) graph.fig
+        end
+
+        nested_test("~density_axis_padding") do
+            graph.configuration.distribution.style = CumulativeDistribution
+            graph.configuration.density_axis.padding.maximum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.density_axis.padding
+                               for an axis which isn't padded
+                               """) graph.fig
+        end
+
         nested_test("~color") do
             graph.data.distribution.color = "Oobleck"
             @test_throws "ArgumentError: invalid graph.data.distribution.color: Oobleck" graph.fig
@@ -554,7 +571,6 @@ nested_test("distributions") do
         @test n_patches > 0
         return nothing
     end
-
     nested_test("fields") do
         fields = distribution_part_fields(graph, 2).values
         @test fields.data.values === graph.data.distributions[2].values
@@ -655,6 +671,31 @@ nested_test("distributions") do
             @test_throws chomp("""
                                ArgumentError: specified graph.configuration.density_axis
                                for graph.configuration.distribution.style: CurveDistribution
+                               """) graph.fig
+        end
+
+        nested_test("~value_axis_padding") do
+            graph.configuration.value_axis.padding.minimum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.value_axis.padding
+                               for an axis which isn't padded
+                               """) graph.fig
+        end
+
+        nested_test("~density_axis_padding") do
+            graph.configuration.distribution.style = CumulativeDistribution
+            graph.configuration.density_axis.padding.maximum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.density_axis.padding
+                               for an axis which isn't padded
+                               """) graph.fig
+        end
+
+        nested_test("~series_axis_padding") do
+            graph.configuration.series_axis.padding.minimum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.series_axis.padding
+                               for an axis which isn't padded
                                """) graph.fig
         end
 

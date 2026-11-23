@@ -34,6 +34,7 @@ import ..Common.is_default_axis
 import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
+import ..Common.validate_unpadded_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -180,7 +181,7 @@ end
     @kwdef mutable struct DistributionGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
         distribution::DistributionConfiguration = DistributionConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        value_axis::AxisConfiguration = AxisConfiguration()
         value_bands::BandsConfiguration = BandsConfiguration()
         density_axis::AxisConfiguration = AxisConfiguration()
         cumulative_bands::BandsConfiguration = BandsConfiguration()
@@ -192,11 +193,14 @@ default for the other styles, which have no meaningful density scale. The `densi
 its `percent` requires the `distribution.normalize`. The `cumulative_bands` are only used if the
 `distribution.style` is `CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of
 the `distribution.normalize` and `density_axis.scale.percent` settings.
+
+Neither axis is padded (see [`AxisConfiguration`](@ref)), since Plotly draws the distributions (including the size of
+any outlier points), so both must keep their default padding of none.
 """
 @kwdef mutable struct DistributionGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     distribution::DistributionConfiguration = DistributionConfiguration()
-    value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    value_axis::AxisConfiguration = AxisConfiguration()
     value_bands::BandsConfiguration = BandsConfiguration()
     density_axis::AxisConfiguration = AxisConfiguration()
     cumulative_bands::BandsConfiguration = BandsConfiguration()
@@ -226,6 +230,9 @@ function Validations.validate(
             ),
         )
     end
+
+    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
+    validate_unpadded_axis(context, "density_axis", configuration.density_axis)
 
     if configuration.distribution.style ∉ (HistogramDistribution, CumulativeDistribution) &&
        !is_default_axis(configuration.density_axis)
@@ -266,7 +273,7 @@ end
     @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
         distribution::DistributionConfiguration = DistributionConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        value_axis::AxisConfiguration = AxisConfiguration()
         value_bands::BandsConfiguration = BandsConfiguration()
         density_axis::AxisConfiguration = AxisConfiguration()
         series_axis::AxisConfiguration = AxisConfiguration()
@@ -288,11 +295,14 @@ With separate sub-graphs, the `series_axis` configures the cross-series names ax
 the sub-graphs). Only its `show_ticks` (whether to show the names), `ticks_angle` (by default the names are shown
 parallel to the axis, as if they were its title) and `title` are used; the numeric and grid fields are not applicable.
 Otherwise, the `series_axis` must be left at its default.
+
+No axis is padded, as in the single-distribution graph (see [`AxisConfiguration`](@ref)), so all three must keep their
+default padding of none.
 """
 @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     distribution::DistributionConfiguration = DistributionConfiguration()
-    value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    value_axis::AxisConfiguration = AxisConfiguration()
     value_bands::BandsConfiguration = BandsConfiguration()
     density_axis::AxisConfiguration = AxisConfiguration()
     series_axis::AxisConfiguration = AxisConfiguration()
@@ -333,6 +343,10 @@ function Validations.validate(
             ),
         )
     end
+
+    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
+    validate_unpadded_axis(context, "density_axis", configuration.density_axis)
+    validate_unpadded_axis(context, "series_axis", configuration.series_axis)
 
     if configuration.distribution.style ∉ (HistogramDistribution, CumulativeDistribution) &&
        !is_default_axis(configuration.density_axis)
@@ -1186,14 +1200,14 @@ function distribution_layout(;
             _, is_normalized, is_percent = cumulative_density_flags(graph.configuration)
 
             if is_percent
-                cumulative_maximum = 101
+                cumulative_maximum = 100
                 cumulative_bands_scale = 1
             elseif is_normalized
-                cumulative_maximum = 1.01
+                cumulative_maximum = 1
                 cumulative_bands_scale = 1
             else
                 max_count = length(displayed_values(graph.data.distribution))
-                cumulative_maximum = max_count + 1
+                cumulative_maximum = max_count
                 cumulative_bands_scale = max_count
             end
 
@@ -1249,13 +1263,13 @@ function distribution_layout(;
 
             for index in 1:n_distributions
                 if is_percent
-                    cumulative_maximum = 101
+                    cumulative_maximum = 100
                 elseif is_normalized
-                    cumulative_maximum = 1.01
+                    cumulative_maximum = 1
                 elseif distributions_gap === nothing
-                    cumulative_maximum = maximum(counts) + 1
+                    cumulative_maximum = maximum(counts)
                 else
-                    cumulative_maximum = counts[index] + 1
+                    cumulative_maximum = counts[index]
                 end
 
                 cumulative_range = Range(;
@@ -1267,20 +1281,17 @@ function distribution_layout(;
                 )
 
                 sub_graph = SubGraph(; index, n_graphs = n_distributions, graphs_gap = distributions_gap, pixel_length)
+                axis = "$(density_axis_letter)axis$(index == 1 ? "" : index)"
                 set_layout_axis!(
                     layout,
-                    plotly_axis(density_axis_letter, index; force = true),
+                    axis,
                     density_axis;
                     sides_content,
                     title = distributions_gap === nothing ? graph.data.density_axis_title : nothing,
                     range = cumulative_range,
                     domain = plotly_sub_graph_domain(sub_graph),
                 )
-                add_sub_graph_domain_pixel_patch!(
-                    pixel_patches;
-                    axis = plotly_axis(density_axis_letter, index; force = true),
-                    sub_graph,
-                )
+                add_sub_graph_domain_pixel_patch!(pixel_patches; axis, sub_graph)
             end
 
         else

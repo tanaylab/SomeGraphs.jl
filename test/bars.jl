@@ -32,6 +32,22 @@ nested_test("bars") do
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
+        nested_test("~bar_axis_padding") do
+            graph.configuration.bar_axis.padding.minimum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.bar_axis.padding
+                               for an axis which isn't padded
+                               """) validate(ValidationContext(["graph"]), graph)
+        end
+
+        nested_test("~value_axis_padding") do
+            graph.configuration.value_axis.padding.maximum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.value_axis.padding
+                               for an axis which isn't padded
+                               """) validate(ValidationContext(["graph"]), graph)
+        end
+
         nested_test("finite") do
             nested_test("values") do
                 graph.data.values.vector = Float32[0, NaN, 2, 3]
@@ -244,7 +260,7 @@ nested_test("bars") do
                 n_bars = length(graph.data.values.vector)
                 plot = graph.sizes.plot
                 bar_axis_length = orientation_name == "vertical" ? plot.width : plot.height
-                @test graph.fig.layout[:bargap] * bar_axis_length / n_bars ≈ 10
+                @test isapprox(graph.fig.layout[:bargap] * bar_axis_length / n_bars, 10)
                 return nothing
             end
 
@@ -630,6 +646,22 @@ nested_test("series_bars") do
     end
 
     nested_test("invalid") do
+        nested_test("~bar_axis_padding") do
+            graph.configuration.bar_axis.padding.minimum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.bar_axis.padding
+                               for an axis which isn't padded
+                               """) validate(ValidationContext(["graph"]), graph)
+        end
+
+        nested_test("~value_axis_padding") do
+            graph.configuration.value_axis.padding.maximum = 10
+            @test_throws chomp("""
+                               ArgumentError: specified graph.configuration.value_axis.padding
+                               for an axis which isn't padded
+                               """) validate(ValidationContext(["graph"]), graph)
+        end
+
         nested_test("!values") do
             graph.data.series[1].values.vector = Float32[]
             @test_throws "ArgumentError: empty vector graph.data.series[1].values.vector" validate(

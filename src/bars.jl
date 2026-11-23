@@ -25,6 +25,7 @@ import ..Common.is_categorical_axis
 import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
+import ..Common.validate_unpadded_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -80,7 +81,7 @@ end
 """
     @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        value_axis::AxisConfiguration = AxisConfiguration()
         bar_axis::AxisConfiguration = AxisConfiguration()
         value_bands::BandsConfiguration = BandsConfiguration()
         values_orientation::ValuesOrientation = VerticalValues
@@ -104,10 +105,13 @@ meaning for an axis of names.
 The `value_axis` always shows zero, which is where a bar is measured from, however far from it the values are - so the
 bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`)
 overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown.
+
+Neither axis is padded (see [`AxisConfiguration`](@ref)), since a bar has no marker to keep clear of the plot's border.
+Both must keep their default padding of none.
 """
 @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    value_axis::AxisConfiguration = AxisConfiguration()
     bar_axis::AxisConfiguration = AxisConfiguration()
     value_bands::BandsConfiguration = BandsConfiguration()
     values_orientation::ValuesOrientation = VerticalValues
@@ -133,6 +137,7 @@ function validate_bar_axis(context::ValidationContext, bar_axis::AxisConfigurati
             ),
         )
     end
+    validate_unpadded_axis(context, "bar_axis", bar_axis)
 
     return nothing
 end
@@ -140,6 +145,7 @@ end
 function Validations.validate(context::ValidationContext, configuration::BarsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "value_axis", configuration.value_axis)
+    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
     validate_bar_axis(context, configuration.bar_axis)
     validate_field(context, "value_bands", configuration.value_bands)
     validate_field(context, "colors", configuration.colors)
@@ -417,7 +423,7 @@ end
 """
     @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        value_axis::AxisConfiguration = AxisConfiguration()
         bar_axis::AxisConfiguration = AxisConfiguration()
         values_orientation::ValuesOrientation = VerticalValues
         bars::BarsConfiguration = BarsConfiguration()
@@ -446,10 +452,13 @@ needs a value axis per side, and both of them show the same range, so the two si
 Without separate sub-graphs all the pairs share the same two value axes and are shown as groups (or stacked, given
 `stacking`). With them, each pair is a sub-graph, with two value axes of its own, and the `sub_graphs.gap` separates the
 pairs.
+
+Neither axis is padded (see [`AxisConfiguration`](@ref)), since a bar has no marker to keep clear of the plot's border.
+Both must keep their default padding of none.
 """
 @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    value_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    value_axis::AxisConfiguration = AxisConfiguration()
     bar_axis::AxisConfiguration = AxisConfiguration()
     values_orientation::ValuesOrientation = VerticalValues
     bars::BarsConfiguration = BarsConfiguration()
@@ -467,6 +476,7 @@ end
 function Validations.validate(context::ValidationContext, configuration::SeriesBarsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "value_axis", configuration.value_axis)
+    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
     validate_bar_axis(context, configuration.bar_axis)
     validate_field(context, "bars", configuration.bars)
     validate_field(context, "annotations", configuration.annotations)

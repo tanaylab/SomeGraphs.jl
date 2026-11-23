@@ -431,12 +431,22 @@ nested_test("common") do
                                """) validate(context, axis)
         end
 
-        nested_test("expand_fraction") do
-            axis.expand_fraction = -1
-            @test_throws chomp("""
-                               ArgumentError: too low axis.expand_fraction: -1.0
-                               is not at least: 0
-                               """) validate(context, axis)
+        nested_test("padding") do
+            nested_test("minimum") do
+                axis.padding.minimum = -1
+                @test_throws chomp("""
+                                   ArgumentError: too low axis.padding.minimum: -1
+                                   is not at least: 0
+                                   """) validate(context, axis)
+            end
+
+            nested_test("maximum") do
+                axis.padding.maximum = -1
+                @test_throws chomp("""
+                                   ArgumentError: too low axis.padding.maximum: -1
+                                   is not at least: 0
+                                   """) validate(context, axis)
+            end
         end
 
         nested_test("~log_regularization") do

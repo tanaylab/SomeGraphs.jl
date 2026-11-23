@@ -36,16 +36,14 @@
 <g class="gridlayer">
 <g class="x"/>
 <g class="y">
-<path class="ygrid crisp" transform="translate(0,429.9)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
-<path class="ygrid crisp" transform="translate(0,361.6)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
+<path class="ygrid crisp" transform="translate(0,364.33)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
 <path class="ygrid crisp" transform="translate(0,225)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
-<path class="ygrid crisp" transform="translate(0,156.7)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
-<path class="ygrid crisp" transform="translate(0,88.4)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
-<path class="ygrid crisp" transform="translate(0,20.1)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
+<path class="ygrid crisp" transform="translate(0,155.33)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
+<path class="ygrid crisp" transform="translate(0,85.67)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
 </g>
 </g>
 <g class="zerolinelayer">
-<path class="yzl zl crisp" transform="translate(0,293.3)" d="M39,0h651" style="stroke: rgb(68, 68, 68); stroke-opacity: 1; stroke-width: 1px;"/>
+<path class="yzl zl crisp" transform="translate(0,294.67)" d="M39,0h651" style="stroke: rgb(68, 68, 68); stroke-opacity: 1; stroke-width: 1px;"/>
 </g>
 <g class="layer-between">
 <g class="shapelayer"/>
@@ -63,16 +61,16 @@
 <g class="trace bars" style="opacity: 1;">
 <g class="points">
 <g class="point">
-<path d="M1,277.3V413.9H161.75V277.3Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
+<path d="M1,278.67V418H161.75V278.67Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
 </g>
 <g class="point">
 <path d="M0,0Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
 </g>
 <g class="point">
-<path d="M326.5,277.3V140.7H487.25V277.3Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
+<path d="M326.5,278.67V139.33H487.25V278.67Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
 </g>
 <g class="point">
-<path d="M489.25,277.3V4.1H650V277.3Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
+<path d="M489.25,278.67V0H650V278.67Z" style="vector-effect: none; opacity: 1; stroke-width: 0px; fill: rgb(31, 119, 180); fill-opacity: 1;"/>
 </g>
 </g>
 </g>
@@ -86,15 +84,15 @@
 <g class="xaxislayer-above"/>
 <g class="yaxislayer-above">
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" transform="translate(0,429.9)" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;">
+<text text-anchor="end" x="38" y="4.199999999999999" transform="translate(0,434)" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;">
 −1</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,361.6)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,364.33)">
 −0.5</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,293.3)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,294.67)">
 0</text>
 </g>
 <g class="ytick">
@@ -102,15 +100,15 @@
 0.5</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,156.7)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,155.33)">
 1</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,88.4)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,85.67)">
 1.5</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,20.1)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,16)">
 2</text>
 </g>
 </g>

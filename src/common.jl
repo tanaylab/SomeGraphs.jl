@@ -1053,7 +1053,7 @@ The lines drawn across the plot along an axis:
 """
     @kwdef mutable struct AxisConfiguration <: Validated
         scale::ScaleConfiguration = ScaleConfiguration()
-        expand_fraction::Float32 = 0
+        padding::GenericRange{Int} = GenericRange{Int}(0, 0)
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
         lines::AxisLines = GridLines
@@ -1064,9 +1064,12 @@ The lines drawn across the plot along an axis:
 Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
 in (see [`ScaleConfiguration`](@ref)); the rest says how the axis is drawn.
 
-The `expand_fraction` grows the visible range by this fraction of its size on each side (e.g. `0.01` adds 1% at both
-ends). This keeps round markers at the extreme values from being clipped by the plot border. It is applied in the scaled
-(e.g. log) space, after the `minimum` and `maximum` are determined.
+The `padding` is the pixels between the range of the values and the ends of the axis: its `minimum` is at the low end,
+and its `maximum` at the high end. It keeps round markers at the extreme values from being clipped by the plot border.
+It is applied in the scaled (e.g. log) space, after the `minimum` and `maximum` of the `scale` are determined. Only the
+axes of the graphs which draw points of a size SomeGraphs controls are padded: points, line and lines graphs, which
+default to 10 pixels at each end. The padding of every other axis must be left at its default of none. Each graph
+configuration says whether its axes are padded.
 
 The `show_ticks` can be disabled, and the `lines` reduced (see [`AxisLines`](@ref)), for a cleaner (though less
 informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the tick
@@ -1081,7 +1084,7 @@ set, so you can override this in the data.
 """
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
-    expand_fraction::Float32 = 0
+    padding::GenericRange{Int} = GenericRange{Int}(0, 0)
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
     lines::AxisLines = GridLines
@@ -1097,9 +1100,14 @@ end
 function Validations.validate(context::ValidationContext, axis_configuration::AxisConfiguration)::Nothing
     validate_field(context, "scale", axis_configuration.scale)
 
-    validate_in(context, "expand_fraction") do
-        validate_is_finite(context, axis_configuration.expand_fraction)
-        validate_is_at_least(context, axis_configuration.expand_fraction, 0)
+    validate_in(context, "padding") do
+        for (field, value) in
+            (("minimum", axis_configuration.padding.minimum), ("maximum", axis_configuration.padding.maximum))
+            validate_in(context, field) do
+                validate_is_at_least(context, value, 0)
+                return nothing
+            end
+        end
         return nothing
     end
 
@@ -1972,12 +1980,25 @@ function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
            axis_configuration.grid_color == "lightgrey"
 end
 
-# Whether an axis configuration is left at its defaults (other than `expand_fraction`).
+# Whether an axis configuration is left at its defaults (other than its `padding`, which is validated on its own).
 function is_default_axis(axis_configuration::AxisConfiguration)::Bool
     return is_categorical_axis(axis_configuration) &&
            axis_configuration.show_ticks &&
            axis_configuration.ticks_angle === nothing &&
            axis_configuration.title === nothing
+end
+
+# Validate that the `field` axis, which isn't padded, has no `padding`.
+function validate_unpadded_axis(
+    context::ValidationContext,
+    field::AbstractString,
+    axis_configuration::AxisConfiguration,
+)::Nothing
+    padding = axis_configuration.padding
+    if padding.minimum != 0 || padding.maximum != 0
+        throw(ArgumentError("specified $(location(context)).$(field).padding\nfor an axis which isn't padded"))
+    end
+    return nothing
 end
 
 """

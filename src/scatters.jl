@@ -37,12 +37,16 @@ import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.FAR_TRACE_RANGE_SPANS
 import ..Utilities.Maybe
+import ..Utilities.PixelPatches
 import ..Utilities.SIZES_LEGEND_ORDER
 import ..Utilities.SidePanelItem
+import ..Utilities.add_padded_range_pixel_patch!
 import ..Utilities.categorical_legend_labels
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
+import ..Utilities.padded_range
+import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
 
 """
@@ -92,8 +96,8 @@ end
 """
     @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        x_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
-        y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+        y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
         same_scale::Bool = false
         points::ScattersConfiguration = ScattersConfiguration()
         points_title::Maybe{String} = nothing
@@ -138,6 +142,10 @@ axes to have the same `log_base` and `percent`.
 A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
 place.
 
+Both axes are padded (see [`AxisConfiguration`](@ref)), so the points at the extreme values (and the arrows of points
+outside an explicit range) aren't clipped by the plot's border. With `same_scale`, the padding is exact only for the
+size the figure is built for, since Plotly widens one of the axes to fit the plot's shape.
+
 !!! note
 
     There is no `legend` here. Instead you probably want to show the `legend` of the colors and/or sizes of the
@@ -150,8 +158,8 @@ place.
 """
 @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    x_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
-    y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+    y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
     same_scale::Bool = false
     points::ScattersConfiguration = ScattersConfiguration()
     points_title::Maybe{String} = nothing
@@ -971,7 +979,10 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
     has_legend = n_legends > 0
     # The traces of the legends of sizes, which each pass of the layout makes anew; the last pass is the final one.
     sizes_legends_traces = Ref(GenericTrace[])
+    # Each pass of the layout records its own pixel patches; the last pass is the final one.
+    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
     final_layout = finalize_layout(graph) do graph, plot_size
+        final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         sides_content = SidesContent(graph; plot_size)
         layout = scatters_layout(;
             graph,
@@ -981,6 +992,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             has_legend,
             has_hovers,
             sides_content,
+            pixel_patches = final_pixel_patches[],
         )
 
         set_layout_selection!(layout, graph)
@@ -1061,6 +1073,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         fit_same_scale_domains!(layout, graph.configuration)
         return layout
     end
+    set_layout_pixel_patches!(final_layout, final_pixel_patches[])
     append!(traces, sizes_legends_traces[])
     return plotly_figure(traces, final_layout)
 end
@@ -1476,8 +1489,8 @@ end
 """
     @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        x_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
-        y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+        y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
         same_scale::Bool = false
         line::LineConfiguration = LineConfiguration()
         show_points::Bool = false
@@ -1494,11 +1507,13 @@ Configure a graph for showing a single line.
 If `show_points` is set, each point is drawn, using the `points_size` and/or `points_color` if specified. The
 `points_title` (if any) titles the names of the points in their hovers, as `title: name`. The bands and `same_scale` are
 similar to [`PointsGraphConfiguration`](@ref).
+
+Both axes are padded, as in [`PointsGraphConfiguration`](@ref).
 """
 @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    x_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
-    y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+    y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
     same_scale::Bool = false
     line::LineConfiguration = LineConfiguration()
     show_points::Bool = false
@@ -1686,7 +1701,10 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
         is_plotly_log = true,
     )
 
+    # Each pass of the layout records its own pixel patches; the last pass is the final one.
+    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
     final_layout = finalize_layout(graph) do graph, plot_size
+        final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         sides_content = SidesContent(graph; plot_size)
         layout = scatters_layout(;
             graph,
@@ -1696,11 +1714,13 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
             has_legend = false,
             has_hovers = hovers !== nothing,
             sides_content,
+            pixel_patches = final_pixel_patches[],
         )
         set_layout_margins!(layout, graph.configuration.figure, sides_content)
         fit_same_scale_domains!(layout, graph.configuration)
         return layout
     end
+    set_layout_pixel_patches!(final_layout, final_pixel_patches[])
 
     return plotly_figure(traces, final_layout)
 end
@@ -1708,8 +1728,8 @@ end
 """
     @kwdef mutable struct LinesGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        x_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
-        y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+        x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+        y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
         same_scale::Bool = false
         line::LineConfiguration = LineConfiguration()
         show_points::Bool = false
@@ -1731,11 +1751,14 @@ must specify the `name` of each shown line.
 If `stacking` is specified, we stack the values on top of each other. Stacking can't be combined with a log `y_axis`.
 Stacking inserts points into the lines, so the points of the lines can't have names or hovers. With `StackFractions`,
 the (scaled) values must not be negative.
+
+Both axes are padded, as in [`PointsGraphConfiguration`](@ref). With `StackFractions`, the `y_axis` is padded beyond 0
+and 1 (or 0% and 100%).
 """
 @kwdef mutable struct LinesGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    x_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
-    y_axis::AxisConfiguration = AxisConfiguration(; expand_fraction = 0.01)
+    x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+    y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
     same_scale::Bool = false
     line::LineConfiguration = LineConfiguration()
     show_points::Bool = false
@@ -2135,10 +2158,10 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
             group_norm = nothing
         elseif graph.configuration.stacking == StackFractions
             if graph.configuration.y_axis.scale.percent
-                scaled_ys_range = Range(; minimum = -1, maximum = 101)
+                scaled_ys_range = Range(; minimum = 0, maximum = 100)
                 group_norm = "percent"
             else
-                scaled_ys_range = Range(; minimum = -0.01, maximum = 1.01)
+                scaled_ys_range = Range(; minimum = 0, maximum = 1)
                 group_norm = "fraction"
             end
         else
@@ -2236,9 +2259,13 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
         is_plotly_log = true,
     )
 
+    # Each pass of the layout records its own pixel patches; the last pass is the final one.
+    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
+
     # Rebound, so the closure doesn't box them.
     final_layout = let has_hovers = has_hovers, scaled_ys_range = scaled_ys_range
         finalize_layout(graph) do graph, plot_size
+            final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
             sides_content = SidesContent(graph; plot_size)
             layout = scatters_layout(;
                 graph,
@@ -2248,6 +2275,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 has_legend = graph.configuration.legend.show,
                 has_hovers,
                 sides_content,
+                pixel_patches = final_pixel_patches[],
             )
 
             if graph.configuration.legend.show
@@ -2269,6 +2297,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
             return layout
         end
     end
+    set_layout_pixel_patches!(final_layout, final_pixel_patches[])
 
     return plotly_figure(traces, final_layout)
 end
@@ -2490,6 +2519,7 @@ function scatters_layout(;
     has_legend::Bool,
     has_hovers::Bool = false,
     sides_content::SidesContent,
+    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     layout = plotly_layout(
         graph.configuration.figure;
@@ -2501,6 +2531,10 @@ function scatters_layout(;
     )
 
     x_axis_title, y_axis_title = data_axes_titles(graph)
+    padded_xs_range =
+        padded_range(scaled_xs_range, graph.configuration.x_axis; pixel_length = sides_content.plot_size.width)
+    padded_ys_range =
+        padded_range(scaled_ys_range, graph.configuration.y_axis; pixel_length = sides_content.plot_size.height)
 
     set_layout_axis!(
         layout,
@@ -2508,7 +2542,7 @@ function scatters_layout(;
         graph.configuration.x_axis;
         sides_content,
         title = prefer_data(x_axis_title, graph.configuration.x_axis.title),
-        range = scaled_xs_range,
+        range = padded_xs_range,
         is_plotly_log = true,
     )
 
@@ -2518,12 +2552,27 @@ function scatters_layout(;
         graph.configuration.y_axis;
         sides_content,
         title = prefer_data(y_axis_title, graph.configuration.y_axis.title),
-        range = scaled_ys_range,
+        range = padded_ys_range,
         is_plotly_log = true,
     )
 
+    # With the same scale, Plotly widens one of the axes to fit the plot's shape, so their padding is exact only for the
+    # size the figure is built for.
     if graph.configuration.same_scale
-        set_layout_same_scale!(layout, graph.configuration, scaled_xs_range, scaled_ys_range)
+        set_layout_same_scale!(layout, graph.configuration, padded_xs_range, padded_ys_range)
+    else
+        add_padded_range_pixel_patch!(
+            pixel_patches;
+            axis = "xaxis",
+            range = scaled_xs_range,
+            axis_configuration = graph.configuration.x_axis,
+        )
+        add_padded_range_pixel_patch!(
+            pixel_patches;
+            axis = "yaxis",
+            range = scaled_ys_range,
+            axis_configuration = graph.configuration.y_axis,
+        )
     end
 
     return layout

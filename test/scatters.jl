@@ -285,6 +285,29 @@ nested_test("points") do
         return nothing
     end
 
+    # The padding is the pixels between the range of the values and the ends of the axis.
+    nested_test("padding") do
+        graph.configuration.x_axis.padding = GenericRange{Int}(20, 5)
+
+        nested_test("range") do
+            graph.configuration.figure.size = MaybePixelSize(; width = 700, height = 450)
+            range = graph.fig.layout[:xaxis][:range]
+            pixels_per_unit = graph.sizes.plot.width / (range[2] - range[1])
+            @test isapprox((0 - range[1]) * pixels_per_unit, 20)
+            @test isapprox((range[2] - 100) * pixels_per_unit, 5)
+            return nothing
+        end
+
+        # The browser script keeps the padding exact when the plot is drawn at another size.
+        nested_test("pixels") do
+            mismatches, n_patches =
+                pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+            @test mismatches == []
+            @test n_patches > 0
+            return nothing
+        end
+    end
+
     # A figure grown to fit its least net data area lays out its side panel for the plot's real height, as it does when
     # the figure's size is given.
     nested_test("grown") do
