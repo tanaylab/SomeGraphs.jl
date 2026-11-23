@@ -206,6 +206,9 @@ SomeGraphs.Common.PixelRectangle
 SomeGraphs.Common.GenericSize
 SomeGraphs.Common.PixelSize
 SomeGraphs.Common.MaybePixelSize
+SomeGraphs.Common.GenericRange
+SomeGraphs.Common.Range
+SomeGraphs.Common.MaybeRange
 SomeGraphs.Common.MatrixValuesData
 SomeGraphs.Common.MatrixEntitiesData
 SomeGraphs.Common.MatrixHoverLine

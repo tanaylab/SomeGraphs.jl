@@ -15,7 +15,6 @@ export entities_hovers
 export fill_color
 export final_scaled_range
 export joined_hovers
-export MaybeRange
 export axis_screen_ticks_angle
 export masked_values
 export numeric_values
@@ -35,7 +34,6 @@ export push_diagonal_bands_shapes
 export push_horizontal_bands_shapes
 export push_twin_log_axis_traces!
 export push_vertical_bands_shapes
-export Range
 export range_values
 export scale_axis_value
 export scale_axis_values
@@ -109,32 +107,6 @@ end
 @kwdef mutable struct ScaledPoint
     x::Float32
     y::Float32
-end
-
-"""
-    @kwdef mutable struct MaybeRange
-        minimum::Maybe{Float32} = nothing
-        maximum::Maybe{Float32} = nothing
-    end
-
-A range of values (possibly partially specified).
-"""
-@kwdef mutable struct MaybeRange
-    minimum::Maybe{Float32} = nothing
-    maximum::Maybe{Float32} = nothing
-end
-
-"""
-    @kwdef mutable struct Range
-        minimum::Float32
-        maximum::Float32
-    end
-
-A range of values (fully specified).
-"""
-@kwdef mutable struct Range
-    minimum::Float32
-    maximum::Float32
 end
 
 """

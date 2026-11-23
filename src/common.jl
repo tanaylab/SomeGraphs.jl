@@ -25,6 +25,7 @@ export DashLine
 export DotLine
 export FigureConfiguration
 export FigureKind
+export GenericRange
 export GenericSize
 export Graph
 export GraphSizes
@@ -43,12 +44,14 @@ export MatrixHoverLine
 export MatrixHoverValues
 export MatrixValuesData
 export MaybePixelSize
+export MaybeRange
 export NAMED_COLOR_SCALES
 export NoLines
 export PixelRectangle
 export PixelSize
 export PlainFigure
 export PlotlyFigure
+export Range
 export ScaleConfiguration
 export ScriptedFigure
 export SidePlacement
@@ -651,6 +654,39 @@ function GenericSize{Maybe{Int}}(; width::Maybe{Integer} = nothing, height::Mayb
 end
 
 function visit_graph_parts(visitor::Function, part::GenericSize, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+"""
+    @kwdef mutable struct GenericRange{T}
+        minimum::T
+        maximum::T
+    end
+
+A `minimum` and a `maximum`, of any type `T`. Use the aliases [`Range`](@ref) and [`MaybeRange`](@ref).
+"""
+@kwdef mutable struct GenericRange{T}
+    minimum::T
+    maximum::T
+end
+
+"""
+A [`GenericRange`](@ref) of values (fully specified).
+"""
+const Range = GenericRange{Float32}
+
+"""
+A [`GenericRange`](@ref) of values (possibly partially specified). A bound which is `nothing` isn't given. By default,
+neither is given.
+"""
+const MaybeRange = GenericRange{Maybe{Float32}}
+
+function GenericRange{Maybe{Float32}}(; minimum::Maybe{Real} = nothing, maximum::Maybe{Real} = nothing)::MaybeRange
+    return GenericRange{Maybe{Float32}}(minimum, maximum)
+end
+
+function visit_graph_parts(visitor::Function, part::GenericRange, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
 end

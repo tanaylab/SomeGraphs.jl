@@ -54,8 +54,6 @@ SomeGraphs.Utilities.validate_graph_bands
 SomeGraphs.Utilities.push_horizontal_bands_shapes
 SomeGraphs.Utilities.push_vertical_bands_shapes
 SomeGraphs.Utilities.push_diagonal_bands_shapes
-SomeGraphs.Utilities.MaybeRange
-SomeGraphs.Utilities.Range
 SomeGraphs.Utilities.collect_range!
 SomeGraphs.Utilities.collect_hidden_range!
 SomeGraphs.Utilities.range_values
