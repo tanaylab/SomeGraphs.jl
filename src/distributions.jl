@@ -1198,8 +1198,11 @@ function distribution_layout(;
             end
 
             cumulative_range = Range(;
-                minimum = density_axis.scale.minimum === nothing ? 0 : density_axis.scale.minimum,
-                maximum = density_axis.scale.maximum === nothing ? cumulative_maximum : density_axis.scale.maximum,
+                minimum = something(scale_axis_value(density_axis.scale, density_axis.scale.minimum), 0),
+                maximum = something(
+                    scale_axis_value(density_axis.scale, density_axis.scale.maximum),
+                    cumulative_maximum,
+                ),
             )
 
             set_layout_axis!(
@@ -1256,12 +1259,11 @@ function distribution_layout(;
                 end
 
                 cumulative_range = Range(;
-                    minimum = density_axis.scale.minimum === nothing ? 0 : density_axis.scale.minimum,
-                    maximum = if density_axis.scale.maximum === nothing
-                        cumulative_maximum
-                    else
-                        density_axis.scale.maximum
-                    end,
+                    minimum = something(scale_axis_value(density_axis.scale, density_axis.scale.minimum), 0),
+                    maximum = something(
+                        scale_axis_value(density_axis.scale, density_axis.scale.maximum),
+                        cumulative_maximum,
+                    ),
                 )
 
                 sub_graph = SubGraph(; index, n_graphs = n_distributions, graphs_gap = distributions_gap, pixel_length)
@@ -1292,7 +1294,10 @@ function distribution_layout(;
                 if density_axis.scale.minimum === nothing || density_axis.scale.maximum === nothing
                     density_range = nothing
                 else
-                    density_range = Range(; minimum = density_axis.scale.minimum, maximum = density_axis.scale.maximum)
+                    density_range = Range(;
+                        minimum = scale_axis_value(density_axis.scale, density_axis.scale.minimum),
+                        maximum = scale_axis_value(density_axis.scale, density_axis.scale.maximum),
+                    )
                 end
                 set_layout_axis!(
                     layout,
@@ -1321,7 +1326,10 @@ function distribution_layout(;
             if density_axis.scale.minimum === nothing || density_axis.scale.maximum === nothing
                 density_range = nothing
             else
-                density_range = Range(; minimum = density_axis.scale.minimum, maximum = density_axis.scale.maximum)
+                density_range = Range(;
+                    minimum = scale_axis_value(density_axis.scale, density_axis.scale.minimum),
+                    maximum = scale_axis_value(density_axis.scale, density_axis.scale.maximum),
+                )
             end
 
             distributions = graph.data.distributions[displayed_distributions(graph)]

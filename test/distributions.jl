@@ -461,6 +461,17 @@ nested_test("distribution") do
             test_html(graph, "distribution.cumulative.lines.html")
             return nothing
         end
+
+        # The range is given in fractions, like the values, and shown in percents.
+        nested_test("percents_range") do
+            graph.configuration.distribution.style = CumulativeDistribution
+            graph.configuration.distribution.normalize = true
+            graph.configuration.density_axis.scale.percent = true
+            graph.configuration.density_axis.scale.minimum = 0.25
+            graph.configuration.density_axis.scale.maximum = 0.75
+            test_html(graph, "distribution.cumulative.percents.range.html")
+            return nothing
+        end
     end
 
     nested_test("histogram_density") do
@@ -479,8 +490,19 @@ nested_test("distribution") do
                 nested_test("percent") do
                     graph.configuration.distribution.normalize = true
                     graph.configuration.density_axis.scale.percent = true
-                    test_html(graph, "distribution.histogram_density.$(name).percent.html")
-                    return nothing
+
+                    nested_test("()") do
+                        test_html(graph, "distribution.histogram_density.$(name).percent.html")
+                        return nothing
+                    end
+
+                    # The range is given in fractions, like the values, and shown in percents.
+                    nested_test("range") do
+                        graph.configuration.density_axis.scale.minimum = 0
+                        graph.configuration.density_axis.scale.maximum = 0.5
+                        test_html(graph, "distribution.histogram_density.$(name).percent.range.html")
+                        return nothing
+                    end
                 end
 
                 nested_test("ticks_angle") do
