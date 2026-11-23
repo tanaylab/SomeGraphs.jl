@@ -238,6 +238,30 @@ nested_test("bars") do
                 return nothing
             end
 
+            # The gap is in pixels: a fraction of each position of the bars, whose number divides the bar axis.
+            nested_test("gap") do
+                graph.configuration.bars.gap = 10
+                n_bars = length(graph.data.values.vector)
+                plot = graph.sizes.plot
+                bar_axis_length = orientation_name == "vertical" ? plot.width : plot.height
+                @test graph.fig.layout[:bargap] * bar_axis_length / n_bars ≈ 10
+                return nothing
+            end
+
+            # The gaps are part of the data area, which grows to hold them.
+            nested_test("wide_gap") do
+                graph.configuration.bars.gap = 300
+                n_bars = length(graph.data.values.vector)
+                data = graph.sizes.data
+                minimal = graph.configuration.figure.minimal_net_data_size
+                if orientation_name == "vertical"
+                    @test data.width >= n_bars * 300 + minimal.width
+                else
+                    @test data.height >= n_bars * 300 + minimal.height
+                end
+                return nothing
+            end
+
             nested_test("value_lines") do
                 graph.configuration.value_bands.low.offset = 0.5
                 graph.data.value_bands.middle_offset = 1

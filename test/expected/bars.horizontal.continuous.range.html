@@ -1,5 +1,5 @@
 <html>
-<head><meta charset="utf-8" /><script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script><style>.js-plotly-plot { min-width: 169px; min-height: 182px; }</style></head>
+<head><meta charset="utf-8" /><script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script><style>.js-plotly-plot { min-width: 169px; min-height: 190px; }</style></head>
 <body data-left="51" data-top="10" data-width="631" data-height="368">
 <div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_SVG"></script>
@@ -65,7 +65,7 @@ Plotly.newPlot(
 "cmax":0.75,
 "showscale":false},
 "paper_bgcolor":"white",
-"bargap":0.02,
+"bargap":0.02173913,
 "template":{"layout":{},
 "data":{}},
 "legend":{"tracegroupgap":0},
@@ -79,7 +79,11 @@ Plotly.newPlot(
 "yaxis":{"showgrid":false,
 "showticklabels":false,
 "automargin":true},
-"meta":{"some_graphs_pixels":{"patches":[{"base":[0.0,1.0],
+"meta":{"some_graphs_pixels":{"patches":[{"base":0,
+"scalar":"height",
+"rate":8,
+"path":"bargap"},
+{"base":[0.0,1.0],
 "scalar":"width",
 "rate":[36.0,-0.0],
 "path":"xaxis3.domain"},
@@ -91,7 +95,8 @@ Plotly.newPlot(
 "scalar":"width",
 "rate":[18.0,34.0],
 "path":"xaxis2.domain"}],
-"scalars":{"width":{"axis":"x"}}}},
+"scalars":{"height":{"axis":"y"},
+"width":{"axis":"x"}}}},
 "xaxis2":{"showgrid":true,
 "gridcolor":"lightgrey",
 "showticklabels":false,

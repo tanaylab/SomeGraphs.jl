@@ -37,6 +37,8 @@ import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
 import ..Utilities.SidePanelItem
 import ..Utilities.add_labels!
+import ..Utilities.add_pixel_patch!
+import ..Utilities.add_pixel_scalar!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.categorical_legend_labels
 import ..Utilities.data_gaps
@@ -52,14 +54,14 @@ import ..Validations.Maybe
 
 """
     @kwdef mutable struct BarsConfiguration <: Validated
-        gap::Float32 = 0.02
+        gap::Int = 2
     end
 
-Configure the bars of a bars graph. The `gap` is added between the bars, and is in the usual inconvenient units of
-fractions of the total graph size.
+Configure the bars of a bars graph. The `gap` is the pixels between adjacent bars. The gaps are part of the data area,
+so many bars need a wide enough plot (see [`FigureConfiguration`](@ref)).
 """
 @kwdef mutable struct BarsConfiguration <: Validated
-    gap::Float32 = 0.02
+    gap::Int = 2
 end
 
 function Common.visit_graph_parts(visitor::Function, part::BarsConfiguration, visited::Base.IdSet)::Nothing
@@ -69,8 +71,7 @@ end
 
 function Validations.validate(context::ValidationContext, configuration::BarsConfiguration)::Nothing
     validate_in(context, "gap") do
-        validate_is_at_least(context, configuration.gap, 0)
-        return validate_is_below(context, configuration.gap, 1)
+        return validate_is_at_least(context, configuration.gap, 0)
     end
 
     return nothing
@@ -305,6 +306,16 @@ function data_leading_overheads(graph::BarsGraph)::PixelSize
     else
         return PixelSize(sum(last, data_overheads(graph).width; init = 0), 0)
     end
+end
+
+function data_gaps(graph::BarsGraph)::PixelsSpent
+    return bars_gaps(graph)
+end
+
+# The number of positions of the bars of a `graph` along the bar axis: one per shown bar.
+function n_bar_positions(graph::BarsGraph)::Int
+    mask = graph.data.bars.mask
+    return mask === nothing ? length(graph.data.values.vector) : count(mask)
 end
 
 function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
@@ -799,6 +810,40 @@ function data_leading_overheads(graph::SeriesBarsGraph)::PixelSize
     end
 end
 
+# The number of positions of the bars of a `graph` along the bar axis: one per entry shown in at least one series.
+function n_bar_positions(graph::SeriesBarsGraph)::Int
+    if isempty(graph.data.series)
+        return 0
+    end
+    n_entries = length(graph.data.series[1].values.vector)
+    is_shown_per_entry = fill(false, n_entries)
+    for series in graph.data.series
+        series_mask = combined_mask(graph.data.bars.mask, series.bars.mask)
+        if series_mask === nothing
+            return n_entries
+        end
+        is_shown_per_entry .|= series_mask
+    end
+    return count(is_shown_per_entry)
+end
+
+# The pixels of the gaps between the bars of a `graph`, along the bar axis. Plotly puts half a gap on each side of each
+# position.
+function bars_gaps(graph::Union{BarsGraph, SeriesBarsGraph})::PixelsSpent
+    gap = graph.configuration.bars.gap
+    n_positions = n_bar_positions(graph)
+    if gap == 0 || n_positions == 0
+        gaps = Pair{String, Int}[]
+    else
+        gaps = ["$(n_positions) gaps between bars of $(gap)" => n_positions * gap]
+    end
+    if graph.configuration.values_orientation == VerticalValues
+        return PixelsSpent(gaps, Pair{String, Int}[])
+    else
+        return PixelsSpent(Pair{String, Int}[], gaps)
+    end
+end
+
 # Whether the annotations of a series bars `graph` are the spine between the two sides of a mirrored graph (see
 # `plotly_sub_graph_domain`), which is inside its data area.
 function is_annotations_spine(graph::SeriesBarsGraph)::Bool
@@ -809,7 +854,8 @@ end
 
 function data_gaps(graph::SeriesBarsGraph)::PixelsSpent
     # The series are placed along the value axis, with the spine of annotations between the two sides of a mirrored
-    # graph (see `is_annotations_spine`).
+    # graph (see `is_annotations_spine`). The gaps between the bars are along the bar axis.
+    gaps_between_bars = bars_gaps(graph)
     gaps = sub_graphs_gaps(;
         n_graphs = series_arrangement(graph).n_axes,
         graphs_gap = sub_graphs_gap(graph.configuration.sub_graphs),
@@ -825,9 +871,9 @@ function data_gaps(graph::SeriesBarsGraph)::PixelsSpent
         )
     end
     if graph.configuration.values_orientation == VerticalValues
-        return PixelsSpent(Pair{String, Int}[], gaps)
+        return PixelsSpent(gaps_between_bars.width, gaps)
     else
-        return PixelsSpent(gaps, Pair{String, Int}[])
+        return PixelsSpent(gaps, gaps_between_bars.height)
     end
 end
 
@@ -1499,7 +1545,14 @@ function bars_layout(;
         @assert false
     end
 
-    layout["bargap"] = graph.configuration.bars.gap
+    # Plotly's gap is a fraction of each position of the bars, whose number divides the bar axis.
+    bars_gap_rate = graph.configuration.bars.gap * n_bar_positions(graph)
+    layout["bargap"] = bars_gap_rate / (bar_axis_letter == "x" ? plot_size.width : plot_size.height)
+    if pixel_patches !== nothing && bars_gap_rate > 0
+        scalar = bar_axis_letter == "x" ? "width" : "height"
+        add_pixel_scalar!(pixel_patches, scalar; axis = bar_axis_letter)
+        add_pixel_patch!(pixel_patches; path = "bargap", scalar, base = 0, rate = bars_gap_rate)
+    end
 
     annotation_size = graph.configuration.annotations
 
