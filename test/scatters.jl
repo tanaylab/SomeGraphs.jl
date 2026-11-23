@@ -323,6 +323,14 @@ nested_test("points") do
             test_html(graph, "points.horizontal.fill.html")
             return nothing
         end
+
+        nested_test("width") do
+            graph.configuration.horizontal_bands.low.line.width = 1
+            graph.configuration.horizontal_bands.middle.line.width = 4
+            graph.configuration.horizontal_bands.high.line.width = 8
+            test_html(graph, "points.horizontal.width.html")
+            return nothing
+        end
     end
 
     nested_test("vertical") do
@@ -345,6 +353,14 @@ nested_test("points") do
             graph.configuration.vertical_bands.high.line.color = "blue"
 
             test_html(graph, "points.vertical.fill.html")
+            return nothing
+        end
+
+        nested_test("width") do
+            graph.configuration.vertical_bands.low.line.width = 1
+            graph.configuration.vertical_bands.middle.line.width = 4
+            graph.configuration.vertical_bands.high.line.width = 8
+            test_html(graph, "points.vertical.width.html")
             return nothing
         end
     end
@@ -370,6 +386,14 @@ nested_test("points") do
                 graph.configuration.diagonal_bands.high.line.color = "blue"
 
                 test_html(graph, "points.diagonal.fill.html")
+                return nothing
+            end
+
+            nested_test("width") do
+                graph.configuration.diagonal_bands.low.line.width = 1
+                graph.configuration.diagonal_bands.middle.line.width = 4
+                graph.configuration.diagonal_bands.high.line.width = 8
+                test_html(graph, "points.diagonal.width.html")
                 return nothing
             end
         end

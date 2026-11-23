@@ -2083,6 +2083,8 @@ function plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::
     return Plot(traces, layout)
 end
 
+# Remove the `nothing` values (and the empty ones) from a `dict`, and from the dictionaries nested in it. A Plotly
+# attribute object (e.g. a `Shape`) nested in a vector counts as its dictionary of fields.
 function purge_nulls!(dict::AbstractDict)::Nothing
     for (_, value) in dict
         if value isa AbstractDict
@@ -2092,6 +2094,8 @@ function purge_nulls!(dict::AbstractDict)::Nothing
             for nested in value
                 if nested isa AbstractDict
                     purge_nulls!(nested)
+                elseif nested isa PlotlyBase.AbstractPlotlyAttribute
+                    purge_nulls!(nested.fields)
                 end
             end
         end
@@ -3066,6 +3070,7 @@ function push_vertical_bands_shapes(
                     Shape,
                     "line";
                     line_color = band_configuration.line.color,
+                    line_width = band_configuration.line.width,
                     line_dash = plotly_line_dash(line_style),
                     x0 = plotly_value(scaled_offset * bands_scale),
                     x1 = plotly_value(scaled_offset * bands_scale),
@@ -3197,6 +3202,7 @@ function push_horizontal_bands_shapes(
                     Shape,
                     "line";
                     line_color = band_configuration.line.color,
+                    line_width = band_configuration.line.width,
                     line_dash = plotly_line_dash(line_style),
                     y0 = plotly_value(scaled_offset * bands_scale),
                     y1 = plotly_value(scaled_offset * bands_scale),
@@ -3398,6 +3404,7 @@ function push_diagonal_bands_line(
                 Shape,
                 "line";
                 line_color = band_configuration.line.color,
+                line_width = band_configuration.line.width,
                 line_dash = plotly_line_dash(line_style),
                 y0 = plotly_axis_value(axis_configuration.scale, start_point.point.y; is_plotly_log),
                 y1 = plotly_axis_value(axis_configuration.scale, end_point.point.y; is_plotly_log),
