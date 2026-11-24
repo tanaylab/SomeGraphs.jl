@@ -1029,7 +1029,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     else
         hovertemplate = nothing
     end
-    heatmap_trace = Core.invokelatest(  # NOLINT
+    heatmap_trace = Core.invokelatest(
         heatmap;
         name = "",
         x = columns_boundaries,
@@ -2043,7 +2043,7 @@ function finalize_order(
             return (target_order, clusters)
         end
         @assert tree_source == ClusteredTree
-        clusters = Core.invokelatest(  # NOLINT
+        clusters = Core.invokelatest(
             ehclust,
             distances;
             linkage,
@@ -2111,7 +2111,7 @@ function push_dendogram_trace!(;
 
     push!(
         traces,
-        Core.invokelatest(  # NOLINT
+        Core.invokelatest(
             scatter;
             x = xs,
             y = ys,
@@ -2778,19 +2778,19 @@ function expand_hovers(;
             text = String[]
             if entries_hovers !== nothing
                 entry_hover = entries_hovers[row_index, column_index]
-                if entry_hover != ""
+                if !isempty(entry_hover)
                     push!(text, entry_hover)
                 end
             end
 
             if rows_hovers !== nothing
                 row_hover = rows_hovers[row_index]
-                if row_hover != ""
+                if !isempty(row_hover)
                     push!(text, row_hover)
                 end
             end
 
-            if column_hover != ""
+            if !isempty(column_hover)
                 push!(text, column_hover)
             end
 

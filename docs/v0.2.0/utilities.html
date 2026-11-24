@@ -5,6 +5,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="referrer" content="no-referrer"/>
 <title>Utilities · SomeGraphs.jl v0.2.0
 </title>
 <meta name="title" content="Utilities · SomeGraphs.jl v0.2.0"/>
@@ -1502,6 +1503,7 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
     figure_configuration::FigureConfiguration,
     items::AbstractVector{SidePanelItem};
     sides_content::SidesContent,
+    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Nothing
 </code>
 </pre>
@@ -1522,6 +1524,10 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 </a>.
 </p>
 <p>Plotly can&#39;t place a legend at a pixel offset, so a legend is anchored at the plot&#39;s right edge, with its entries indented to its column, and a transparent background. Plotly doesn&#39;t indent the legend&#39;s title, so this is drawn as a text label above the legend&#39;s (transparent) title. A color bar is placed at its column by its padding.
+</p>
+<p>The gaps between the parts of a column are pixels. The 
+<code>pixel_patches
+</code> (if any) record how to keep them exact when the plot is drawn at another height.
 </p>
 </div>
 </section>
@@ -2139,6 +2145,7 @@ end
     bands_data::BandsData,
     bands_configuration::BandsConfiguration,
     bands_scale::Real = 1;
+    values_ref::AbstractString = &quot;y&quot;,
     cross_ref::AbstractString = &quot;x domain&quot;,
     is_plotly_log::Bool = false,
 )::Nothing
@@ -2146,7 +2153,9 @@ end
 </pre>
 <p>Push shapes for plotting horizontal bands. These shapes need to be placed in the layout and not the traces because Plotly.
 </p>
-<p>The bands stretch across the whole of the 
+<p>The offsets of the bands are values of the 
+<code>values_ref
+</code> axis. The bands stretch across the whole of the 
 <code>cross_ref
 </code> axis. When the graph is split into sub-graphs, push the bands once per sub-graph, using each one&#39;s own axis, so they do not stretch across the gaps between them. The low and high fills reach far past the 
 <code>scaled_values_range
@@ -2184,6 +2193,7 @@ end
     bands_data::BandsData,
     bands_configuration::BandsConfiguration,
     bands_scale::Real = 1;
+    values_ref::AbstractString = &quot;x&quot;,
     cross_ref::AbstractString = &quot;y domain&quot;,
     is_plotly_log::Bool = false,
 )::Nothing
@@ -2191,7 +2201,9 @@ end
 </pre>
 <p>Push shapes for plotting vertical bands. These shapes need to be places in the layout and not the traces because Plotly.
 </p>
-<p>The bands stretch across the whole of the 
+<p>The offsets of the bands are values of the 
+<code>values_ref
+</code> axis. The bands stretch across the whole of the 
 <code>cross_ref
 </code> axis. When the graph is split into sub-graphs, push the bands once per sub-graph, using each one&#39;s own axis, so they do not stretch across the gaps between them. The low and high fills reach far past the 
 <code>scaled_values_range
@@ -2246,56 +2258,6 @@ end
 <code>plotly_axis_value
 </code>
 </a>).
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Utilities.MaybeRange">
-<a class="docstring-binding" href="#SomeGraphs.Utilities.MaybeRange">
-<code>SomeGraphs.Utilities.MaybeRange
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct MaybeRange
-    minimum::Maybe{Float32} = nothing
-    maximum::Maybe{Float32} = nothing
-end
-</code>
-</pre>
-<p>A range of values (possibly partially specified).
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Utilities.Range">
-<a class="docstring-binding" href="#SomeGraphs.Utilities.Range">
-<code>SomeGraphs.Utilities.Range
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct Range
-    minimum::Float32
-    maximum::Float32
-end
-</code>
-</pre>
-<p>A range of values (fully specified).
 </p>
 </div>
 </section>
@@ -2430,11 +2392,11 @@ final_scaled_range(
 <code>maximum
 </code> of the 
 <code>scale_configuration
-</code>. Given an 
+</code> (of the 
 <code>axis_configuration
-</code>, the range is also grown by its 
-<code>expand_fraction
-</code>. Only a drawn axis expands, since the expansion exists to keep markers clear of the plot border.
+</code>). This doesn&#39;t include the 
+<code>padding
+</code> of the axis, which depends on its length in pixels, so it is added when the graph is laid out.
 </p>
 </div>
 </section>
@@ -2495,18 +2457,6 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <li>
 <a href="utilities.html#SomeGraphs.Utilities.ConfiguredColors">
 <code>SomeGraphs.Utilities.ConfiguredColors
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Utilities.MaybeRange">
-<code>SomeGraphs.Utilities.MaybeRange
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Utilities.Range">
-<code>SomeGraphs.Utilities.Range
 </code>
 </a>
 </li>
@@ -2885,7 +2835,7 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <hr/>
 <p>This document was generated with 
 <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
-</a> version 1.19.0. Using Julia version 1.12.6.
+</a> version 1.20.0. Using Julia version 1.12.6.
 </p>
 </section>
 <footer class="modal-card-foot">

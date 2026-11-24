@@ -308,6 +308,14 @@ nested_test("points") do
         end
     end
 
+    nested_test("!padding") do
+        graph.configuration.x_axis.padding = GenericRange{Int}(0, 0)
+        range = graph.fig.layout[:xaxis][:range]
+        @test isapprox(range[1], 0)
+        @test isapprox(range[2], 100)
+        return nothing
+    end
+
     # A figure grown to fit its least net data area lays out its side panel for the plot's real height, as it does when
     # the figure's size is given.
     nested_test("grown") do

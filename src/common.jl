@@ -88,7 +88,7 @@ using ..Validations
 using Colors
 using ColorVectorSpace
 
-import Clustering.Hclust  # NOLINT
+import Clustering.Hclust
 import Downloads
 import JSON
 import PlotlyKaleido
@@ -383,7 +383,7 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     figure = graph_to_figure(graph; kind = StaticFigure)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
-    Core.invokelatest(  # NOLINT
+    Core.invokelatest(
         PlotlyKaleido.savefig,
         image,
         figure;
@@ -422,7 +422,7 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     figure = graph_to_figure(graph; kind = ScriptedFigure)
     # PlotlyBase can't load a given plotly.js (it fails for a file or a URL), so the page around its figure is ours.
     figure_html = sprint() do io
-        Core.invokelatest(PlotlyBase.to_html, io, figure; include_plotlyjs = missing, full_html = false)  # NOLINT
+        Core.invokelatest(PlotlyBase.to_html, io, figure; include_plotlyjs = missing, full_html = false)
         return nothing
     end
     load_plotly_js = if standalone
@@ -468,14 +468,14 @@ only to a graph which needs it:
 [`graph_to_html`](@ref) includes it where needed. It is exposed so other front ends showing a scripted figure (e.g. a
 notebook widget) can do the same.
 """
-const SOME_GRAPHS_SCRIPT = read(joinpath(@__DIR__, "some_graphs.js"), String)  # NOLINT
+const SOME_GRAPHS_SCRIPT = read(joinpath(@__DIR__, "some_graphs.js"), String)
 
 # The key of a trace's `meta` holding what the script needs to build the trace's hovers.
-const SOME_GRAPHS_HOVERS_KEY = "some_graphs_hovers"  # NOLINT
+const SOME_GRAPHS_HOVERS_KEY = "some_graphs_hovers"
 
 # The key of a layout's `meta` holding what the script needs to keep the figure's pixel sizes exact (see
 # `PixelPatches`).
-const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels"  # NOLINT
+const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels"
 
 # Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
 # trace whose hovers the script builds, it keeps the same scale in the page, or its pixel sizes are kept exact.
@@ -684,11 +684,6 @@ const MaybeRange = GenericRange{Maybe{Float32}}
 
 function GenericRange{Maybe{Float32}}(; minimum::Maybe{Real} = nothing, maximum::Maybe{Real} = nothing)::MaybeRange
     return GenericRange{Maybe{Float32}}(minimum, maximum)
-end
-
-function visit_graph_parts(visitor::Function, part::GenericRange, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
 end
 
 """
@@ -1347,7 +1342,7 @@ end
 
 function reverse_colors_scale(palette::ContinuousColors)::AbstractVector{<:Tuple{<:Real, <:AbstractString}}
     entry_type = eltype(palette)
-    reversed_entry_type = Tuple{promote_type(Int, fieldtype(entry_type, 1)), fieldtype(entry_type, 2)}
+    reversed_entry_type = Tuple{promote_type(Int, fieldtype(entry_type, 1)), fieldtype(entry_type, 2)}  # NOLINT
     return reverse!(reversed_values_colors_scale(reversed_entry_type, palette))
 end
 
@@ -1835,7 +1830,7 @@ manually accessing the `NAMED_COLOR_SCALES`, otherwise you *will* regret it at s
 """
 const COLOR_SCALES_LOCK = ReentrantLock()
 
-const CACHED_COLOR_SCALES = Dict{String, ContinuousColors}()  # NOLINT
+const CACHED_COLOR_SCALES = Dict{String, ContinuousColors}()
 
 function ensure_cached_scale(context::ValidationContext, palette::AbstractString)::ContinuousColors
     return lock(COLOR_SCALES_LOCK) do
@@ -2292,7 +2287,7 @@ function Validations.validate(
     if palette isa ContinuousColors
         validate_vector_is_not_empty(context, "palette", palette)
 
-        values = palette_values(fieldtype(eltype(palette), 1), palette)
+        values = palette_values(fieldtype(eltype(palette), 1), palette)  # NOLINT
         for (index, (low_value, high_value)) in enumerate(zip(values[1:(end - 1)], values[2:end]))
             if low_value > high_value
                 throw(

@@ -506,7 +506,7 @@ function plotly_layout(
         sides_content.top = max(sides_content.top, PLOTLY_FIGURE_TITLE_FONT_SIZE + FIGURE_TITLE_GAP)
     end
 
-    layout = Core.invokelatest(  # NOLINT
+    layout = Core.invokelatest(
         Layout;
         title = plotly_figure_title,
         showlegend = has_legend,
@@ -585,20 +585,20 @@ function axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Rea
 end
 
 # The font sizes Plotly uses for tick labels and for axis titles. A label's box is as tall as its font size.
-const PLOTLY_TICK_LABEL_FONT_SIZE = 12  # NOLINT
-const PLOTLY_AXIS_TITLE_FONT_SIZE = 14  # NOLINT
+const PLOTLY_TICK_LABEL_FONT_SIZE = 12
+const PLOTLY_AXIS_TITLE_FONT_SIZE = 14
 
 # How far Plotly draws tick labels from a horizontal (x) or a vertical (y) axis, in pixels. In Kaleido's renders, their
 # ink started 3 to 7 pixels below an x axis, and ended 1 to 5 pixels left of a y axis.
-const PLOTLY_X_TICK_LABELS_GAP = 7  # NOLINT
-const PLOTLY_Y_TICK_LABELS_GAP = 5  # NOLINT
+const PLOTLY_X_TICK_LABELS_GAP = 7
+const PLOTLY_Y_TICK_LABELS_GAP = 5
 
 # How far the text of a Plotly annotation is from its anchor, in pixels: its default `borderpad` plus `borderwidth`
 # (not measured).
-const PLOTLY_ANNOTATION_PADDING = 2  # NOLINT
+const PLOTLY_ANNOTATION_PADDING = 2
 
 # The pixels between an axis' tick labels and its title.
-const AXIS_TITLE_STANDOFF = 10  # NOLINT
+const AXIS_TITLE_STANDOFF = 10
 
 """
     set_layout_axis!(
@@ -799,7 +799,7 @@ function push_twin_log_axis_traces!(
     for cross_axis_index in 1:n_cross_axes
         push!(
             traces,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 scatter;
                 x = Float32[],
                 y = Float32[],
@@ -862,7 +862,7 @@ end
 # What `SOME_GRAPHS_SCRIPT` needs to keep the pixel sizes of a scripted figure exact when a browser draws it at another
 # size than its layout was built for. Each patch sets a field of the figure to `base + rate * scalar`, and each scalar
 # is computed from the plot's size as drawn (see `add_pixel_scalar!`). They are written into the layout's `meta`.
-@kwdef struct PixelPatches  # NOLINT
+@kwdef struct PixelPatches
     scalars::Dict{String, Dict{String, Any}} = Dict{String, Dict{String, Any}}()
     patches::Vector{Dict{String, Any}} = Dict{String, Any}[]
 end
@@ -881,7 +881,7 @@ end
 
 # Something to place in the side panel: the Plotly `legend` of this name, or the color bar of the Plotly `color_axis`
 # of this name, with its `title` (if any), and its `part` for packing it.
-@kwdef struct SidePanelItem  # NOLINT
+@kwdef struct SidePanelItem
     part::SidePanelPart
     legend::Maybe{String} = nothing
     color_axis::Maybe{String} = nothing
@@ -1530,9 +1530,9 @@ function add_labels!(
 end
 
 # The default order in a column of the side panel of each kind of part (see `LegendConfiguration`).
-const CATEGORICAL_LEGEND_ORDER = 1  # NOLINT
+const CATEGORICAL_LEGEND_ORDER = 1
 const COLORS_SCALE_ORDER = 2
-const SIZES_LEGEND_ORDER = 3  # NOLINT
+const SIZES_LEGEND_ORDER = 3
 
 # The default height of a color bar, as a fraction of the plot's height.
 const COLORS_SCALE_DEFAULT_HEIGHT = 0.5
@@ -1761,7 +1761,7 @@ function configured_plot_pixel_size(figure_configuration::FigureConfiguration)::
 end
 
 # Pixels which a graph spends along each screen axis, each with what it is (for an error message).
-const PixelsSpent = GenericSize{Vector{Pair{String, Int}}}  # NOLINT
+const PixelsSpent = GenericSize{Vector{Pair{String, Int}}}
 
 # The pixels which a graph spends beside its data area along each screen axis, on annotations and dendograms. This
 # doesn't depend on the plot's size. A graph spends nothing by default.
@@ -2277,7 +2277,7 @@ function scale_axis_values(
        scale_configuration.log_base === nothing &&
        scale_configuration.minimum === nothing &&
        scale_configuration.maximum === nothing
-        return copy || values isa AbstractArray{<:Maybe{Integer}} ? floatify.(values) : values
+        return copy || values isa AbstractArray{<:Maybe{Integer}} ? floatify.(values) : values  # NOJET
     else
         function scale(value)
             scaled_value = scale_axis_value(scale_configuration, value; clamp)
@@ -2503,10 +2503,10 @@ end
 # The `first_hover` followed by the (non-empty) lines of the `second_hover` which it doesn't already have.
 function joined_hover(first_hover::AbstractString, second_hover::AbstractString)::AbstractString
     first_lines = split(first_hover, "<br>")
-    added_lines = String[line for line in split(second_hover, "<br>") if line != "" && !(line in first_lines)]
+    added_lines = String[line for line in split(second_hover, "<br>") if !isempty(line) && !(line in first_lines)]
     if isempty(added_lines)
         return first_hover
-    elseif first_hover == ""
+    elseif isempty(first_hover)
         return join(added_lines, "<br>")
     else
         return first_hover * "<br>" * join(added_lines, "<br>")
@@ -3019,7 +3019,7 @@ const FAR_RANGE_SPANS = 1000
 # How many spans of a range the far range of a trace extends past each of its ends. Plotly moves the points of a trace
 # line which are more than 20 plot sizes off the plot, which skews a fill down to them, and the plot shows at least
 # the range.
-const FAR_TRACE_RANGE_SPANS = 10  # NOLINT
+const FAR_TRACE_RANGE_SPANS = 10
 
 # The largest exponent of a far range on a Plotly log axis, whose values are given as 10 to the exponent (computed as a
 # `Float32`, like the range).
@@ -3101,7 +3101,7 @@ function push_vertical_bands_shapes(
         if scaled_offset !== nothing && line_style !== nothing
             push!(
                 shapes,
-                Core.invokelatest(  # NOLINT
+                Core.invokelatest(
                     Shape,
                     "line";
                     line_color = band_configuration.line.color,
@@ -3121,7 +3121,7 @@ function push_vertical_bands_shapes(
     if scaled_low_offset !== nothing && bands_configuration.low.line.is_filled
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "rect";
                 fillcolor = band_fill_color(bands_configuration.low.line.color),
@@ -3140,7 +3140,7 @@ function push_vertical_bands_shapes(
     if scaled_low_offset !== nothing && scaled_high_offset !== nothing && bands_configuration.middle.line.is_filled
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "rect";
                 layer = "below",
@@ -3159,7 +3159,7 @@ function push_vertical_bands_shapes(
     if scaled_high_offset !== nothing && bands_configuration.high.line.is_filled
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "rect";
                 layer = "below",
@@ -3236,7 +3236,7 @@ function push_horizontal_bands_shapes(
         if scaled_offset !== nothing && line_style !== nothing
             push!(
                 shapes,
-                Core.invokelatest(  # NOLINT
+                Core.invokelatest(
                     Shape,
                     "line";
                     line_color = band_configuration.line.color,
@@ -3256,7 +3256,7 @@ function push_horizontal_bands_shapes(
     if scaled_low_offset !== nothing && bands_configuration.low.line.is_filled
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "rect";
                 fillcolor = band_fill_color(bands_configuration.low.line.color),
@@ -3275,7 +3275,7 @@ function push_horizontal_bands_shapes(
     if scaled_low_offset !== nothing && scaled_high_offset !== nothing && bands_configuration.middle.line.is_filled
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "rect";
                 layer = "below",
@@ -3294,7 +3294,7 @@ function push_horizontal_bands_shapes(
     if scaled_high_offset !== nothing && bands_configuration.high.line.is_filled
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "rect";
                 layer = "below",
@@ -3438,7 +3438,7 @@ function push_diagonal_bands_line(
     if line_style !== nothing
         push!(
             shapes,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 Shape,
                 "line";
                 line_color = band_configuration.line.color,
@@ -3669,7 +3669,7 @@ function push_fill_path(
 
     push!(
         shapes,
-        Core.invokelatest(  # NOLINT
+        Core.invokelatest(
             Shape,
             "path";
             layer = "below",
@@ -4265,7 +4265,7 @@ function configured_colors(;
             final_color_palette_values[1] = 0
             final_color_palette_values[end] = 1
             scaled_colors_palette = palette_with_values(
-                Tuple{Float32, fieldtype(eltype(continuous_palette), 2)},
+                Tuple{Float32, fieldtype(eltype(continuous_palette), 2)},  # NOLINT
                 final_color_palette_values,
                 continuous_palette,
             )
@@ -4295,7 +4295,7 @@ end
 
 # The `strings` which are not empty.
 function non_empty_strings(strings::AbstractVector{S})::Vector{S} where {S <: AbstractString}
-    return S[value for value in strings if value != ""]
+    return S[value for value in strings if !isempty(value)]
 end
 
 # The final color of each of the `colors_values`, as a vector of `T`: no color if the `mask` hides it, the
@@ -4307,13 +4307,15 @@ function categorical_final_colors(
     empty_value_color::AbstractString,
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
 )::Vector{T} where {T <: AbstractString}
-    return T[if !prefer_data(mask, index, true)
-        NO_COLOR
-    elseif color == ""
-        empty_value_color
-    else
-        palette[color]
-    end for (index, color) in enumerate(colors_values)]
+    return T[
+        if !prefer_data(mask, index, true)
+            NO_COLOR
+        elseif isempty(color)
+            empty_value_color
+        else
+            palette[color]
+        end for (index, color) in enumerate(colors_values)
+    ]
 end
 
 # The `values` paired with the colors of the entries of the `palette`, as a vector of `T`.
@@ -4329,7 +4331,7 @@ end
 function categorical_legend_labels(colors::ConfiguredColors)::Vector{String}
     palette = colors.final_categorical_palette
     @assert palette !== nothing
-    return String[String(name) for name in keys(categorical_colors_dict(palette)) if name != ""]
+    return String[String(name) for name in keys(categorical_colors_dict(palette)) if !isempty(name)]
 end
 
 end  # module

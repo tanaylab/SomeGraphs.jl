@@ -822,9 +822,6 @@ end
 
 # The number of positions of the bars of a `graph` along the bar axis: one per entry shown in at least one series.
 function n_bar_positions(graph::SeriesBarsGraph)::Int
-    if isempty(graph.data.series)
-        return 0
-    end
     n_entries = length(graph.data.series[1].values.vector)
     is_shown_per_entry = fill(false, n_entries)
     for series in graph.data.series
@@ -1251,7 +1248,7 @@ function push_bar_trace!(;
 
     push!(
         traces,
-        Core.invokelatest(  # NOLINT
+        Core.invokelatest(
             bar;
             x = xs,
             y = ys,
@@ -1404,7 +1401,7 @@ function push_annotation_legend_trace!(;
 )::Nothing
     push!(
         traces,
-        Core.invokelatest(  # NOLINT
+        Core.invokelatest(
             bar;
             x = [0],
             y = [0],

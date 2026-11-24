@@ -118,7 +118,7 @@ using ..Heatmaps
 using ..Scatters
 using ..Validations
 
-import Clustering.Hclust  # NOLINT
+import Clustering.Hclust
 import ..Common.hover_line_entries
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields

@@ -3,6 +3,17 @@ uuid = "eb091223-14cb-4747-ac22-0b59a9f2afeb"
 version = "0.2.0"
 authors = ["Oren Ben-Kiki <oren@ben-kiki.org>"]
 
+[workspace]
+projects = [
+    "test",
+    "deps/aqua_env",
+    "deps/coverage_env",
+    "deps/document_env",
+    "deps/format_env",
+    "deps/jet_env",
+    "deps/lint_env",
+]
+
 [deps]
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
 Clustering = "aaaa29a8-35af-508c-8bc3-b662a17a0fe5"
@@ -21,6 +32,9 @@ Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 Scratch = "6c6a2e73-6563-6170-7368-637461726353"
 Slanter = "1cad5224-2ad1-4081-af24-4feffd23c4f4"
+
+[sources]
+Slanter = {path = "../Slanter.jl"}
 
 [compat]
 Base64 = "1.11.0"

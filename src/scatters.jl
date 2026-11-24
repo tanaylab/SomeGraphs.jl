@@ -36,7 +36,6 @@ import ..Common.validate_hover_lines_length
 import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.FAR_TRACE_RANGE_SPANS
-import ..Utilities.Maybe
 import ..Utilities.PixelPatches
 import ..Utilities.SIZES_LEGEND_ORDER
 import ..Utilities.SidePanelItem
@@ -48,6 +47,7 @@ import ..Utilities.legend_side_panel_item
 import ..Utilities.padded_range
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
+import ..Validations.Maybe
 
 """
     @kwdef mutable struct ScattersConfiguration <: Validated
@@ -705,13 +705,15 @@ function scaled_data(
     scaled_range = final_scaled_range(implicit_scaled_range, axis_configuration)
     explicit_minimum = axis_configuration.scale.minimum
     explicit_maximum = axis_configuration.scale.maximum
-    clamping_per_value = Clamping[if explicit_minimum !== nothing && value < explicit_minimum
-        ClampedToMinimum
-    elseif explicit_maximum !== nothing && value > explicit_maximum
-        ClampedToMaximum
-    else
-        NotClamped
-    end for value in values]
+    clamping_per_value = Clamping[
+        if explicit_minimum !== nothing && value < explicit_minimum
+            ClampedToMinimum
+        elseif explicit_maximum !== nothing && value > explicit_maximum
+            ClampedToMaximum
+        else
+            NotClamped
+        end for value in values
+    ]
     return ScaledData(;
         scale_configuration = axis_configuration.scale,
         values = scaled_values,
@@ -854,7 +856,7 @@ function set_layout_selection!(layout::Layout, graph::PointsGraph)::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -1114,7 +1116,7 @@ function push_sizes_legend!(;
         if kind == :points
             symbol_size = min(entry.pixel_size, PLOTLY_LEGEND_LARGEST_SYMBOL)
             outline_width = clamp(entry.pixel_size - PLOTLY_LEGEND_LARGEST_SYMBOL, 0, PLOTLY_LEGEND_WIDEST_OUTLINE)
-            entry_trace = Core.invokelatest(  # NOLINT
+            entry_trace = Core.invokelatest(
                 scatter;
                 mode = "markers",
                 marker_size = symbol_size,
@@ -1128,7 +1130,7 @@ function push_sizes_legend!(;
             # half a border larger than the point, with an outline half a border wide.
             symbol_size = min(reference_pixel_size + entry.pixel_size / 2, PLOTLY_LEGEND_LARGEST_SYMBOL)
             outline_width = min(entry.pixel_size / 2, PLOTLY_LEGEND_WIDEST_OUTLINE)
-            entry_trace = Core.invokelatest(  # NOLINT
+            entry_trace = Core.invokelatest(
                 scatter;
                 mode = "markers",
                 marker_size = symbol_size,
@@ -1139,7 +1141,7 @@ function push_sizes_legend!(;
 
         else
             @assert kind == :edges
-            entry_trace = Core.invokelatest(  # NOLINT
+            entry_trace = Core.invokelatest(
                 scatter;
                 mode = "lines",
                 line_width = min(entry.pixel_size, PLOTLY_LEGEND_WIDEST_LINE),
@@ -1248,7 +1250,7 @@ function push_edge_traces!(;
             if configured_edges.outline_width > 0
                 push!(
                     traces,
-                    Core.invokelatest(  # NOLINT
+                    Core.invokelatest(
                         scatter;
                         x = edge_xs,
                         y = edge_ys,
@@ -1262,7 +1264,7 @@ function push_edge_traces!(;
                 )
             end
 
-            edge_trace = Core.invokelatest(  # NOLINT # NOJET
+            edge_trace = Core.invokelatest(  # NOJET
                 scatter;
                 x = edge_xs,
                 y = edge_ys,
@@ -1426,7 +1428,7 @@ function push_points_trace!(;
         else
             angles = nothing
         end
-        return Core.invokelatest(  # NOLINT
+        return Core.invokelatest(
             scatter;
             x = plotly_values(scaled_points_xs, masked_values(scaled_points_xs.values, part_mask, order)),
             y = plotly_values(scaled_points_ys, masked_values(scaled_points_ys.values, part_mask, order)),
@@ -1469,7 +1471,7 @@ function push_points_trace!(;
             # All the points are clamped, so the legend entry is a trace of its own, with no points.
             push!(
                 traces,
-                Core.invokelatest(  # NOLINT
+                Core.invokelatest(
                     scatter;
                     x = [missing],
                     y = [missing],
@@ -1621,7 +1623,7 @@ function line_graph(;
     )
 end
 
-function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     points_xs = numeric_values(graph.data.x)
@@ -2096,7 +2098,7 @@ function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigure)::PlotlyFigure  # NOLINT
+function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     lines = graph.data.lines
@@ -2220,8 +2222,8 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 prefer_data(line.color, graph.configuration.line.color),
                 position,
                 graph.configuration.line.is_filled &&
-                graph.configuration.stacking === nothing &&
-                is_fill_baseline_needed(graph.configuration.y_axis),
+                    graph.configuration.stacking === nothing &&
+                    is_fill_baseline_needed(graph.configuration.y_axis),
             ),
             line_width = prefer_data(line.width, graph.configuration.line.width),
             line_style = prefer_data(line.style, graph.configuration.line.style),
@@ -2448,7 +2450,7 @@ function fill_to_bottom_mode!(;
             far_range(scaled_ys_range, y_axis.scale; is_plotly_log = true, spans = FAR_TRACE_RANGE_SPANS)
         push!(
             traces,
-            Core.invokelatest(  # NOLINT
+            Core.invokelatest(
                 scatter;
                 x = plotly_values(scaled_points_xs, scaled_points_xs.values),
                 y = fill(far_scaled_ys_range.minimum, length(scaled_points_xs.values)),
@@ -2484,7 +2486,7 @@ function push_line_trace!(;
 )::Nothing
     push!(  # NOJET
         traces,
-        Core.invokelatest(  # NOLINT
+        Core.invokelatest(
             scatter;
             x = plotly_values(scaled_points_xs, scaled_points_xs.values),
             y = plotly_values(scaled_points_ys, scaled_points_ys.values),
@@ -2715,7 +2717,7 @@ function flipped_selection(selection::SelectionData)::SelectionData
         return SelectionData(; box = (y_minimum, y_maximum, x_minimum, x_maximum))
     elseif polygon !== nothing
         vertex_type = eltype(polygon)
-        flipped_vertex_type = Tuple{fieldtype(vertex_type, 2), fieldtype(vertex_type, 1)}
+        flipped_vertex_type = Tuple{fieldtype(vertex_type, 2), fieldtype(vertex_type, 1)}  # NOLINT
         return SelectionData(; polygon = flipped_polygon(flipped_vertex_type, polygon))
     else
         return SelectionData()

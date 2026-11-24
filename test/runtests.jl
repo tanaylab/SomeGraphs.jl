@@ -20,10 +20,10 @@ import SomeGraphs.Utilities.joined_hovers
 test_prefixes(ARGS)
 abort_on_first_failure(true)
 
-CSS_ID_REGEX = r"""id="([^"]+)"""
-TRACE_REGEX = r"""trace([-_a-zA-Z0-9]+)"""
-CLASS_REGEX = r"""class="([-_a-zA-Z]*[0-9][-_a-zA-Z0-9]*)"""
-HTML_ID_REGEX = r"""id=([-_a-zA-Z0-9]+)"""
+const CSS_ID_REGEX = r"""id="([^"]+)"""
+const TRACE_REGEX = r"""trace([-_a-zA-Z0-9]+)"""
+const CLASS_REGEX = r"""class="([-_a-zA-Z]*[0-9][-_a-zA-Z0-9]*)"""
+const HTML_ID_REGEX = r"""id=([-_a-zA-Z0-9]+)"""
 
 function normalize_ids(
     text::AbstractString,
@@ -63,9 +63,9 @@ function normalize_svg(svg::AbstractString)::AbstractString
     return normalize_spaces(svg)
 end
 
-BINARY_ARRAY_REGEX = r"""\{[^{}]*"bdata":[^{}]*\}"""
+const BINARY_ARRAY_REGEX = r"""\{[^{}]*"bdata":[^{}]*\}"""
 
-PLOTLY_ELEMENT_TYPES = Dict(
+const PLOTLY_ELEMENT_TYPES = Dict(
     "f4" => Float32,
     "f8" => Float64,
     "i1" => Int8,

@@ -50,7 +50,7 @@ with `Nothing` but is shorter and more readable. This is extremely common.
     This is replicated from `TanayLabUtilities` to avoid making it a dependency. We do not export it but use it
     extensively in the type signatures.
 """
-const Maybe = Union{T, Nothing} where {T}  # NOLINT
+const Maybe = Union{T, Nothing} where {T}
 
 """
 A context (path of field names and/or indices) leading to a validated value. A string indicates access of a data member,
