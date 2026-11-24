@@ -46,6 +46,12 @@ function test_distributions(  # UNTESTED
                                          for graph.configuration.distribution.style: HistogramDistribution
                                          """) validate(ValidationContext(["graph"]), graph)
                         end
+
+                        nested_test("color") do
+                            graph.configuration.distribution.line.color = "red"
+                            test_html(graph, "$(plurality).$(kind).$(name).line.html")
+                            return nothing
+                        end
                     else
                         graph.configuration.distribution.line.color = "red"
                         graph.configuration.distribution.line.width = 4

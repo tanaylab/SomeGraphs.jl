@@ -3124,7 +3124,7 @@ function push_vertical_bands_shapes(
             Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
-                fillcolor = fill_color(bands_configuration.low.line.color),
+                fillcolor = band_fill_color(bands_configuration.low.line.color),
                 line_width = 0,
                 layer = "below",
                 x0 = plotly_value(far_scaled_values_range.minimum),
@@ -3144,7 +3144,7 @@ function push_vertical_bands_shapes(
                 Shape,
                 "rect";
                 layer = "below",
-                fillcolor = fill_color(bands_configuration.middle.line.color),
+                fillcolor = band_fill_color(bands_configuration.middle.line.color),
                 line_width = 0,
                 x0 = plotly_value(scaled_low_offset * bands_scale),
                 x1 = plotly_value(scaled_high_offset * bands_scale),
@@ -3163,7 +3163,7 @@ function push_vertical_bands_shapes(
                 Shape,
                 "rect";
                 layer = "below",
-                fillcolor = fill_color(bands_configuration.high.line.color),
+                fillcolor = band_fill_color(bands_configuration.high.line.color),
                 line_width = 0,
                 x0 = plotly_value(scaled_high_offset * bands_scale),
                 x1 = plotly_value(far_scaled_values_range.maximum),
@@ -3259,7 +3259,7 @@ function push_horizontal_bands_shapes(
             Core.invokelatest(  # NOLINT
                 Shape,
                 "rect";
-                fillcolor = fill_color(bands_configuration.low.line.color),
+                fillcolor = band_fill_color(bands_configuration.low.line.color),
                 line_width = 0,
                 layer = "below",
                 y0 = plotly_value(far_scaled_values_range.minimum),
@@ -3279,7 +3279,7 @@ function push_horizontal_bands_shapes(
                 Shape,
                 "rect";
                 layer = "below",
-                fillcolor = fill_color(bands_configuration.middle.line.color),
+                fillcolor = band_fill_color(bands_configuration.middle.line.color),
                 line_width = 0,
                 y0 = plotly_value(scaled_low_offset * bands_scale),
                 y1 = plotly_value(scaled_high_offset * bands_scale),
@@ -3298,7 +3298,7 @@ function push_horizontal_bands_shapes(
                 Shape,
                 "rect";
                 layer = "below",
-                fillcolor = fill_color(bands_configuration.high.line.color),
+                fillcolor = band_fill_color(bands_configuration.high.line.color),
                 line_width = 0,
                 y0 = plotly_value(scaled_high_offset * bands_scale),
                 y1 = plotly_value(far_scaled_values_range.maximum),
@@ -3673,7 +3673,7 @@ function push_fill_path(
             Shape,
             "path";
             layer = "below",
-            fillcolor = fill_color(band_configuration.line.color),
+            fillcolor = band_fill_color(band_configuration.line.color),
             path = join(path_parts.parts, " "),
             line_width = 0,
             yref = "y",
@@ -3696,6 +3696,11 @@ end
 function fill_color(line_color::AbstractString)::AbstractString
     rgba = parse(RGBA, line_color)
     return "#$(hex(RGBA(rgba.r, rgba.g, rgba.b, rgba.alpha * 0.5), :RRGGBBAA))"
+end
+
+# The fill of a band whose line has the `line_color`. Plotly draws a shape's line black by default.
+function band_fill_color(line_color::Maybe{AbstractString})::AbstractString
+    return fill_color(something(line_color, "black"))
 end
 
 """

@@ -289,7 +289,7 @@ is a fallback title of the cross-series names axis instead, so it can't be combi
 
 By default, the distributions are plotted next to each other, each in its own sub-graph (see
 [`SubGraphsConfiguration`](@ref)). If `sub_graphs.separate` is false, overlay the distributions on top of each other;
-this can't be done for the box styles.
+this can't be done for the box styles. Overlaid histograms are half-transparent, so the ones below show through.
 
 With separate sub-graphs, the `series_axis` configures the cross-series names axis (the per-series names shown next to
 the sub-graphs). Only its `show_ticks` (whether to show the names), `ticks_angle` (by default the names are shown
@@ -1055,16 +1055,17 @@ function distribution_trace(;
             boxpoints = nothing
         end
 
+        is_histogram = configuration.distribution.style == HistogramDistribution
         if configuration.distribution.style in (BoxDistribution, BoxOutliersDistribution)
             tracer = box
-        elseif configuration.distribution.style == HistogramDistribution
+        elseif is_histogram
             tracer = histogram
         else
             tracer = violin
         end
 
         # Only the values drawn as points have hovers, so a histogram (which draws none) has no hover.
-        if configuration.distribution.style == HistogramDistribution
+        if is_histogram
             points_hovers = nothing
         else
             points_hovers = hovers
@@ -1094,9 +1095,13 @@ function distribution_trace(;
             hovertemplate = points_hovers === nothing ? nothing : "%{text}<extra></extra>",
             hoveron = points_hovers === nothing ? nothing : "points",
             hoverinfo = points_hovers === nothing ? "none" : nothing,
-            line_color = color,
-            line_width = width,
-            fillcolor = is_filled ? fill_color(color) : nothing,
+            # A histogram has neither a line nor a fill color, only the color of its bars.
+            line_color = is_histogram ? nothing : color,
+            line_width = is_histogram ? nothing : width,
+            fillcolor = is_filled && !is_histogram ? fill_color(color) : nothing,
+            marker_color = is_histogram ? color : nothing,
+            # Overlaid histograms are half-transparent, like the fills of the other styles.
+            opacity = is_histogram && is_one_of_many ? 0.5 : nothing,
             scalegroup = scale_group,
             spanmode = "hard",
         )::GenericTrace{Dict{Symbol, Any}}
@@ -1170,6 +1175,12 @@ function distribution_layout(;
         has_hovers,
         shapes,
     )
+
+    # A histogram's bins touch, and overlaid histograms are drawn over each other rather than side by side.
+    if graph.configuration.distribution.style == HistogramDistribution
+        layout["bargap"] = 0
+        layout["barmode"] = "overlay"
+    end
 
     # Plotly computes the distributions (bins, densities, quartiles) from the values it is given, so it must be given
     # the scaled (log) values even when showing the ticks of the real values.
