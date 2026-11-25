@@ -40,8 +40,6 @@ import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
-import ..Utilities.PLOTLY_AXIS_TITLE_FONT_SIZE
-import ..Utilities.PLOTLY_TICK_LABEL_FONT_SIZE
 import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
 import ..Utilities.add_labels!
@@ -1345,6 +1343,7 @@ function distribution_layout(;
                     layout,
                     "$(density_axis_letter)axis";
                     title = graph.data.distribution.name,
+                    graph.configuration.density_axis.title_font_size,
                     sides_content,
                 )
             end
@@ -1388,6 +1387,7 @@ function distribution_layout(;
                         layout,
                         "$(density_axis_letter)axis";
                         title = graph.data.density_axis_title,
+                        density_axis.title_font_size,
                         sides_content,
                     )
                 end
@@ -1410,7 +1410,14 @@ function distribution_layout(;
                             domain,
                         )
                     else
-                        set_layout_tickless_density_axis!(layout, axis; title = nothing, sides_content, domain)
+                        set_layout_tickless_density_axis!(
+                            layout,
+                            axis;
+                            title = nothing,
+                            density_axis.title_font_size,
+                            sides_content,
+                            domain,
+                        )
                     end
                 end
             end
@@ -1438,17 +1445,19 @@ function distribution_layout(;
 end
 
 # Set the Plotly density `axis` of a distribution style which shows no density ticks (anything but a histogram), with
-# its `title` (if any), and add the title to the `sides_content`.
+# its `title` (if any) of `title_font_size` pixels, and add the title to the `sides_content`.
 function set_layout_tickless_density_axis!(
     layout::Layout,
     axis::AbstractString;
     title::Maybe{AbstractString},
+    title_font_size::Integer,
     sides_content::SidesContent,
     domain::Maybe{AbstractVector{<:Real}} = nothing,
 )::Nothing
     plotly_axis_title = plotly_title(title)
     if plotly_axis_title !== nothing
         plotly_axis_title[:standoff] = AXIS_TITLE_STANDOFF
+        plotly_axis_title[:font] = Dict(:size => title_font_size)
     end
     layout[axis] =
         Dict{Symbol, Any}(:showticklabels => false, :title => plotly_axis_title, :automargin => true, :domain => domain)
@@ -1460,7 +1469,7 @@ function set_layout_tickless_density_axis!(
         screen_angle = 0,
         is_vertical_axis = startswith(axis, "y"),
         gap = 0,
-        title_height = title === nothing ? 0 : PLOTLY_AXIS_TITLE_FONT_SIZE,
+        title_height = title === nothing ? 0 : title_font_size,
         standoff = AXIS_TITLE_STANDOFF,
     )
     return nothing
@@ -1514,6 +1523,7 @@ function push_series_annotations!(
     is_vertical_values = configuration.distribution.values_orientation == VerticalValues
 
     series_ticks_angle = series_axis.ticks_angle
+    font_size = series_axis.ticks_font_size
     series_angle = series_ticks_angle === nothing ? 0 : series_ticks_angle
     screen_angle = axis_screen_ticks_angle(series_angle, !is_vertical_values)
     textangle = screen_angle != 0 ? screen_angle : nothing
@@ -1543,6 +1553,7 @@ function push_series_annotations!(
                     plotly_annotations,
                     Dict(
                         :text => distribution_name,
+                        :font => Dict(:size => font_size),
                         :textangle => textangle,
                         :x => 0.5,
                         :xref => density_ref,
@@ -1560,6 +1571,7 @@ function push_series_annotations!(
                     plotly_annotations,
                     Dict(
                         :text => distribution_name,
+                        :font => Dict(:size => font_size),
                         :textangle => textangle,
                         :x => 0,
                         :xref => "$(value_axis_letter) domain",
@@ -1597,7 +1609,7 @@ function push_series_annotations!(
                     ),
                     [0, 1],
                 )
-                push!(names_widths, text_width(name; font_size = PLOTLY_TICK_LABEL_FONT_SIZE))
+                push!(names_widths, text_width(name; font_size))
                 push!(names_positions, (domain[1] + domain[2]) / 2)
             end
         end
@@ -1605,7 +1617,7 @@ function push_series_annotations!(
     if isempty(names_widths)
         names_height = names_gap = 0
     else
-        names_height = PLOTLY_TICK_LABEL_FONT_SIZE
+        names_height = font_size
         names_gap = PLOTLY_ANNOTATION_PADDING
     end
     names_depth =
@@ -1623,18 +1635,19 @@ function push_series_annotations!(
         screen_angle,
         is_vertical_axis = !is_vertical_values,
         gap = density_labels_depth + names_gap,
-        title_height = series_title === nothing ? 0 : PLOTLY_TICK_LABEL_FONT_SIZE,
+        title_height = series_title === nothing ? 0 : series_axis.title_font_size,
         standoff = AXIS_TITLE_STANDOFF,
     )
 
     if series_title !== nothing
-        # The title is a text label (in the default 12 pixels font), placed past the names.
-        names_clearance = density_labels_depth + names_depth + AXIS_TITLE_STANDOFF + PLOTLY_TICK_LABEL_FONT_SIZE
+        # The title is a text label, placed past the names.
+        names_clearance = density_labels_depth + names_depth + AXIS_TITLE_STANDOFF + series_axis.title_font_size
         if is_vertical_values
             push!(
                 plotly_annotations,
                 Dict(
                     :text => series_title,
+                    :font => Dict(:size => series_axis.title_font_size),
                     :x => 0.5,
                     :xref => "paper",
                     :xanchor => "center",
@@ -1651,6 +1664,7 @@ function push_series_annotations!(
                 plotly_annotations,
                 Dict(
                     :text => series_title,
+                    :font => Dict(:size => series_axis.title_font_size),
                     :textangle => -90,
                     :x => 0,
                     :xref => "$(value_axis_letter) domain",

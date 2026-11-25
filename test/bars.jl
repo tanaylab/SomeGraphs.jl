@@ -209,6 +209,14 @@ nested_test("bars") do
                     test_html(graph, "bars.$(orientation_name).names.title.html")
                     return nothing
                 end
+
+                nested_test("fonts") do
+                    graph.configuration.bar_axis.title = "Bars"
+                    graph.configuration.bar_axis.ticks_font_size = 20
+                    graph.configuration.bar_axis.title_font_size = 24
+                    test_html(graph, "bars.$(orientation_name).names.fonts.html")
+                    return nothing
+                end
             end
 
             nested_test("hovers") do
@@ -448,6 +456,13 @@ nested_test("bars") do
                     nested_test("ticks_angle") do
                         graph.configuration.value_axis.ticks_angle = 45
                         test_html(graph, "bars.$(orientation_name).continuous.ticks_angle.html")
+                        return nothing
+                    end
+
+                    # The annotation's title has the size of the tick labels it lines up with.
+                    nested_test("ticks_font_size") do
+                        graph.configuration.value_axis.ticks_font_size = 20
+                        test_html(graph, "bars.$(orientation_name).continuous.ticks_font_size.html")
                         return nothing
                     end
 

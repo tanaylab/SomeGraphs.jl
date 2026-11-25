@@ -1053,6 +1053,39 @@ nested_test("points") do
                             test_html(graph, "points.continuous.$(log_name).legend.categorical.html")
                             return nothing
                         end
+
+                        # Each legend's entries (or color bar's tick labels) and title have their own sizes, and so
+                        # do each axis' tick labels and title. The side panel and the margins follow them.
+                        nested_test("fonts") do
+                            graph.data.borders.colors.vector =
+                                ["Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo"]
+                            graph.data.borders.colors.title = "Borders"
+                            graph.configuration.borders.colors.palette = Dict("Foo" => "red", "Bar" => "green")
+                            graph.configuration.borders.colors.legend.show = true
+                            graph.configuration.borders.colors.legend.font_size = 20
+                            graph.configuration.borders.colors.legend.title_font_size = 24
+                            graph.configuration.points.colors.legend.font_size = 16
+                            graph.configuration.points.colors.legend.title_font_size = 8
+                            graph.configuration.x_axis.title = "X"
+                            graph.configuration.x_axis.ticks_font_size = 20
+                            graph.configuration.x_axis.title_font_size = 24
+                            graph.configuration.y_axis.title = "Y"
+                            graph.configuration.y_axis.ticks_font_size = 8
+                            graph.configuration.y_axis.title_font_size = 10
+
+                            nested_test("()") do
+                                test_html(graph, "points.continuous.$(log_name).legend.fonts.html")
+                                return nothing
+                            end
+
+                            nested_test("!show") do
+                                graph.configuration.points.colors.legend =
+                                    LegendConfiguration(; show = false, font_size = 16)
+                                legend = "graph.configuration.points.colors.legend"
+                                message = "can't specify $(legend).font_size w/o $(legend).show"
+                                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
+                            end
+                        end
                     end
                 end
             end

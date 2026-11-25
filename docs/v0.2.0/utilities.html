@@ -943,6 +943,9 @@ end
     right::Float32 = 0
     top::Float32 = 0
     bottom::Float32 = 0
+    right_names::Float32 = 0
+    top_names::Float32 = 0
+    title_band::Float32 = 0
 end
 
 SidesContent(graph::Graph; plot_size::GenericSize{Float32})
@@ -957,6 +960,18 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 <p>The 
 <code>plot_size
 </code> is the size of the plot&#39;s area in pixels which the layout pass is for. The parts of the side panel, whose heights are fractions of the plot&#39;s height, are converted with it.
+</p>
+<p>Labels on the far side of an axis (right of the plot, or above it) reach the 
+<code>right_names
+</code> and the 
+<code>top_names
+</code> beyond it. The side panel is beyond the 
+<code>right_names
+</code>, and the figure&#39;s title (whose band is the 
+<code>title_band
+</code>) is beyond the 
+<code>top_names
+</code>, so these add to each other rather than overlap.
 </p>
 <p>A label near an end of its axis may reach past that end, into the side next to it. How far it is from that end is bounded from below by the 
 <code>least_plot_size
@@ -1308,6 +1323,7 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
     is_reversed::Bool = false,
     is_plotly_log::Bool = false,
     line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
+    is_far_side::Bool = false,
 )::Nothing
 </code>
 </pre>
@@ -1348,6 +1364,14 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 </a>), with the ticks and labels on it. It is at least 
 <code>least_offset
 </code> pixels from the plot&#39;s edge, which the margins use. The title then stays at the edge of the plot, as a text label of our own, since Plotly moves an axis&#39; title with its line.
+</p>
+<p>If 
+<code>is_far_side
+</code>, the axis is on the far side of the plot: right of it for a vertical axis, above it for a horizontal one (see 
+<a href="utilities.html#SomeGraphs.Utilities.SidesContent">
+<code>SidesContent
+</code>
+</a>).
 </p>
 <p>If 
 <code>is_plotly_log

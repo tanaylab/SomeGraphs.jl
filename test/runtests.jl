@@ -125,6 +125,16 @@ function Base.:(==)(left_file::ResultFile, right_file::ResultFile)::Bool
     return left_file.content == right_file.content
 end
 
+# The content of an expected file, or nothing if there is none yet. A new test then fails like any other, and the run
+# goes on to the rest of the tests.
+function read_expected(expected_path::AbstractString)::String
+    if isfile(expected_path)
+        return read(expected_path, String)
+    else
+        return ""  # UNTESTED
+    end
+end
+
 function test_svg(graph::Graph, path::AbstractString)::Nothing
     actual_path = "actual/" * path
     save_graph(graph, actual_path)
@@ -140,10 +150,7 @@ function test_svg(graph::Graph, path::AbstractString)::Nothing
     actual_result = ResultFile("test/" * actual_path, chomp(actual_svg))
 
     expected_path = "expected/" * path
-    expected_svg = open(expected_path, "r") do file
-        return read(file, String)
-    end
-    expected_svg = normalize_spaces(expected_svg)
+    expected_svg = normalize_spaces(read_expected(expected_path))
     expected_result = ResultFile("test/" * expected_path, chomp(expected_svg))
 
     @test actual_result == expected_result
@@ -166,10 +173,7 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     actual_result = ResultFile("test/" * actual_path, actual_html)
 
     expected_path = "expected/" * path
-    expected_html = open(expected_path, "r") do file
-        return read(file, String)
-    end
-    expected_html = normalize_spaces(expected_html)
+    expected_html = normalize_spaces(read_expected(expected_path))
     expected_result = ResultFile("test/" * expected_path, expected_html)
 
     @test actual_result == expected_result

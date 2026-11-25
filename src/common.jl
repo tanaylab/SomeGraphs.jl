@@ -809,6 +809,7 @@ end
         minimal_net_data_size::PixelSize = PixelSize(100, 100)
         background_color::String = "white"
         paper_color::String = "white"
+        title_font_size::Int = 17
         legends_gap::Int = 10
         final_sizes::Maybe{GraphSizes} = nothing
     end
@@ -827,6 +828,8 @@ error.
 
 You can also manually change the `background_color` (inside the graph's area) and `paper_color` (outside the graph's
 area, that is, the margins).
+
+The `title_font_size` is the size in pixels of the figure's title (if the graph's data has one).
 
 The legends and color scales of a graph (see [`LegendConfiguration`](@ref)) are in a side panel to the right of the
 plot. The panel is placed in columns, each as wide as its widest legend, and the right margin is the panel's width plus
@@ -849,6 +852,7 @@ access it through the graph's `sizes`.
     minimal_net_data_size::PixelSize = PixelSize(100, 100)
     background_color::String = "white"
     paper_color::String = "white"
+    title_font_size::Int = 17
     legends_gap::Int = 10
     final_sizes::Maybe{GraphSizes} = nothing
 end
@@ -903,6 +907,10 @@ function Validations.validate(context::ValidationContext, figure_configuration::
             validate_is_above(context, figure_configuration.minimal_net_data_size.height, 0)
             return nothing
         end
+        return nothing
+    end
+    validate_in(context, "title_font_size") do
+        validate_is_above(context, figure_configuration.title_font_size, 0)
         return nothing
     end
     validate_in(context, "legends_gap") do
@@ -1066,9 +1074,11 @@ range which excludes it), at the minimum of the other axis' values.
         position_value::Maybe{Float32} = nothing
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
+        ticks_font_size::Int = 12
         show_grid::Bool = true
         grid_color::String = "lightgrey"
         title::Maybe{String} = nothing
+        title_font_size::Int = 14
     end
 
 Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
@@ -1091,8 +1101,11 @@ readable orientation for numbers regardless of the axis direction. The titles of
 (in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles of
 neighbouring annotations don't overlap.
 
-If `title` is specified, it will be shown next to the axis. However, in some cases the correct title depends on the data
-set, so you can override this in the data.
+The `ticks_font_size` is the size of the tick labels in pixels. The titles of the annotations next to the tick labels
+(in a bars graph) have the same size. A small digit between the powers of 10 of a log scale is 3/4 of this size.
+
+If `title` is specified, it will be shown next to the axis, in `title_font_size` pixels. However, in some cases the
+correct title depends on the data set, so you can override this in the data.
 """
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
@@ -1100,9 +1113,11 @@ set, so you can override this in the data.
     position_value::Maybe{Float32} = nothing
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
+    ticks_font_size::Int = 12
     show_grid::Bool = true
     grid_color::String = "lightgrey"
     title::Maybe{String} = nothing
+    title_font_size::Int = 14
 end
 
 function visit_graph_parts(visitor::Function, part::AxisConfiguration, visited::Base.IdSet)::Nothing
@@ -1134,8 +1149,18 @@ function Validations.validate(context::ValidationContext, axis_configuration::Ax
         end
     end
 
+    validate_in(context, "ticks_font_size") do
+        validate_is_above(context, axis_configuration.ticks_font_size, 0)
+        return nothing
+    end
+
     validate_in(context, "grid_color") do
         validate_is_color(context, axis_configuration.grid_color)
+        return nothing
+    end
+
+    validate_in(context, "title_font_size") do
+        validate_is_above(context, axis_configuration.title_font_size, 0)
         return nothing
     end
 
@@ -1987,7 +2012,8 @@ function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
 end
 
 # Whether an axis configuration only uses the fields that apply to a categorical (cross-series names) axis, namely
-# `show_ticks`, `ticks_angle` and `title`; the `scale`, `show_grid` and `grid_color` must be left at their defaults.
+# `show_ticks`, `ticks_angle`, `ticks_font_size`, `title` and `title_font_size`; the `scale`, `show_grid` and
+# `grid_color` must be left at their defaults.
 function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
     return is_default_scale(axis_configuration.scale) &&
            axis_configuration.show_grid &&
@@ -1999,7 +2025,9 @@ function is_default_axis(axis_configuration::AxisConfiguration)::Bool
     return is_categorical_axis(axis_configuration) &&
            axis_configuration.show_ticks &&
            axis_configuration.ticks_angle === nothing &&
-           axis_configuration.title === nothing
+           axis_configuration.ticks_font_size == 12 &&
+           axis_configuration.title === nothing &&
+           axis_configuration.title_font_size == 14
 end
 
 # Validate that the `axis_configuration` of a `field` of a graph whose axes aren't positioned is left at `EdgePosition`.
@@ -2021,10 +2049,13 @@ end
         height::Maybe{Float32} = nothing
         column::Maybe{Int} = nothing
         order::Maybe{Float32} = nothing
+        font_size::Int = 12
+        title_font_size::Int = 14
     end
 
 Configure the legend (or color scale) of something shown in a graph. It is shown only if `show` is set. The other fields
-control its place in the side panel to the right of the graph, and can only be specified if `show` is set.
+control its place in the side panel to the right of the graph and its text, and can only be specified (or changed from
+their defaults) if `show` is set.
 
 The `width` is in pixels. By default it is computed from the legend's content. The `height` is a fraction of the
 plot's height. The `column` is the index of the side panel's column the legend is placed in, where 1 is the column next
@@ -2034,6 +2065,10 @@ The legends of a column are placed from the top by their `order`. By default thi
 a color scale and 3 for a legend of sizes, and legends of the same `order` keep the order of the graph's parts. For
 example, an `order` of 0 places a legend at the top of its column, and 1.5 between the categorical legends and the color
 scales.
+
+The `font_size` is the size in pixels of the legend's entries (or of the color scale's tick labels), and the
+`title_font_size` is the size of its title. A small digit between the powers of 10 of a log color scale is 3/4 of the
+`font_size`.
 """
 @kwdef mutable struct LegendConfiguration <: Validated
     show::Bool = false
@@ -2041,6 +2076,8 @@ scales.
     height::Maybe{Float32} = nothing
     column::Maybe{Int} = nothing
     order::Maybe{Float32} = nothing
+    font_size::Int = 12
+    title_font_size::Int = 14
 end
 
 function visit_graph_parts(visitor::Function, part::LegendConfiguration, visited::Base.IdSet)::Nothing
@@ -2057,6 +2094,19 @@ function Validations.validate(context::ValidationContext, legend_configuration::
     )
         if value !== nothing && !legend_configuration.show
             throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).show"))
+        end
+    end
+
+    for (field, value, default) in (
+        ("font_size", legend_configuration.font_size, 12),
+        ("title_font_size", legend_configuration.title_font_size, 14),
+    )
+        if value != default && !legend_configuration.show
+            throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).show"))
+        end
+        validate_in(context, field) do
+            validate_is_above(context, value, 0)
+            return nothing
         end
     end
 

@@ -691,6 +691,40 @@ nested_test("heatmaps") do
             end
         end
 
+        # Each side's names and title have their own sizes, and the margins follow them.
+        nested_test("fonts") do
+            graph.data.figure_title = "Fonts"
+            graph.data.columns.entities.names = ["A", "B", "C", "D"]
+            graph.configuration.figure.title_font_size = 30
+            graph.configuration.rows.title = "Rows"
+            graph.configuration.rows.ticks_font_size = 8
+            graph.configuration.rows.title_font_size = 10
+            graph.configuration.columns.title = "Columns"
+            graph.configuration.columns.ticks_font_size = 20
+            graph.configuration.columns.title_font_size = 24
+
+            nested_test("()") do
+                test_html(graph, "heatmap.names.fonts.html")
+                return nothing
+            end
+
+            nested_test("!ticks_font_size") do
+                graph.configuration.rows.ticks_font_size = 0
+                @test_throws chomp("""
+                                   ArgumentError: too low graph.configuration.rows.ticks_font_size: 0
+                                   is not above: 0
+                                   """) validate(ValidationContext(["graph"]), graph)
+            end
+
+            nested_test("!title_font_size") do
+                graph.configuration.figure.title_font_size = 0
+                @test_throws chomp("""
+                                   ArgumentError: too low graph.configuration.figure.title_font_size: 0
+                                   is not above: 0
+                                   """) validate(ValidationContext(["graph"]), graph)
+            end
+        end
+
         # Naming one side alone is normal when the other has too many entries to label.
         nested_test("rows") do
             test_html(graph, "heatmap.names.rows.html")

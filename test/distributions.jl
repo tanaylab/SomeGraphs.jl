@@ -888,6 +888,14 @@ nested_test("distributions") do
                     return nothing
                 end
 
+                nested_test("fonts") do
+                    graph.data.series_axis_title = "Series"
+                    graph.configuration.series_axis.ticks_font_size = 20
+                    graph.configuration.series_axis.title_font_size = 24
+                    test_html(graph, "distributions.series_axis.$(name).fonts.html")
+                    return nothing
+                end
+
                 nested_test("!ticks") do
                     graph.configuration.series_axis.show_ticks = false
 

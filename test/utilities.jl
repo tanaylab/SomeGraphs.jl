@@ -332,33 +332,40 @@ nested_test("utilities") do
         log10_plotly_ticks = SomeGraphs.Utilities.log10_plotly_ticks
 
         nested_test("single") do
-            values, labels = log10_plotly_ticks(Range(; minimum = 2, maximum = 2), 9.75)
+            values, labels = log10_plotly_ticks(Range(; minimum = 2, maximum = 2), 9.75; font_size = 12)
             @test values == [2.0]
             @test labels == ["100"]
         end
 
         nested_test("powers") do
-            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 9), 9.75)
+            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 9), 9.75; font_size = 12)
             @test values == collect(0.0:9.0)
             @test labels == ["1", "10", "100", "1k", "10k", "100k", "1M", "10M", "100M", "1G"]
         end
 
         nested_test("125") do
-            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 3), 9.75)
+            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 3), 9.75; font_size = 12)
             @test values ≈ log10.([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000])
-            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit)
+            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1", small(2), small(5), "10", small(2), small(5), "100", small(2), small(5), "1k"]
+            @test small(2) == "<span style=\"font-size:9px\">2</span>"
+        end
+
+        # The small digits are 3/4 of the labels' font size.
+        nested_test("font_size") do
+            _, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 3), 9.75; font_size = 20)
+            @test labels[2] == "<span style=\"font-size:15px\">2</span>"
         end
 
         nested_test("digits") do
-            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 1.5), 5)
+            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 1.5), 5; font_size = 12)
             @test values ≈ log10.([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30])
-            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit)
+            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1", [small(digit) for digit in 2:9]..., "10", small(2), small(3)]
         end
 
         nested_test("linear") do
-            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 0.5), 9.75)
+            values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 0.5), 9.75; font_size = 12)
             @test values ≈ log10.(collect(1.0:0.2:3.0))
             @test labels == ["1.0", "1.2", "1.4", "1.6", "1.8", "2.0", "2.2", "2.4", "2.6", "2.8", "3.0"]
         end
@@ -454,36 +461,61 @@ nested_test("utilities") do
         colors_scale_pixel_width = SomeGraphs.Utilities.colors_scale_pixel_width
         plotly_tick_labels = SomeGraphs.Utilities.plotly_tick_labels
 
+        legend = LegendConfiguration()
+
         nested_test("legend_width") do
-            @test 142 <= legend_pixel_width(["Population of cells", "B"]; title = nothing) <= 143
+            @test 142 <=
+                  legend_pixel_width(["Population of cells", "B"]; title = nothing, legend_configuration = legend) <=
+                  143
         end
 
         nested_test("legend_title_width") do
-            @test 157 <= legend_pixel_width(["i"]; title = "A rather long legend title") <= 158
+            @test 157 <=
+                  legend_pixel_width(["i"]; title = "A rather long legend title", legend_configuration = legend) <=
+                  158
         end
 
         nested_test("legend_height") do
-            @test legend_pixel_height(2; has_title = false) == 48
-            @test legend_pixel_height(1; has_title = true) == 48
+            @test legend_pixel_height(2; has_title = false, legend_configuration = legend) == 48
+            @test legend_pixel_height(1; has_title = true, legend_configuration = legend) == 48
+        end
+
+        # Kaleido drew a legend of 24 pixels 294 pixels wide, and one of 3 entries 113 pixels tall (82 at 16 pixels).
+        nested_test("legend_font_size") do
+            large = LegendConfiguration(; show = true, font_size = 24)
+            @test 294 <= legend_pixel_width(["WWWWWWWWWW"]; title = nothing, legend_configuration = large) <= 295
+            @test legend_pixel_height(3; has_title = false, legend_configuration = large) == 113
+            medium = LegendConfiguration(; show = true, font_size = 16)
+            @test legend_pixel_height(3; has_title = false, legend_configuration = medium) == 82
+        end
+
+        # Kaleido drew a legend of 2 entries of 12 pixels with a title of 24 pixels 266 by 80 pixels.
+        nested_test("legend_title_font_size") do
+            large = LegendConfiguration(; show = true, title_font_size = 24)
+            @test 266 <=
+                  legend_pixel_width(["i", "B"]; title = "A rather long legend title", legend_configuration = large) <=
+                  267
+            @test legend_pixel_height(2; has_title = true, legend_configuration = large) == 80
         end
 
         nested_test("colors_scale_unit") do
-            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 1), 9.25)
+            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 1), 9.25; font_size = 12)
             @test labels == ["0.0", "0.2", "0.4", "0.6", "0.8", "1.0"]
-            @test 47.8 <= colors_scale_pixel_width(labels; title = nothing) <= 50
+            @test 47.8 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 50
         end
 
         nested_test("colors_scale_negative") do
-            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = -3, maximum = 3), 9.25)
+            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = -3, maximum = 3), 9.25; font_size = 12)
             @test labels == ["−3", "−2", "−1", "0", "1", "2", "3"]
-            @test 45 <= colors_scale_pixel_width(labels; title = nothing) <= 47
+            @test 45 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 47
         end
 
         # Plotly shows "120k", but the estimate doesn't know it would, so it takes the wider "120000".
         nested_test("colors_scale_large") do
-            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 123456), 9.25)
+            labels =
+                plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 123456), 9.25; font_size = 12)
             @test labels[end] == "120000"
-            @test 58.9 <= colors_scale_pixel_width(labels; title = nothing) <= 75
+            @test 58.9 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 75
         end
 
         # A `Log10Base` color bar has our own ticks, with the scale's suffix, except for the small digits between the
@@ -492,32 +524,49 @@ nested_test("utilities") do
             labels = plotly_tick_labels(
                 ScaleConfiguration(; log_base = Log10Base, percent = true),
                 Range(; minimum = 0, maximum = 3),
-                9.75,
+                9.75;
+                font_size = 12,
             )
-            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit)
+            small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1%", small(2), small(5), "10%", small(2), small(5), "100%", small(2), small(5), "1k%"]
         end
 
         nested_test("colors_scale_single") do
-            @test plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 2, maximum = 2), 9.25) == ["2"]
-            @test plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 2.5, maximum = 2.5), 9.25) == ["2.5"]
+            @test plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 2, maximum = 2), 9.25; font_size = 12) ==
+                  ["2"]
+            @test plotly_tick_labels(
+                ScaleConfiguration(),
+                Range(; minimum = 2.5, maximum = 2.5),
+                9.25;
+                font_size = 12,
+            ) == ["2.5"]
         end
 
         nested_test("colors_scale_title") do
-            @test 125.2 <= colors_scale_pixel_width(["1"]; title = "A long color bar title") <= 127
+            @test 125.2 <=
+                  colors_scale_pixel_width(["1"]; title = "A long color bar title", legend_configuration = legend) <=
+                  127
+        end
+
+        # Kaleido drew a color bar with a title of 24 pixels 214.67 pixels wide.
+        nested_test("colors_scale_title_font_size") do
+            large = LegendConfiguration(; show = true, title_font_size = 24)
+            @test 214.67 <=
+                  colors_scale_pixel_width(["1"]; title = "A long color bar title", legend_configuration = large) <=
+                  217
         end
 
         # An axis may get any count of ticks, so its candidate labels are those of all of them, each at its position.
         nested_test("axis_ticks") do
             axis_ticks_candidates = SomeGraphs.Utilities.axis_ticks_candidates
-            widest(labels) = Float32(maximum(text_width.(labels)))
+            widest(labels; font_size = 12) = Float32(maximum(text_width.(labels; font_size)))
 
             nested_test("counts") do
                 scaled_range = Range(; minimum = 0, maximum = 2.5)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5) == ["0", "1", "2"]
-                labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10)
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font_size = 12) == ["0", "1", "2"]
+                labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font_size = 12)
                 @test labels == ["0.0", "0.5", "1.0", "1.5", "2.0", "2.5"]
-                widths, positions = axis_ticks_candidates(ScaleConfiguration(), scaled_range)
+                widths, positions = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 12)
                 @test maximum(widths) == widest(labels)
                 @test extrema(positions) == (0, 1)
                 @test 0.8f0 in positions
@@ -525,8 +574,14 @@ nested_test("utilities") do
 
             nested_test("large") do
                 scaled_range = Range(; minimum = 0, maximum = 123456)
-                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range)
+                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 12)
                 @test maximum(widths) == widest(["100000", "120000"])
+            end
+
+            nested_test("font_size") do
+                scaled_range = Range(; minimum = 0, maximum = 123456)
+                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 20)
+                @test maximum(widths) == widest(["100000", "120000"]; font_size = 20)
             end
         end
 
