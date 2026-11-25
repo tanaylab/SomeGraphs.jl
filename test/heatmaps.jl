@@ -307,6 +307,24 @@ nested_test("heatmaps") do
             )
         end
 
+        nested_test("~entries") do
+            nested_test("rows") do
+                graph.data.entries.matrix = zeros(Float32, 0, 3)
+                @test_throws "ArgumentError: empty matrix graph.data.entries.matrix size: (0, 3)" validate(
+                    ValidationContext(["graph"]),
+                    graph,
+                )
+            end
+
+            nested_test("columns") do
+                graph.data.entries.matrix = zeros(Float32, 3, 0)
+                @test_throws "ArgumentError: empty matrix graph.data.entries.matrix size: (3, 0)" validate(
+                    ValidationContext(["graph"]),
+                    graph,
+                )
+            end
+        end
+
         nested_test("~names") do
             graph.data.rows.entities.names = ["X", "Y"]
             @test_throws chomp("""

@@ -2718,6 +2718,14 @@ function validate_hover_lines_size(
     return nothing
 end
 
+# Validate that at least one of the `parts` of a `field` of a graph (series, distributions, lines) `is_shown`.
+function validate_some_are_shown(context::ValidationContext, field::AbstractString, parts::AbstractVector)::Nothing
+    if !any(part.is_shown for part in parts)
+        throw(ArgumentError("no is_shown $(location(context)).$(field)"))
+    end
+    return nothing
+end
+
 """
     @kwdef mutable struct VectorEntitiesData
         names::Maybe{AbstractVector{<:AbstractString}} = nothing

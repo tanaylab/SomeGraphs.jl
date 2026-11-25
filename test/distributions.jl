@@ -384,6 +384,11 @@ nested_test("distribution") do
             @test_throws "ArgumentError: invalid graph.data.distribution.color: Oobleck" graph.fig
         end
 
+        nested_test("!mask") do
+            graph.data.distribution.points.mask = fill(false, length(graph.data.distribution.values.vector))
+            @test_throws "ArgumentError: all entries hidden by graph.data.distribution.points.mask" graph.fig
+        end
+
         nested_test("~normalize") do
             graph.configuration.distribution.normalize = true
             @test_throws chomp("""
@@ -818,6 +823,25 @@ nested_test("distributions") do
         nested_test("~color") do
             graph.data.distributions[2].color = "Oobleck"
             @test_throws "ArgumentError: invalid graph.data.distributions[2].color: Oobleck" graph.fig
+        end
+
+        nested_test("!mask") do
+            graph.data.distributions[2].points.mask = fill(false, length(graph.data.distributions[2].values.vector))
+
+            nested_test("shown") do
+                @test_throws "ArgumentError: all entries hidden by graph.data.distributions[2].points.mask" graph.fig
+            end
+
+            nested_test("hidden") do
+                graph.data.distributions[2].is_shown = false
+                @test validate(ValidationContext(["graph"]), graph) === nothing
+            end
+        end
+
+        nested_test("!is_shown") do
+            graph.data.distributions[1].is_shown = false
+            graph.data.distributions[2].is_shown = false
+            @test_throws "ArgumentError: no is_shown graph.data.distributions" graph.fig
         end
     end
 

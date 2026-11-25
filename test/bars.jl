@@ -24,6 +24,14 @@ nested_test("bars") do
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
+        nested_test("!mask") do
+            graph.data.bars.mask = fill(false, 4)
+            @test_throws "ArgumentError: all entries hidden by graph.data.bars.mask" validate(
+                ValidationContext(["graph"]),
+                graph,
+            )
+        end
+
         nested_test("~bar_axis") do
             graph.configuration.bar_axis.scale.percent = true
             @test_throws chomp("""
@@ -767,6 +775,39 @@ nested_test("series_bars") do
             graph.data.series[1].is_shown = false
             graph.data.series[2].is_shown = false
             @test_throws "ArgumentError: no is_shown graph.data.series" validate(ValidationContext(["graph"]), graph)
+        end
+
+        nested_test("!mask") do
+            nested_test("shared") do
+                graph.data.bars.mask = fill(false, 11)
+                @test_throws "ArgumentError: all entries hidden by graph.data.bars.mask" validate(
+                    ValidationContext(["graph"]),
+                    graph,
+                )
+            end
+
+            nested_test("series") do
+                graph.data.series[2].bars.mask = fill(false, 11)
+                @test_throws "ArgumentError: all entries hidden by graph.data.series[2].bars.mask" validate(
+                    ValidationContext(["graph"]),
+                    graph,
+                )
+            end
+
+            nested_test("combined") do
+                graph.data.bars.mask = [index <= 5 for index in 1:11]
+                graph.data.series[2].bars.mask = [index > 5 for index in 1:11]
+                @test_throws "ArgumentError: all entries hidden by graph.data.bars.mask & series[2].bars.mask" validate(
+                    ValidationContext(["graph"]),
+                    graph,
+                )
+            end
+
+            nested_test("hidden") do
+                graph.data.series[2].bars.mask = fill(false, 11)
+                graph.data.series[2].is_shown = false
+                @test validate(ValidationContext(["graph"]), graph) === nothing
+            end
         end
 
         nested_test("annotations") do

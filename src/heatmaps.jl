@@ -459,9 +459,7 @@ function Validations.validate(
     validate_vector_length(context, "$(name).entities.names", side.entities.names, base, n_entries)
     validate_hover_lines_length(context, "$(name).entities", side.entities.hover_lines, base, n_entries)
     validate_vector_length(context, "$(name).entities.mask", side.entities.mask, base, n_entries)
-    if side.entities.mask !== nothing && !any(side.entities.mask)
-        throw(ArgumentError("all entries hidden by $(location(context)).$(name).entities.mask"))
-    end
+    validate_mask_is_not_empty(context, "$(name).entities.mask", side.entities.mask)
 
     validate_entities_order(context, "$(name).entities", side.entities, base, n_entries; is_ordered = true)
     arrangement = side.arrangement
@@ -576,6 +574,7 @@ function Validations.validate(context::ValidationContext, data::HeatmapGraphData
     end
     n_rows, n_columns = size(values)
 
+    validate_matrix_is_not_empty(context, "entries.matrix", values)
     validate_matrix_is_finite(context, "entries.matrix", values)
     validate_hover_lines_size(context, "cells", data.cells.hover_lines, "entries.matrix", size(values))
 

@@ -16,6 +16,7 @@ SomeGraphs.Validations.validate_is_range
 SomeGraphs.Validations.validate_is_color
 SomeGraphs.Validations.validate_is_finite
 SomeGraphs.Validations.validate_vector_is_not_empty
+SomeGraphs.Validations.validate_mask_is_not_empty
 SomeGraphs.Validations.validate_vector_is_finite
 SomeGraphs.Validations.validate_vector_length
 SomeGraphs.Validations.validate_vector_entries

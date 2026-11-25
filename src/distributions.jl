@@ -34,6 +34,7 @@ import ..Common.is_default_axis
 import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
+import ..Common.validate_some_are_shown
 import ..Common.validate_unpadded_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
@@ -442,6 +443,9 @@ function Validations.validate(context::ValidationContext, distribution::Distribu
 
     validate_hover_lines_length(context, "points", distribution.points.hover_lines, "values.vector", n_values)
     validate_vector_length(context, "points.mask", distribution.points.mask, "values.vector", n_values)
+    if distribution.is_shown
+        validate_mask_is_not_empty(context, "points.mask", distribution.points.mask)
+    end
     validate_entities_order(context, "points", distribution.points, "values.vector", n_values; is_ordered = false)
 
     validate_in(context, "color") do
@@ -534,6 +538,7 @@ function Validations.validate(context::ValidationContext, data::DistributionsGra
         validate(context, distribution)
         return nothing
     end
+    validate_some_are_shown(context, "distributions", data.distributions)
 
     return nothing
 end

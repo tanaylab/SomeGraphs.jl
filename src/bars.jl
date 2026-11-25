@@ -25,6 +25,7 @@ import ..Common.is_categorical_axis
 import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
+import ..Common.validate_some_are_shown
 import ..Common.validate_unpadded_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
@@ -211,6 +212,7 @@ function Validations.validate(context::ValidationContext, data::BarsGraphData)::
     validate_vector_length(context, "bars.names", data.bars.names, "values.vector", n_bars)
     validate_hover_lines_length(context, "bars", data.bars.hover_lines, "values.vector", n_bars)
     validate_vector_length(context, "bars.mask", data.bars.mask, "values.vector", n_bars)
+    validate_mask_is_not_empty(context, "bars.mask", data.bars.mask)
     validate_entities_order(context, "bars", data.bars, "values.vector", n_bars; is_ordered = true)
     validate_vector_length(context, "colors.vector", data.colors.vector, "values.vector", n_bars)
     validate_vector_is_finite(context, "colors.vector", data.colors.vector)
@@ -613,13 +615,22 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
     end
 
     validate_vector_length(context, "order", data.order, "series", length(data.series))
-    if !any(series.is_shown for series in data.series)
-        throw(ArgumentError("no is_shown $(location(context)).series"))
-    end
+    validate_some_are_shown(context, "series", data.series)
 
     validate_vector_length(context, "bars.names", data.bars.names, "series[1].values.vector", n_bars)
     validate_hover_lines_length(context, "bars", data.bars.hover_lines, "series[1].values.vector", n_bars)
     validate_vector_length(context, "bars.mask", data.bars.mask, "series[1].values.vector", n_bars)
+    validate_mask_is_not_empty(context, "bars.mask", data.bars.mask)
+    for (series_index, series) in enumerate(data.series)
+        if series.is_shown
+            if data.bars.mask === nothing
+                mask_field = "series[$(series_index)].bars.mask"
+            else
+                mask_field = "bars.mask & series[$(series_index)].bars.mask"
+            end
+            validate_mask_is_not_empty(context, mask_field, combined_mask(data.bars.mask, series.bars.mask))
+        end
+    end
     validate_entities_order(context, "bars", data.bars, "series[1].values.vector", n_bars; is_ordered = true)
     validate_vector_entries(context, "annotations", data.annotations) do _, annotation
         validate(context, annotation, "series[1].values.vector", n_bars)

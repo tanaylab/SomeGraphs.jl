@@ -33,6 +33,7 @@ using PlotlyBase
 import ..Common.categorical_colors_dict
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
+import ..Common.validate_some_are_shown
 import ..Common.visit_graph_fields
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.FAR_TRACE_RANGE_SPANS
@@ -407,6 +408,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     validate_vector_length(context, "points.sizes.vector", points.sizes.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points.entities", points.entities.hover_lines, "x.vector", n_points)
     validate_vector_length(context, "points.entities.mask", points.entities.mask, "x.vector", n_points)
+    validate_mask_is_not_empty(context, "points.entities.mask", points.entities.mask)
     validate_entities_order(context, "points.entities", points.entities, "x.vector", n_points; is_ordered = true)
 
     borders = data.borders
@@ -1582,6 +1584,7 @@ function Validations.validate(context::ValidationContext, data::LineGraphData)::
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points", data.points.hover_lines, "x.vector", n_points)
     validate_vector_length(context, "points.mask", data.points.mask, "x.vector", n_points)
+    validate_mask_is_not_empty(context, "points.mask", data.points.mask)
     validate_entities_order(context, "points", data.points, "x.vector", n_points; is_ordered = false)
 
     return nothing
@@ -1893,6 +1896,9 @@ function Validations.validate(context::ValidationContext, line::LineData)::Nothi
     validate_vector_length(context, "y.vector", line.y.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points", line.points.hover_lines, "x.vector", n_points)
     validate_vector_length(context, "points.mask", line.points.mask, "x.vector", n_points)
+    if line.is_shown
+        validate_mask_is_not_empty(context, "points.mask", line.points.mask)
+    end
     validate_entities_order(context, "points", line.points, "x.vector", n_points; is_ordered = false)
 
     # These color names are used directly as Plotly colors; validate them (an invalid color name would otherwise be
@@ -1949,6 +1955,7 @@ function Validations.validate(context::ValidationContext, data::LinesGraphData):
         validate(context, line)
         return nothing
     end
+    validate_some_are_shown(context, "lines", data.lines)
 
     shared_values_title(context, "lines", "x", VectorValuesData[line.x for line in data.lines])
     shared_values_title(context, "lines", "y", VectorValuesData[line.y for line in data.lines])

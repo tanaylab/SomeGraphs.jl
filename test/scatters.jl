@@ -18,6 +18,11 @@ nested_test("points") do
     nested_test("invalid") do
         context = ValidationContext(["graph"])
 
+        nested_test("!mask") do
+            graph.data.points.entities.mask = fill(false, 11)
+            @test_throws "ArgumentError: all entries hidden by graph.data.points.entities.mask" validate(context, graph)
+        end
+
         nested_test("same_scale") do
             graph.configuration.same_scale = true
 
@@ -1380,6 +1385,11 @@ nested_test("line") do
     nested_test("invalid") do
         context = ValidationContext(["graph"])
 
+        nested_test("!mask") do
+            graph.data.points.mask = fill(false, 11)
+            @test_throws "ArgumentError: all entries hidden by graph.data.points.mask" validate(context, graph)
+        end
+
         # The points of a line are connected in the order given, so an order of them has no meaning.
         nested_test("order") do
             graph.data.points.order = reverse(collect(1:11))
@@ -1581,6 +1591,28 @@ nested_test("lines") do
 
     nested_test("invalid") do
         context = ValidationContext(["graph"])
+
+        nested_test("!mask") do
+            graph.data.lines[2].points.mask = [false, false]
+
+            nested_test("shown") do
+                @test_throws "ArgumentError: all entries hidden by graph.data.lines[2].points.mask" validate(
+                    context,
+                    graph,
+                )
+            end
+
+            nested_test("hidden") do
+                graph.data.lines[2].is_shown = false
+                @test validate(context, graph) === nothing
+            end
+        end
+
+        nested_test("!is_shown") do
+            graph.data.lines[1].is_shown = false
+            graph.data.lines[2].is_shown = false
+            @test_throws "ArgumentError: no is_shown graph.data.lines" validate(context, graph)
+        end
 
         nested_test("log") do
             graph.configuration.stacking = StackFractions

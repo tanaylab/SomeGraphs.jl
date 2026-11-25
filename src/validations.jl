@@ -27,6 +27,7 @@ export validate_is_below
 export validate_is_color
 export validate_is_finite
 export validate_is_range
+export validate_mask_is_not_empty
 export validate_matrix_dimension
 export validate_matrix_entries
 export validate_matrix_is_finite
@@ -331,6 +332,26 @@ end
 function validate_vector_is_not_empty(context::ValidationContext, vector::AbstractVector)::Nothing
     if isempty(vector)
         throw(ArgumentError("empty vector $(location(context))"))
+    end
+    return nothing
+end
+
+"""
+    validate_mask_is_not_empty(
+        context::ValidationContext,
+        field::AbstractString,
+        mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
+    )::Nothing
+
+Validate that a `field` containing a `mask` (if specified) shows at least one entry.
+"""
+function validate_mask_is_not_empty(
+    context::ValidationContext,
+    field::AbstractString,
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
+)::Nothing
+    if mask !== nothing && !any(mask)
+        throw(ArgumentError("all entries hidden by $(location(context)).$(field)"))
     end
     return nothing
 end
