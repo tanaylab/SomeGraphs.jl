@@ -30,6 +30,7 @@ using ..Validations
 using KernelDensity
 using PlotlyBase
 
+import ..Common.SOME_GRAPHS_AXIS_LINES_KEY
 import ..Common.categorical_colors_dict
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
@@ -45,6 +46,7 @@ import ..Utilities.axis_line_place
 import ..Utilities.categorical_legend_labels
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
+import ..Utilities.layout_meta
 import ..Utilities.legend_side_panel_item
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
@@ -1079,6 +1081,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             has_hovers,
             sides_content,
             markers,
+            is_scripted = kind === ScriptedFigure,
         )
 
         set_layout_selection!(layout, graph)
@@ -1816,6 +1819,7 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
             has_hovers = hovers !== nothing,
             sides_content,
             markers,
+            is_scripted = kind === ScriptedFigure,
         )
         set_layout_margins!(layout, graph.configuration.figure, sides_content)
         fit_same_scale_domains!(layout, graph.configuration)
@@ -2399,6 +2403,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 has_hovers,
                 sides_content,
                 markers,
+                is_scripted = kind === ScriptedFigure,
             )
 
             if graph.configuration.legend.show
@@ -2651,6 +2656,7 @@ function scatters_layout(;
     has_hovers::Bool = false,
     sides_content::SidesContent,
     markers::Maybe{ScatterMarkers} = nothing,
+    is_scripted::Bool = false,
 )::Layout
     layout = plotly_layout(
         graph.configuration.figure;
@@ -2680,6 +2686,21 @@ function scatters_layout(;
         )
     end
 
+    x_line_place = axis_line_place(
+        x_axis;
+        field = "x_axis",
+        other_axis_configuration = y_axis,
+        other_range = shown_ys_range,
+        other_least_pixel_length = sides_content.least_plot_size.height,
+    )
+    y_line_place = axis_line_place(
+        y_axis;
+        field = "y_axis",
+        other_axis_configuration = x_axis,
+        other_range = shown_xs_range,
+        other_least_pixel_length = sides_content.least_plot_size.width,
+    )
+
     set_layout_axis!(
         layout,
         "xaxis",
@@ -2688,13 +2709,7 @@ function scatters_layout(;
         title = prefer_data(x_axis_title, graph.configuration.x_axis.title),
         range = shown_xs_range,
         is_plotly_log = true,
-        line_place = axis_line_place(
-            x_axis;
-            field = "x_axis",
-            other_axis_configuration = y_axis,
-            other_range = shown_ys_range,
-            other_least_pixel_length = sides_content.least_plot_size.height,
-        ),
+        line_place = x_line_place,
     )
 
     set_layout_axis!(
@@ -2705,17 +2720,23 @@ function scatters_layout(;
         title = prefer_data(y_axis_title, graph.configuration.y_axis.title),
         range = shown_ys_range,
         is_plotly_log = true,
-        line_place = axis_line_place(
-            y_axis;
-            field = "y_axis",
-            other_axis_configuration = x_axis,
-            other_range = shown_xs_range,
-            other_least_pixel_length = sides_content.least_plot_size.width,
-        ),
+        line_place = y_line_place,
     )
 
     if graph.configuration.same_scale
         set_layout_same_scale!(layout, graph.configuration, shown_xs_range, shown_ys_range)
+
+        # Plotly widens a range, or shrinks a domain, to keep the scale, so the script keeps each axis line at its
+        # value.
+        if is_scripted && (x_line_place !== nothing || y_line_place !== nothing)
+            axis_lines = Dict{String, Float32}()
+            for (axis, line_place) in (("xaxis", x_line_place), ("yaxis", y_line_place))
+                if line_place !== nothing
+                    axis_lines[axis] = line_place.value
+                end
+            end
+            layout_meta(layout)[SOME_GRAPHS_AXIS_LINES_KEY] = axis_lines
+        end
     end
 
     return layout

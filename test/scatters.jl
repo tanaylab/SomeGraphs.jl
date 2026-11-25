@@ -348,6 +348,46 @@ nested_test("points") do
                                    """) graph.fig
             end
         end
+
+        # With the same scale, Plotly may widen a range or shrink a domain, so the script keeps each axis line at its
+        # value, and the titles at the plot area's edges.
+        nested_test("same_scale") do
+            graph.configuration.same_scale = true
+            graph.configuration.x_axis.title = "X"
+            graph.configuration.y_axis.title = "Y"
+            figure_json = graph_to_json(graph; kind = ScriptedFigure)
+            @test JSON.parse(figure_json)["layout"]["meta"]["some_graphs_axis_lines"] ==
+                  Dict("xaxis" => 0.0, "yaxis" => 0.0)
+            program = """
+                $(SOME_GRAPHS_SCRIPT)
+                const figure = $(figure_json);
+                const graph = {
+                  data: figure.data,
+                  layout: figure.layout,
+                  on: () => {},
+                  _fullLayout: {
+                    xaxis: { range: [-50, 150], domain: [0, 1] },
+                    yaxis: { range: [0, 100], domain: [0.2, 1] },
+                  },
+                };
+                const updates = [];
+                const plotly = {
+                  relayout: (graph, update) => updates.push(update),
+                  update: () => {},
+                  restyle: () => {},
+                };
+                some_graphs_attach(graph, plotly);
+                console.log(JSON.stringify(updates));
+                """
+            update = only(JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String)))
+            @test isapprox(update["xaxis.position"], 0.2)
+            @test isapprox(update["yaxis.position"], 0.25)
+            @test isapprox(update["annotations[0].y"], 0.2)
+            @test isapprox(update["annotations[1].y"], 0.6)
+            @test !haskey(update, "annotations[0].x")
+            @test !haskey(update, "annotations[1].x")
+            return nothing
+        end
     end
 
     # A figure grown to fit its least net data area lays out its side panel for the plot's real height, as it does when

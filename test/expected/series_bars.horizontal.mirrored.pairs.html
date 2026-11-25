@@ -187,7 +187,7 @@ Plotly.newPlot(
 </div>
 <script>// Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does three things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does four things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
@@ -199,6 +199,10 @@ Plotly.newPlot(
 // excess width is past the side panel. SomeGraphs does the same when it knows the figure's size
 // (`fit_same_scale_domains!`). This does it in the browser, after every render, since the width may change. It is
 // attached once; each render checks the graph anew, so the element may be redrawn with another figure.
+//
+// It keeps each positioned axis line of a graph with the same scale at its value of the other axis, and the titles of
+// the axes at the edges of the plot area. Plotly may widen a range, or shrink a domain, to keep the scale, which moves
+// that value; SomeGraphs records the values in the layout's `meta` (see `axis_line_place`).
 //
 // It builds the hover text of each cell of a heatmap, which a scripted figure doesn't hold, from what the trace's
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
@@ -274,6 +278,56 @@ for (const event of SOME_GRAPHS_RENDER_EVENTS) {
 graph.on(event, () => some_graphs_fit_same_scale_layout(graph, plotly));
 }
 some_graphs_fit_same_scale_layout(graph, plotly);
+}
+
+// The key of the layout's `meta` holding where each positioned axis line is, in the values of the other axis.
+const SOME_GRAPHS_AXIS_LINES_KEY = "some_graphs_axis_lines";
+
+// Place each positioned axis line of the `graph` at its value of the other axis, and the titles of the axes at the
+// edges of the plot area, as Plotly draws the axes now.
+function some_graphs_place_axis_lines(graph, plotly) {
+const lines = graph.layout?.meta?.[SOME_GRAPHS_AXIS_LINES_KEY];
+const full = graph._fullLayout;
+if (!lines || !full || !full.xaxis || !full.yaxis) {
+return;
+}
+const update = {};
+const change = (path, current, value) => {
+if (current === undefined || Math.abs(current - value) > SOME_GRAPHS_SAME_SCALE_TOLERANCE) {
+update[path] = value;
+}
+};
+for (const [axis, value] of Object.entries(lines)) {
+const other = full[axis === "xaxis" ? "yaxis" : "xaxis"];
+const [low, high] = other.range;
+const [start, end] = other.domain;
+change(`${axis}.position`, graph.layout[axis].position, start + ((value - low) / (high - low)) * (end - start));
+}
+const [x_start, x_end] = full.xaxis.domain;
+const [y_start, y_end] = full.yaxis.domain;
+(graph.layout.annotations || []).forEach((annotation, index) => {
+if (annotation.name === "xaxis title") {
+change(`annotations[${index}].x`, annotation.x, (x_start + x_end) / 2);
+change(`annotations[${index}].y`, annotation.y, y_start);
+} else if (annotation.name === "yaxis title") {
+change(`annotations[${index}].x`, annotation.x, x_start);
+change(`annotations[${index}].y`, annotation.y, (y_start + y_end) / 2);
+}
+});
+if (Object.keys(update).length > 0) {
+plotly.relayout(graph, update);
+}
+}
+
+function some_graphs_keep_axis_lines(graph, plotly = window.Plotly) {
+if (graph._some_graphs_is_axis_lines_attached) {
+return;
+}
+graph._some_graphs_is_axis_lines_attached = true;
+for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+graph.on(event, () => some_graphs_place_axis_lines(graph, plotly));
+}
+some_graphs_place_axis_lines(graph, plotly);
 }
 
 // The key of the layout's `meta` holding what keeps the graph's pixel sizes exact (see `PixelPatches`).
@@ -472,6 +526,7 @@ plotly.restyle(graph, update, [index]);
 function some_graphs_attach(graph, plotly = window.Plotly) {
 some_graphs_keep_pixels(graph, plotly);
 some_graphs_fit_same_scale(graph, plotly);
+some_graphs_keep_axis_lines(graph, plotly);
 some_graphs_build_hovers(graph, plotly);
 }
 window.addEventListener("load", () => document.querySelectorAll(".js-plotly-plot").forEach((graph) => some_graphs_attach(graph)));</script>

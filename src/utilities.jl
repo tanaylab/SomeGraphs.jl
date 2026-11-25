@@ -63,6 +63,7 @@ using ..Common
 import .Common.CACHED_COLOR_SCALES
 import .Common.PLOTLY_DEFAULT_HEIGHT
 import .Common.PLOTLY_DEFAULT_WIDTH
+import .Common.SOME_GRAPHS_AXIS_LINES_KEY
 import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
@@ -605,7 +606,7 @@ const AXIS_TITLE_STANDOFF = 10
         is_tick_axis::Bool = true,
         is_reversed::Bool = false,
         is_plotly_log::Bool = false,
-        line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32}} = nothing,
+        line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
     )::Nothing
 
 Add a Plotly `axis` in a `layout` using the `axis_configuration`. The `axis` is the name given by [`plotly_axis`](@ref),
@@ -644,7 +645,7 @@ function set_layout_axis!(
     is_tick_axis::Bool = true,
     is_reversed::Bool = false,
     is_plotly_log::Bool = false,
-    line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32}} = nothing,
+    line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
 )::Nothing
     @assert axis !== nothing
     show_ticks = is_tick_axis && axis_configuration.show_ticks
@@ -1977,10 +1978,15 @@ end
 # `PixelPatches`).
 function set_layout_pixel_patches!(layout::Layout, pixel_patches::Maybe{PixelPatches})::Nothing
     if pixel_patches !== nothing && !isempty(pixel_patches.patches)
-        layout.fields[:meta] =
-            Dict(SOME_GRAPHS_PIXELS_KEY => Dict("scalars" => pixel_patches.scalars, "patches" => pixel_patches.patches))
+        layout_meta(layout)[SOME_GRAPHS_PIXELS_KEY] =
+            Dict("scalars" => pixel_patches.scalars, "patches" => pixel_patches.patches)
     end
     return nothing
+end
+
+# The `meta` of the `layout`, which holds what the script needs, made empty if there is none yet.
+function layout_meta(layout::Layout)::Dict{String, Any}
+    return get!(layout.fields, :meta, Dict{String, Any}())
 end
 
 # The `graph`, or a copy of it whose figure `size` holds the dimensions of the `figure_size` which are given by its
@@ -2500,14 +2506,15 @@ end
 # `nothing` for an `EdgePosition`. The other axis has an `other_axis_configuration`, spans the (scaled) `other_range`
 # (which includes the 0 of a `ZeroPosition` if it can, see `zero_forced_range`), and is at least
 # `other_least_pixel_length` pixels long. The `fraction` places the line in the plot. The `least_offset` is its distance
-# in pixels from the plot's edge in the least plot, a lower bound which doesn't depend on the plot's size.
+# in pixels from the plot's edge in the least plot, a lower bound which doesn't depend on the plot's size. The `value`
+# is where the line is, in the (scaled) values of the other axis.
 function axis_line_place(
     axis_configuration::AxisConfiguration;
     field::AbstractString,
     other_axis_configuration::AxisConfiguration,
     other_range::Range,
     other_least_pixel_length::Real,
-)::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32}}
+)::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}}
     position = axis_configuration.position
     if position == EdgePosition
         return nothing
@@ -2535,7 +2542,11 @@ function axis_line_place(
             ),
         )
     end
-    return (; fraction = Float32(fraction), least_offset = Float32(fraction * other_least_pixel_length))
+    return (;
+        fraction = Float32(fraction),
+        least_offset = Float32(fraction * other_least_pixel_length),
+        value = Float32(value),
+    )
 end
 
 """
