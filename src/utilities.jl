@@ -425,6 +425,9 @@ end
         right::Float32 = 0
         top::Float32 = 0
         bottom::Float32 = 0
+        right_names::Float32 = 0
+        top_names::Float32 = 0
+        title_band::Float32 = 0
     end
 
     SidesContent(graph::Graph; plot_size::GenericSize{Float32})
@@ -437,6 +440,10 @@ side plus the configured margin (see [`set_layout_margins!`](@ref)).
 The `plot_size` is the size of the plot's area in pixels which the layout pass is for. The parts of the side panel,
 whose heights are fractions of the plot's height, are converted with it.
 
+Labels on the far side of an axis (right of the plot, or above it) reach the `right_names` and the `top_names` beyond
+it. The side panel is beyond the `right_names`, and the figure's title (whose band is the `title_band`) is beyond the
+`top_names`, so these add to each other rather than overlap.
+
 A label near an end of its axis may reach past that end, into the side next to it. How far it is from that end is
 bounded from below by the `least_plot_size` of the plot's area. Made from a `graph`, this is the size of its smallest
 plot's area. So the content doesn't depend on the figure's size, and neither do the margins.
@@ -448,6 +455,9 @@ plot's area. So the content doesn't depend on the figure's size, and neither do 
     right::Float32 = 0
     top::Float32 = 0
     bottom::Float32 = 0
+    right_names::Float32 = 0
+    top_names::Float32 = 0
+    title_band::Float32 = 0
 end
 
 function SidesContent(graph::Graph; plot_size::GenericSize{Float32})::SidesContent
@@ -494,7 +504,7 @@ function plotly_layout(
         plotly_figure_title[:y] = 1
         plotly_figure_title[:yanchor] = "top"
         plotly_figure_title[:pad] = Dict(:t => figure_configuration.margins.top)
-        sides_content.top = max(sides_content.top, PLOTLY_FIGURE_TITLE_FONT_SIZE + FIGURE_TITLE_GAP)
+        sides_content.title_band = PLOTLY_FIGURE_TITLE_FONT_SIZE + FIGURE_TITLE_GAP
     end
 
     layout = Core.invokelatest(
@@ -607,6 +617,7 @@ const AXIS_TITLE_STANDOFF = 10
         is_reversed::Bool = false,
         is_plotly_log::Bool = false,
         line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
+        is_far_side::Bool = false,
     )::Nothing
 
 Add a Plotly `axis` in a `layout` using the `axis_configuration`. The `axis` is the name given by [`plotly_axis`](@ref),
@@ -621,6 +632,9 @@ If `line_place` is given, the line of the axis is drawn across the plot at its `
 [`AxisPosition`](@ref)), with the ticks and labels on it. It is at least `least_offset` pixels from the plot's edge,
 which the margins use. The title then stays at the edge of the plot, as a text label of our own, since Plotly moves an
 axis' title with its line.
+
+If `is_far_side`, the axis is on the far side of the plot: right of it for a vertical axis, above it for a horizontal
+one (see [`SidesContent`](@ref)).
 
 If `is_plotly_log`, a `Log10Base` axis is a Plotly log axis, which picks its own ticks for the real (not log) values.
 The coordinates on such an axis must be given by [`plotly_axis_values`](@ref). The `range` is still the scaled (log)
@@ -646,6 +660,7 @@ function set_layout_axis!(
     is_reversed::Bool = false,
     is_plotly_log::Bool = false,
     line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
+    is_far_side::Bool = false,
 )::Nothing
     @assert axis !== nothing
     show_ticks = is_tick_axis && axis_configuration.show_ticks
@@ -688,6 +703,7 @@ function set_layout_axis!(
         title_height = title === nothing ? 0 : PLOTLY_AXIS_TITLE_FONT_SIZE,
         standoff = AXIS_TITLE_STANDOFF,
         line_offset,
+        is_far_side,
     )
 
     if line_place === nothing
@@ -737,6 +753,7 @@ function set_layout_axis!(
         :anchor => line_place === nothing ? nothing : "free",
         :position => line_place === nothing ? nothing : line_place.fraction,
         :showline => line_place === nothing ? nothing : true,
+        :side => is_far_side ? (is_vertical_axis ? "right" : "top") : nothing,
     )
     return nothing
 end
@@ -1532,7 +1549,8 @@ end
 # `widths` wide, at its position (a fraction of the plot's area, 0 at its bottom or left end), all `height` tall at the
 # `screen_angle`, `gap` pixels from the axis, followed by a title `title_height` tall (0 for none) `standoff` pixels
 # beyond them. A label near an end of the axis may reach past it, into the side next to it, by its reach along the axis
-# less its distance from that end (see `SidesContent`).
+# less its distance from that end (see `SidesContent`). Labels on the `is_far_side` of the plot (right of a vertical
+# axis, or above a horizontal one) grow the `right_names` or the `top_names` instead.
 function add_labels!(
     sides_content::SidesContent;
     widths::AbstractVector{<:Real},
@@ -1544,6 +1562,7 @@ function add_labels!(
     title_height::Real = 0,
     standoff::Real = 0,
     line_offset::Real = 0,
+    is_far_side::Bool = false,
 )::Float64
     @assert length(widths) == length(positions)
     least_length = is_vertical_axis ? sides_content.least_plot_size.height : sides_content.least_plot_size.width
@@ -1566,11 +1585,19 @@ function add_labels!(
         depth += standoff + title_height
     end
     if is_vertical_axis
-        sides_content.left = max(sides_content.left, depth)
+        if is_far_side
+            sides_content.right_names = max(sides_content.right_names, depth)
+        else
+            sides_content.left = max(sides_content.left, depth)
+        end
         sides_content.top = max(sides_content.top, before)
         sides_content.bottom = max(sides_content.bottom, after)
     else
-        sides_content.bottom = max(sides_content.bottom, depth)
+        if is_far_side
+            sides_content.top_names = max(sides_content.top_names, depth)
+        else
+            sides_content.bottom = max(sides_content.bottom, depth)
+        end
         sides_content.left = max(sides_content.left, before)
         sides_content.right = max(sides_content.right, after)
     end
@@ -1716,7 +1743,9 @@ function place_side_panel!(
         horizontal_gap = figure_configuration.legends_gap,
         vertical_gap,
     )
-    sides_content.right = max(sides_content.right, panel_width)
+    # The side panel is beyond the names on the far side of the plot, if any.
+    panel_offset = sides_content.right_names
+    sides_content.right = max(sides_content.right, panel_offset + panel_width)
 
     if !haskey(layout.fields, :annotations)
         layout[:annotations] = []
@@ -1749,7 +1778,7 @@ function place_side_panel!(
             legend[:y] = place.y_top
             add_y_top_pixel_patch!("$(item.legend).y", place)
             legend[:yanchor] = "top"
-            legend[:indentation] = place.x_offset
+            legend[:indentation] = panel_offset + place.x_offset
             legend[:bgcolor] = NO_COLOR
             legend[:maxheight] = item.part.height
             pixel_height = item.part.pixel_height
@@ -1773,7 +1802,7 @@ function place_side_panel!(
                         :x => 1,
                         :xref => "paper",
                         :xanchor => "left",
-                        :xshift => place.x_offset,
+                        :xshift => panel_offset + place.x_offset,
                         :y => place.y_top,
                         :yref => "paper",
                         :yanchor => "top",
@@ -1788,7 +1817,7 @@ function place_side_panel!(
             colorbar = layout[item.color_axis][:colorbar]
             colorbar[:x] = 1
             colorbar[:xanchor] = "left"
-            colorbar[:xpad] = place.x_offset
+            colorbar[:xpad] = panel_offset + place.x_offset
             colorbar[:y] = place.y_top
             add_y_top_pixel_patch!("$(item.color_axis).colorbar.y", place)
             colorbar[:yanchor] = "top"
@@ -1820,7 +1849,8 @@ function set_layout_margins!(
     margins = figure_configuration.margins
     layout[:margin][:l] = margins.left + ceil(Int, sides_content.left)
     layout[:margin][:r] = margins.right + ceil(Int, sides_content.right)
-    layout[:margin][:t] = margins.top + ceil(Int, sides_content.top)
+    top = max(sides_content.top, sides_content.top_names + sides_content.title_band)
+    layout[:margin][:t] = margins.top + ceil(Int, top)
     layout[:margin][:b] = margins.bottom + ceil(Int, sides_content.bottom)
     return nothing
 end

@@ -648,6 +648,49 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # Every other name is on the opposite side, so each has twice the room of an entry.
+        nested_test("alternate") do
+            graph.data.columns.entities.names = ["A", "B", "C", "D"]
+            graph.configuration.rows.alternate_names = true
+            graph.configuration.columns.alternate_names = true
+
+            nested_test("()") do
+                test_html(graph, "heatmap.names.alternate.html")
+                return nothing
+            end
+
+            # The names on the opposite side are beyond the dendogram.
+            nested_test("dendogram") do
+                graph.configuration.rows.dendogram_size = 30
+                graph.configuration.columns.dendogram_size = 30
+                test_html(graph, "heatmap.names.alternate.dendogram.html")
+                return nothing
+            end
+
+            # The side panel is beyond the names right of the rows.
+            nested_test("legend") do
+                graph.configuration.entries.colors.legend.show = true
+                test_html(graph, "heatmap.names.alternate.legend.html")
+                return nothing
+            end
+
+            nested_test("pixels") do
+                graph.configuration.rows.dendogram_size = 30
+                mismatches, n_patches =
+                    pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+                @test mismatches == []
+                @test n_patches > 0
+                return nothing
+            end
+
+            nested_test("~ticks") do
+                graph.configuration.rows.show_ticks = false
+                rows = "graph.configuration.rows"
+                message = "can't specify $(rows).alternate_names w/o $(rows).show_ticks"
+                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
+            end
+        end
+
         # Naming one side alone is normal when the other has too many entries to label.
         nested_test("rows") do
             test_html(graph, "heatmap.names.rows.html")

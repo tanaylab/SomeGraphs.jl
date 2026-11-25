@@ -155,6 +155,7 @@ end
         title::Maybe{String} = nothing
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
+        alternate_names::Bool = false
         annotations::AnnotationSize = AnnotationSize()
         tree_source::Maybe{TreeSource} = nothing
         order_source::Maybe{OrderSource} = nothing
@@ -181,6 +182,11 @@ first line of each hover. By default the labels are shown horizontally, and `tic
 axis, as in [`AxisConfiguration`](@ref)). The titles of the other side's annotations line up with these labels, so they
 follow a set `ticks_angle` too. By default, a title below an annotation stands up, so the titles of neighbouring
 annotations don't overlap.
+
+If `alternate_names` is set, every other label is on the opposite side of the heatmap. In the shown order, the 1st, 3rd,
+... are on the usual side (left of the rows, below the columns), and the 2nd, 4th, ... on the opposite side (right of
+the rows, above the columns), outside the dendogram. Each label stays next to its entry, so labels have twice the room
+of an entry. This requires `show_ticks`.
 
 The layout of the side is an order, and optionally a tree for the dendogram. The `tree_source` says where the tree comes
 from (see [`TreeSource`](@ref)) and the `order_source` says where the order comes from (see [`OrderSource`](@ref)). A
@@ -269,6 +275,7 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
     title::Maybe{String} = nothing
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
+    alternate_names::Bool = false
     annotations::AnnotationSize = AnnotationSize()
     tree_source::Maybe{TreeSource} = nothing
     order_source::Maybe{OrderSource} = nothing
@@ -298,6 +305,10 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
             validate_is_at_most(context, configuration.ticks_angle, 90)
             return nothing
         end
+    end
+
+    if configuration.alternate_names && !configuration.show_ticks
+        throw(ArgumentError("can't specify $(location(context)).alternate_names w/o $(location(context)).show_ticks"))
     end
 
     validate_in(context, "groups_gap") do
@@ -1140,6 +1151,34 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         columns_max_height = 0
     end
 
+    # Plotly draws an axis only where a trace uses it, so each axis of the names on a far side gets an empty trace.
+    for (side_configuration, names, is_rows) in (
+        (graph.configuration.rows, graph.data.rows.entities.names, true),
+        (graph.configuration.columns, graph.data.columns.entities.names, false),
+    )
+        if side_configuration.alternate_names && names !== nothing
+            names_index, anchor_index = far_names_axes(;
+                n_names_annotations = is_rows ? n_columns_annotations : n_rows_annotations,
+                n_anchor_annotations = is_rows ? n_rows_annotations : n_columns_annotations,
+                has_dendogram = side_configuration.dendogram_size > 0,
+            )
+            names_letter, anchor_letter = is_rows ? ("y", "x") : ("x", "y")
+            push!(
+                traces,
+                Core.invokelatest(
+                    scatter;
+                    x = Float32[],
+                    y = Float32[],
+                    Symbol("$(names_letter)axis") => plotly_axis(names_letter, names_index; short = true, force = true),
+                    Symbol("$(anchor_letter)axis") =>
+                        plotly_axis(anchor_letter, anchor_index; short = true, force = true),
+                    hoverinfo = "skip",
+                    showlegend = false,
+                )::GenericTrace{Dict{Symbol, Any}},
+            )
+        end
+    end
+
     # Each pass of the layout places the entries for its own size of the plot; the last pass is the final one.
     final_rows_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
     final_columns_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
@@ -1324,6 +1363,63 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     return plotly_figure(traces, layout)
 end
 
+# The `entries` (names or positions, in the shown order) labelled on the main axis of a side with a
+# `side_configuration`: all of them, or with `alternate_names` the 1st, 3rd, ... (the rest are on the far side).
+function main_names_entries(side_configuration::HeatmapSideConfiguration, entries::AbstractVector)::AbstractVector
+    return side_configuration.alternate_names ? entries[1:2:end] : entries
+end
+
+# The indices of the axes of the names on the far side of a side of a heatmap. The names are on an axis of their side's
+# direction, after the `n_names_annotations` annotations of that direction, the heatmap's axis and the other side's
+# dendogram. It is anchored to an axis of the other direction: the side's own dendogram, if it `has_dendogram`, else the
+# heatmap's, after the `n_anchor_annotations` annotations of that direction.
+function far_names_axes(;
+    n_names_annotations::Integer,
+    n_anchor_annotations::Integer,
+    has_dendogram::Bool,
+)::Tuple{Int, Int}
+    return (n_names_annotations + 3, n_anchor_annotations + (has_dendogram ? 2 : 1))
+end
+
+# Add to the `layout` the axis of the `letter` and `index` holding the names on the far side of a side of a heatmap: the
+# 2nd, 4th, ... of the `names` (in the shown order) at their `positions`. It overlays the side's main axis (of the
+# `main_index`) on its `sub_graph`, follows its `range`, and is anchored to the axis of the other direction of the
+# `anchor_index`, so the names are beyond it.
+function set_layout_far_names_axis!(
+    layout::Layout;
+    letter::AbstractString,
+    index::Integer,
+    main_index::Integer,
+    anchor_index::Integer,
+    names::AbstractVector{<:AbstractString},
+    positions::AbstractVector{<:Real},
+    ticks_angle::Maybe{Real},
+    range::Range,
+    sub_graph::SubGraph,
+    sides_content::SidesContent,
+    pixel_patches::Maybe{PixelPatches},
+)::Nothing
+    axis = plotly_axis(letter, index)
+    @assert axis !== nothing
+    set_layout_axis!(
+        layout,
+        axis,
+        AxisConfiguration(; show_grid = false, ticks_angle);
+        sides_content,
+        ticks_values = positions[2:2:end],
+        ticks_labels = names[2:2:end],
+        range,
+        domain = plotly_sub_graph_domain(sub_graph),
+        is_far_side = true,
+    )
+    add_sub_graph_domain_pixel_patch!(pixel_patches; axis, sub_graph)
+    main_axis = plotly_axis(letter, main_index; short = true, force = true)
+    layout[axis][:overlaying] = main_axis
+    layout[axis][:matches] = main_axis
+    layout[axis][:anchor] = plotly_axis(letter == "x" ? "y" : "x", anchor_index; short = true, force = true)
+    return nothing
+end
+
 function heatmap_layout(;
     graph::HeatmapGraph,
     colors::ConfiguredColors,
@@ -1402,8 +1498,16 @@ function heatmap_layout(;
         );
         sides_content,
         title = graph.configuration.rows.title,
-        ticks_values = shown_rows_names === nothing ? nothing : rows_positions,
-        ticks_labels = shown_rows_names,
+        ticks_values = if shown_rows_names === nothing
+            nothing
+        else
+            main_names_entries(graph.configuration.rows, rows_positions)
+        end,
+        ticks_labels = if shown_rows_names === nothing
+            nothing
+        else
+            main_names_entries(graph.configuration.rows, shown_rows_names)
+        end,
         range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
         domain = plotly_sub_graph_domain(rows_axis_sub_graph),
     )
@@ -1412,6 +1516,27 @@ function heatmap_layout(;
         axis = plotly_axis("y", yaxis_index),
         sub_graph = rows_axis_sub_graph,
     )
+    if graph.configuration.rows.alternate_names && shown_rows_names !== nothing
+        names_index, anchor_index = far_names_axes(;
+            n_names_annotations = n_columns_annotations,
+            n_anchor_annotations = n_rows_annotations,
+            has_dendogram = graph.configuration.rows.dendogram_size > 0,
+        )
+        set_layout_far_names_axis!(
+            layout;
+            letter = "y",
+            index = names_index,
+            main_index = n_columns_annotations + 1,
+            anchor_index,
+            names = shown_rows_names,
+            positions = rows_positions,
+            ticks_angle = graph.configuration.rows.ticks_angle,
+            range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
+            sub_graph = rows_axis_sub_graph,
+            sides_content,
+            pixel_patches,
+        )
+    end
 
     columns_names = graph.data.columns.entities.names
     shown_columns_names = columns_names === nothing ? nothing : columns_names[columns_order]
@@ -1437,8 +1562,16 @@ function heatmap_layout(;
         );
         sides_content,
         title = graph.configuration.columns.title,
-        ticks_values = shown_columns_names === nothing ? nothing : columns_positions,
-        ticks_labels = shown_columns_names,
+        ticks_values = if shown_columns_names === nothing
+            nothing
+        else
+            main_names_entries(graph.configuration.columns, columns_positions)
+        end,
+        ticks_labels = if shown_columns_names === nothing
+            nothing
+        else
+            main_names_entries(graph.configuration.columns, shown_columns_names)
+        end,
         range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
         domain = plotly_sub_graph_domain(columns_axis_sub_graph),
     )
@@ -1447,6 +1580,27 @@ function heatmap_layout(;
         axis = plotly_axis("x", xaxis_index),
         sub_graph = columns_axis_sub_graph,
     )
+    if graph.configuration.columns.alternate_names && shown_columns_names !== nothing
+        names_index, anchor_index = far_names_axes(;
+            n_names_annotations = n_rows_annotations,
+            n_anchor_annotations = n_columns_annotations,
+            has_dendogram = graph.configuration.columns.dendogram_size > 0,
+        )
+        set_layout_far_names_axis!(
+            layout;
+            letter = "x",
+            index = names_index,
+            main_index = n_rows_annotations + 1,
+            anchor_index,
+            names = shown_columns_names,
+            positions = columns_positions,
+            ticks_angle = graph.configuration.columns.ticks_angle,
+            range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
+            sub_graph = columns_axis_sub_graph,
+            sides_content,
+            pixel_patches,
+        )
+    end
 
     # The gaps between columns run across the plot's height, beside the columns' strips; those between rows, across its
     # width.
