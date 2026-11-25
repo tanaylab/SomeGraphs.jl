@@ -1058,7 +1058,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         traces,
         names = nothing,
         basis_sub_graph = columns_sub_graph,
-        lines = GridLines,
+        show_grid = true,
         values_orientation = VerticalValues,
         next_colors_scale_index,
         has_legend_only_traces,
@@ -1075,7 +1075,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         traces,
         names = nothing,
         basis_sub_graph = rows_sub_graph,
-        lines = GridLines,
+        show_grid = true,
         values_orientation = HorizontalValues,
         next_colors_scale_index,
         has_legend_only_traces,
@@ -1396,7 +1396,7 @@ function heatmap_layout(;
         layout,
         plotly_axis("y", yaxis_index),
         AxisConfiguration(;
-            lines = NoLines,
+            show_grid = false,
             show_ticks = rows_names !== nothing && graph.configuration.rows.show_ticks,
             ticks_angle = graph.configuration.rows.ticks_angle,
         );
@@ -1406,7 +1406,6 @@ function heatmap_layout(;
         ticks_labels = shown_rows_names,
         range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
         domain = plotly_sub_graph_domain(rows_axis_sub_graph),
-        is_zeroable = false,
     )
     add_sub_graph_domain_pixel_patch!(
         pixel_patches;
@@ -1432,7 +1431,7 @@ function heatmap_layout(;
         layout,
         plotly_axis("x", xaxis_index),
         AxisConfiguration(;
-            lines = NoLines,
+            show_grid = false,
             show_ticks = columns_names !== nothing && graph.configuration.columns.show_ticks,
             ticks_angle = graph.configuration.columns.ticks_angle,
         );
@@ -1442,7 +1441,6 @@ function heatmap_layout(;
         ticks_labels = shown_columns_names,
         range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
         domain = plotly_sub_graph_domain(columns_axis_sub_graph),
-        is_zeroable = false,
     )
     add_sub_graph_domain_pixel_patch!(
         pixel_patches;
@@ -1538,12 +1536,11 @@ function heatmap_layout(;
                 set_layout_axis!(
                     layout,
                     plotly_axis(axis_letter, annotation_index),
-                    AxisConfiguration(; lines = NoLines, show_ticks = false);
+                    AxisConfiguration(; show_grid = false, show_ticks = false);
                     sides_content,
                     range = Range(; minimum = 0, maximum = 1),
                     domain = plotly_sub_graph_domain(sub_graph),
                     is_tick_axis = false,
-                    is_zeroable = false,
                 )
                 add_sub_graph_domain_pixel_patch!(
                     pixel_patches;
@@ -1566,13 +1563,12 @@ function heatmap_layout(;
             set_layout_axis!(
                 layout,
                 plotly_axis(axis_letter, n_annotations + 1 + 1),
-                AxisConfiguration(; lines = NoLines, show_ticks = false);
+                AxisConfiguration(; show_grid = false, show_ticks = false);
                 sides_content,
                 title = nothing,
                 range = Range(0, max_height),
                 domain = plotly_sub_graph_domain(dendogram_sub_graph),
                 is_tick_axis = false,
-                is_zeroable = false,
             )
             add_sub_graph_domain_pixel_patch!(
                 pixel_patches;

@@ -62,9 +62,9 @@ function test_distributions(  # UNTESTED
                 end
 
                 nested_test("!grid") do
-                    graph.configuration.value_axis.lines = ZeroLines
+                    graph.configuration.value_axis.show_grid = false
                     if startswith(kind, "cumulative")
-                        graph.configuration.density_axis.lines = ZeroLines
+                        graph.configuration.density_axis.show_grid = false
                     end
                     test_html(graph, "$(plurality).$(kind).$(name).!grid.html")
                     return nothing
@@ -481,15 +481,6 @@ nested_test("distribution") do
             end
         end
 
-        # Both the value axis and the density axis draw no lines.
-        nested_test("lines") do
-            graph.configuration.distribution.style = CumulativeDistribution
-            graph.configuration.value_axis.lines = NoLines
-            graph.configuration.density_axis.lines = NoLines
-            test_html(graph, "distribution.cumulative.lines.html")
-            return nothing
-        end
-
         # The range is given in fractions, like the values, and shown in percents.
         nested_test("percents_range") do
             graph.configuration.distribution.style = CumulativeDistribution
@@ -773,7 +764,7 @@ nested_test("distributions") do
         end
 
         nested_test("~series_axis_grid") do
-            graph.configuration.series_axis.lines = ZeroLines
+            graph.configuration.series_axis.show_grid = false
             @test_throws chomp("""
                                ArgumentError: specified numeric or grid fields of graph.configuration.series_axis
                                (only show_ticks, ticks_angle and title apply to the cross-series names)

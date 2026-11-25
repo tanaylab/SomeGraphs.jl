@@ -388,7 +388,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
     annotations_colors = push_annotations_traces!(;
         traces,
         names = default_names,
-        lines = graph.configuration.value_axis.lines,
+        show_grid = graph.configuration.value_axis.show_grid,
         values_orientation = graph.configuration.values_orientation,
         next_colors_scale_index,
         has_legend_only_traces,
@@ -1145,7 +1145,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
     annotations_colors = push_annotations_traces!(;
         traces,
         names = default_names,
-        lines = graph.configuration.value_axis.lines,
+        show_grid = graph.configuration.value_axis.show_grid,
         values_orientation = graph.configuration.values_orientation,
         n_graphs = n_axes,
         graphs_gap = value_axes_gap(graph.configuration),
@@ -1288,7 +1288,7 @@ end
 function push_annotations_traces!(;
     traces::Vector{GenericTrace},
     names::Maybe{AbstractVector{<:AbstractString}},
-    lines::AxisLines,
+    show_grid::Bool,
     basis_sub_graph::Maybe{SubGraph} = nothing,
     values_orientation::ValuesOrientation,
     n_graphs::Integer = 1,
@@ -1308,7 +1308,7 @@ function push_annotations_traces!(;
         push_annotation_traces!(;
             traces,
             names,
-            lines,
+            show_grid,
             basis_sub_graph,
             values_orientation,
             n_graphs,
@@ -1334,7 +1334,7 @@ end
 function push_annotation_traces!(;
     traces::Vector{GenericTrace},
     names::Maybe{AbstractVector{<:AbstractString}},
-    lines::AxisLines,
+    show_grid::Bool,
     basis_sub_graph::Maybe{SubGraph},
     values_orientation::ValuesOrientation,
     n_graphs::Integer,
@@ -1387,7 +1387,7 @@ function push_annotation_traces!(;
         value_axis = AxisConfiguration(;
             scale = ScaleConfiguration(; minimum = 0, maximum = 1),
             show_ticks = false,
-            lines,
+            show_grid,
         ),
         basis_sub_graph,
         values_orientation,
@@ -1711,7 +1711,6 @@ function bars_layout(;
             range = Range(; minimum = 0, maximum = 1),
             domain = plotly_sub_graph_domain(sub_graph),
             is_tick_axis = false,
-            is_zeroable = false,
         )
         add_sub_graph_domain_pixel_patch!(
             pixel_patches;

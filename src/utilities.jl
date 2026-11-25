@@ -603,7 +603,6 @@ const AXIS_TITLE_STANDOFF = 10
         ticks_values::Maybe{AbstractVector{<:Real}} = nothing,
         domain::Maybe{AbstractVector{<:Real}} = nothing,
         is_tick_axis::Bool = true,
-        is_zeroable::Bool = true,
         is_reversed::Bool = false,
         is_plotly_log::Bool = false,
     )::Nothing
@@ -614,7 +613,7 @@ left, or top to bottom), which is how the left (or lower) side of a mirrored bar
 shares with the other side.
 
 The `ticks_values` and `ticks_labels` (if any) give explicit ticks. Unless `is_tick_axis`, no ticks are shown at all.
-Unless `is_zeroable`, the zero line is left to Plotly (otherwise, it is shown for linear scales only).
+No zero line is drawn.
 
 If `is_plotly_log`, a `Log10Base` axis is a Plotly log axis, which picks its own ticks for the real (not log) values.
 The coordinates on such an axis must be given by [`plotly_axis_values`](@ref). The `range` is still the scaled (log)
@@ -637,7 +636,6 @@ function set_layout_axis!(
     ticks_values::Maybe{AbstractVector{<:Real}} = nothing,
     domain::Maybe{AbstractVector{<:Real}} = nothing,
     is_tick_axis::Bool = true,
-    is_zeroable::Bool = true,
     is_reversed::Bool = false,
     is_plotly_log::Bool = false,
 )::Nothing
@@ -699,8 +697,8 @@ function set_layout_axis!(
         else
             [range.minimum, range.maximum]
         end,
-        :showgrid => axis_configuration.lines == GridLines,
-        :gridcolor => axis_configuration.lines == GridLines ? axis_configuration.grid_color : nothing,
+        :showgrid => axis_configuration.show_grid,
+        :gridcolor => axis_configuration.show_grid ? axis_configuration.grid_color : nothing,
         :showticklabels => show_ticks,
         :tickprefix => (show_ticks && !is_log_axis) ? axis_ticks_prefix(axis_configuration.scale) : nothing,
         :ticksuffix => show_ticks ? axis_ticks_suffix(axis_configuration.scale) : nothing,
@@ -710,11 +708,7 @@ function set_layout_axis!(
         :tickvals => show_ticks ? ticks_values : nothing,
         :ticktext => show_ticks ? ticks_labels : nothing,
         :tickangle => (show_ticks && screen_ticks_angle != 0) ? screen_ticks_angle : nothing,
-        :zeroline => if is_zeroable
-            axis_configuration.scale.log_base === nothing && axis_configuration.lines != NoLines
-        else
-            nothing
-        end,
+        :zeroline => false,
         :domain => domain,
     )
     return nothing

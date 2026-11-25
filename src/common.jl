@@ -11,7 +11,6 @@ export AnnotationSize
 export ArrangementData
 export AutomaticColors
 export AxisConfiguration
-export AxisLines
 export BandConfiguration
 export BandsConfiguration
 export BandsData
@@ -29,7 +28,6 @@ export GenericRange
 export GenericSize
 export Graph
 export GraphSizes
-export GridLines
 export HorizontalValues
 export HoverFormat
 export LegendConfiguration
@@ -46,7 +44,6 @@ export MatrixValuesData
 export MaybePixelSize
 export MaybeRange
 export NAMED_COLOR_SCALES
-export NoLines
 export PixelRectangle
 export PixelSize
 export PlainFigure
@@ -69,7 +66,6 @@ export VectorHoverLine
 export VectorHoverValues
 export VectorValuesData
 export VerticalValues
-export ZeroLines
 export categorical_palette
 export flip_axes
 export flip_axes!
@@ -1041,23 +1037,12 @@ function Validations.validate(context::ValidationContext, scale_configuration::S
 end
 
 """
-The lines drawn across the plot along an axis:
-
-`NoLines` - No lines.
-
-`ZeroLines` - Only the line at zero, if the axis is linear and its range includes zero (a log axis has none).
-
-`GridLines` - The grid lines at the ticks, and the line at zero (the default).
-"""
-@enum AxisLines NoLines ZeroLines GridLines
-
-"""
     @kwdef mutable struct AxisConfiguration <: Validated
         scale::ScaleConfiguration = ScaleConfiguration()
         padding::GenericRange{Int} = GenericRange{Int}(0, 0)
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
-        lines::AxisLines = GridLines
+        show_grid::Bool = true
         grid_color::String = "lightgrey"
         title::Maybe{String} = nothing
     end
@@ -1072,13 +1057,13 @@ axes of the graphs which draw points of a size SomeGraphs controls are padded: p
 default to 10 pixels at each end. The padding of every other axis must be left at its default of none. Each graph
 configuration says whether its axes are padded.
 
-The `show_ticks` can be disabled, and the `lines` reduced (see [`AxisLines`](@ref)), for a cleaner (though less
-informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the tick
-labels and is measured relative to the axis (between -90 and 90): 0 keeps the text parallel to the axis and ±90 stands
-it perpendicular, positive being clockwise. By default (`nothing`) the labels are horizontal, which is the readable
-orientation for numbers regardless of the axis direction. The titles of the annotations next to the tick labels (in a
-bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles of neighbouring
-annotations don't overlap.
+The `show_ticks` and the `show_grid` (the lines across the plot at the ticks) can be disabled, for a cleaner (though
+less informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the
+tick labels and is measured relative to the axis (between -90 and 90): 0 keeps the text parallel to the axis and ±90
+stands it perpendicular, positive being clockwise. By default (`nothing`) the labels are horizontal, which is the
+readable orientation for numbers regardless of the axis direction. The titles of the annotations next to the tick labels
+(in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles of
+neighbouring annotations don't overlap.
 
 If `title` is specified, it will be shown next to the axis. However, in some cases the correct title depends on the data
 set, so you can override this in the data.
@@ -1088,7 +1073,7 @@ set, so you can override this in the data.
     padding::GenericRange{Int} = GenericRange{Int}(0, 0)
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
-    lines::AxisLines = GridLines
+    show_grid::Bool = true
     grid_color::String = "lightgrey"
     title::Maybe{String} = nothing
 end
@@ -1974,10 +1959,10 @@ function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
 end
 
 # Whether an axis configuration only uses the fields that apply to a categorical (cross-series names) axis, namely
-# `show_ticks`, `ticks_angle` and `title`; the `scale`, `lines` and `grid_color` must be left at their defaults.
+# `show_ticks`, `ticks_angle` and `title`; the `scale`, `show_grid` and `grid_color` must be left at their defaults.
 function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
     return is_default_scale(axis_configuration.scale) &&
-           axis_configuration.lines == GridLines &&
+           axis_configuration.show_grid &&
            axis_configuration.grid_color == "lightgrey"
 end
 
