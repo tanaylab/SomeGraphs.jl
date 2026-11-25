@@ -362,20 +362,20 @@ nested_test("distribution") do
                                """) graph.fig
         end
 
-        nested_test("~value_axis_padding") do
-            graph.configuration.value_axis.padding.minimum = 10
+        nested_test("~value_axis_position") do
+            graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.value_axis.position
+                               for an axis which isn't positioned
                                """) graph.fig
         end
 
-        nested_test("~density_axis_padding") do
+        nested_test("~density_axis_position") do
             graph.configuration.distribution.style = CumulativeDistribution
-            graph.configuration.density_axis.padding.maximum = 10
+            graph.configuration.density_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.density_axis.position
+                               for an axis which isn't positioned
                                """) graph.fig
         end
 
@@ -676,28 +676,28 @@ nested_test("distributions") do
                                """) graph.fig
         end
 
-        nested_test("~value_axis_padding") do
-            graph.configuration.value_axis.padding.minimum = 10
+        nested_test("~value_axis_position") do
+            graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.value_axis.position
+                               for an axis which isn't positioned
                                """) graph.fig
         end
 
-        nested_test("~density_axis_padding") do
+        nested_test("~density_axis_position") do
             graph.configuration.distribution.style = CumulativeDistribution
-            graph.configuration.density_axis.padding.maximum = 10
+            graph.configuration.density_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.density_axis.position
+                               for an axis which isn't positioned
                                """) graph.fig
         end
 
-        nested_test("~series_axis_padding") do
-            graph.configuration.series_axis.padding.minimum = 10
+        nested_test("~series_axis_position") do
+            graph.configuration.series_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.series_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.series_axis.position
+                               for an axis which isn't positioned
                                """) graph.fig
         end
 

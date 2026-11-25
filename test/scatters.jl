@@ -286,35 +286,68 @@ nested_test("points") do
         return nothing
     end
 
-    # The padding is the pixels between the range of the values and the ends of the axis.
-    nested_test("padding") do
-        graph.configuration.x_axis.padding = GenericRange{Int}(20, 5)
-
-        nested_test("range") do
-            graph.configuration.figure.size = MaybePixelSize(; width = 700, height = 450)
-            range = graph.fig.layout[:xaxis][:range]
-            pixels_per_unit = graph.sizes.plot.width / (range[2] - range[1])
-            @test isapprox((0 - range[1]) * pixels_per_unit, 20)
-            @test isapprox((range[2] - 100) * pixels_per_unit, 5)
-            return nothing
-        end
-
-        # The browser script keeps the padding exact when the plot is drawn at another size.
-        nested_test("pixels") do
-            mismatches, n_patches =
-                pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
-            @test mismatches == []
-            @test n_patches > 0
-            return nothing
-        end
+    # The plot spans exactly the range of the values.
+    nested_test("range") do
+        @test graph.fig.layout[:xaxis][:range] == [0, 100]
+        @test graph.fig.layout[:yaxis][:range] == [0, 100]
+        return nothing
     end
 
-    nested_test("!padding") do
-        graph.configuration.x_axis.padding = GenericRange{Int}(0, 0)
-        range = graph.fig.layout[:xaxis][:range]
-        @test isapprox(range[1], 0)
-        @test isapprox(range[2], 100)
+    # The markers at the ends of the range extend past the plot's border, into the margins which hold them.
+    nested_test("markers") do
+        top_of_small_markers = graph.sizes.plot.top
+        graph.configuration.points.sizes.fixed = 40
+        @test graph.fig.layout[:yaxis][:range] == [0, 100]
+        @test graph.sizes.plot.top >= top_of_small_markers + 14
         return nothing
+    end
+
+    nested_test("position") do
+        nested_test("edge") do
+            graph.configuration.x_axis.position = EdgePosition
+            graph.configuration.y_axis.position = EdgePosition
+            graph.configuration.x_axis.title = "X"
+            graph.configuration.y_axis.title = "Y"
+            test_html(graph, "points.position.edge.html")
+            return nothing
+        end
+
+        # A positioned axis keeps its title at the plot's edge.
+        nested_test("title") do
+            graph.configuration.x_axis.title = "X"
+            graph.configuration.y_axis.title = "Y"
+            test_html(graph, "points.position.title.html")
+            return nothing
+        end
+
+        # The line at 0 makes the other axis show 0.
+        nested_test("zero") do
+            graph.data.y.vector .-= 50
+            graph.configuration.x_axis.position = ZeroPosition
+            graph.configuration.y_axis.position = ZeroPosition
+            @test graph.fig.layout[:xaxis][:position] == 0.5
+            test_html(graph, "points.position.zero.html")
+            return nothing
+        end
+
+        nested_test("value") do
+            graph.configuration.x_axis.position = ValuePosition
+            graph.configuration.x_axis.position_value = 25
+
+            nested_test("()") do
+                @test graph.fig.layout[:xaxis][:position] == 0.25
+                test_html(graph, "points.position.value.html")
+                return nothing
+            end
+
+            nested_test("~range") do
+                graph.configuration.x_axis.position_value = 200
+                @test_throws chomp("""
+                                   ArgumentError: invalid graph.configuration.x_axis.position_value: 200.0
+                                   is outside the range of the other axis
+                                   """) graph.fig
+            end
+        end
     end
 
     # A figure grown to fit its least net data area lays out its side panel for the plot's real height, as it does when

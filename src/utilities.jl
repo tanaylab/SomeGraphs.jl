@@ -605,6 +605,7 @@ const AXIS_TITLE_STANDOFF = 10
         is_tick_axis::Bool = true,
         is_reversed::Bool = false,
         is_plotly_log::Bool = false,
+        line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32}} = nothing,
     )::Nothing
 
 Add a Plotly `axis` in a `layout` using the `axis_configuration`. The `axis` is the name given by [`plotly_axis`](@ref),
@@ -614,6 +615,11 @@ shares with the other side.
 
 The `ticks_values` and `ticks_labels` (if any) give explicit ticks. Unless `is_tick_axis`, no ticks are shown at all.
 No zero line is drawn.
+
+If `line_place` is given, the line of the axis is drawn across the plot at its `fraction` of it (see
+[`AxisPosition`](@ref)), with the ticks and labels on it. It is at least `least_offset` pixels from the plot's edge,
+which the margins use. The title then stays at the edge of the plot, as a text label of our own, since Plotly moves an
+axis' title with its line.
 
 If `is_plotly_log`, a `Log10Base` axis is a Plotly log axis, which picks its own ticks for the real (not log) values.
 The coordinates on such an axis must be given by [`plotly_axis_values`](@ref). The `range` is still the scaled (log)
@@ -638,6 +644,7 @@ function set_layout_axis!(
     is_tick_axis::Bool = true,
     is_reversed::Bool = false,
     is_plotly_log::Bool = false,
+    line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32}} = nothing,
 )::Nothing
     @assert axis !== nothing
     show_ticks = is_tick_axis && axis_configuration.show_ticks
@@ -668,7 +675,8 @@ function set_layout_axis!(
         labels_widths = labels_positions = Float32[]
         labels_height = labels_gap = 0
     end
-    add_labels!(
+    line_offset = line_place === nothing ? 0 : line_place.least_offset
+    labels_depth = add_labels!(
         sides_content;
         widths = labels_widths,
         positions = labels_positions,
@@ -678,11 +686,26 @@ function set_layout_axis!(
         gap = labels_gap,
         title_height = title === nothing ? 0 : PLOTLY_AXIS_TITLE_FONT_SIZE,
         standoff = AXIS_TITLE_STANDOFF,
+        line_offset,
     )
 
-    plotly_axis_title = plotly_title(title)
-    if plotly_axis_title !== nothing
-        plotly_axis_title[:standoff] = AXIS_TITLE_STANDOFF
+    if line_place === nothing
+        plotly_axis_title = plotly_title(title)
+        if plotly_axis_title !== nothing
+            plotly_axis_title[:standoff] = AXIS_TITLE_STANDOFF
+        end
+    else
+        plotly_axis_title = nothing
+        if title !== nothing
+            push_edge_axis_title!(
+                layout;
+                axis,
+                title,
+                domain,
+                is_vertical_axis,
+                shift = labels_depth + AXIS_TITLE_STANDOFF,
+            )
+        end
     end
 
     # Plotly runs an axis backwards when its range is given in descending order.
@@ -710,6 +733,44 @@ function set_layout_axis!(
         :tickangle => (show_ticks && screen_ticks_angle != 0) ? screen_ticks_angle : nothing,
         :zeroline => false,
         :domain => domain,
+        :anchor => line_place === nothing ? nothing : "free",
+        :position => line_place === nothing ? nothing : line_place.fraction,
+        :showline => line_place === nothing ? nothing : true,
+    )
+    return nothing
+end
+
+# Add the `title` of an `axis` to the `layout` as a text label at the edge of the plot, `shift` pixels beyond it,
+# centered along the axis' `domain`. The label is named after the axis (e.g. `xaxis title`), so it can be found again.
+function push_edge_axis_title!(
+    layout::Layout;
+    axis::AbstractString,
+    title::AbstractString,
+    domain::Maybe{AbstractVector{<:Real}},
+    is_vertical_axis::Bool,
+    shift::Real,
+)::Nothing
+    center = domain === nothing ? 0.5 : (domain[1] + domain[2]) / 2
+    if !haskey(layout.fields, :annotations)
+        layout[:annotations] = []
+    end
+    push!(
+        layout[:annotations],
+        Dict{Symbol, Any}(
+            :name => "$(axis) title",
+            :text => title,
+            :font => Dict(:size => PLOTLY_AXIS_TITLE_FONT_SIZE),
+            :textangle => is_vertical_axis ? -90 : nothing,
+            :x => is_vertical_axis ? 0 : center,
+            :y => is_vertical_axis ? center : 0,
+            :xanchor => is_vertical_axis ? "right" : "center",
+            :yanchor => is_vertical_axis ? "middle" : "top",
+            :xshift => is_vertical_axis ? -shift : nothing,
+            :yshift => is_vertical_axis ? nothing : -shift,
+            :xref => "paper",
+            :yref => "paper",
+            :showarrow => false,
+        ),
     )
     return nothing
 end
@@ -1481,7 +1542,8 @@ function add_labels!(
     gap::Real,
     title_height::Real = 0,
     standoff::Real = 0,
-)::Nothing
+    line_offset::Real = 0,
+)::Float64
     @assert length(widths) == length(positions)
     least_length = is_vertical_axis ? sides_content.least_plot_size.height : sides_content.least_plot_size.width
     depth = 0.0
@@ -1497,7 +1559,8 @@ function add_labels!(
         after = max(after, extent.after - after_distance)
     end
 
-    depth += gap
+    labels_depth = max(0.0, depth + gap - line_offset)
+    depth = labels_depth
     if title_height > 0
         depth += standoff + title_height
     end
@@ -1509,6 +1572,33 @@ function add_labels!(
         sides_content.bottom = max(sides_content.bottom, depth)
         sides_content.left = max(sides_content.left, before)
         sides_content.right = max(sides_content.right, after)
+    end
+    return labels_depth
+end
+
+# Grow the sides of the `sides_content` to hold markers which extend past the plot's border. A marker of a radius (in
+# pixels) at a fraction (from 0 to 1) of the plot along each axis reaches past a side by its radius less its distance
+# from that side, in the least plot. Without `y_fractions` (e.g., when Plotly stacks the values), the markers may be
+# anywhere along the y axis.
+function add_markers!(
+    sides_content::SidesContent;
+    x_fractions::AbstractVector{<:Real},
+    y_fractions::Maybe{AbstractVector{<:Real}},
+    radii::AbstractVector{<:Real},
+)::Nothing
+    @assert length(x_fractions) == length(radii)
+    @assert y_fractions === nothing || length(y_fractions) == length(radii)
+    least_width = sides_content.least_plot_size.width
+    least_height = sides_content.least_plot_size.height
+    for (index, radius) in enumerate(radii)
+        x_fraction = x_fractions[index]
+        sides_content.left = max(sides_content.left, radius - x_fraction * least_width)
+        sides_content.right = max(sides_content.right, radius - (1 - x_fraction) * least_width)
+        y_fraction = y_fractions === nothing ? nothing : y_fractions[index]
+        sides_content.bottom =
+            max(sides_content.bottom, y_fraction === nothing ? radius : radius - y_fraction * least_height)
+        sides_content.top =
+            max(sides_content.top, y_fraction === nothing ? radius : radius - (1 - y_fraction) * least_height)
     end
     return nothing
 end
@@ -1833,8 +1923,7 @@ const MAX_LAYOUT_PASSES = 4
 # Add to the `pixel_patches` a scalar of this `name`, computed from the plot's length `L` in pixels along the `axis`
 # (`"x"` or `"y"`). By default it is `1 / L`. With `entries` it is `entries / (part[1] * L + part[2] - gap_pixels)`: the
 # data units per pixel of something which spans `entries` data units over its own part of the axis, which is
-# `part[1] * L + part[2]` pixels, less the `gap_pixels` (e.g. the entries of a side of a heatmap, and its gaps; or the
-# range of an axis, and its padding).
+# `part[1] * L + part[2]` pixels, less the `gap_pixels` (e.g. the entries of a side of a heatmap, and its gaps).
 function add_pixel_scalar!(
     pixel_patches::PixelPatches,
     name::AbstractString;
@@ -2352,8 +2441,7 @@ end
     )::Range
 
 Compute the final range given the `implicit_scaled_range` computed from the values and the explicit `minimum` and
-`maximum` of the `scale_configuration` (of the `axis_configuration`). This doesn't include the `padding` of the axis,
-which depends on its length in pixels, so it is added when the graph is laid out.
+`maximum` of the `scale_configuration` (of the `axis_configuration`). The plot spans exactly this range.
 """
 function final_scaled_range(implicit_scaled_range::MaybeRange, scale_configuration::ScaleConfiguration)::Range
     @assert implicit_scaled_range.minimum !== nothing
@@ -2385,19 +2473,69 @@ function final_scaled_range(
     return final_scaled_range(implicit_scaled_range, axis_configuration.scale)
 end
 
-# The (scaled) `range` of an axis which is `pixel_length` pixels long, grown at each end so its `padding` is that many
-# pixels there.
-function padded_range(range::Range, axis_configuration::AxisConfiguration; pixel_length::Real)::Range
-    padding = axis_configuration.padding
-    if padding.minimum == 0 && padding.maximum == 0
-        return range
+# The scaled 0 of a `scale_configuration`, or `nothing` if it is a log scale, which can't show 0.
+function scaled_zero(scale_configuration::ScaleConfiguration)::Maybe{Float32}
+    if scale_configuration.log_base !== nothing
+        return nothing
+    else
+        return Float32(scale_axis_value(scale_configuration, 0; clamp = false))
     end
-    @assert pixel_length > padding.minimum + padding.maximum
-    span_per_pixel = (range.maximum - range.minimum) / (pixel_length - padding.minimum - padding.maximum)
-    return Range(;
-        minimum = range.minimum - padding.minimum * span_per_pixel,
-        maximum = range.maximum + padding.maximum * span_per_pixel,
-    )
+end
+
+# The (scaled) `range` of an axis with a `scale_configuration`, widened to include its 0, for the line of the other axis
+# at a `ZeroPosition`. An explicit bound of the scale wins, and a log scale can't show 0, so these leave it as is.
+function zero_forced_range(range::Range, scale_configuration::ScaleConfiguration)::Range
+    zero = scaled_zero(scale_configuration)
+    if zero === nothing
+        return range
+    else
+        return Range(;
+            minimum = scale_configuration.minimum === nothing ? min(range.minimum, zero) : range.minimum,
+            maximum = scale_configuration.maximum === nothing ? max(range.maximum, zero) : range.maximum,
+        )
+    end
+end
+
+# Where the line of the `field` axis of a graph, with an `axis_configuration`, is drawn across the other axis, or
+# `nothing` for an `EdgePosition`. The other axis has an `other_axis_configuration`, spans the (scaled) `other_range`
+# (which includes the 0 of a `ZeroPosition` if it can, see `zero_forced_range`), and is at least
+# `other_least_pixel_length` pixels long. The `fraction` places the line in the plot. The `least_offset` is its distance
+# in pixels from the plot's edge in the least plot, a lower bound which doesn't depend on the plot's size.
+function axis_line_place(
+    axis_configuration::AxisConfiguration;
+    field::AbstractString,
+    other_axis_configuration::AxisConfiguration,
+    other_range::Range,
+    other_least_pixel_length::Real,
+)::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32}}
+    position = axis_configuration.position
+    if position == EdgePosition
+        return nothing
+    elseif position == MinimumPosition
+        value = other_range.minimum
+    elseif position == ZeroPosition
+        zero = scaled_zero(other_axis_configuration.scale)
+        is_zero_shown = zero !== nothing && other_range.minimum <= zero <= other_range.maximum
+        value = is_zero_shown ? zero : other_range.minimum
+    elseif position == ValuePosition
+        position_value = axis_configuration.position_value
+        @assert position_value !== nothing
+        value = scale_axis_value(other_axis_configuration.scale, position_value; clamp = false)
+    else
+        @assert false
+    end
+
+    span = other_range.maximum - other_range.minimum
+    fraction = span > 0 ? (value - other_range.minimum) / span : 0.0
+    if !(0 <= fraction <= 1)
+        throw(
+            ArgumentError(
+                "invalid graph.configuration.$(field).position_value: $(axis_configuration.position_value)\n" *
+                "is outside the range of the other axis",
+            ),
+        )
+    end
+    return (; fraction = Float32(fraction), least_offset = Float32(fraction * other_least_pixel_length))
 end
 
 """
@@ -4032,38 +4170,6 @@ function add_sub_graph_domain_pixel_patch!(
     add_pixel_scalar!(pixel_patches, scalar; axis = axis_letter)
     base, rate = affine_coefficients(domain_of, 1 / pixel_length, 1 / (2 * pixel_length))
     add_pixel_patch!(pixel_patches; path = "$(axis).domain", scalar, base, rate)
-    return nothing
-end
-
-# Add to the `pixel_patches` (unless they are `nothing`, or the axis isn't padded) how `SOME_GRAPHS_SCRIPT` keeps the
-# `padding` of the `axis` exact when the plot is drawn at another size. Its unpadded `range` spans the plot's length.
-function add_padded_range_pixel_patch!(
-    pixel_patches::Maybe{PixelPatches};
-    axis::AbstractString,
-    range::Range,
-    axis_configuration::AxisConfiguration,
-)::Nothing
-    padding = axis_configuration.padding
-    if pixel_patches === nothing || (padding.minimum == 0 && padding.maximum == 0)
-        return nothing
-    end
-
-    scalar = "$(axis).padding"
-    add_pixel_scalar!(
-        pixel_patches,
-        scalar;
-        axis = axis[1:1],
-        entries = range.maximum - range.minimum,
-        gap_pixels = padding.minimum + padding.maximum,
-        part = Float32[1, 0],
-    )
-    add_pixel_patch!(
-        pixel_patches;
-        path = "$(axis).range",
-        scalar,
-        base = [range.minimum, range.maximum],
-        rate = [-padding.minimum, padding.maximum],
-    )
     return nothing
 end
 

@@ -40,19 +40,19 @@ nested_test("bars") do
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
-        nested_test("~bar_axis_padding") do
-            graph.configuration.bar_axis.padding.minimum = 10
+        nested_test("~bar_axis_position") do
+            graph.configuration.bar_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.bar_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.bar_axis.position
+                               for an axis which isn't positioned
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
-        nested_test("~value_axis_padding") do
-            graph.configuration.value_axis.padding.maximum = 10
+        nested_test("~value_axis_position") do
+            graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.value_axis.position
+                               for an axis which isn't positioned
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
@@ -654,19 +654,19 @@ nested_test("series_bars") do
     end
 
     nested_test("invalid") do
-        nested_test("~bar_axis_padding") do
-            graph.configuration.bar_axis.padding.minimum = 10
+        nested_test("~bar_axis_position") do
+            graph.configuration.bar_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.bar_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.bar_axis.position
+                               for an axis which isn't positioned
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
-        nested_test("~value_axis_padding") do
-            graph.configuration.value_axis.padding.maximum = 10
+        nested_test("~value_axis_position") do
+            graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.padding
-                               for an axis which isn't padded
+                               ArgumentError: specified graph.configuration.value_axis.position
+                               for an axis which isn't positioned
                                """) validate(ValidationContext(["graph"]), graph)
         end
 

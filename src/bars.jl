@@ -26,7 +26,7 @@ import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
-import ..Common.validate_unpadded_axis
+import ..Common.validate_unpositioned_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -107,8 +107,7 @@ The `value_axis` always shows zero, which is where a bar is measured from, howev
 bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`)
 overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown.
 
-Neither axis is padded (see [`AxisConfiguration`](@ref)), since a bar has no marker to keep clear of the plot's border.
-Both must keep their default padding of none.
+Neither axis is positioned (see [`AxisConfiguration`](@ref)), so both must keep their default `EdgePosition`.
 """
 @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -138,7 +137,7 @@ function validate_bar_axis(context::ValidationContext, bar_axis::AxisConfigurati
             ),
         )
     end
-    validate_unpadded_axis(context, "bar_axis", bar_axis)
+    validate_unpositioned_axis(context, "bar_axis", bar_axis)
 
     return nothing
 end
@@ -146,7 +145,7 @@ end
 function Validations.validate(context::ValidationContext, configuration::BarsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "value_axis", configuration.value_axis)
-    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
+    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
     validate_bar_axis(context, configuration.bar_axis)
     validate_field(context, "value_bands", configuration.value_bands)
     validate_field(context, "colors", configuration.colors)
@@ -455,8 +454,7 @@ Without separate sub-graphs all the pairs share the same two value axes and are 
 `stacking`). With them, each pair is a sub-graph, with two value axes of its own, and the `sub_graphs.gap` separates the
 pairs.
 
-Neither axis is padded (see [`AxisConfiguration`](@ref)), since a bar has no marker to keep clear of the plot's border.
-Both must keep their default padding of none.
+Neither axis is positioned (see [`AxisConfiguration`](@ref)), so both must keep their default `EdgePosition`.
 """
 @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -478,7 +476,7 @@ end
 function Validations.validate(context::ValidationContext, configuration::SeriesBarsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "value_axis", configuration.value_axis)
-    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
+    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
     validate_bar_axis(context, configuration.bar_axis)
     validate_field(context, "bars", configuration.bars)
     validate_field(context, "annotations", configuration.annotations)

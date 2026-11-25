@@ -431,21 +431,27 @@ nested_test("common") do
                                """) validate(context, axis)
         end
 
-        nested_test("padding") do
-            nested_test("minimum") do
-                axis.padding.minimum = -1
-                @test_throws chomp("""
-                                   ArgumentError: too low axis.padding.minimum: -1
-                                   is not at least: 0
-                                   """) validate(context, axis)
+        nested_test("position") do
+            nested_test("!value") do
+                axis.position = ValuePosition
+                @test_throws "ArgumentError: must specify axis.position_value for a ValuePosition" validate(
+                    context,
+                    axis,
+                )
             end
 
-            nested_test("maximum") do
-                axis.padding.maximum = -1
-                @test_throws chomp("""
-                                   ArgumentError: too low axis.padding.maximum: -1
-                                   is not at least: 0
-                                   """) validate(context, axis)
+            nested_test("~value") do
+                axis.position_value = 1
+                @test_throws "ArgumentError: can't specify axis.position_value w/o a ValuePosition" validate(
+                    context,
+                    axis,
+                )
+            end
+
+            nested_test("~finite") do
+                axis.position = ValuePosition
+                axis.position_value = Inf
+                @test_throws "ArgumentError: non-finite axis.position_value: Inf" validate(context, axis)
             end
         end
 

@@ -35,7 +35,7 @@ import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
-import ..Common.validate_unpadded_axis
+import ..Common.validate_unpositioned_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -195,8 +195,7 @@ its `percent` requires the `distribution.normalize`. The `cumulative_bands` are 
 `distribution.style` is `CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of
 the `distribution.normalize` and `density_axis.scale.percent` settings.
 
-Neither axis is padded (see [`AxisConfiguration`](@ref)), since Plotly draws the distributions (including the size of
-any outlier points), so both must keep their default padding of none.
+Neither axis is positioned (see [`AxisConfiguration`](@ref)), so both must keep their default `EdgePosition`.
 """
 @kwdef mutable struct DistributionGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -232,8 +231,8 @@ function Validations.validate(
         )
     end
 
-    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
-    validate_unpadded_axis(context, "density_axis", configuration.density_axis)
+    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
+    validate_unpositioned_axis(context, "density_axis", configuration.density_axis)
 
     if configuration.distribution.style ∉ (HistogramDistribution, CumulativeDistribution) &&
        !is_default_axis(configuration.density_axis)
@@ -297,8 +296,8 @@ the sub-graphs). Only its `show_ticks` (whether to show the names), `ticks_angle
 parallel to the axis, as if they were its title) and `title` are used; the numeric and grid fields are not applicable.
 Otherwise, the `series_axis` must be left at its default.
 
-No axis is padded, as in the single-distribution graph (see [`AxisConfiguration`](@ref)), so all three must keep their
-default padding of none.
+No axis is positioned, as in the single-distribution graph (see [`AxisConfiguration`](@ref)), so all three must keep
+their default `EdgePosition`.
 """
 @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -345,9 +344,9 @@ function Validations.validate(
         )
     end
 
-    validate_unpadded_axis(context, "value_axis", configuration.value_axis)
-    validate_unpadded_axis(context, "density_axis", configuration.density_axis)
-    validate_unpadded_axis(context, "series_axis", configuration.series_axis)
+    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
+    validate_unpositioned_axis(context, "density_axis", configuration.density_axis)
+    validate_unpositioned_axis(context, "series_axis", configuration.series_axis)
 
     if configuration.distribution.style ∉ (HistogramDistribution, CumulativeDistribution) &&
        !is_default_axis(configuration.density_axis)

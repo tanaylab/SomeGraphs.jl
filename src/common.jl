@@ -11,6 +11,7 @@ export AnnotationSize
 export ArrangementData
 export AutomaticColors
 export AxisConfiguration
+export AxisPosition
 export BandConfiguration
 export BandsConfiguration
 export BandsData
@@ -22,6 +23,7 @@ export DEFAULT_HOVER_FORMAT
 export DashDotLine
 export DashLine
 export DotLine
+export EdgePosition
 export FigureConfiguration
 export FigureKind
 export GenericRange
@@ -38,6 +40,7 @@ export Log2Base
 export LogBase
 export MarginsConfiguration
 export MatrixEntitiesData
+export MinimumPosition
 export MatrixHoverLine
 export MatrixHoverValues
 export MatrixValuesData
@@ -60,12 +63,14 @@ export StackValues
 export Stacking
 export StaticFigure
 export SubGraphsConfiguration
+export ValuePosition
 export ValuesOrientation
 export VectorEntitiesData
 export VectorHoverLine
 export VectorHoverValues
 export VectorValuesData
 export VerticalValues
+export ZeroPosition
 export categorical_palette
 export flip_axes
 export flip_axes!
@@ -1037,9 +1042,24 @@ function Validations.validate(context::ValidationContext, scale_configuration::S
 end
 
 """
+Where the line of an axis is drawn, with its ticks and their labels, across the other axis:
+
+`EdgePosition` - No line. The ticks and labels are at the edge of the plot.
+
+`MinimumPosition` - At the minimum of the other axis' values.
+
+`ZeroPosition` - At the other axis' 0, which is forced into its range. If 0 can't be shown (a log axis, or an explicit
+range which excludes it), at the minimum of the other axis' values.
+
+`ValuePosition` - At the `position_value` of the other axis, which must be in its range.
+"""
+@enum AxisPosition EdgePosition MinimumPosition ZeroPosition ValuePosition
+
+"""
     @kwdef mutable struct AxisConfiguration <: Validated
         scale::ScaleConfiguration = ScaleConfiguration()
-        padding::GenericRange{Int} = GenericRange{Int}(0, 0)
+        position::AxisPosition = EdgePosition
+        position_value::Maybe{Float32} = nothing
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
         show_grid::Bool = true
@@ -1050,12 +1070,14 @@ end
 Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
 in (see [`ScaleConfiguration`](@ref)); the rest says how the axis is drawn.
 
-The `padding` is the pixels between the range of the values and the ends of the axis: its `minimum` is at the low end,
-and its `maximum` at the high end. It keeps round markers at the extreme values from being clipped by the plot border.
-It is applied in the scaled (e.g. log) space, after the `minimum` and `maximum` of the `scale` are determined. Only the
-axes of the graphs which draw points of a size SomeGraphs controls are padded: points, line and lines graphs, which
-default to 10 pixels at each end. The padding of every other axis must be left at its default of none. Each graph
-configuration says whether its axes are padded.
+The plot spans exactly the range of the values, after the `minimum` and `maximum` of the `scale` are applied. Markers of
+points at the ends of the range aren't clipped: they extend past the plot's border, and the margins grow to hold them.
+
+The `position` is where the line of the axis is drawn, with its ticks and their labels, across the other axis (see
+[`AxisPosition`](@ref)); the `position_value` is given only with `ValuePosition`, in the other axis' values. The title
+of a positioned axis stays at the edge of the plot. Only the axes of points, line and lines graphs are positioned, at
+the minimum of the other axis by default. The position of every other axis must be left at its default of
+`EdgePosition`. Each graph configuration says whether its axes are positioned.
 
 The `show_ticks` and the `show_grid` (the lines across the plot at the ticks) can be disabled, for a cleaner (though
 less informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the
@@ -1070,7 +1092,8 @@ set, so you can override this in the data.
 """
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
-    padding::GenericRange{Int} = GenericRange{Int}(0, 0)
+    position::AxisPosition = EdgePosition
+    position_value::Maybe{Float32} = nothing
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
     show_grid::Bool = true
@@ -1086,15 +1109,16 @@ end
 function Validations.validate(context::ValidationContext, axis_configuration::AxisConfiguration)::Nothing
     validate_field(context, "scale", axis_configuration.scale)
 
-    validate_in(context, "padding") do
-        for (field, value) in
-            (("minimum", axis_configuration.padding.minimum), ("maximum", axis_configuration.padding.maximum))
-            validate_in(context, field) do
-                validate_is_at_least(context, value, 0)
-                return nothing
-            end
+    if axis_configuration.position == ValuePosition
+        if axis_configuration.position_value === nothing
+            throw(ArgumentError("must specify $(location(context)).position_value for a ValuePosition"))
         end
-        return nothing
+        validate_in(context, "position_value") do
+            validate_is_finite(context, axis_configuration.position_value)
+            return nothing
+        end
+    elseif axis_configuration.position_value !== nothing
+        throw(ArgumentError("can't specify $(location(context)).position_value w/o a ValuePosition"))
     end
 
     if axis_configuration.ticks_angle !== nothing
@@ -1966,7 +1990,7 @@ function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
            axis_configuration.grid_color == "lightgrey"
 end
 
-# Whether an axis configuration is left at its defaults (other than its `padding`, which is validated on its own).
+# Whether an axis configuration is left at its defaults (other than its `position`, which is validated on its own).
 function is_default_axis(axis_configuration::AxisConfiguration)::Bool
     return is_categorical_axis(axis_configuration) &&
            axis_configuration.show_ticks &&
@@ -1974,15 +1998,14 @@ function is_default_axis(axis_configuration::AxisConfiguration)::Bool
            axis_configuration.title === nothing
 end
 
-# Validate that the `field` axis, which isn't padded, has no `padding`.
-function validate_unpadded_axis(
+# Validate that the `axis_configuration` of a `field` of a graph whose axes aren't positioned is left at `EdgePosition`.
+function validate_unpositioned_axis(
     context::ValidationContext,
     field::AbstractString,
     axis_configuration::AxisConfiguration,
 )::Nothing
-    padding = axis_configuration.padding
-    if padding.minimum != 0 || padding.maximum != 0
-        throw(ArgumentError("specified $(location(context)).$(field).padding\nfor an axis which isn't padded"))
+    if axis_configuration.position != EdgePosition
+        throw(ArgumentError("specified $(location(context)).$(field).position\nfor an axis which isn't positioned"))
     end
     return nothing
 end

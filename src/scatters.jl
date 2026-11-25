@@ -40,14 +40,15 @@ import ..Utilities.FAR_TRACE_RANGE_SPANS
 import ..Utilities.PixelPatches
 import ..Utilities.SIZES_LEGEND_ORDER
 import ..Utilities.SidePanelItem
-import ..Utilities.add_padded_range_pixel_patch!
+import ..Utilities.add_markers!
+import ..Utilities.axis_line_place
 import ..Utilities.categorical_legend_labels
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
 import ..Utilities.legend_side_panel_item
-import ..Utilities.padded_range
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
+import ..Utilities.zero_forced_range
 import ..Validations.Maybe
 
 """
@@ -97,8 +98,8 @@ end
 """
     @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
-        y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+        x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
         same_scale::Bool = false
         points::ScattersConfiguration = ScattersConfiguration()
         points_title::Maybe{String} = nothing
@@ -143,9 +144,11 @@ axes to have the same `log_base` and `percent`.
 A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
 place.
 
-Both axes are padded (see [`AxisConfiguration`](@ref)), so the points at the extreme values (and the arrows of points
-outside an explicit range) aren't clipped by the plot's border. With `same_scale`, the padding is exact only for the
-size the figure is built for, since Plotly widens one of the axes to fit the plot's shape.
+The points at the extreme values aren't clipped by the plot's border: they extend past it, and the margins grow to hold
+them. The arrow of a point outside an explicit range ends at the plot's border, inside the plot.
+
+Both axes are positioned (see [`AxisConfiguration`](@ref)). By default, the line of each axis is at the minimum of
+the other axis' values.
 
 !!! note
 
@@ -159,8 +162,8 @@ size the figure is built for, since Plotly widens one of the axes to fit the plo
 """
 @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
-    y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+    x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+    y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
     same_scale::Bool = false
     points::ScattersConfiguration = ScattersConfiguration()
     points_title::Maybe{String} = nothing
@@ -758,6 +761,77 @@ end
     outline_color::String
 end
 
+# Plotly's default size of a marker (in pixels), when its size isn't set.
+const PLOTLY_MARKER_SIZE = 6
+
+# The markers of a scatter graph, which may extend past the plot's border: the scaled `xs` and `ys` of each marker (`ys`
+# is `nothing` when Plotly stacks the values), and its `radii` in pixels.
+@kwdef struct ScatterMarkers
+    xs::Vector{Float32}
+    ys::Maybe{Vector{Float32}}
+    radii::Vector{Float32}
+end
+
+# The size in pixels of the `index`-th of the `configured` scatters.
+function configured_pixel_size(configured::ConfiguredScatters, index::Integer)::Float32
+    pixel_size = configured.pixel_size
+    if pixel_size !== nothing
+        return pixel_size
+    else
+        pixel_sizes = configured.pixel_sizes
+        @assert pixel_sizes !== nothing
+        return pixel_sizes[index]
+    end
+end
+
+# The markers of the shown points of a points graph, which are as large as their borders, if `configured_borders` are
+# drawn. A clamped point is an arrow whose tip is at the plot's border, so it doesn't extend past it.
+function points_markers(;
+    scaled_points_xs::ScaledData,
+    scaled_points_ys::ScaledData,
+    configured_points::ConfiguredScatters,
+    configured_borders::Maybe{ConfiguredScatters},
+)::ScatterMarkers
+    x_clampings = scaled_points_xs.clamping_per_value
+    y_clampings = scaled_points_ys.clamping_per_value
+    @assert x_clampings !== nothing && y_clampings !== nothing
+    markers = ScatterMarkers(; xs = Float32[], ys = Float32[], radii = Float32[])
+    for index in eachindex(scaled_points_xs.values)
+        if prefer_data(configured_points.mask, index, true) &&
+           x_clampings[index] == NotClamped &&
+           y_clampings[index] == NotClamped
+            # An outline is centered on the marker's edge, so half of it is outside the marker.
+            radius = (configured_pixel_size(configured_points, index) + configured_points.outline_width) / 2
+            if configured_borders !== nothing && prefer_data(configured_borders.mask, index, true)
+                border_radius =
+                    (configured_pixel_size(configured_borders, index) + configured_borders.outline_width) / 2
+                radius = max(radius, border_radius)
+            end
+            push!(markers.xs, scaled_points_xs.values[index])
+            push!(markers.ys, scaled_points_ys.values[index])
+            push!(markers.radii, radius)
+        end
+    end
+    return markers
+end
+
+# The markers of the shown points of a line, of the `points_size` (or Plotly's default). When Plotly stacks the lines
+# (`is_stacked`), the y of each marker isn't known.
+function line_markers(;
+    shown_points_xs::AbstractVector{<:Maybe{Real}},
+    shown_points_ys::AbstractVector{<:Maybe{Real}},
+    points_size::Maybe{Real},
+    is_stacked::Bool = false,
+)::ScatterMarkers
+    radius = Float32(something(points_size, PLOTLY_MARKER_SIZE) / 2)
+    indices = [index for index in eachindex(shown_points_xs) if shown_points_xs[index] !== nothing]
+    return ScatterMarkers(;
+        xs = Float32[shown_points_xs[index] for index in indices],
+        ys = is_stacked ? nothing : Float32[shown_points_ys[index] for index in indices],
+        radii = fill(radius, length(indices)),
+    )
+end
+
 function configured_scatters(;
     legend_group::AbstractString,
     scatters_configuration::ScattersConfiguration,
@@ -929,11 +1003,13 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges)
     end
 
-    if borders.colors.vector !== nothing ||
-       borders.sizes.vector !== nothing ||
-       borders.mask !== nothing ||
-       graph.configuration.borders.colors.fixed !== nothing ||
-       graph.configuration.borders.sizes.fixed !== nothing
+    are_borders_drawn =
+        borders.colors.vector !== nothing ||
+        borders.sizes.vector !== nothing ||
+        borders.mask !== nothing ||
+        graph.configuration.borders.colors.fixed !== nothing ||
+        graph.configuration.borders.sizes.fixed !== nothing
+    if are_borders_drawn
         push_points_traces!(;
             traces,
             scaled_points_xs,
@@ -981,6 +1057,12 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
 
     has_hovers = points_hovers !== nothing
     has_legend = n_legends > 0
+    markers = points_markers(;
+        scaled_points_xs,
+        scaled_points_ys,
+        configured_points,
+        configured_borders = are_borders_drawn ? configured_borders : nothing,
+    )
     # The traces of the legends of sizes, which each pass of the layout makes anew; the last pass is the final one.
     sizes_legends_traces = Ref(GenericTrace[])
     # Each pass of the layout records its own pixel patches; the last pass is the final one.
@@ -996,7 +1078,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             has_legend,
             has_hovers,
             sides_content,
-            pixel_patches = final_pixel_patches[],
+            markers,
         )
 
         set_layout_selection!(layout, graph)
@@ -1457,6 +1539,8 @@ function push_points_trace!(;
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
             hoverinfo = hovers === nothing ? "none" : nothing,
             mode = "markers",
+            # Markers at the plot's border extend past it, into the margins which hold them.
+            cliponaxis = false,
         )::GenericTrace{Dict{Symbol, Any}}
     end
 
@@ -1499,8 +1583,8 @@ end
 """
     @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
-        y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+        x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
         same_scale::Bool = false
         line::LineConfiguration = LineConfiguration()
         show_points::Bool = false
@@ -1518,12 +1602,12 @@ If `show_points` is set, each point is drawn, using the `points_size` and/or `po
 `points_title` (if any) titles the names of the points in their hovers, as `title: name`. The bands and `same_scale` are
 similar to [`PointsGraphConfiguration`](@ref).
 
-Both axes are padded, as in [`PointsGraphConfiguration`](@ref).
+Both axes are positioned, as in [`PointsGraphConfiguration`](@ref).
 """
 @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
-    y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+    x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+    y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
     same_scale::Bool = false
     line::LineConfiguration = LineConfiguration()
     show_points::Bool = false
@@ -1712,10 +1796,16 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
         is_plotly_log = true,
     )
 
-    # Each pass of the layout records its own pixel patches; the last pass is the final one.
-    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
+    if graph.configuration.show_points
+        markers = line_markers(;
+            shown_points_xs = shown_points_xs.values,
+            shown_points_ys = shown_points_ys.values,
+            points_size = graph.configuration.points_size,
+        )
+    else
+        markers = nothing
+    end
     final_layout = finalize_layout(graph) do graph, plot_size
-        final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         sides_content = SidesContent(graph; plot_size)
         layout = scatters_layout(;
             graph,
@@ -1725,13 +1815,12 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
             has_legend = false,
             has_hovers = hovers !== nothing,
             sides_content,
-            pixel_patches = final_pixel_patches[],
+            markers,
         )
         set_layout_margins!(layout, graph.configuration.figure, sides_content)
         fit_same_scale_domains!(layout, graph.configuration)
         return layout
     end
-    set_layout_pixel_patches!(final_layout, final_pixel_patches[])
 
     return plotly_figure(traces, final_layout)
 end
@@ -1739,8 +1828,8 @@ end
 """
     @kwdef mutable struct LinesGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
-        x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
-        y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+        x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
         same_scale::Bool = false
         line::LineConfiguration = LineConfiguration()
         show_points::Bool = false
@@ -1763,13 +1852,12 @@ If `stacking` is specified, we stack the values on top of each other. Stacking c
 Stacking inserts points into the lines, so the points of the lines can't have names or hovers. With `StackFractions`,
 the (scaled) values must not be negative.
 
-Both axes are padded, as in [`PointsGraphConfiguration`](@ref). With `StackFractions`, the `y_axis` is padded beyond 0
-and 1 (or 0% and 100%).
+Both axes are positioned, as in [`PointsGraphConfiguration`](@ref).
 """
 @kwdef mutable struct LinesGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
-    x_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
-    y_axis::AxisConfiguration = AxisConfiguration(; padding = GenericRange{Int}(10, 10))
+    x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+    y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
     same_scale::Bool = false
     line::LineConfiguration = LineConfiguration()
     show_points::Bool = false
@@ -2185,6 +2273,12 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
     end
 
     has_hovers = false
+    is_stacked = graph.configuration.stacking !== nothing
+    if graph.configuration.show_points
+        markers = ScatterMarkers(; xs = Float32[], ys = is_stacked ? nothing : Float32[], radii = Float32[])
+    else
+        markers = nothing
+    end
     for (position, line_index) in enumerate(lines_indices)
         line = lines[line_index]
 
@@ -2198,6 +2292,20 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
             values = scaled_lines_points_ys[position],
             range = scaled_ys_range,
         )
+
+        if markers !== nothing
+            line_marks = line_markers(;
+                shown_points_xs = line_points_xs.values,
+                shown_points_ys = line_points_ys.values,
+                points_size = prefer_data(line.points_size, graph.configuration.points_size),
+                is_stacked,
+            )
+            append!(markers.xs, line_marks.xs)
+            if markers.ys !== nothing
+                append!(markers.ys, line_marks.ys)
+            end
+            append!(markers.radii, line_marks.radii)
+        end
 
         if !graph.configuration.line.is_filled
             fill_mode = "none"
@@ -2290,7 +2398,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 has_legend = graph.configuration.legend.show,
                 has_hovers,
                 sides_content,
-                pixel_patches = final_pixel_patches[],
+                markers,
             )
 
             if graph.configuration.legend.show
@@ -2512,6 +2620,8 @@ function push_line_trace!(;
             fill,
             stackgroup = stack_group,
             groupnorm = group_norm,
+            # Markers at the plot's border extend past it, into the margins which hold them.
+            cliponaxis = false,
         )::GenericTrace{Dict{Symbol, Any}},
     )
 
@@ -2540,7 +2650,7 @@ function scatters_layout(;
     has_legend::Bool,
     has_hovers::Bool = false,
     sides_content::SidesContent,
-    pixel_patches::Maybe{PixelPatches} = nothing,
+    markers::Maybe{ScatterMarkers} = nothing,
 )::Layout
     layout = plotly_layout(
         graph.configuration.figure;
@@ -2552,10 +2662,23 @@ function scatters_layout(;
     )
 
     x_axis_title, y_axis_title = data_axes_titles(graph)
-    padded_xs_range =
-        padded_range(scaled_xs_range, graph.configuration.x_axis; pixel_length = sides_content.plot_size.width)
-    padded_ys_range =
-        padded_range(scaled_ys_range, graph.configuration.y_axis; pixel_length = sides_content.plot_size.height)
+    x_axis = graph.configuration.x_axis
+    y_axis = graph.configuration.y_axis
+
+    # The line of an axis at a `ZeroPosition` is at the other axis' 0, so that axis shows it if it can.
+    shown_xs_range =
+        y_axis.position == ZeroPosition ? zero_forced_range(scaled_xs_range, x_axis.scale) : scaled_xs_range
+    shown_ys_range =
+        x_axis.position == ZeroPosition ? zero_forced_range(scaled_ys_range, y_axis.scale) : scaled_ys_range
+
+    if markers !== nothing
+        add_markers!(
+            sides_content;
+            x_fractions = range_fractions(markers.xs, shown_xs_range),
+            y_fractions = markers.ys === nothing ? nothing : range_fractions(markers.ys, shown_ys_range),
+            radii = markers.radii,
+        )
+    end
 
     set_layout_axis!(
         layout,
@@ -2563,8 +2686,15 @@ function scatters_layout(;
         graph.configuration.x_axis;
         sides_content,
         title = prefer_data(x_axis_title, graph.configuration.x_axis.title),
-        range = padded_xs_range,
+        range = shown_xs_range,
         is_plotly_log = true,
+        line_place = axis_line_place(
+            x_axis;
+            field = "x_axis",
+            other_axis_configuration = y_axis,
+            other_range = shown_ys_range,
+            other_least_pixel_length = sides_content.least_plot_size.height,
+        ),
     )
 
     set_layout_axis!(
@@ -2573,30 +2703,28 @@ function scatters_layout(;
         graph.configuration.y_axis;
         sides_content,
         title = prefer_data(y_axis_title, graph.configuration.y_axis.title),
-        range = padded_ys_range,
+        range = shown_ys_range,
         is_plotly_log = true,
+        line_place = axis_line_place(
+            y_axis;
+            field = "y_axis",
+            other_axis_configuration = x_axis,
+            other_range = shown_xs_range,
+            other_least_pixel_length = sides_content.least_plot_size.width,
+        ),
     )
 
-    # With the same scale, Plotly widens one of the axes to fit the plot's shape, so their padding is exact only for the
-    # size the figure is built for.
     if graph.configuration.same_scale
-        set_layout_same_scale!(layout, graph.configuration, padded_xs_range, padded_ys_range)
-    else
-        add_padded_range_pixel_patch!(
-            pixel_patches;
-            axis = "xaxis",
-            range = scaled_xs_range,
-            axis_configuration = graph.configuration.x_axis,
-        )
-        add_padded_range_pixel_patch!(
-            pixel_patches;
-            axis = "yaxis",
-            range = scaled_ys_range,
-            axis_configuration = graph.configuration.y_axis,
-        )
+        set_layout_same_scale!(layout, graph.configuration, shown_xs_range, shown_ys_range)
     end
 
     return layout
+end
+
+# The fraction of the `range` (from 0 to 1) at which each of the (scaled) `values` is.
+function range_fractions(values::AbstractVector{<:Real}, range::Range)::Vector{Float32}
+    span = range.maximum - range.minimum
+    return Float32[span > 0 ? (value - range.minimum) / span : 0.5 for value in values]
 end
 
 # Make one unit the same length on both axes (see `same_scale`), by Plotly's scale constraints on the `layout` axes.
@@ -2676,6 +2804,25 @@ function fit_same_scale_domains!(
     y_fraction = clamp(Float32(y_span * pixels_per_unit / plot_height), 0.0f0, 1.0f0)
     layout[:xaxis][:domain] = Float32[0, x_fraction]
     layout[:yaxis][:domain] = Float32[1 - y_fraction, 1]
+
+    # An axis line drawn across the plot, and the titles kept at its edges, are placed in fractions of the whole plot.
+    x_position = get(layout[:xaxis], :position, nothing)
+    if x_position !== nothing
+        layout[:xaxis][:position] = Float32(1 - y_fraction + x_position * y_fraction)
+    end
+    y_position = get(layout[:yaxis], :position, nothing)
+    if y_position !== nothing
+        layout[:yaxis][:position] = Float32(y_position * x_fraction)
+    end
+    for annotation in get(layout.fields, :annotations, [])
+        name = get(annotation, :name, nothing)
+        if name == "xaxis title"
+            annotation[:x] = x_fraction / 2
+            annotation[:y] = 1 - y_fraction
+        elseif name == "yaxis title"
+            annotation[:y] = 1 - y_fraction / 2
+        end
+    end
 
     if x_fraction < 1
         for (key, value) in layout.fields
