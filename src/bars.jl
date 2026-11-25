@@ -1641,7 +1641,9 @@ function bars_layout(;
     is_zero_shown = zero !== nothing && scaled_values_range.minimum <= zero <= scaled_values_range.maximum
     if bar_axis.position == ZeroPosition && is_zero_shown
         for value_axis_position in 1:n_graphs
-            layout[plotly_axis(value_axis_letter, value_axis_position + n_annotations)][:zeroline] = true
+            axis = plotly_axis(value_axis_letter, value_axis_position + n_annotations)
+            @assert axis !== nothing
+            layout[axis][:zeroline] = true
         end
     end
     is_edge_line = bar_axis.position == MinimumPosition || (bar_axis.position == ZeroPosition && !is_zero_shown)

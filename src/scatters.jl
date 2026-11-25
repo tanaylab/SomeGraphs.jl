@@ -826,7 +826,7 @@ function line_markers(;
     is_stacked::Bool = false,
 )::ScatterMarkers
     radius = Float32(something(points_size, PLOTLY_MARKER_SIZE) / 2)
-    indices = [index for index in eachindex(shown_points_xs) if shown_points_xs[index] !== nothing]
+    indices = Int[index for index in eachindex(shown_points_xs) if shown_points_xs[index] !== nothing]
     return ScatterMarkers(;
         xs = Float32[shown_points_xs[index] for index in indices],
         ys = is_stacked ? nothing : Float32[shown_points_ys[index] for index in indices],
@@ -1799,14 +1799,15 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
         is_plotly_log = true,
     )
 
-    if graph.configuration.show_points
-        markers = line_markers(;
+    # Assigned once, so the closure below doesn't box it.
+    markers = if graph.configuration.show_points
+        line_markers(;
             shown_points_xs = shown_points_xs.values,
             shown_points_ys = shown_points_ys.values,
             points_size = graph.configuration.points_size,
         )
     else
-        markers = nothing
+        nothing
     end
     final_layout = finalize_layout(graph) do graph, plot_size
         sides_content = SidesContent(graph; plot_size)
@@ -2278,10 +2279,11 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
 
     has_hovers = false
     is_stacked = graph.configuration.stacking !== nothing
-    if graph.configuration.show_points
-        markers = ScatterMarkers(; xs = Float32[], ys = is_stacked ? nothing : Float32[], radii = Float32[])
+    # Assigned once, so the closure below doesn't box it.
+    markers = if graph.configuration.show_points
+        ScatterMarkers(; xs = Float32[], ys = is_stacked ? nothing : Float32[], radii = Float32[])
     else
-        markers = nothing
+        nothing
     end
     for (position, line_index) in enumerate(lines_indices)
         line = lines[line_index]
@@ -2305,8 +2307,11 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 is_stacked,
             )
             append!(markers.xs, line_marks.xs)
-            if markers.ys !== nothing
-                append!(markers.ys, line_marks.ys)
+            markers_ys = markers.ys
+            if markers_ys !== nothing
+                line_ys = line_marks.ys
+                @assert line_ys !== nothing
+                append!(markers_ys, line_ys)
             end
             append!(markers.radii, line_marks.radii)
         end

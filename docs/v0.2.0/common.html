@@ -99,7 +99,7 @@
 </a>
 </li>
 <li>
-<a class="tocitem" href="utilities.html">Utilities
+<a class="tocitem" href="utilities.html">Internal Utilities
 </a>
 </li>
 </ul>
@@ -205,11 +205,11 @@
 </code> property a 
 <code>ScriptedFigure
 </code> (see 
-<a href="utilities.html#SomeGraphs.Common.FigureKind">
+<a href="common.html#SomeGraphs.Common.FigureKind">
 <code>FigureKind
 </code>
 </a>), for a front end which runs 
-<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<a href="common.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
 <code>SOME_GRAPHS_SCRIPT
 </code>
 </a>. Accessing the 
@@ -217,7 +217,7 @@
 </code> property will return it as an HTML page, which loads plotly.js from the internet, and the 
 <code>.standalone_html
 </code> property as a page which includes it, so it works offline (see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
+<a href="common.html#SomeGraphs.Common.graph_to_html">
 <code>graph_to_html
 </code>
 </a>). Accessing the 
@@ -225,7 +225,7 @@
 </code> or 
 <code>.png
 </code> property will return the graph as a static image (see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_image">
+<a href="common.html#SomeGraphs.Common.graph_to_image">
 <code>graph_to_image
 </code>
 </a>). Accessing the 
@@ -387,7 +387,7 @@
 </code> parameters specified in the graph&#39;s configuration. The format is deduced from the suffix of the file name. An 
 <code>.html
 </code> file is the page 
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
+<a href="common.html#SomeGraphs.Common.graph_to_html">
 <code>graph_to_html
 </code>
 </a> gives, which includes plotly.js if 
@@ -445,6 +445,368 @@
 </code> for numeric, 
 <code>PermutedDimsArray
 </code> for non-numeric).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.validate_graph">
+<a class="docstring-binding" href="#SomeGraphs.Common.validate_graph">
+<code>SomeGraphs.Common.validate_graph
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">validate_graph(::Graph)::Maybe{AbstractString}
+</code>
+</pre>
+<p>Validate that the combination of data and configuration in a graph is valid, after validating each one separately. This isn&#39;t invoked manually, instead it is called by the overall 
+<code>validate
+</code> of the graph. It is provided (with a default empty implementation) to allow for type-specific validations.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.FigureKind">
+<a class="docstring-binding" href="#SomeGraphs.Common.FigureKind">
+<code>SomeGraphs.Common.FigureKind
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<p>The kind of figure which 
+<a href="common.html#SomeGraphs.Common.graph_to_figure">
+<code>graph_to_figure
+</code>
+</a> builds:
+</p>
+<p>
+<code>PlainFigure
+</code> - A complete figure, which plain Plotly shows as is. This is what 
+<code>graph.fig
+</code> and 
+<code>graph.json
+</code> give.
+</p>
+<p>
+<code>ScriptedFigure
+</code> - A figure which 
+<a href="common.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SOME_GRAPHS_SCRIPT
+</code>
+</a> completes in the browser. This is what 
+<code>graph.scripted_json
+</code> and the page of 
+<a href="common.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a> give. A heatmap&#39;s figure is much smaller, since the script builds the hover of each cell. Shown by Plotly without the script, a cell&#39;s hover shows only its value.
+</p>
+<p>
+<code>StaticFigure
+</code> - A figure for a static image (SVG or PNG, see 
+<a href="common.html#SomeGraphs.Common.graph_to_image">
+<code>graph_to_image
+</code>
+</a>). A heatmap&#39;s figure has no hovers for its cells, since an image shows no hovers.
+</p>
+<p>Only heatmaps differ between the three kinds.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.graph_to_figure">
+<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_figure">
+<code>SomeGraphs.Common.graph_to_figure
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">graph_to_figure(graph::Graph; kind::FigureKind = PlainFigure)::PlotlyFigure
+</code>
+</pre>
+<p>Render a graph given its data and configuration, as the 
+<code>kind
+</code> of figure (see 
+<a href="common.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
+</code>
+</a>). Technically this just converts the graph to a 
+<a href="common.html#SomeGraphs.Common.PlotlyFigure">
+<code>PlotlyFigure
+</code>
+</a> which Julia knows how display for us, rather than actually display the graph. The implementation depends on the specific graph type.
+</p>
+<p>You can just write 
+<code>graph.fig
+</code> instead of 
+<code>graph_to_figure(graph)
+</code>.
+</p>
+<div class="admonition is-info" id="Note-c8a1ac6c7abb4978">
+<header class="admonition-header">Note
+<a class="admonition-anchor" href="#Note-c8a1ac6c7abb4978" title="Permalink">
+</a>
+</header>
+<div class="admonition-body">
+<p>When saving a figure to a file, Plotly in its infinite wisdom ignores the graph&#39;s figure 
+<code>size
+</code> specified inside the figure, (except for saving HTML file). You should therefore use 
+<a href="common.html#SomeGraphs.Common.save_graph">
+<code>save_graph
+</code>
+</a> rather than call 
+<code>savefig
+</code> on the result of 
+<code>graph_to_figure
+</code>.
+</p>
+</div>
+</div>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.graph_to_json">
+<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_json">
+<code>SomeGraphs.Common.graph_to_json
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
+</code>
+</pre>
+<p>Render a graph given its data and configuration, as a JSON string describing the Plotly figure (
+<code>kind
+</code> as in 
+<a href="common.html#SomeGraphs.Common.graph_to_figure">
+<code>graph_to_figure
+</code>
+</a>). Since this is plain text, it can be handed to any other programming language that has a Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
+</p>
+<p>You can just write 
+<code>graph.json
+</code> instead of 
+<code>graph_to_json(graph)
+</code>.
+</p>
+<div class="admonition is-info" id="Note-bce46048896894c8">
+<header class="admonition-header">Note
+<a class="admonition-anchor" href="#Note-bce46048896894c8" title="Permalink">
+</a>
+</header>
+<div class="admonition-body">
+<p>Plotly ignores the graph&#39;s figure 
+<code>size
+</code> when rendering the figure, so whoever displays this JSON is responsible for applying them (they are also included in the JSON 
+<code>layout
+</code>).
+</p>
+</div>
+</div>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.graph_to_image">
+<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_image">
+<code>SomeGraphs.Common.graph_to_image
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
+</code>
+</pre>
+<p>Render a graph as a static image in the 
+<code>format
+</code> (e.g. 
+<code>&quot;svg&quot;
+</code> or 
+<code>&quot;png&quot;
+</code>), in memory. Unlike the Plotly 
+<code>savefig
+</code> function, this obeys the 
+<code>size
+</code> of the graph&#39;s figure configuration: the image is exactly that size. A graph which doesn&#39;t set them gets Plotly&#39;s default size (700 by 450 pixels), as an interactive graph does, unless its content needs a larger figure (see 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>). Rendering an image starts a Kaleido process, which is slow the first time.
+</p>
+<p>An SVG or a PNG image also holds where the graph&#39;s data area is in it (the 
+<code>data
+</code> of its 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>), so tools can align the data areas of several graphs. An SVG holds it as the attributes 
+<code>sg:data-left
+</code>, 
+<code>sg:data-top
+</code>, 
+<code>sg:data-width
+</code> and 
+<code>sg:data-height
+</code> of its root, in the namespace 
+<code>xmlns:sg=&quot;https://github.com/tanaylab/SomeGraphs.jl&quot;
+</code>. A PNG holds it as text (
+<code>tEXt
+</code>) chunks with the same keywords. The values are whole pixels, from the image&#39;s top-left corner.
+</p>
+<p>You can just write 
+<code>graph.svg
+</code> (as a string) or 
+<code>graph.png
+</code> instead.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.graph_to_html">
+<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_html">
+<code>SomeGraphs.Common.graph_to_html
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">graph_to_html(graph::Graph; standalone::Bool = false)::String
+</code>
+</pre>
+<p>Render a graph as an HTML page, which shows the interactive Plotly figure. The page loads plotly.js from the internet, unless it is 
+<code>standalone
+</code>, and then it includes it (a few megabytes), so it works offline. This is what 
+<a href="common.html#SomeGraphs.Common.save_graph">
+<code>save_graph
+</code>
+</a> writes to an 
+<code>.html
+</code> file. The page shows a 
+<code>ScriptedFigure
+</code> (see 
+<a href="common.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
+</code>
+</a>). Where the graph needs it, the page includes 
+<a href="common.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SOME_GRAPHS_SCRIPT
+</code>
+</a>, which builds the hovers of a heatmap&#39;s cells, and keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn&#39;t fully given, at the size the scale allows, as the page&#39;s width changes. A figure whose size isn&#39;t given follows the page&#39;s size, but never shrinks below the smallest figure the graph fits in (see 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>); the page scrolls instead.
+</p>
+<p>The page&#39;s 
+<code>&lt;body&gt;
+</code> holds where the graph&#39;s data area is (the 
+<code>data
+</code> of its 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>) as the attributes 
+<code>data-left
+</code>, 
+<code>data-top
+</code>, 
+<code>data-width
+</code> and 
+<code>data-height
+</code>, as for an image (see 
+<a href="common.html#SomeGraphs.Common.graph_to_image">
+<code>graph_to_image
+</code>
+</a>). These are as laid out, so they are exact when the figure&#39;s size is given.
+</p>
+<p>You can just write 
+<code>graph.html
+</code> (or 
+<code>graph.standalone_html
+</code>) instead.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<a class="docstring-binding" href="#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The JavaScript which completes a 
+<code>ScriptedFigure
+</code> (see 
+<a href="common.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
+</code>
+</a>) once a browser draws it. It defines 
+<code>some_graphs_attach(graph, plotly)
+</code>, which applies this to a drawn Plotly graph element. The 
+<code>plotly
+</code> is the copy of Plotly which drew the graph, by default the global 
+<code>Plotly
+</code> (a page may hold several copies). It does three things, each only to a graph which needs it:
+</p>
+<ul>
+<li>It keeps the sizes given in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever the size the graph is drawn at.
+</li>
+<li>It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
+</li>
+<li>It builds the hover of each cell of a heatmap, which a scripted figure doesn&#39;t hold.
+</li>
+</ul>
+<p>
+<a href="common.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a> includes it where needed. It is exposed so other front ends showing a scripted figure (e.g. a notebook widget) can do the same.
 </p>
 </div>
 </section>
@@ -596,13 +958,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='PknoMa3ou7' class='' style=';'>
+<div id='u4baVblnQJ' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("PknoMa3ou7")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("u4baVblnQJ")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -624,13 +986,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Zk7GWoImzy' class='' style=';'>
+<div id='yErcBQLKys' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Zk7GWoImzy")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"height":300,"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"width":300,"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("yErcBQLKys")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"height":300,"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"width":300,"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -652,13 +1014,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='GJRTqkX9hZ' class='' style=';'>
+<div id='mNWVwXrPfz' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("GJRTqkX9hZ")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"lightgrey","plot_bgcolor":"lightyellow","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("mNWVwXrPfz")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"lightgrey","plot_bgcolor":"lightyellow","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -713,13 +1075,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='6TwCrN6qu9' class='' style=';'>
+<div id='iGx9KHk0HR' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("6TwCrN6qu9")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":269,"l":109,"r":209,"t":150},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("iGx9KHk0HR")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":269,"l":109,"r":209,"t":150},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -745,10 +1107,11 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct AxisConfiguration &lt;: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
-    padding::GenericRange{Int} = GenericRange{Int}(0, 0)
+    position::AxisPosition = EdgePosition
+    position_value::Maybe{Float32} = nothing
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
-    lines::AxisLines = GridLines
+    show_grid::Bool = true
     grid_color::String = &quot;lightgrey&quot;
     title::Maybe{String} = nothing
 end
@@ -762,29 +1125,33 @@ end
 </code>
 </a>); the rest says how the axis is drawn.
 </p>
-<p>The 
-<code>padding
-</code> is the pixels between the range of the values and the ends of the axis: its 
-<code>minimum
-</code> is at the low end, and its 
-<code>maximum
-</code> at the high end. It keeps round markers at the extreme values from being clipped by the plot border. It is applied in the scaled (e.g. log) space, after the 
+<p>The plot spans exactly the range of the values, after the 
 <code>minimum
 </code> and 
 <code>maximum
 </code> of the 
 <code>scale
-</code> are determined. Only the axes of the graphs which draw points of a size SomeGraphs controls are padded: points, line and lines graphs, which default to 10 pixels at each end. The padding of every other axis must be left at its default of none. Each graph configuration says whether its axes are padded.
+</code> are applied. Markers of points at the ends of the range aren&#39;t clipped: they extend past the plot&#39;s border, and the margins grow to hold them.
+</p>
+<p>The 
+<code>position
+</code> is where the line of the axis is drawn, with its ticks and their labels, across the other axis (see 
+<a href="common.html#SomeGraphs.Common.AxisPosition">
+<code>AxisPosition
+</code>
+</a>); the 
+<code>position_value
+</code> is given only with 
+<code>ValuePosition
+</code>, in the other axis&#39; values. The title of a positioned axis stays at the edge of the plot. Only the axes of points, line and lines graphs are positioned, at the minimum of the other axis by default, and the bar axis of bars graphs, at zero by default. The position of every other axis must be left at its default of 
+<code>EdgePosition
+</code>. Each graph configuration says whether its axes are positioned.
 </p>
 <p>The 
 <code>show_ticks
-</code> can be disabled, and the 
-<code>lines
-</code> reduced (see 
-<a href="common.html#SomeGraphs.Common.AxisLines">
-<code>AxisLines
-</code>
-</a>), for a cleaner (though less informative) graph appearance. By default the grid lines are shown in 
+</code> and the 
+<code>show_grid
+</code> (the lines across the plot at the ticks) can be disabled, for a cleaner (though less informative) graph appearance. By default the grid lines are shown in 
 <code>lightgrey
 </code>. The 
 <code>ticks_angle
@@ -804,9 +1171,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Common.AxisLines">
-<a class="docstring-binding" href="#SomeGraphs.Common.AxisLines">
-<code>SomeGraphs.Common.AxisLines
+<summary id="SomeGraphs.Common.AxisPosition">
+<a class="docstring-binding" href="#SomeGraphs.Common.AxisPosition">
+<code>SomeGraphs.Common.AxisPosition
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -814,19 +1181,25 @@ end
 </summary>
 <section>
 <div>
-<p>The lines drawn across the plot along an axis:
+<p>Where the line of an axis is drawn, with its ticks and their labels, across the other axis:
 </p>
 <p>
-<code>NoLines
-</code> - No lines.
+<code>EdgePosition
+</code> - No line. The ticks and labels are at the edge of the plot.
 </p>
 <p>
-<code>ZeroLines
-</code> - Only the line at zero, if the axis is linear and its range includes zero (a log axis has none).
+<code>MinimumPosition
+</code> - At the minimum of the other axis&#39; values.
 </p>
 <p>
-<code>GridLines
-</code> - The grid lines at the ticks, and the line at zero (the default).
+<code>ZeroPosition
+</code> - At the other axis&#39; 0, which is forced into its range. If 0 can&#39;t be shown (a log axis, or an explicit range which excludes it), at the minimum of the other axis&#39; values.
+</p>
+<p>
+<code>ValuePosition
+</code> - At the 
+<code>position_value
+</code> of the other axis, which must be in its range.
 </p>
 </div>
 </section>
@@ -928,13 +1301,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='N6zU852IxF' class='' style=';'>
+<div id='cDGhufmYkC' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("N6zU852IxF")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":10,"l":10,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":false,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("cDGhufmYkC")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":10,"l":10,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -945,49 +1318,22 @@ to_documenter(graph.fig)
 
 </script>
 
-<p>Only the line at zero:
+<p>Disable grid:
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.lines = ZeroLines
+graph.configuration.value_axis.show_grid = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='57UOrE9c8U' class='' style=';'>
+<div id='v7BPE6NXHX' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("57UOrE9c8U")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.0,3.0],"showgrid":false,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
-    Plotly.newPlot(PLOT, plot_obj)
-
-    // If width is not specified, set it to 100%
-    PLOT.style.width = plot_obj.layout.width ? "" : "100%"
-    
-    // For the height we have to also put a fixed value in case the plot is put on a non-fixed-size container (like the default wrapper)
-    PLOT.style.height = plot_obj.layout.height ? "" : "100%"
-
-</script>
-
-<p>No lines:
-</p>
-<pre>
-<code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.lines = NoLines
-using PlotlyDocumenter
-to_documenter(graph.fig)
-</code>
-</pre>
-<div id='eUI1IHltca' class='' style=';'>
-</div>
-
-<script type="module">
-    import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("eUI1IHltca")
+    const PLOT = document.getElementById("v7BPE6NXHX")
     const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.0,3.0],"showgrid":false,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1009,13 +1355,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='JBVKHexOav' class='' style=';'>
+<div id='DgTxXidX2q' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("JBVKHexOav")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"red","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("DgTxXidX2q")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"red","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1037,13 +1383,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='MxOUY6LgnK' class='' style=';'>
+<div id='JLxUEOTOcf' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("MxOUY6LgnK")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[1.0,4.0],"showgrid":true,"showticklabels":true,"zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("JLxUEOTOcf")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":19,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[1.0,4.0],"showgrid":true,"showticklabels":true,"zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1064,13 +1410,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='vTn1vqhWYn' class='' style=';'>
+<div id='mc2BWKrBKx' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("vTn1vqhWYn")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,100.0,100.0,100.0,300.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":26,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,300.0],"showgrid":true,"showticklabels":true,"ticksuffix":"\u003csub>%\u003c/sub>","zeroline":true},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("mc2BWKrBKx")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,100.0,100.0,100.0,300.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":26,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,300.0],"showgrid":true,"showticklabels":true,"ticksuffix":"\u003csub>%\u003c/sub>","zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1130,12 +1476,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='GgXTJWvBJd' class='' style=';'>
+<div id='xo89O9i06P' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("GgXTJWvBJd")
+    const PLOT = document.getElementById("xo89O9i06P")
     const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[0.0,0.0,1.0,1.0,1.0,2.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":22,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,2.0],"showgrid":true,"showticklabels":true,"tickprefix":"\u003csub>2\u003c/sub>","zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1158,12 +1504,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='sNMRHxMeZB' class='' style=';'>
+<div id='o2YSR0ivkJ' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("sNMRHxMeZB")
+    const PLOT = document.getElementById("o2YSR0ivkJ")
     const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","x":[-5.0,-5.0,4.3488208e-6,4.3488208e-6,4.3488208e-6,0.4771227]},{"hoverinfo":"skip","showlegend":false,"type":"scatter","xaxis":"x2","yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":33,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[-5.0,0.4771227],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"exponentformat":"SI","gridcolor":"lightgrey","overlaying":"x","range":[-5.0,0.4771227],"showgrid":true,"showticklabels":true,"side":"bottom","tickmode":"auto","type":"log","zeroline":false},"yaxis":{"automargin":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -2565,11 +2911,11 @@ end
 <li>
 <code>data
 </code> is the data area, which is the plot&#39;s area less what the graph spends beside it on annotations and dendograms. It includes the gaps between groups of entries or between sub-graphs. The annotations between the two sides of a mirrored series bars graph are such a gap. SVG and PNG images and HTML pages hold it (see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_image">
+<a href="common.html#SomeGraphs.Common.graph_to_image">
 <code>graph_to_image
 </code>
 </a> and 
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
+<a href="common.html#SomeGraphs.Common.graph_to_html">
 <code>graph_to_html
 </code>
 </a>).
@@ -2955,6 +3301,12 @@ end
 </a>
 </li>
 <li>
+<a href="common.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
+</code>
+</a>
+</li>
+<li>
 <a href="common.html#SomeGraphs.Common.AbstractGraphConfiguration">
 <code>SomeGraphs.Common.AbstractGraphConfiguration
 </code>
@@ -3003,8 +3355,8 @@ end
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.Common.AxisLines">
-<code>SomeGraphs.Common.AxisLines
+<a href="common.html#SomeGraphs.Common.AxisPosition">
+<code>SomeGraphs.Common.AxisPosition
 </code>
 </a>
 </li>
@@ -3047,6 +3399,12 @@ end
 <li>
 <a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>SomeGraphs.Common.FigureConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.FigureKind">
+<code>SomeGraphs.Common.FigureKind
 </code>
 </a>
 </li>
@@ -3243,8 +3601,38 @@ end
 </a>
 </li>
 <li>
+<a href="common.html#SomeGraphs.Common.graph_to_figure">
+<code>SomeGraphs.Common.graph_to_figure
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.graph_to_html">
+<code>SomeGraphs.Common.graph_to_html
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.graph_to_image">
+<code>SomeGraphs.Common.graph_to_image
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.graph_to_json">
+<code>SomeGraphs.Common.graph_to_json
+</code>
+</a>
+</li>
+<li>
 <a href="common.html#SomeGraphs.Common.save_graph">
 <code>SomeGraphs.Common.save_graph
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.validate_graph">
+<code>SomeGraphs.Common.validate_graph
 </code>
 </a>
 </li>

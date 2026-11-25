@@ -6,11 +6,11 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="referrer" content="no-referrer"/>
-<title>Utilities · SomeGraphs.jl v0.2.0
+<title>Internal Utilities · SomeGraphs.jl v0.2.0
 </title>
-<meta name="title" content="Utilities · SomeGraphs.jl v0.2.0"/>
-<meta property="og:title" content="Utilities · SomeGraphs.jl v0.2.0"/>
-<meta property="twitter:title" content="Utilities · SomeGraphs.jl v0.2.0"/>
+<meta name="title" content="Internal Utilities · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="Internal Utilities · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="Internal Utilities · SomeGraphs.jl v0.2.0"/>
 <meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
 <meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
 <meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
@@ -91,7 +91,7 @@
 </a>
 </li>
 <li class="is-active">
-<a class="tocitem" href="utilities.html">Utilities
+<a class="tocitem" href="utilities.html">Internal Utilities
 </a>
 <ul class="internal">
 <li>
@@ -123,13 +123,13 @@
 <nav class="breadcrumb">
 <ul class="is-hidden-mobile">
 <li class="is-active">
-<a href="utilities.html">Utilities
+<a href="utilities.html">Internal Utilities
 </a>
 </li>
 </ul>
 <ul class="is-hidden-tablet">
 <li class="is-active">
-<a href="utilities.html">Utilities
+<a href="utilities.html">Internal Utilities
 </a>
 </li>
 </ul>
@@ -148,12 +148,12 @@
 </div>
 </header>
 <article class="content" id="documenter-page">
-<h1 id="Utilities">
-<a class="docs-heading-anchor" href="#Utilities">Utilities
+<h1 id="Internal-Utilities">
+<a class="docs-heading-anchor" href="#Internal-Utilities">Internal Utilities
 </a>
-<a id="Utilities-1">
+<a id="Internal-Utilities-1">
 </a>
-<a class="docs-heading-anchor-permalink" href="#Utilities" title="Permalink">
+<a class="docs-heading-anchor-permalink" href="#Internal-Utilities" title="Permalink">
 </a>
 </h1>
 <article>
@@ -168,409 +168,11 @@
 </summary>
 <section>
 <div>
-<p>Utility functions for defining graph types. We do not re-export all symbols from this sub-module to the global 
+<p>Utility functions for defining graph types. 
 <code>SomeGraphs
-</code> namespace. You can safely ignore these unless you are implementing a new graph type.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Validations.Maybe">
-<a class="docstring-binding" href="#SomeGraphs.Validations.Maybe">
-<code>SomeGraphs.Validations.Maybe
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">Maybe{T} = Union{T, Nothing}
-</code>
-</pre>
-<p>The type to use when maybe there is a value, maybe there isn&#39;t. This is exactly as if writing the explicit 
-<code>Union
-</code> with 
-<code>Nothing
-</code> but is shorter and more readable. This is extremely common.
-</p>
-<div class="admonition is-info" id="Note-af56e8eca37cf3c5">
-<header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-af56e8eca37cf3c5" title="Permalink">
-</a>
-</header>
-<div class="admonition-body">
-<p>This is replicated from 
-<code>TanayLabUtilities
-</code> to avoid making it a dependency. We do not export it but use it extensively in the type signatures.
-</p>
-</div>
-</div>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.validate_graph">
-<a class="docstring-binding" href="#SomeGraphs.Common.validate_graph">
-<code>SomeGraphs.Common.validate_graph
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">validate_graph(::Graph)::Maybe{AbstractString}
-</code>
-</pre>
-<p>Validate that the combination of data and configuration in a graph is valid, after validating each one separately. This isn&#39;t invoked manually, instead it is called by the overall 
-<code>validate
-</code> of the graph. It is provided (with a default empty implementation) to allow for type-specific validations.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.FigureKind">
-<a class="docstring-binding" href="#SomeGraphs.Common.FigureKind">
-<code>SomeGraphs.Common.FigureKind
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<p>The kind of figure which 
-<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
-<code>graph_to_figure
-</code>
-</a> builds:
-</p>
-<p>
-<code>PlainFigure
-</code> - A complete figure, which plain Plotly shows as is. This is what 
-<code>graph.fig
-</code> and 
-<code>graph.json
-</code> give.
-</p>
-<p>
-<code>ScriptedFigure
-</code> - A figure which 
-<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<code>SOME_GRAPHS_SCRIPT
-</code>
-</a> completes in the browser. This is what 
-<code>graph.scripted_json
-</code> and the page of 
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
-<code>graph_to_html
-</code>
-</a> give. A heatmap&#39;s figure is much smaller, since the script builds the hover of each cell. Shown by Plotly without the script, a cell&#39;s hover shows only its value.
-</p>
-<p>
-<code>StaticFigure
-</code> - A figure for a static image (SVG or PNG, see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_image">
-<code>graph_to_image
-</code>
-</a>). A heatmap&#39;s figure has no hovers for its cells, since an image shows no hovers.
-</p>
-<p>Only heatmaps differ between the three kinds.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.graph_to_figure">
-<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_figure">
-<code>SomeGraphs.Common.graph_to_figure
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">graph_to_figure(graph::Graph; kind::FigureKind = PlainFigure)::PlotlyFigure
-</code>
-</pre>
-<p>Render a graph given its data and configuration, as the 
-<code>kind
-</code> of figure (see 
-<a href="utilities.html#SomeGraphs.Common.FigureKind">
-<code>FigureKind
-</code>
-</a>). Technically this just converts the graph to a 
-<a href="common.html#SomeGraphs.Common.PlotlyFigure">
-<code>PlotlyFigure
-</code>
-</a> which Julia knows how display for us, rather than actually display the graph. The implementation depends on the specific graph type.
-</p>
-<p>You can just write 
-<code>graph.fig
-</code> instead of 
-<code>graph_to_figure(graph)
-</code>.
-</p>
-<div class="admonition is-info" id="Note-c8a1ac6c7abb4978">
-<header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-c8a1ac6c7abb4978" title="Permalink">
-</a>
-</header>
-<div class="admonition-body">
-<p>When saving a figure to a file, Plotly in its infinite wisdom ignores the graph&#39;s figure 
-<code>size
-</code> specified inside the figure, (except for saving HTML file). You should therefore use 
-<a href="common.html#SomeGraphs.Common.save_graph">
-<code>save_graph
-</code>
-</a> rather than call 
-<code>savefig
-</code> on the result of 
-<code>graph_to_figure
-</code>.
-</p>
-</div>
-</div>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.graph_to_json">
-<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_json">
-<code>SomeGraphs.Common.graph_to_json
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
-</code>
-</pre>
-<p>Render a graph given its data and configuration, as a JSON string describing the Plotly figure (
-<code>kind
-</code> as in 
-<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
-<code>graph_to_figure
-</code>
-</a>). Since this is plain text, it can be handed to any other programming language that has a Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
-</p>
-<p>You can just write 
-<code>graph.json
-</code> instead of 
-<code>graph_to_json(graph)
-</code>.
-</p>
-<div class="admonition is-info" id="Note-bce46048896894c8">
-<header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-bce46048896894c8" title="Permalink">
-</a>
-</header>
-<div class="admonition-body">
-<p>Plotly ignores the graph&#39;s figure 
-<code>size
-</code> when rendering the figure, so whoever displays this JSON is responsible for applying them (they are also included in the JSON 
-<code>layout
-</code>).
-</p>
-</div>
-</div>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.graph_to_image">
-<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_image">
-<code>SomeGraphs.Common.graph_to_image
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
-</code>
-</pre>
-<p>Render a graph as a static image in the 
-<code>format
-</code> (e.g. 
-<code>&quot;svg&quot;
-</code> or 
-<code>&quot;png&quot;
-</code>), in memory. Unlike the Plotly 
-<code>savefig
-</code> function, this obeys the 
-<code>size
-</code> of the graph&#39;s figure configuration: the image is exactly that size. A graph which doesn&#39;t set them gets Plotly&#39;s default size (700 by 450 pixels), as an interactive graph does, unless its content needs a larger figure (see 
-<a href="common.html#SomeGraphs.Common.GraphSizes">
-<code>GraphSizes
-</code>
-</a>). Rendering an image starts a Kaleido process, which is slow the first time.
-</p>
-<p>An SVG or a PNG image also holds where the graph&#39;s data area is in it (the 
-<code>data
-</code> of its 
-<a href="common.html#SomeGraphs.Common.GraphSizes">
-<code>GraphSizes
-</code>
-</a>), so tools can align the data areas of several graphs. An SVG holds it as the attributes 
-<code>sg:data-left
-</code>, 
-<code>sg:data-top
-</code>, 
-<code>sg:data-width
-</code> and 
-<code>sg:data-height
-</code> of its root, in the namespace 
-<code>xmlns:sg=&quot;https://github.com/tanaylab/SomeGraphs.jl&quot;
-</code>. A PNG holds it as text (
-<code>tEXt
-</code>) chunks with the same keywords. The values are whole pixels, from the image&#39;s top-left corner.
-</p>
-<p>You can just write 
-<code>graph.svg
-</code> (as a string) or 
-<code>graph.png
-</code> instead.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.graph_to_html">
-<a class="docstring-binding" href="#SomeGraphs.Common.graph_to_html">
-<code>SomeGraphs.Common.graph_to_html
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">graph_to_html(graph::Graph; standalone::Bool = false)::String
-</code>
-</pre>
-<p>Render a graph as an HTML page, which shows the interactive Plotly figure. The page loads plotly.js from the internet, unless it is 
-<code>standalone
-</code>, and then it includes it (a few megabytes), so it works offline. This is what 
-<a href="common.html#SomeGraphs.Common.save_graph">
-<code>save_graph
-</code>
-</a> writes to an 
-<code>.html
-</code> file. The page shows a 
-<code>ScriptedFigure
-</code> (see 
-<a href="utilities.html#SomeGraphs.Common.FigureKind">
-<code>FigureKind
-</code>
-</a>). Where the graph needs it, the page includes 
-<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<code>SOME_GRAPHS_SCRIPT
-</code>
-</a>, which builds the hovers of a heatmap&#39;s cells, and keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn&#39;t fully given, at the size the scale allows, as the page&#39;s width changes. A figure whose size isn&#39;t given follows the page&#39;s size, but never shrinks below the smallest figure the graph fits in (see 
-<a href="common.html#SomeGraphs.Common.GraphSizes">
-<code>GraphSizes
-</code>
-</a>); the page scrolls instead.
-</p>
-<p>The page&#39;s 
-<code>&lt;body&gt;
-</code> holds where the graph&#39;s data area is (the 
-<code>data
-</code> of its 
-<a href="common.html#SomeGraphs.Common.GraphSizes">
-<code>GraphSizes
-</code>
-</a>) as the attributes 
-<code>data-left
-</code>, 
-<code>data-top
-</code>, 
-<code>data-width
-</code> and 
-<code>data-height
-</code>, as for an image (see 
-<a href="utilities.html#SomeGraphs.Common.graph_to_image">
-<code>graph_to_image
-</code>
-</a>). These are as laid out, so they are exact when the figure&#39;s size is given.
-</p>
-<p>You can just write 
-<code>graph.html
-</code> (or 
-<code>graph.standalone_html
-</code>) instead.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<a class="docstring-binding" href="#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
-</code>
-</a> — 
-<span class="docstring-category">Constant
-</span>
-</summary>
-<section>
-<div>
-<p>The JavaScript which completes a 
-<code>ScriptedFigure
-</code> (see 
-<a href="utilities.html#SomeGraphs.Common.FigureKind">
-<code>FigureKind
-</code>
-</a>) once a browser draws it. It defines 
-<code>some_graphs_attach(graph, plotly)
-</code>, which applies this to a drawn Plotly graph element. The 
-<code>plotly
-</code> is the copy of Plotly which drew the graph, by default the global 
-<code>Plotly
-</code> (a page may hold several copies). It does three things, each only to a graph which needs it:
-</p>
-<ul>
-<li>It keeps the sizes given in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever the size the graph is drawn at.
-</li>
-<li>It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
-</li>
-<li>It builds the hover of each cell of a heatmap, which a scripted figure doesn&#39;t hold.
-</li>
-</ul>
-<p>
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
-<code>graph_to_html
-</code>
-</a> includes it where needed. It is exposed so other front ends showing a scripted figure (e.g. a notebook widget) can do the same.
+</code> doesn&#39;t re-export them, so 
+<code>using SomeGraphs
+</code> doesn&#39;t bring them into scope. You can safely ignore these unless you are implementing a new graph type.
 </p>
 </div>
 </section>
@@ -1703,9 +1305,9 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
     ticks_values::Maybe{AbstractVector{&lt;:Real}} = nothing,
     domain::Maybe{AbstractVector{&lt;:Real}} = nothing,
     is_tick_axis::Bool = true,
-    is_zeroable::Bool = true,
     is_reversed::Bool = false,
     is_plotly_log::Bool = false,
+    line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
 )::Nothing
 </code>
 </pre>
@@ -1733,9 +1335,19 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 <code>ticks_labels
 </code> (if any) give explicit ticks. Unless 
 <code>is_tick_axis
-</code>, no ticks are shown at all. Unless 
-<code>is_zeroable
-</code>, the zero line is left to Plotly (otherwise, it is shown for linear scales only).
+</code>, no ticks are shown at all. No zero line is drawn.
+</p>
+<p>If 
+<code>line_place
+</code> is given, the line of the axis is drawn across the plot at its 
+<code>fraction
+</code> of it (see 
+<a href="common.html#SomeGraphs.Common.AxisPosition">
+<code>AxisPosition
+</code>
+</a>), with the ticks and labels on it. It is at least 
+<code>least_offset
+</code> pixels from the plot&#39;s edge, which the margins use. The title then stays at the edge of the plot, as a text label of our own, since Plotly moves an axis&#39; title with its line.
 </p>
 <p>If 
 <code>is_plotly_log
@@ -2394,9 +2006,7 @@ final_scaled_range(
 <code>scale_configuration
 </code> (of the 
 <code>axis_configuration
-</code>). This doesn&#39;t include the 
-<code>padding
-</code> of the axis, which depends on its length in pixels, so it is added when the graph is laid out.
+</code>). The plot spans exactly this range.
 </p>
 </div>
 </section>
@@ -2443,18 +2053,6 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 </a>
 </li>
 <li>
-<a href="utilities.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<code>SomeGraphs.Common.SOME_GRAPHS_SCRIPT
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Common.FigureKind">
-<code>SomeGraphs.Common.FigureKind
-</code>
-</a>
-</li>
-<li>
 <a href="utilities.html#SomeGraphs.Utilities.ConfiguredColors">
 <code>SomeGraphs.Utilities.ConfiguredColors
 </code>
@@ -2475,42 +2073,6 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 <li>
 <a href="utilities.html#SomeGraphs.Utilities.SubGraph">
 <code>SomeGraphs.Utilities.SubGraph
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Validations.Maybe">
-<code>SomeGraphs.Validations.Maybe
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Common.graph_to_figure">
-<code>SomeGraphs.Common.graph_to_figure
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Common.graph_to_html">
-<code>SomeGraphs.Common.graph_to_html
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Common.graph_to_image">
-<code>SomeGraphs.Common.graph_to_image
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Common.graph_to_json">
-<code>SomeGraphs.Common.graph_to_json
-</code>
-</a>
-</li>
-<li>
-<a href="utilities.html#SomeGraphs.Common.validate_graph">
-<code>SomeGraphs.Common.validate_graph
 </code>
 </a>
 </li>

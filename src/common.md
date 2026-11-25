@@ -85,6 +85,7 @@ to_documenter(graph.fig)
 
 ```@docs
 SomeGraphs.Common.AxisConfiguration
+SomeGraphs.Common.AxisPosition
 SomeGraphs.Common.ScaleConfiguration
 ```
 

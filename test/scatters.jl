@@ -349,6 +349,15 @@ nested_test("points") do
             end
         end
 
+        # A log scale can't show 0, so the line is at its minimum.
+        nested_test("zero_log") do
+            graph.configuration.y_axis.scale.log_base = Log10Base
+            graph.configuration.y_axis.scale.log_regularization = 1
+            graph.configuration.x_axis.position = ZeroPosition
+            @test graph.fig.layout[:xaxis][:position] == 0
+            return nothing
+        end
+
         # With the same scale, Plotly may widen a range or shrink a domain, so the script keeps each axis line at its
         # value, and the titles at the plot area's edges.
         nested_test("same_scale") do
@@ -609,6 +618,20 @@ nested_test("points") do
             graph.data.points.sizes.title = "Sizes"
             graph.configuration.points.sizes.legend.show = true
             test_html(graph, "points.same_scale.sized.html")
+            return nothing
+        end
+
+        # The titles of positioned axes follow the plot area laid out at its final size.
+        nested_test("titles") do
+            graph.configuration.x_axis.scale.minimum = 0
+            graph.configuration.x_axis.scale.maximum = 100
+            graph.configuration.y_axis.scale.minimum = 0
+            graph.configuration.y_axis.scale.maximum = 100
+            graph.configuration.figure.size.width = 900
+            graph.configuration.figure.size.height = 450
+            graph.configuration.x_axis.title = "X"
+            graph.configuration.y_axis.title = "Y"
+            test_html(graph, "points.same_scale.titles.html")
             return nothing
         end
 
@@ -1899,6 +1922,23 @@ nested_test("lines") do
             graph.configuration.line.is_filled = true
             graph.data.lines[1].is_shown = false
             test_html(graph, "lines.mask.stacked.html")
+            return nothing
+        end
+    end
+
+    # The markers of the points extend past the plot's border, into the margins which hold them.
+    nested_test("points") do
+        graph.configuration.show_points = true
+
+        nested_test("()") do
+            test_html(graph, "lines.points.html")
+            return nothing
+        end
+
+        # Plotly stacks the values, so the markers may be anywhere along the y axis.
+        nested_test("stacked") do
+            graph.configuration.stacking = StackValues
+            test_html(graph, "lines.points.stacked.html")
             return nothing
         end
     end

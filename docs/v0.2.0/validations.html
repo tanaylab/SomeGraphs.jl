@@ -99,7 +99,7 @@
 </a>
 </li>
 <li>
-<a class="tocitem" href="utilities.html">Utilities
+<a class="tocitem" href="utilities.html">Internal Utilities
 </a>
 </li>
 </ul>
@@ -174,6 +174,44 @@
 </p>
 <p>We therefore provide a framework here for validating the objects and generate a hopefully informative error message if anything is wrong. This can be used by the UI to validate the data without worrying about the details.
 </p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Validations.Maybe">
+<a class="docstring-binding" href="#SomeGraphs.Validations.Maybe">
+<code>SomeGraphs.Validations.Maybe
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">Maybe{T} = Union{T, Nothing}
+</code>
+</pre>
+<p>The type to use when maybe there is a value, maybe there isn&#39;t. This is exactly as if writing the explicit 
+<code>Union
+</code> with 
+<code>Nothing
+</code> but is shorter and more readable. This is extremely common.
+</p>
+<div class="admonition is-info" id="Note-af56e8eca37cf3c5">
+<header class="admonition-header">Note
+<a class="admonition-anchor" href="#Note-af56e8eca37cf3c5" title="Permalink">
+</a>
+</header>
+<div class="admonition-body">
+<p>This is replicated from 
+<code>TanayLabUtilities
+</code> to avoid making it a dependency. We do not export it but use it extensively in the type signatures.
+</p>
+</div>
+</div>
 </div>
 </section>
 </details>
@@ -556,6 +594,36 @@ validate_field(
 </article>
 <article>
 <details class="docstring" open="true">
+<summary id="SomeGraphs.Validations.validate_mask_is_not_empty">
+<a class="docstring-binding" href="#SomeGraphs.Validations.validate_mask_is_not_empty">
+<code>SomeGraphs.Validations.validate_mask_is_not_empty
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">validate_mask_is_not_empty(
+    context::ValidationContext,
+    field::AbstractString,
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
+)::Nothing
+</code>
+</pre>
+<p>Validate that a 
+<code>field
+</code> containing a 
+<code>mask
+</code> (if specified) shows at least one entry.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
 <summary id="SomeGraphs.Validations.validate_vector_is_finite">
 <a class="docstring-binding" href="#SomeGraphs.Validations.validate_vector_is_finite">
 <code>SomeGraphs.Validations.validate_vector_is_finite
@@ -913,6 +981,12 @@ validate_field(
 </a>
 </li>
 <li>
+<a href="validations.html#SomeGraphs.Validations.Maybe">
+<code>SomeGraphs.Validations.Maybe
+</code>
+</a>
+</li>
+<li>
 <a href="validations.html#SomeGraphs.Validations.Validated">
 <code>SomeGraphs.Validations.Validated
 </code>
@@ -999,6 +1073,12 @@ validate_field(
 <li>
 <a href="validations.html#SomeGraphs.Validations.validate_is_range">
 <code>SomeGraphs.Validations.validate_is_range
+</code>
+</a>
+</li>
+<li>
+<a href="validations.html#SomeGraphs.Validations.validate_mask_is_not_empty">
+<code>SomeGraphs.Validations.validate_mask_is_not_empty
 </code>
 </a>
 </li>

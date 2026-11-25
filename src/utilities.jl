@@ -2522,12 +2522,15 @@ function axis_line_place(
         value = other_range.minimum
     elseif position == ZeroPosition
         zero = scaled_zero(other_axis_configuration.scale)
-        is_zero_shown = zero !== nothing && other_range.minimum <= zero <= other_range.maximum
-        value = is_zero_shown ? zero : other_range.minimum
+        if zero !== nothing && other_range.minimum <= zero <= other_range.maximum
+            value = zero
+        else
+            value = other_range.minimum
+        end
     elseif position == ValuePosition
         position_value = axis_configuration.position_value
         @assert position_value !== nothing
-        value = scale_axis_value(other_axis_configuration.scale, position_value; clamp = false)
+        value = scale_axis_value(other_axis_configuration.scale, position_value; clamp = false)::Float64
     else
         @assert false
     end

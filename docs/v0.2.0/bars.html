@@ -99,7 +99,7 @@
 </a>
 </li>
 <li>
-<a class="tocitem" href="utilities.html">Utilities
+<a class="tocitem" href="utilities.html">Internal Utilities
 </a>
 </li>
 </ul>
@@ -303,7 +303,7 @@ end
 <code class="language-julia hljs">@kwdef mutable struct BarsGraphConfiguration &lt;: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     value_axis::AxisConfiguration = AxisConfiguration()
-    bar_axis::AxisConfiguration = AxisConfiguration()
+    bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
     value_bands::BandsConfiguration = BandsConfiguration()
     values_orientation::ValuesOrientation = VerticalValues
     colors::ColorsConfiguration = ColorsConfiguration()
@@ -342,23 +342,35 @@ end
 <code>show_ticks
 </code>, 
 <code>ticks_angle
-</code> and 
+</code>, 
 <code>title
-</code> apply, as the rest have no meaning for an axis of names.
-</p>
-<p>The 
+</code> and 
+<code>position
+</code> apply, as the rest have no meaning for an axis of names. The names are always at the plot&#39;s edge. Its 
+<code>position
+</code> (see 
+<a href="common.html#SomeGraphs.Common.AxisPosition">
+<code>AxisPosition
+</code>
+</a>) draws a line across the bars: by default (
+<code>ZeroPosition
+</code>) at the zero of the values, which is where a bar is measured from. Then the 
 <code>value_axis
-</code> always shows zero, which is where a bar is measured from, however far from it the values are - so the bars show their sizes rather than their differences. Setting an explicit 
+</code> always shows zero, however far from it the values are, so the bars show their sizes rather than their differences. Setting an explicit 
 <code>value_axis.scale.minimum
 </code> (or 
 <code>maximum
-</code>) overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown.
-</p>
-<p>Neither axis is padded (see 
-<a href="common.html#SomeGraphs.Common.AxisConfiguration">
-<code>AxisConfiguration
-</code>
-</a>), since a bar has no marker to keep clear of the plot&#39;s border. Both must keep their default padding of none.
+</code>) overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown, and the line is drawn there. A 
+<code>MinimumPosition
+</code> draws the line at the plot&#39;s edge, under the bars, and an 
+<code>EdgePosition
+</code> draws none. A 
+<code>ValuePosition
+</code> isn&#39;t supported. The 
+<code>value_axis
+</code> isn&#39;t positioned, so it must keep its default 
+<code>EdgePosition
+</code>.
 </p>
 </div>
 </section>
@@ -407,12 +419,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='xOHlrPwJxt' class='' style=';'>
+<div id='lPKV6Dq64P' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("xOHlrPwJxt")
+    const PLOT = document.getElementById("lPKV6Dq64P")
     const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]}], "layout": {"bargap":0.033639144,"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":36,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -434,13 +446,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='gbAC8RjIqN' class='' style=';'>
+<div id='r16oPvtlgj' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("gbAC8RjIqN")
-    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.04285714449360967,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("r16oPvtlgj")
+    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04285714449360967,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -635,7 +647,7 @@ end
 <code class="language-julia hljs">@kwdef mutable struct SeriesBarsGraphConfiguration &lt;: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     value_axis::AxisConfiguration = AxisConfiguration()
-    bar_axis::AxisConfiguration = AxisConfiguration()
+    bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
     values_orientation::ValuesOrientation = VerticalValues
     bars::BarsConfiguration = BarsConfiguration()
     annotations::AnnotationSize = AnnotationSize()
@@ -670,12 +682,18 @@ end
 </code>.
 </p>
 <p>The 
+<code>bar_axis
+</code> and the 
 <code>value_axis
-</code> always shows zero, which is where a bar is measured from, however far from it the values are - so the bars show their sizes rather than their differences. Setting an explicit 
-<code>value_axis.scale.minimum
-</code> (or 
-<code>maximum
-</code>) overrides this. A log scale never reaches zero, so there a bar is measured from the bottom of the axis.
+</code> are as in 
+<a href="bars.html#SomeGraphs.Bars.BarsGraphConfiguration">
+<code>BarsGraphConfiguration
+</code>
+</a>. With a 
+<code>ZeroPosition
+</code> of the 
+<code>bar_axis
+</code>, the line is drawn at zero in each value axis.
 </p>
 <p>If 
 <code>mirrored
@@ -684,12 +702,6 @@ end
 </code>). With them, each pair is a sub-graph, with two value axes of its own, and the 
 <code>sub_graphs.gap
 </code> separates the pairs.
-</p>
-<p>Neither axis is padded (see 
-<a href="common.html#SomeGraphs.Common.AxisConfiguration">
-<code>AxisConfiguration
-</code>
-</a>), since a bar has no marker to keep clear of the plot&#39;s border. Both must keep their default padding of none.
 </p>
 </div>
 </section>
@@ -713,12 +725,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='V6tOkrOVqC' class='' style=';'>
+<div id='muTznJ13D3' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("V6tOkrOVqC")
+    const PLOT = document.getElementById("muTznJ13D3")
     const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0]},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"bargap":0.033639144,"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":36,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -745,13 +757,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='02TyJoZBuF' class='' style=';'>
+<div id='Cq6CmhWDJF' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("02TyJoZBuF")
-    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0],"yaxis":"y2"},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.04285714449360967,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("Cq6CmhWDJF")
+    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0],"yaxis":"y2"},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04285714449360967,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
