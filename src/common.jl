@@ -52,6 +52,7 @@ export PixelSize
 export PlainFigure
 export PlotlyFigure
 export Range
+export SOME_GRAPHS_SCRIPT
 export ScaleConfiguration
 export ScriptedFigure
 export SidePlacement
@@ -72,11 +73,16 @@ export ZeroLines
 export categorical_palette
 export flip_axes
 export flip_axes!
+export graph_to_figure
+export graph_to_html
+export graph_to_image
+export graph_to_json
 export log_hover_format
 export number_format
 export percent_format
 export save_graph
 export scientific_format
+export validate_graph
 
 using Base.Multimedia
 using NamedArrays

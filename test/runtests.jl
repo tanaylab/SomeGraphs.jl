@@ -14,8 +14,19 @@ import Random
 import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.hover_lines_texts
+import SomeGraphs.Utilities.SidesContent
+import SomeGraphs.Utilities.axis_screen_ticks_angle
 import SomeGraphs.Utilities.entities_hovers
 import SomeGraphs.Utilities.joined_hovers
+import SomeGraphs.Utilities.plotly_axis_value
+import SomeGraphs.Utilities.plotly_figure
+import SomeGraphs.Utilities.plotly_layout
+import SomeGraphs.Utilities.scale_axis_values
+import SomeGraphs.Utilities.scale_size_values
+import SomeGraphs.Utilities.sizes_legend_entries
+import SomeGraphs.Utilities.text_width
+import SomeGraphs.Utilities.validate_colors
+import SomeGraphs.Utilities.validate_values
 
 test_prefixes(ARGS)
 abort_on_first_failure(true)

@@ -17,6 +17,13 @@ SomeGraphs.Common.PlotlyFigure
 SomeGraphs.Common.save_graph
 SomeGraphs.Common.flip_axes
 SomeGraphs.Common.flip_axes!
+SomeGraphs.Common.validate_graph
+SomeGraphs.Common.FigureKind
+SomeGraphs.Common.graph_to_figure
+SomeGraphs.Common.graph_to_json
+SomeGraphs.Common.graph_to_image
+SomeGraphs.Common.graph_to_html
+SomeGraphs.Common.SOME_GRAPHS_SCRIPT
 ```
 
 ```@docs

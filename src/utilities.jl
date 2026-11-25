@@ -1,6 +1,6 @@
 """
-Utility functions for defining graph types. We do not re-export all symbols from this sub-module to the global
-`SomeGraphs` namespace. You can safely ignore these unless you are implementing a new graph type.
+Utility functions for defining graph types. `SomeGraphs` doesn't re-export them, so `using SomeGraphs` doesn't bring
+them into scope. You can safely ignore these unless you are implementing a new graph type.
 """
 module Utilities
 
@@ -56,7 +56,6 @@ export validate_values
 
 using Colors
 using PlotlyBase
-using Reexport
 
 using ..Validations
 using ..Common
@@ -68,15 +67,6 @@ import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
 import .Validations.Maybe
-
-@reexport import .Common.validate_graph
-@reexport import .Common.graph_to_figure
-@reexport import .Common.graph_to_html
-@reexport import .Common.SOME_GRAPHS_SCRIPT
-@reexport import .Common.graph_to_image
-@reexport import .Common.graph_to_json
-@reexport import .Common.flip_axes
-@reexport import .Common.flip_axes!
 
 include("lato_widths.jl")
 

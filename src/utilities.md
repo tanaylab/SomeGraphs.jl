@@ -1,15 +1,7 @@
-# Utilities
+# Internal Utilities
 
 ```@docs
 SomeGraphs.Utilities
-SomeGraphs.Utilities.Maybe
-SomeGraphs.Utilities.validate_graph
-SomeGraphs.Common.FigureKind
-SomeGraphs.Utilities.graph_to_figure
-SomeGraphs.Utilities.graph_to_json
-SomeGraphs.Utilities.graph_to_image
-SomeGraphs.Utilities.graph_to_html
-SomeGraphs.Utilities.SOME_GRAPHS_SCRIPT
 SomeGraphs.Utilities.plotly_figure
 SomeGraphs.Utilities.validate_colors
 SomeGraphs.Utilities.fill_color
