@@ -49,6 +49,7 @@ import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
+import ..Utilities.scaled_zero
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
@@ -83,7 +84,7 @@ end
     @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
         value_axis::AxisConfiguration = AxisConfiguration()
-        bar_axis::AxisConfiguration = AxisConfiguration()
+        bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
         value_bands::BandsConfiguration = BandsConfiguration()
         values_orientation::ValuesOrientation = VerticalValues
         colors::ColorsConfiguration = ColorsConfiguration()
@@ -100,19 +101,19 @@ automatically by Plotly), in combination with the data bar colors (if any). A ba
 `legend` can only be shown for continuous colors (in a color scale). The `annotations` are the sizes of the
 annotations shown next to the bars.
 
-The `bar_axis` shows the names of the bars. Only its `show_ticks`, `ticks_angle` and `title` apply, as the rest have no
-meaning for an axis of names.
-
-The `value_axis` always shows zero, which is where a bar is measured from, however far from it the values are - so the
-bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`)
-overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown.
-
-Neither axis is positioned (see [`AxisConfiguration`](@ref)), so both must keep their default `EdgePosition`.
+The `bar_axis` shows the names of the bars. Only its `show_ticks`, `ticks_angle`, `title` and `position` apply, as the
+rest have no meaning for an axis of names. The names are always at the plot's edge. Its `position` (see
+[`AxisPosition`](@ref)) draws a line across the bars: by default (`ZeroPosition`) at the zero of the values, which is
+where a bar is measured from. Then the `value_axis` always shows zero, however far from it the values are, so the bars
+show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`) overrides
+this. A log scale never reaches zero, so there a bar is measured from the smallest value shown, and the line is drawn
+there. A `MinimumPosition` draws the line at the plot's edge, under the bars, and an `EdgePosition` draws none. A
+`ValuePosition` isn't supported. The `value_axis` isn't positioned, so it must keep its default `EdgePosition`.
 """
 @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     value_axis::AxisConfiguration = AxisConfiguration()
-    bar_axis::AxisConfiguration = AxisConfiguration()
+    bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
     value_bands::BandsConfiguration = BandsConfiguration()
     values_orientation::ValuesOrientation = VerticalValues
     colors::ColorsConfiguration = ColorsConfiguration()
@@ -133,11 +134,13 @@ function validate_bar_axis(context::ValidationContext, bar_axis::AxisConfigurati
         throw(
             ArgumentError(
                 "specified numeric or grid fields of $(location(context)).bar_axis\n" *
-                "(only show_ticks, ticks_angle and title apply to the names of the bars)",
+                "(only show_ticks, ticks_angle, title and position apply to the names of the bars)",
             ),
         )
     end
-    validate_unpositioned_axis(context, "bar_axis", bar_axis)
+    if bar_axis.position == ValuePosition
+        throw(ArgumentError("unsupported $(location(context)).bar_axis.position: ValuePosition"))
+    end
 
     return nothing
 end
@@ -381,7 +384,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
         scale_axis_values(graph.configuration.value_axis.scale, values; clamp = false),
         mask,
     )
-    collect_zero_range!(implicit_values_range, graph.configuration.value_axis)
+    collect_zero_range!(implicit_values_range, graph.configuration.value_axis, graph.configuration.bar_axis)
 
     has_legend_only_traces = [false]
     annotations_colors = push_annotations_traces!(;
@@ -425,7 +428,7 @@ end
     @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
         value_axis::AxisConfiguration = AxisConfiguration()
-        bar_axis::AxisConfiguration = AxisConfiguration()
+        bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
         values_orientation::ValuesOrientation = VerticalValues
         bars::BarsConfiguration = BarsConfiguration()
         annotations::AnnotationSize = AnnotationSize()
@@ -443,9 +446,8 @@ other. Alternatively, setting `sub_graphs.separate` will plot each series in its
 the bars will be shown in groups (adjacent to each other) with the `bars.gap` between the groups. Stacking can't be
 combined with a log `value_axis`.
 
-The `value_axis` always shows zero, which is where a bar is measured from, however far from it the values are - so the
-bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`)
-overrides this. A log scale never reaches zero, so there a bar is measured from the bottom of the axis.
+The `bar_axis` and the `value_axis` are as in [`BarsGraphConfiguration`](@ref). With a `ZeroPosition` of the
+`bar_axis`, the line is drawn at zero in each value axis.
 
 If `mirrored`, the series are read in pairs, so their number must be even. The 1st series of each pair grows to the left
 (or down) and the 2nd to the right (or up), away from the bar axis they share - a butterfly graph. Each pair therefore
@@ -453,13 +455,11 @@ needs a value axis per side, and both of them show the same range, so the two si
 Without separate sub-graphs all the pairs share the same two value axes and are shown as groups (or stacked, given
 `stacking`). With them, each pair is a sub-graph, with two value axes of its own, and the `sub_graphs.gap` separates the
 pairs.
-
-Neither axis is positioned (see [`AxisConfiguration`](@ref)), so both must keep their default `EdgePosition`.
 """
 @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     value_axis::AxisConfiguration = AxisConfiguration()
-    bar_axis::AxisConfiguration = AxisConfiguration()
+    bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
     values_orientation::ValuesOrientation = VerticalValues
     bars::BarsConfiguration = BarsConfiguration()
     annotations::AnnotationSize = AnnotationSize()
@@ -925,11 +925,15 @@ function combined_mask(
     end
 end
 
-# Widen a range to include zero, which is where a bar is measured from - so a bar graph whose values are all far from
-# zero still shows their sizes rather than their differences. A log scale never reaches zero, so there a bar is measured
-# from the smallest value shown.
-function collect_zero_range!(scaled_range::MaybeRange, value_axis::AxisConfiguration)::Nothing
-    if value_axis.scale.log_base === nothing
+# Widen a range to include zero, which is where a bar is measured from, for a `ZeroPosition` of the `bar_axis`, so a bar
+# graph whose values are all far from zero still shows their sizes rather than their differences. A log scale never
+# reaches zero, so there a bar is measured from the smallest value shown.
+function collect_zero_range!(
+    scaled_range::MaybeRange,
+    value_axis::AxisConfiguration,
+    bar_axis::AxisConfiguration,
+)::Nothing
+    if bar_axis.position == ZeroPosition && value_axis.scale.log_base === nothing
         collect_range!(scaled_range, (0.0,))  # NOJET
     end
     return nothing
@@ -1131,10 +1135,10 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
         implicit_values_range = common_implicit_values_range
     end
 
-    collect_zero_range!(implicit_values_range, graph.configuration.value_axis)
+    collect_zero_range!(implicit_values_range, graph.configuration.value_axis, graph.configuration.bar_axis)
     if specific_scaled_ranges !== nothing
         for specific_scaled_range in specific_scaled_ranges
-            collect_zero_range!(specific_scaled_range, graph.configuration.value_axis)
+            collect_zero_range!(specific_scaled_range, graph.configuration.value_axis, graph.configuration.bar_axis)
         end
     end
 
@@ -1631,6 +1635,17 @@ function bars_layout(;
         end
     end
 
+    # The line of a `ZeroPosition` of the bar axis is Plotly's zero line of each value axis, at the zero of every
+    # sub-graph. Where 0 can't be shown, it is the bar axis' own line at the plot's edge, as for a `MinimumPosition`.
+    zero = scaled_zero(graph.configuration.value_axis.scale)
+    is_zero_shown = zero !== nothing && scaled_values_range.minimum <= zero <= scaled_values_range.maximum
+    if bar_axis.position == ZeroPosition && is_zero_shown
+        for value_axis_position in 1:n_graphs
+            layout[plotly_axis(value_axis_letter, value_axis_position + n_annotations)][:zeroline] = true
+        end
+    end
+    is_edge_line = bar_axis.position == MinimumPosition || (bar_axis.position == ZeroPosition && !is_zero_shown)
+
     # The bar axis is drawn against the 1st axis of the other direction, which is the 1st annotation when there is one.
     # That is where the names belong for any other graph - outside everything - but a mirrored pair puts its
     # annotations in the spine, so there the names are anchored to the 1st of the two sides instead.
@@ -1655,6 +1670,7 @@ function bars_layout(;
         :title => bar_axis_title,
         :automargin => true,
         :anchor => bar_axis_anchor,
+        :showline => is_edge_line ? true : nothing,
     )
 
     # The bars may be in any order, so each place may hold the widest name.

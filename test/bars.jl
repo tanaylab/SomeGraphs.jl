@@ -5,6 +5,29 @@ nested_test("bars") do
         @test bars_entities(graph) === graph.data.bars
     end
 
+    # By default, the line of the bar axis is at the zero of the values.
+    nested_test("position") do
+        nested_test("edge") do
+            graph.configuration.bar_axis.position = EdgePosition
+            test_html(graph, "bars.position.edge.html")
+            return nothing
+        end
+
+        nested_test("minimum") do
+            graph.configuration.bar_axis.position = MinimumPosition
+            test_html(graph, "bars.position.minimum.html")
+            return nothing
+        end
+
+        # A log scale can't show zero, so the line is at the plot's edge.
+        nested_test("log") do
+            graph.data.values.vector = [1, 10, 100, 1000]
+            graph.configuration.value_axis.scale.log_base = Log10Base
+            test_html(graph, "bars.position.log.html")
+            return nothing
+        end
+    end
+
     nested_test("invalid") do
         nested_test("legend") do
             graph.configuration.colors.legend.show = true
@@ -36,16 +59,17 @@ nested_test("bars") do
             graph.configuration.bar_axis.scale.percent = true
             @test_throws chomp("""
                                ArgumentError: specified numeric or grid fields of graph.configuration.bar_axis
-                               (only show_ticks, ticks_angle and title apply to the names of the bars)
+                               (only show_ticks, ticks_angle, title and position apply to the names of the bars)
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
         nested_test("~bar_axis_position") do
-            graph.configuration.bar_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.bar_axis.position
-                               for an axis which isn't positioned
-                               """) validate(ValidationContext(["graph"]), graph)
+            graph.configuration.bar_axis.position = ValuePosition
+            graph.configuration.bar_axis.position_value = 1
+            @test_throws "ArgumentError: unsupported graph.configuration.bar_axis.position: ValuePosition" validate(
+                ValidationContext(["graph"]),
+                graph,
+            )
         end
 
         nested_test("~value_axis_position") do
@@ -655,11 +679,12 @@ nested_test("series_bars") do
 
     nested_test("invalid") do
         nested_test("~bar_axis_position") do
-            graph.configuration.bar_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.bar_axis.position
-                               for an axis which isn't positioned
-                               """) validate(ValidationContext(["graph"]), graph)
+            graph.configuration.bar_axis.position = ValuePosition
+            graph.configuration.bar_axis.position_value = 1
+            @test_throws "ArgumentError: unsupported graph.configuration.bar_axis.position: ValuePosition" validate(
+                ValidationContext(["graph"]),
+                graph,
+            )
         end
 
         nested_test("~value_axis_position") do

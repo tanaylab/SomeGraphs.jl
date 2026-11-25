@@ -1076,8 +1076,9 @@ points at the ends of the range aren't clipped: they extend past the plot's bord
 The `position` is where the line of the axis is drawn, with its ticks and their labels, across the other axis (see
 [`AxisPosition`](@ref)); the `position_value` is given only with `ValuePosition`, in the other axis' values. The title
 of a positioned axis stays at the edge of the plot. Only the axes of points, line and lines graphs are positioned, at
-the minimum of the other axis by default. The position of every other axis must be left at its default of
-`EdgePosition`. Each graph configuration says whether its axes are positioned.
+the minimum of the other axis by default, and the bar axis of bars graphs, at zero by default (see
+[`BarsGraphConfiguration`](@ref)). The position of every other axis must be left at its default of `EdgePosition`. Each
+graph configuration says whether its axes are positioned.
 
 The `show_ticks` and the `show_grid` (the lines across the plot at the ticks) can be disabled, for a cleaner (though
 less informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the

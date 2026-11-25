@@ -37,13 +37,14 @@
 <g class="x"/>
 <g class="y">
 <path class="ygrid crisp" transform="translate(0,364.33)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
-<path class="ygrid crisp" transform="translate(0,294.67)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
 <path class="ygrid crisp" transform="translate(0,225)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
 <path class="ygrid crisp" transform="translate(0,155.33)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
 <path class="ygrid crisp" transform="translate(0,85.67)" d="M39,0h651" style="stroke: rgb(211, 211, 211); stroke-opacity: 1; stroke-width: 1px;"/>
 </g>
 </g>
-<g class="zerolinelayer"/>
+<g class="zerolinelayer">
+<path class="yzl zl crisp" transform="translate(0,294.67)" d="M39,0h651" style="stroke: rgb(68, 68, 68); stroke-opacity: 1; stroke-width: 1px;"/>
+</g>
 <g class="layer-between">
 <g class="shapelayer"/>
 <g class="imagelayer"/>
