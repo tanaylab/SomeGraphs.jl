@@ -3,6 +3,7 @@ Graphs for showing scatter points and/or lines.
 """
 module Scatters
 
+export AnyDirection
 export AwayFromBottomLeftDirection
 export AwayFromBottomRightDirection
 export AwayFromCenterDirection
@@ -129,19 +130,23 @@ end
 The general direction of a point's label from the point (see [`LabelsConfiguration`](@ref)). The label is placed near
 this direction, as far as it fits without hiding other labels or points. All directions are on the screen.
 
+`AnyDirection` is for a label whose direction doesn't matter. It is placed wherever it fits best. Among places which
+fit equally well, it prefers those closer to above its point.
+
 `UpDirection`, `UpRightDirection`, `RightDirection`, `DownRightDirection`, `DownDirection`, `DownLeftDirection`,
 `LeftDirection` and `UpLeftDirection` are the same for every point.
 
-The rest depend on where the point is. `AwayFromCenterDirection` and `TowardsCenterDirection` are relative to the
-center of the shown values. `AwayFromRisingDiagonalDirection` and `TowardsRisingDiagonalDirection` are perpendicular
-(on the screen) to the diagonal of the values where `y = x`, and `AwayFromFallingDiagonalDirection` and
-`TowardsFallingDiagonalDirection` to the diagonal where `y = -x`. On log axes, these are the diagonals of the log
-values. `AwayFromTopLeftDirection`, `TowardsTopLeftDirection`, `AwayFromTopRightDirection`,
-`TowardsTopRightDirection`, `AwayFromBottomLeftDirection`, `TowardsBottomLeftDirection`,
-`AwayFromBottomRightDirection` and `TowardsBottomRightDirection` are relative to a corner of the shown values. A point
-exactly at the center, on the diagonal, or at the corner, has its label above it.
+The rest depend on where the point is in the rectangle of the shown values. `AwayFromCenterDirection` and
+`TowardsCenterDirection` are relative to the rectangle's center. `AwayFromRisingDiagonalDirection` and
+`TowardsRisingDiagonalDirection` are perpendicular (on the screen) to the rectangle's rising diagonal, from its bottom
+left corner to its top right corner. `AwayFromFallingDiagonalDirection` and `TowardsFallingDiagonalDirection` are
+perpendicular to its falling diagonal, from its top left corner to its bottom right corner. `AwayFromTopLeftDirection`,
+`TowardsTopLeftDirection`, `AwayFromTopRightDirection`, `TowardsTopRightDirection`, `AwayFromBottomLeftDirection`,
+`TowardsBottomLeftDirection`, `AwayFromBottomRightDirection` and `TowardsBottomRightDirection` are relative to one of
+the rectangle's corners. A point exactly at the center, on the diagonal, or at the corner, has its label above it.
 """
 @enum LabelDirection begin
+    AnyDirection
     UpDirection
     UpRightDirection
     RightDirection
@@ -3163,6 +3168,9 @@ const LABEL_LINE_CROSSING_COST = 100.0
 # The cost of each degree of turning away from a label's direction.
 const LABEL_TURN_COST = 0.5
 
+# The cost of each degree of turning away from up, for a label of `AnyDirection`. It is low, so it only breaks ties.
+const LABEL_ANY_TURN_COST = 0.1
+
 # The cost of each pixel of a label's line beyond the shortest length.
 const LABEL_LENGTH_COST = 1.0
 
@@ -3173,9 +3181,9 @@ const LABEL_MARKERS_GRID_SIZE = 32
 const LABEL_PLACEMENT_MAX_ROUNDS = 20
 
 # The screen angle (in degrees, counterclockwise from the right) of a label's `direction`, for a point at `point_x`,
-# `point_y` (in pixels from the top left of the plot area). A point exactly at the center, on the diagonal, or at the
-# corner its direction refers to gets the up direction. This uses `Float64`, as the browser script does, so both give
-# identical label offsets.
+# `point_y` (in pixels from the top left of the plot area). `AnyDirection`, and a point exactly at the center, on the
+# diagonal, or at the corner its direction refers to, get the up direction. This uses `Float64`, as the browser script
+# does, so both give identical label offsets.
 function label_direction_angle(
     direction::LabelDirection;
     point_x::Real,
@@ -3183,7 +3191,7 @@ function label_direction_angle(
     plot_width::Real,
     plot_height::Real,
 )::Float64
-    if direction == UpDirection
+    if direction == UpDirection || direction == AnyDirection
         return 90.0
     elseif direction == UpRightDirection
         return 45.0
@@ -3255,18 +3263,19 @@ end
 # `LABEL_LINE_LENGTHS`, times the `LABEL_BOX_SHIFTS` of its box sideways. A place costs 1 for each pixel of its box over
 # another label's box or over a marker, and `LABEL_OUTSIDE_PIXEL_COST` for each pixel outside the plot area. A marker
 # counts as its bounding square times pi / 4. A place costs `LABEL_LINE_CROSSING_COST` for each thing its line crosses
-# (another label's line or box, or a marker), and for each line which crosses its box. It costs `LABEL_TURN_COST` for
-# each degree its line turns from its direction, and `LABEL_LENGTH_COST` for each pixel its line is longer than the
-# shortest. The costs are `Float64`, summed in the same order as the browser script does. The labels with the fewest
-# places clear of all of these but the turn and the length are placed first, each in its cheapest place. Then each round
-# moves each label to its cheapest place. It also moves each pair of labels which interact (see `do_labels_interact`)
-# together to their cheapest pair of places, among their `LABEL_JOINT_PLACES_COUNT` cheapest places each. This stops
-# when a round changes nothing, or after `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the earlier label and the
-# earlier place, so the result is deterministic. The browser script does exactly the same.
+# (another label's line or box, or a marker), and for each line which crosses its box. It costs its label's
+# `turn_cost_per_label` for each degree its line turns from its direction, and `LABEL_LENGTH_COST` for each pixel its
+# line is longer than the shortest. The costs are `Float64`, summed in the same order as the browser script does. The
+# labels with the fewest places clear of all of these but the turn and the length are placed first, each in its cheapest
+# place. Then each round moves each label to its cheapest place. It also moves each pair of labels which interact (see
+# `do_labels_interact`) together to their cheapest pair of places, among their `LABEL_JOINT_PLACES_COUNT` cheapest
+# places each. This stops when a round changes nothing, or after `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the
+# earlier label and the earlier place, so the result is deterministic. The browser script does exactly the same.
 function place_point_labels(;
     x_per_label::AbstractVector{<:Real},
     y_per_label::AbstractVector{<:Real},
     angle_per_label::AbstractVector{<:Real},
+    turn_cost_per_label::AbstractVector{<:Real},
     width_per_label::AbstractVector{<:Real},
     height_per_label::AbstractVector{<:Real},
     standoff_per_label::AbstractVector{<:Real},
@@ -3279,6 +3288,7 @@ function place_point_labels(;
     n_labels = length(x_per_label)
     @assert length(y_per_label) == n_labels
     @assert length(angle_per_label) == n_labels
+    @assert length(turn_cost_per_label) == n_labels
     @assert length(width_per_label) == n_labels
     @assert length(height_per_label) == n_labels
     @assert length(standoff_per_label) == n_labels
@@ -3287,6 +3297,7 @@ function place_point_labels(;
         x_per_label,
         y_per_label,
         angle_per_label,
+        turn_cost_per_label,
         width_per_label,
         height_per_label,
         standoff_per_label,
@@ -3370,6 +3381,7 @@ function label_candidates(;
     x_per_label::AbstractVector{<:Real},
     y_per_label::AbstractVector{<:Real},
     angle_per_label::AbstractVector{<:Real},
+    turn_cost_per_label::AbstractVector{<:Real},
     width_per_label::AbstractVector{<:Real},
     height_per_label::AbstractVector{<:Real},
     standoff_per_label::AbstractVector{<:Real},
@@ -3455,7 +3467,7 @@ function label_candidates(;
                 line_angle = atan(-Float64(ay), Float64(ax)) * 180 / pi
                 turn = abs(mod(line_angle - angle_per_label[label_index] + 180, 360) - 180)
                 cost_per_candidate_per_label[candidate_index, label_index] =
-                    turn * LABEL_TURN_COST + (line_length - shortest_line_length) * LABEL_LENGTH_COST
+                    turn * turn_cost_per_label[label_index] + (line_length - shortest_line_length) * LABEL_LENGTH_COST
             end
         end
     end
@@ -3899,6 +3911,7 @@ function point_labels_inputs(;
     x_per_label = Vector{Float64}(undef, n_labels)
     y_per_label = Vector{Float64}(undef, n_labels)
     angle_per_label = Vector{Float64}(undef, n_labels)
+    turn_cost_per_label = Vector{Float64}(undef, n_labels)
     width_per_label = Vector{Float64}(undef, n_labels)
     height_per_label = Vector{Float64}(undef, n_labels)
     standoff_per_label = Vector{Float64}(undef, n_labels)
@@ -3912,6 +3925,7 @@ function point_labels_inputs(;
         direction = label_directions[point_index]
         @assert direction !== nothing
         angle_per_label[label_index] = label_direction_angle(direction; point_x, point_y, plot_width, plot_height)
+        turn_cost_per_label[label_index] = direction == AnyDirection ? LABEL_ANY_TURN_COST : LABEL_TURN_COST
         width_per_label[label_index], height_per_label[label_index] =
             label_box_size(names[point_index]; font_size, borderpad = LABEL_BORDER_PAD, borderwidth)
         standoff_per_label[label_index] = point_marker_radius(configured_points, configured_borders, point_index)
@@ -3928,6 +3942,7 @@ function point_labels_inputs(;
             x_per_label,
             y_per_label,
             angle_per_label,
+            turn_cost_per_label,
             width_per_label,
             height_per_label,
             standoff_per_label,

@@ -40,6 +40,7 @@ nested_test("points") do
         angle = SomeGraphs.Scatters.label_direction_angle
         plot_size = (; plot_width = 200, plot_height = 100)
 
+        @test angle(AnyDirection; point_x = 10, point_y = 10, plot_size...) == 90
         @test angle(UpDirection; point_x = 10, point_y = 10, plot_size...) == 90
         @test angle(DownLeftDirection; point_x = 10, point_y = 10, plot_size...) == -135
         @test angle(LeftDirection; point_x = 10, point_y = 10, plot_size...) == 180
@@ -135,6 +136,14 @@ nested_test("points") do
             return nothing
         end
 
+        nested_test("any") do
+            graph.data.points.label_directions = Maybe{LabelDirection}[
+                direction === nothing ? nothing : AnyDirection for direction in graph.data.points.label_directions
+            ]
+            test_html(graph, "points.labels.any.html")
+            return nothing
+        end
+
         nested_test("boxed") do
             graph.configuration.labels.font_size = 16
             graph.configuration.labels.background_color = "lightyellow"
@@ -154,13 +163,14 @@ nested_test("points") do
         # The script places the labels again for the plot area as Plotly draws it: at the size SomeGraphs laid out, it
         # moves nothing, and at another size it moves the labels' annotations.
         nested_test("script") do
+            graph.data.points.label_directions[5] = AnyDirection
             figure_json = graph_to_json(graph; kind = ScriptedFigure)
             layout = JSON.parse(figure_json)["layout"]
             meta = layout["meta"]["some_graphs_labels"]
             @test meta["direction_per_label"] == [
                 "AwayFromRisingDiagonalDirection",
                 "AwayFromRisingDiagonalDirection",
-                "UpDirection",
+                "AnyDirection",
                 "DownRightDirection",
                 "AwayFromRisingDiagonalDirection",
             ]
@@ -225,9 +235,17 @@ nested_test("points") do
                 SomeGraphs.Scatters.label_direction_angle(direction; point_x, point_y, plot_width, plot_height) for
                 (direction, point_x, point_y) in zip(directions, x_per_label, y_per_label)
             ]
+            turn_cost_per_label = Float64[
+                if direction == AnyDirection
+                    SomeGraphs.Scatters.LABEL_ANY_TURN_COST
+                else
+                    SomeGraphs.Scatters.LABEL_TURN_COST
+                end for direction in directions
+            ]
             inputs = Dict(
                 "x_per_label" => x_per_label,
                 "y_per_label" => y_per_label,
+                "turn_cost_per_label" => turn_cost_per_label,
                 "width_per_label" => [20.0 + 3 * mod(index, 7) for index in 1:n_labels],
                 "height_per_label" => fill(14.0, n_labels),
                 "standoff_per_label" => fill(6.5, n_labels),
@@ -259,6 +277,7 @@ nested_test("points") do
                 x_per_label,
                 y_per_label,
                 angle_per_label,
+                turn_cost_per_label,
                 width_per_label = inputs["width_per_label"],
                 height_per_label = inputs["height_per_label"],
                 standoff_per_label = inputs["standoff_per_label"],
@@ -280,6 +299,7 @@ nested_test("points") do
             x_per_label::AbstractVector{<:Real},
             y_per_label::AbstractVector{<:Real},
             angle_per_label::AbstractVector{<:Real},
+            turn_cost::Real = SomeGraphs.Scatters.LABEL_TURN_COST,
             x_per_marker::AbstractVector{<:Real} = Float64[],
             y_per_marker::AbstractVector{<:Real} = Float64[],
             radius_per_marker::AbstractVector{<:Real} = Float64[],
@@ -289,6 +309,7 @@ nested_test("points") do
                 x_per_label,
                 y_per_label,
                 angle_per_label,
+                turn_cost_per_label = fill(turn_cost, n_labels),
                 width_per_label = fill(20, n_labels),
                 height_per_label = fill(10, n_labels),
                 standoff_per_label = fill(5, n_labels),
@@ -331,6 +352,20 @@ nested_test("points") do
             left, top, right, bottom = boxes([100], [100], placement)[1]
             @test !(left < 108 && 92 < right && top < 88 && 72 < bottom)
             @test placement[2][1] < 0
+        end
+
+        # Two markers are on the sides of the shortest place above the point. Going up, the label stays above on a
+        # longer line. Going any direction, turning far aside is cheaper than the longer line.
+        nested_test("any") do
+            markers = (; x_per_marker = [93, 107], y_per_marker = [80, 80], radius_per_marker = [3, 3])
+            @test place(; x_per_label = [100], y_per_label = [100], angle_per_label = [90], markers...) == ([0], [-30])
+            @test place(;
+                x_per_label = [100],
+                y_per_label = [100],
+                angle_per_label = [90],
+                turn_cost = SomeGraphs.Scatters.LABEL_ANY_TURN_COST,
+                markers...,
+            ) == ([23], [-14])
         end
 
         # A segment of no length is over a circle if its point is.

@@ -461,12 +461,14 @@ const SOME_GRAPHS_LABEL_JOINT_PLACES_COUNT = 30;
 const SOME_GRAPHS_LABEL_OUTSIDE_PIXEL_COST = 2.0;
 const SOME_GRAPHS_LABEL_LINE_CROSSING_COST = 100.0;
 const SOME_GRAPHS_LABEL_TURN_COST = 0.5;
+const SOME_GRAPHS_LABEL_ANY_TURN_COST = 0.1;
 const SOME_GRAPHS_LABEL_LENGTH_COST = 1.0;
 const SOME_GRAPHS_LABEL_MARKERS_GRID_SIZE = 32;
 const SOME_GRAPHS_LABEL_PLACEMENT_MAX_ROUNDS = 20;
 
 // The fixed angles of the directions which are the same for every point.
 const SOME_GRAPHS_FIXED_LABEL_ANGLES = {
+AnyDirection: 90.0,
 UpDirection: 90.0,
 UpRightDirection: 45.0,
 RightDirection: 0.0,
@@ -573,6 +575,7 @@ const half_width = inputs.width_per_label[label_index] / 2;
 const half_height = inputs.height_per_label[label_index] / 2;
 const standoff = inputs.standoff_per_label[label_index];
 const angle = inputs.angle_per_label[label_index];
+const turn_cost = inputs.turn_cost_per_label[label_index];
 
 let candidate_index = 0;
 for (let turn_index = 1; turn_index <= SOME_GRAPHS_LABEL_ANGLES_COUNT; turn_index += 1) {
@@ -625,7 +628,7 @@ candidates.line_end_y[position] = center_y - edge_distance * line_direction_y;
 const line_angle = (Math.atan2(-ay, ax) * 180) / Math.PI;
 const turn = Math.abs(some_graphs_mod(line_angle - angle + 180, 360) - 180);
 candidates.cost[position] =
-turn * SOME_GRAPHS_LABEL_TURN_COST + (line_length - shortest_line_length) * SOME_GRAPHS_LABEL_LENGTH_COST;
+turn * turn_cost + (line_length - shortest_line_length) * SOME_GRAPHS_LABEL_LENGTH_COST;
 }
 }
 }
@@ -1095,6 +1098,9 @@ y_per_label[label_index],
 plot_width,
 plot_height,
 ),
+),
+turn_cost_per_label: meta.direction_per_label.map((direction) =>
+direction === "AnyDirection" ? SOME_GRAPHS_LABEL_ANY_TURN_COST : SOME_GRAPHS_LABEL_TURN_COST,
 ),
 width_per_label: meta.width_per_label,
 height_per_label: meta.height_per_label,
