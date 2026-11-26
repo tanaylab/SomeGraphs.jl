@@ -3309,7 +3309,7 @@ function place_point_labels(;
     # The cheapest places of each label by its own costs, which a joint move of two labels tries. The sort is stable,
     # so ties keep the places' order.
     n_joint_places = min(LABEL_JOINT_PLACES_COUNT, n_candidates)
-    joint_places_per_label = [
+    joint_places_per_label = Vector{Int}[
         sortperm(view(candidates.cost_per_candidate_per_label, :, label_index))[1:n_joint_places] for
         label_index in 1:n_labels
     ]
@@ -3681,7 +3681,7 @@ function move_labels_together!(
     second_places = vcat([current_second_place_index], joint_places_per_label[second_label_index])
 
     # The cost of each tried place of each of the two labels, without the cost of the pair itself.
-    first_cost_per_place = [
+    first_cost_per_place = Float64[
         label_place_cost(candidates, place_per_label, first_label_index, place_index) - labels_pair_cost(
             candidates,
             place_index,
@@ -3690,7 +3690,7 @@ function move_labels_together!(
             second_label_index,
         ) for place_index in first_places
     ]
-    second_cost_per_place = [
+    second_cost_per_place = Float64[
         label_place_cost(candidates, place_per_label, second_label_index, place_index) -
         labels_pair_cost(candidates, place_index, second_label_index, current_first_place_index, first_label_index)
         for place_index in second_places

@@ -728,6 +728,14 @@ nested_test("common") do
             @test plotly_color(palette, 2; range = Range(; minimum = 0, maximum = 1)) == "#0000ff"
         end
 
+        # Plotly widens an empty range by 0.5 on each side, and picks its default scale by the range's sign.
+        nested_test("plotly_default") do
+            @test SomeGraphs.Utilities.plotly_colors_range(Range(; minimum = 2, maximum = 2)) == (1.5, 2.5)
+            @test SomeGraphs.Utilities.plotly_default_colors_scale_name(Range(; minimum = 0, maximum = 1)) == "Reds"
+            @test SomeGraphs.Utilities.plotly_default_colors_scale_name(Range(; minimum = -1, maximum = 1)) == "RdBu"
+            @test SomeGraphs.Utilities.plotly_default_colors_scale_name(Range(; minimum = -2, maximum = -1)) == "Blues"
+        end
+
         # The named scales have plotly.js's stops, which aren't always evenly spaced.
         nested_test("named") do
             @test NAMED_COLOR_SCALES["Reds"] == [

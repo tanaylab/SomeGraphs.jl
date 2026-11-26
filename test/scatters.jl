@@ -119,6 +119,22 @@ nested_test("points") do
             return nothing
         end
 
+        nested_test("named") do
+            graph.configuration.points.colors.palette = "Viridis"
+            graph.data.points.colors.vector = collect(0:10)
+            graph.configuration.labels.color = nothing
+            test_html(graph, "points.labels.named.html")
+            return nothing
+        end
+
+        nested_test("strings") do
+            graph.data.points.colors.vector =
+                ["red", "green", "blue", "green", "orange", "green", "red", "green", "purple", "green", "brown"]
+            graph.configuration.labels.color = nothing
+            test_html(graph, "points.labels.strings.html")
+            return nothing
+        end
+
         nested_test("boxed") do
             graph.configuration.labels.font_size = 16
             graph.configuration.labels.background_color = "lightyellow"
@@ -315,6 +331,12 @@ nested_test("points") do
             left, top, right, bottom = boxes([100], [100], placement)[1]
             @test !(left < 108 && 92 < right && top < 88 && 72 < bottom)
             @test placement[2][1] < 0
+        end
+
+        # A segment of no length is over a circle if its point is.
+        nested_test("point_segment") do
+            @test SomeGraphs.Scatters.is_segment_over_circle(0, 0, 0, 0, 1, 0, 2)
+            @test !SomeGraphs.Scatters.is_segment_over_circle(0, 0, 0, 0, 3, 0, 2)
         end
 
         # The label's own marker is computed apart from its point, so it may be a hair off. It still doesn't count.
