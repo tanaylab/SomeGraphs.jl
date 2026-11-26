@@ -15,12 +15,82 @@ nested_test("points") do
         @test graph.data.y === x
     end
 
+    # Swapping X and Y mirrors the label directions across the rising diagonal, and keeps every other setting.
+    nested_test("flip_labels") do
+        directions = [UpDirection, DownRightDirection, nothing, AwayFromTopLeftDirection, AwayFromCenterDirection]
+        flipped_directions =
+            [RightDirection, UpLeftDirection, nothing, AwayFromBottomRightDirection, AwayFromCenterDirection]
+        graph.data.points.label_directions = vcat(directions, fill(nothing, 6))
+        graph.configuration.same_scale = true
+        graph.configuration.points_title = "point"
+
+        flipped = flip_axes(graph)
+        @test flipped.data.points.label_directions[1:5] == flipped_directions
+        @test graph.data.points.label_directions[1:5] == directions
+        @test flipped.configuration.same_scale
+        @test flipped.configuration.points_title == "point"
+        @test flipped.configuration.labels === graph.configuration.labels
+
+        flip_axes!(graph)
+        @test graph.data.points.label_directions[1:5] == flipped_directions
+    end
+
     nested_test("invalid") do
         context = ValidationContext(["graph"])
 
         nested_test("!mask") do
             graph.data.points.entities.mask = fill(false, 11)
             @test_throws "ArgumentError: all entries hidden by graph.data.points.entities.mask" validate(context, graph)
+        end
+
+        nested_test("labels") do
+            nested_test("!names") do
+                graph.data.points.label_directions = vcat([UpDirection], fill(nothing, 10))
+                @test_throws chomp("""
+                                   ArgumentError: can't specify graph.data.points.label_directions
+                                   w/o graph.data.points.entities.names
+                                   """) validate(context, graph)
+            end
+
+            nested_test("~length") do
+                graph.data.points.label_directions = [UpDirection]
+                @test_throws chomp("""
+                                   ArgumentError: invalid length of graph.data.points.label_directions: 1
+                                   is different from length of graph.data.x.vector: 11
+                                   """) validate(context, graph)
+            end
+
+            nested_test("!font_size") do
+                graph.configuration.labels.font_size = 0
+                @test_throws chomp("""
+                                   ArgumentError: too low graph.configuration.labels.font_size: 0
+                                   is not above: 0
+                                   """) validate(context, graph)
+            end
+
+            nested_test("!color") do
+                graph.configuration.labels.background_color = "Oobleck"
+                @test_throws "ArgumentError: invalid graph.configuration.labels.background_color: Oobleck" validate(
+                    context,
+                    graph,
+                )
+            end
+
+            nested_test("!style") do
+                graph.configuration.labels.line.style = DashLine
+                @test_throws "ArgumentError: unsupported graph.configuration.labels.line.style: DashLine" validate(
+                    context,
+                    graph,
+                )
+            end
+
+            nested_test("!is_filled") do
+                graph.configuration.labels.border.is_filled = true
+                @test_throws "ArgumentError: can't specify graph.configuration.labels.border.is_filled" validate(
+                    context,
+                    graph,
+                )
+            end
         end
 
         nested_test("same_scale") do

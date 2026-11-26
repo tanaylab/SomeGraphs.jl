@@ -18,6 +18,8 @@ SomeGraphs.Scatters.EdgesData
 SomeGraphs.Scatters.SelectionData
 SomeGraphs.Scatters.PointsGraphConfiguration
 SomeGraphs.Scatters.ScattersConfiguration
+SomeGraphs.Scatters.LabelsConfiguration
+SomeGraphs.Scatters.LabelDirection
 ```
 
 **Examples:**

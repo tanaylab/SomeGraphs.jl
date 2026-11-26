@@ -3,8 +3,21 @@ Graphs for showing scatter points and/or lines.
 """
 module Scatters
 
+export AwayFromBottomLeftDirection
+export AwayFromBottomRightDirection
+export AwayFromCenterDirection
+export AwayFromFallingDiagonalDirection
+export AwayFromRisingDiagonalDirection
+export AwayFromTopLeftDirection
+export AwayFromTopRightDirection
 export BordersData
+export DownDirection
+export DownLeftDirection
+export DownRightDirection
 export EdgesData
+export LabelDirection
+export LabelsConfiguration
+export LeftDirection
 export LineData
 export LineGraph
 export LineGraphConfiguration
@@ -16,8 +29,19 @@ export PointsData
 export PointsGraph
 export PointsGraphConfiguration
 export PointsGraphData
+export RightDirection
 export ScattersConfiguration
 export SelectionData
+export TowardsBottomLeftDirection
+export TowardsBottomRightDirection
+export TowardsCenterDirection
+export TowardsFallingDiagonalDirection
+export TowardsRisingDiagonalDirection
+export TowardsTopLeftDirection
+export TowardsTopRightDirection
+export UpDirection
+export UpLeftDirection
+export UpRightDirection
 export line_graph
 export lines_graph
 export points_density
@@ -98,6 +122,114 @@ function Validations.validate(context::ValidationContext, scatters_configuration
 end
 
 """
+The general direction of a point's label from the point (see [`LabelsConfiguration`](@ref)). The label is placed near
+this direction, as far as it fits without hiding other labels or points. All directions are relative to the plot area as
+shown.
+
+`UpDirection`, `UpRightDirection`, `RightDirection`, `DownRightDirection`, `DownDirection`, `DownLeftDirection`,
+`LeftDirection` and `UpLeftDirection` are the same for every point.
+
+The rest depend on where the point is in the plot area. `AwayFromCenterDirection` and `TowardsCenterDirection` are
+relative to the center of the plot area. `AwayFromRisingDiagonalDirection` and `TowardsRisingDiagonalDirection` are
+perpendicular to the diagonal from the bottom left corner to the top right corner of the plot area, and
+`AwayFromFallingDiagonalDirection` and `TowardsFallingDiagonalDirection` to the diagonal from the top left corner to
+the bottom right corner. `AwayFromTopLeftDirection`, `TowardsTopLeftDirection`, `AwayFromTopRightDirection`,
+`TowardsTopRightDirection`, `AwayFromBottomLeftDirection`, `TowardsBottomLeftDirection`,
+`AwayFromBottomRightDirection` and `TowardsBottomRightDirection` are relative to a corner of the plot area. A point
+exactly at the center, on the diagonal, or at the corner, has its label above it.
+"""
+@enum LabelDirection begin
+    UpDirection
+    UpRightDirection
+    RightDirection
+    DownRightDirection
+    DownDirection
+    DownLeftDirection
+    LeftDirection
+    UpLeftDirection
+    AwayFromCenterDirection
+    TowardsCenterDirection
+    AwayFromRisingDiagonalDirection
+    TowardsRisingDiagonalDirection
+    AwayFromFallingDiagonalDirection
+    TowardsFallingDiagonalDirection
+    AwayFromTopLeftDirection
+    TowardsTopLeftDirection
+    AwayFromTopRightDirection
+    TowardsTopRightDirection
+    AwayFromBottomLeftDirection
+    TowardsBottomLeftDirection
+    AwayFromBottomRightDirection
+    TowardsBottomRightDirection
+end
+
+"""
+    @kwdef mutable struct LabelsConfiguration <: Validated
+        font_size::Int = 12
+        color::Maybe{String} = "black"
+        background_color::Maybe{String} = nothing
+        border::LineConfiguration = LineConfiguration(; style = nothing)
+        line::LineConfiguration = LineConfiguration(; width = 1, color = "grey")
+    end
+
+Configure the labels of the points of a [`PointsGraphData`](@ref) which have a direction in its `label_directions`.
+Each label is the name of its point, shown next to the point in the general direction given for it (see
+[`LabelDirection`](@ref)), and connected to it by a `line`. SomeGraphs places the labels so they hide each other and
+the points as little as possible. An interactive figure places them again whenever it is resized or zoomed. Labels of
+points outside the shown range of a zoomed figure are hidden.
+
+The text is `font_size` pixels, in the `color`. If the `color` is `nothing`, each label is in the color of its point.
+
+If the `background_color` is specified, it fills the box of each label. If the `border` has a `style`, it is drawn
+around the box. The `line` connects each label to its point, up to the point's edge. If its `color` is `nothing`, each
+line is in the color of its point. If its `style` is `nothing`, no line is drawn. The `border` and the `line` can only
+be solid, and their `is_filled` must not be set.
+
+The labels are drawn over the plot. Unlike the points, they are not hidden by clicking on a legend.
+"""
+@kwdef mutable struct LabelsConfiguration <: Validated
+    font_size::Int = 12
+    color::Maybe{String} = "black"
+    background_color::Maybe{String} = nothing
+    border::LineConfiguration = LineConfiguration(; style = nothing)
+    line::LineConfiguration = LineConfiguration(; width = 1, color = "grey")
+end
+
+function Common.visit_graph_parts(visitor::Function, part::LabelsConfiguration, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+function Validations.validate(context::ValidationContext, labels_configuration::LabelsConfiguration)::Nothing
+    validate_in(context, "font_size") do
+        validate_is_above(context, labels_configuration.font_size, 0)
+        return nothing
+    end
+    if labels_configuration.color !== nothing
+        validate_in(context, "color") do
+            validate_is_color(context, labels_configuration.color)
+            return nothing
+        end
+    end
+    if labels_configuration.background_color !== nothing
+        validate_in(context, "background_color") do
+            validate_is_color(context, labels_configuration.background_color)
+            return nothing
+        end
+    end
+    for (field, line_configuration) in (("border", labels_configuration.border), ("line", labels_configuration.line))
+        validate_field(context, field, line_configuration)
+        if !(line_configuration.style in (nothing, SolidLine))
+            throw(ArgumentError("unsupported $(location(context)).$(field).style: $(line_configuration.style)"))
+        end
+        if line_configuration.is_filled
+            throw(ArgumentError("can't specify $(location(context)).$(field).is_filled"))
+        end
+    end
+    return nothing
+end
+
+"""
     @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
         figure::FigureConfiguration = FigureConfiguration()
         x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
@@ -105,6 +237,7 @@ end
         same_scale::Bool = false
         points::ScattersConfiguration = ScattersConfiguration()
         points_title::Maybe{String} = nothing
+        labels::LabelsConfiguration = LabelsConfiguration()
         borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
         edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
         edges_style::LineStyle = SolidLine
@@ -117,6 +250,8 @@ end
 Configure a graph for showing a scatter of points and/or edges.
 
 The `points_title` (if any) titles the names of the points in their hovers, as `title: name`.
+
+The `labels` configure how the labels of the points are shown (see [`LabelsConfiguration`](@ref)).
 
 The sizes of the `borders` and of the `edges` are 2 to 10 pixels by default, which is the most the legend of their sizes
 can draw.
@@ -169,6 +304,7 @@ the other axis' values.
     same_scale::Bool = false
     points::ScattersConfiguration = ScattersConfiguration()
     points_title::Maybe{String} = nothing
+    labels::LabelsConfiguration = LabelsConfiguration()
     borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
     edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
     edges_style::LineStyle = SolidLine
@@ -188,6 +324,7 @@ function Validations.validate(context::ValidationContext, configuration::PointsG
     validate_field(context, "x_axis", configuration.x_axis)
     validate_field(context, "y_axis", configuration.y_axis)
     validate_field(context, "points", configuration.points)
+    validate_field(context, "labels", configuration.labels)
     validate_field(context, "borders", configuration.borders)
     validate_field(context, "edges", configuration.edges)
     validate_field(context, "vertical_bands", configuration.vertical_bands, configuration.x_axis)
@@ -232,11 +369,16 @@ end
         colors::VectorValuesData = VectorValuesData()
         sizes::VectorValuesData = VectorValuesData()
         entities::VectorEntitiesData = VectorEntitiesData()
+        label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}} = nothing
     end
 
 The per-point data of a [`PointsGraphData`](@ref), other than the coordinates: the `colors` and `sizes` values, and the
 names, hovers, mask and order of the points (`entities`). The order is the order the points are drawn in. It mirrors
 the `points` of the [`PointsGraphConfiguration`](@ref).
+
+The `label_directions` give the points shown with a label (see [`LabelsConfiguration`](@ref)). Each is the general
+direction of the label of its point (see [`LabelDirection`](@ref)), or `nothing` for no label. The label is the point's
+name, so specifying any direction requires the names. Hidden points have no labels.
 
 In the rendered figure, the points may be split between several traces (e.g., one per category of colors). Each trace
 holds the (1-based) index of the entity of each of its points in its `customdata`. This allows mapping a selection in an
@@ -246,6 +388,7 @@ interactive figure back to the entities.
     colors::VectorValuesData = VectorValuesData()
     sizes::VectorValuesData = VectorValuesData()
     entities::VectorEntitiesData = VectorEntitiesData()
+    label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}} = nothing
 end
 
 function Common.visit_graph_parts(visitor::Function, part::PointsData, visited::Base.IdSet)::Nothing
@@ -415,6 +558,16 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     validate_vector_length(context, "points.entities.mask", points.entities.mask, "x.vector", n_points)
     validate_mask_is_not_empty(context, "points.entities.mask", points.entities.mask)
     validate_entities_order(context, "points.entities", points.entities, "x.vector", n_points; is_ordered = true)
+    validate_vector_length(context, "points.label_directions", points.label_directions, "x.vector", n_points)
+    label_directions = points.label_directions
+    if label_directions !== nothing && points.entities.names === nothing && any(!isnothing, label_directions)
+        throw(
+            ArgumentError(
+                "can't specify $(location(context)).points.label_directions\n" *
+                "w/o $(location(context)).points.entities.names",
+            ),
+        )
+    end
 
     borders = data.borders
     validate_vector_is_finite(context, "borders.colors.vector", borders.colors.vector)
@@ -2909,13 +3062,52 @@ function flipped_polygon(::Type{T}, polygon::AbstractVector{<:Tuple{Real, Real}}
     return T[(y, x) for (x, y) in polygon]
 end
 
+# Each label direction mirrored across the rising diagonal, which is what swapping X and Y does to it. Directions not
+# listed are unchanged.
+const FLIPPED_LABEL_DIRECTIONS = Dict{LabelDirection, LabelDirection}(
+    UpDirection => RightDirection,
+    RightDirection => UpDirection,
+    DownRightDirection => UpLeftDirection,
+    UpLeftDirection => DownRightDirection,
+    DownDirection => LeftDirection,
+    LeftDirection => DownDirection,
+    AwayFromTopLeftDirection => AwayFromBottomRightDirection,
+    AwayFromBottomRightDirection => AwayFromTopLeftDirection,
+    TowardsTopLeftDirection => TowardsBottomRightDirection,
+    TowardsBottomRightDirection => TowardsTopLeftDirection,
+)
+
+# The `label_directions` with X and Y swapped (see `FLIPPED_LABEL_DIRECTIONS`).
+function flipped_label_directions(
+    label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}},
+)::Maybe{Vector{Maybe{LabelDirection}}}
+    if label_directions === nothing
+        return nothing
+    else
+        return Maybe{LabelDirection}[
+            direction === nothing ? nothing : get(FLIPPED_LABEL_DIRECTIONS, direction, direction) for
+            direction in label_directions
+        ]
+    end
+end
+
+# The `points` data with its label directions flipped (see `flipped_label_directions`), sharing everything else.
+function flipped_points(points::PointsData)::PointsData
+    return PointsData(;
+        colors = points.colors,
+        sizes = points.sizes,
+        entities = points.entities,
+        label_directions = flipped_label_directions(points.label_directions),
+    )
+end
+
 function Common.flip_axes(graph::PointsGraph)::PointsGraph
     return PointsGraph(
         PointsGraphData(;
             figure_title = graph.data.figure_title,
             x = graph.data.y,
             y = graph.data.x,
-            points = graph.data.points,
+            points = flipped_points(graph.data.points),
             borders = graph.data.borders,
             edges = graph.data.edges,
             vertical_bands = graph.data.horizontal_bands,
@@ -2927,7 +3119,10 @@ function Common.flip_axes(graph::PointsGraph)::PointsGraph
             figure = graph.configuration.figure,
             x_axis = graph.configuration.y_axis,
             y_axis = graph.configuration.x_axis,
+            same_scale = graph.configuration.same_scale,
             points = graph.configuration.points,
+            points_title = graph.configuration.points_title,
+            labels = graph.configuration.labels,
             borders = graph.configuration.borders,
             edges = graph.configuration.edges,
             edges_style = graph.configuration.edges_style,
@@ -2954,10 +3149,12 @@ function Common.flip_axes(graph::LineGraph)::LineGraph
             figure = graph.configuration.figure,
             x_axis = graph.configuration.y_axis,
             y_axis = graph.configuration.x_axis,
+            same_scale = graph.configuration.same_scale,
             line = graph.configuration.line,
             show_points = graph.configuration.show_points,
             points_size = graph.configuration.points_size,
             points_color = graph.configuration.points_color,
+            points_title = graph.configuration.points_title,
             vertical_bands = graph.configuration.horizontal_bands,
             horizontal_bands = graph.configuration.vertical_bands,
             diagonal_bands = graph.configuration.diagonal_bands,
@@ -2993,10 +3190,12 @@ function Common.flip_axes(graph::LinesGraph)::LinesGraph
             figure = graph.configuration.figure,
             x_axis = graph.configuration.y_axis,
             y_axis = graph.configuration.x_axis,
+            same_scale = graph.configuration.same_scale,
             line = graph.configuration.line,
             show_points = graph.configuration.show_points,
             points_size = graph.configuration.points_size,
             points_color = graph.configuration.points_color,
+            points_title = graph.configuration.points_title,
             vertical_bands = graph.configuration.horizontal_bands,
             horizontal_bands = graph.configuration.vertical_bands,
             diagonal_bands = graph.configuration.diagonal_bands,
@@ -3011,6 +3210,7 @@ function Common.flip_axes!(graph::PointsGraph)::PointsGraph
     data.x, data.y = data.y, data.x
     data.vertical_bands, data.horizontal_bands = data.horizontal_bands, data.vertical_bands
     data.selection = flipped_selection(data.selection)
+    data.points.label_directions = flipped_label_directions(data.points.label_directions)
 
     configuration = graph.configuration
     configuration.x_axis, configuration.y_axis = configuration.y_axis, configuration.x_axis
