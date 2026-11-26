@@ -319,8 +319,8 @@ const PLOTLY_JS_SHA256 = "3b6e15d45dbb7fca5bd2094291e961ddc5472cd887009e6009a56d
 const PLOTLY_JS_URL = "https://cdn.plot.ly/plotly-$(PLOTLY_JS_VERSION).min.js"
 
 # The path of the local copy of plotly.js (for static images and standalone HTML pages). It is downloaded from the CDN
-# into a scratch space of this package the first time it is needed, and checked against its SHA-256. The download goes to
-# a temporary file in the same directory. Renaming it is atomic, so another process never reads a partial file.
+# into a scratch space of this package the first time it is needed, and checked against its SHA-256. The download goes
+# to a temporary file in the same directory. Renaming it is atomic, so another process never reads a partial file.
 function plotly_js_path()::AbstractString
     directory = Scratch.@get_scratch!("plotly.js")
     path = joinpath(directory, "plotly-$(PLOTLY_JS_VERSION).min.js")
@@ -1978,28 +1978,28 @@ function categorical_palette(
     )
 end
 
+# The color of a `value` (from 0 to 1) in a continuous `palette`, blended in the XYZ color space.
 function interpolate_color(palette::ContinuousColors, value::Real)::AbstractString
+    low_color, high_color, fraction = palette_segment(palette, value)
+    low_xyz = parse(XYZ, low_color)
+    high_xyz = parse(XYZ, high_color)
+    interpolated_xyz = low_xyz * (1 - fraction) + high_xyz * fraction
+    return "#$(hex(interpolated_xyz))"
+end
+
+# The entries of a continuous `palette` around a `value` (from 0 to 1): the color of the entry at or below it, the color
+# of the entry at or above it, and the fraction of the way from the first to the second. At an entry, both colors are
+# its color, and the fraction is 0.
+function palette_segment(palette::ContinuousColors, value::Real)::Tuple{String, String, Float64}
     @assert 0 <= value <= 1
-
-    if eltype(palette) <: Pair
-        positions = searchsorted(palette, value => "")  # UNTESTED
-    elseif eltype(palette) <: Tuple
-        positions = searchsorted(palette, (value, ""))
+    high_index = searchsortedfirst(palette, value; by = first)
+    high_value, high_color = palette[high_index]
+    if high_value == value
+        return (String(high_color), String(high_color), 0.0)
     else
-        @assert false
-    end
-
-    if positions.start == positions.stop
-        return palette[positions.start][2]  # UNTESTED
-    else
-        high_value = palette[positions.start][1]
-        high_xyz = parse(XYZ, palette[positions.start][2])
-        low_value = palette[positions.stop][1]
-        low_xyz = parse(XYZ, palette[positions.stop][2])
-        @assert low_value < high_value
-        alpha = (value - low_value) / (high_value - low_value)
-        interpolated_xyz = low_xyz * (1 - alpha) + high_xyz * alpha
-        return "#$(hex(interpolated_xyz))"
+        low_value, low_color = palette[high_index - 1]
+        @assert low_value < value < high_value
+        return (String(low_color), String(high_color), (value - low_value) / (high_value - low_value))
     end
 end
 

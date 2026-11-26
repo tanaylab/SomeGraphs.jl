@@ -67,6 +67,7 @@ import .Common.SOME_GRAPHS_AXIS_LINES_KEY
 import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
+import .Common.palette_segment
 import .Validations.Maybe
 
 include("lato_widths.jl")
@@ -4528,6 +4529,25 @@ function palette_with_values(
     palette::ContinuousColors,
 )::Vector{T} where {T <: Tuple}
     return T[(value, entry[2]) for (value, entry) in zip(values, palette)]
+end
+
+# The color Plotly draws for a `value` on a color axis with a continuous `palette` over a `range` (the value and the
+# range scaled, as Plotly gets them). Plotly clamps the value to the range. It blends the palette's colors linearly in
+# RGB, and rounds each channel as JavaScript's `Math.round` does.
+function plotly_continuous_color(palette::ContinuousColors, value::Real; range::Range)::String
+    @assert range.maximum > range.minimum
+    fraction = clamp((value - range.minimum) / (range.maximum - range.minimum), 0, 1)
+    low_color, high_color, blend = palette_segment(palette, fraction)
+    low_rgb = convert(RGB{Float64}, parse(Colorant, low_color))
+    high_rgb = convert(RGB{Float64}, parse(Colorant, high_color))
+    hex_channels = String[]
+    for channel in (red, green, blue)
+        low_channel = round(Int, channel(low_rgb) * 255)
+        high_channel = round(Int, channel(high_rgb) * 255)
+        blended_channel = round(Int, low_channel + (high_channel - low_channel) * blend, RoundNearestTiesUp)
+        push!(hex_channels, string(blended_channel; base = 16, pad = 2))
+    end
+    return "#" * join(hex_channels)
 end
 
 # The labels of the entries of the categorical legend of some `colors`: their categories, except the empty one.

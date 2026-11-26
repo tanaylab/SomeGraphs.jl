@@ -3024,6 +3024,632 @@ function fit_same_scale_domains!(
     return nothing
 end
 
+# The number of angles tried for each label, spread evenly all around its point, starting at its direction.
+const LABEL_ANGLES_COUNT = 24
+
+# The lengths (in pixels) tried for the line from a point to its label, beyond its standoff.
+const LABEL_LINE_LENGTHS = (10, 20, 35, 55)
+
+# The costs of placing labels are in units of one hidden pixel. Each pixel of a label's box over another label, over a
+# marker, or outside the plot area costs 1.
+
+# The cost of each thing a label's line crosses: another label's line, another label's box, or a marker.
+const LABEL_LINE_CROSSING_COST = 50.0
+
+# The cost of each degree of turning away from a label's direction.
+const LABEL_TURN_COST = 0.5
+
+# The cost of each pixel of a label's line beyond the shortest length.
+const LABEL_LENGTH_COST = 1.0
+
+# The size (in pixels) of the grid cells used to find the markers near a label.
+const LABEL_MARKERS_GRID_SIZE = 32
+
+# The most rounds of improving the placement of the labels.
+const LABEL_PLACEMENT_MAX_ROUNDS = 20
+
+# The screen angle (in degrees, counterclockwise from the right) of a label's `direction`, for a point at `point_x`,
+# `point_y` (in pixels from the top left of the plot area). A point exactly at the center, on the diagonal, or at the
+# corner its direction refers to gets the up direction. This uses `Float64`, as the browser script does, so both give
+# identical label offsets.
+function label_direction_angle(
+    direction::LabelDirection;
+    point_x::Real,
+    point_y::Real,
+    plot_width::Real,
+    plot_height::Real,
+)::Float64
+    if direction == UpDirection
+        return 90.0
+    elseif direction == UpRightDirection
+        return 45.0
+    elseif direction == RightDirection
+        return 0.0
+    elseif direction == DownRightDirection
+        return -45.0
+    elseif direction == DownDirection
+        return -90.0
+    elseif direction == DownLeftDirection
+        return -135.0
+    elseif direction == LeftDirection
+        return 180.0
+    elseif direction == UpLeftDirection
+        return 135.0
+    end
+
+    # Pixels up from the bottom of the plot area, so angles are counterclockwise.
+    point_up = Float64(plot_height) - point_y
+    if direction == AwayFromCenterDirection || direction == TowardsCenterDirection
+        orientation = direction == AwayFromCenterDirection ? 1.0 : -1.0
+        delta_x = orientation * (point_x - plot_width / 2)
+        delta_y = orientation * (point_up - plot_height / 2)
+    elseif direction == AwayFromRisingDiagonalDirection || direction == TowardsRisingDiagonalDirection
+        orientation = direction == AwayFromRisingDiagonalDirection ? 1.0 : -1.0
+        side = sign(point_up * plot_width - point_x * plot_height)
+        delta_x = -orientation * side * plot_height
+        delta_y = orientation * side * plot_width
+    elseif direction == AwayFromFallingDiagonalDirection || direction == TowardsFallingDiagonalDirection
+        orientation = direction == AwayFromFallingDiagonalDirection ? 1.0 : -1.0
+        side = sign(point_x * plot_height + point_up * plot_width - plot_width * plot_height)
+        delta_x = orientation * side * plot_height
+        delta_y = orientation * side * plot_width
+    elseif direction == AwayFromTopLeftDirection || direction == TowardsTopLeftDirection
+        orientation = direction == AwayFromTopLeftDirection ? 1.0 : -1.0
+        delta_x = orientation * point_x
+        delta_y = orientation * (point_up - plot_height)
+    elseif direction == AwayFromTopRightDirection || direction == TowardsTopRightDirection
+        orientation = direction == AwayFromTopRightDirection ? 1.0 : -1.0
+        delta_x = orientation * (point_x - plot_width)
+        delta_y = orientation * (point_up - plot_height)
+    elseif direction == AwayFromBottomLeftDirection || direction == TowardsBottomLeftDirection
+        orientation = direction == AwayFromBottomLeftDirection ? 1.0 : -1.0
+        delta_x = orientation * point_x
+        delta_y = orientation * point_up
+    elseif direction == AwayFromBottomRightDirection || direction == TowardsBottomRightDirection
+        orientation = direction == AwayFromBottomRightDirection ? 1.0 : -1.0
+        delta_x = orientation * (point_x - plot_width)
+        delta_y = orientation * point_up
+    else
+        @assert false "unknown label direction: $(direction)"  # UNTESTED
+    end
+
+    if delta_x == 0 && delta_y == 0
+        return 90.0
+    else
+        # Adding zero turns a negative zero into a zero, so straight left is 180 rather than -180.
+        return atan(delta_y + 0.0, delta_x + 0.0) * 180 / pi
+    end
+end
+
+# The offset (`ax`, `ay`, in pixels) of each label's center from its point, where Plotly draws the label's box. Each
+# label is next to a point at `x_per_label` and `y_per_label` (in pixels from the top left of the plot area), in the
+# `angle_per_label` direction (see `label_direction_angle`). Its box is `width_per_label` by `height_per_label`, and its
+# line starts `standoff_per_label` pixels from its point. The markers are circles at `x_per_marker` and `y_per_marker`
+# of `radius_per_marker`. The plot area is `plot_width` by `plot_height`.
+#
+# Each label has a fixed set of candidate places: `LABEL_ANGLES_COUNT` angles all around its point, times the
+# `LABEL_LINE_LENGTHS`. A place costs 1 for each pixel of its box over another label's box, over a marker, or outside
+# the plot area. A marker counts as its bounding square times pi / 4. A place costs `LABEL_LINE_CROSSING_COST` for each
+# thing its line crosses (another label's line or box, or a marker), and for each line which crosses its box. It costs
+# `LABEL_TURN_COST` for each degree it turns from its direction, and `LABEL_LENGTH_COST` for each pixel its line is
+# longer than the shortest. The costs are `Float64`, summed in the same order as the browser script does. The labels
+# with the fewest places clear of all of these but the turn and the length are placed first, each in its cheapest place.
+# Then each round moves each label to its cheapest place. It also moves both labels of each pair of crossing lines
+# together to their cheapest pair of places. This stops when a round changes nothing, or after
+# `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the earlier label and the earlier place, so the result is
+# deterministic. The browser script does exactly the same.
+function place_point_labels(;
+    x_per_label::AbstractVector{<:Real},
+    y_per_label::AbstractVector{<:Real},
+    angle_per_label::AbstractVector{<:Real},
+    width_per_label::AbstractVector{<:Real},
+    height_per_label::AbstractVector{<:Real},
+    standoff_per_label::AbstractVector{<:Real},
+    x_per_marker::AbstractVector{<:Real},
+    y_per_marker::AbstractVector{<:Real},
+    radius_per_marker::AbstractVector{<:Real},
+    plot_width::Real,
+    plot_height::Real,
+)::Tuple{Vector{Int32}, Vector{Int32}}
+    n_labels = length(x_per_label)
+    @assert length(y_per_label) == n_labels
+    @assert length(angle_per_label) == n_labels
+    @assert length(width_per_label) == n_labels
+    @assert length(height_per_label) == n_labels
+    @assert length(standoff_per_label) == n_labels
+
+    candidates = label_candidates(;
+        x_per_label,
+        y_per_label,
+        angle_per_label,
+        width_per_label,
+        height_per_label,
+        standoff_per_label,
+    )
+    add_labels_static_costs!(candidates; x_per_marker, y_per_marker, radius_per_marker, plot_width, plot_height)
+    n_candidates = size(candidates.cost_per_candidate_per_label, 1)
+
+    # The index of the place of each label, or 0 if it isn't placed yet.
+    place_per_label = zeros(Int, n_labels)
+
+    n_clear_places_per_label = vec(sum(candidates.is_clear_per_candidate_per_label; dims = 1))
+    for label_index in sortperm(n_clear_places_per_label)  # The sort is stable, so ties keep the labels' order.
+        place_per_label[label_index] = cheapest_label_place(candidates, place_per_label, label_index)[1]
+    end
+
+    for _ in 1:LABEL_PLACEMENT_MAX_ROUNDS
+        did_move = false
+
+        for label_index in 1:n_labels
+            current_cost = label_place_cost(candidates, place_per_label, label_index, place_per_label[label_index])
+            place_index, place_cost = cheapest_label_place(candidates, place_per_label, label_index)
+            if place_cost < current_cost
+                place_per_label[label_index] = place_index
+                did_move = true
+            end
+        end
+
+        for first_label_index in 1:n_labels
+            for second_label_index in (first_label_index + 1):n_labels
+                first_place_index = place_per_label[first_label_index]
+                second_place_index = place_per_label[second_label_index]
+                if do_lines_cross(
+                    candidates,
+                    first_place_index,
+                    first_label_index,
+                    second_place_index,
+                    second_label_index,
+                )
+                    did_move |=
+                        move_crossing_labels!(candidates, place_per_label, first_label_index, second_label_index)
+                end
+            end
+        end
+
+        if !did_move
+            break
+        end
+    end
+
+    ax_per_label = Int32[candidates.ax_per_candidate_per_label[place_per_label[index], index] for index in 1:n_labels]
+    ay_per_label = Int32[candidates.ay_per_candidate_per_label[place_per_label[index], index] for index in 1:n_labels]
+    return (ax_per_label, ay_per_label)
+end
+
+# The candidate places of each label (see `place_point_labels`). Each is a row of matrices with a column per label: the
+# offset of its box's center from its point (`ax`, `ay`), its box (`left`, `top`, `right`, `bottom`), its line (from
+# `line_start_x`, `line_start_y` to `line_end_x`, `line_end_y`), its cost, and whether it is clear of the markers and
+# inside the plot area. The cost holds only the turn and length costs, and every place is clear, until
+# `add_labels_static_costs!` adds the rest. All are in pixels from the top left of the plot area.
+function label_candidates(;
+    x_per_label::AbstractVector{<:Real},
+    y_per_label::AbstractVector{<:Real},
+    angle_per_label::AbstractVector{<:Real},
+    width_per_label::AbstractVector{<:Real},
+    height_per_label::AbstractVector{<:Real},
+    standoff_per_label::AbstractVector{<:Real},
+)::NamedTuple
+    n_labels = length(x_per_label)
+    n_candidates = LABEL_ANGLES_COUNT * length(LABEL_LINE_LENGTHS)
+    angle_step = 360 / LABEL_ANGLES_COUNT
+    shortest_line_length = minimum(LABEL_LINE_LENGTHS)
+
+    ax_per_candidate_per_label = Matrix{Int32}(undef, n_candidates, n_labels)
+    ay_per_candidate_per_label = Matrix{Int32}(undef, n_candidates, n_labels)
+    left_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    top_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    right_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    bottom_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    line_start_x_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    line_start_y_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    line_end_x_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    line_end_y_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    cost_per_candidate_per_label = Matrix{Float64}(undef, n_candidates, n_labels)
+    is_clear_per_candidate_per_label = fill(true, n_candidates, n_labels)
+
+    for label_index in 1:n_labels
+        point_x = Float64(x_per_label[label_index])
+        point_y = Float64(y_per_label[label_index])
+        half_width = width_per_label[label_index] / 2
+        half_height = height_per_label[label_index] / 2
+        standoff = Float64(standoff_per_label[label_index])
+
+        candidate_index = 0
+        for turn_index in 1:LABEL_ANGLES_COUNT
+            # The steps from the direction are 0, -1, 1, -2, 2, ...
+            turn_steps = div(turn_index, 2)
+            if iseven(turn_index)
+                turn_steps = -turn_steps
+            end
+            radians = (angle_per_label[label_index] + turn_steps * angle_step) * pi / 180
+            direction_x = cos(radians)
+            direction_y = -sin(radians)
+
+            for line_length in LABEL_LINE_LENGTHS
+                candidate_index += 1
+                center_distance =
+                    standoff + line_length + box_edge_distance(direction_x, direction_y, half_width, half_height)
+                ax = round(Int32, center_distance * direction_x, RoundNearestTiesUp)
+                ay = round(Int32, center_distance * direction_y, RoundNearestTiesUp)
+                center_x = point_x + ax
+                center_y = point_y + ay
+
+                # Plotly draws the line from the point towards the box's center, up to the box's edge.
+                offset_length = sqrt(Float64(ax) * ax + Float64(ay) * ay)
+                line_direction_x = ax / offset_length
+                line_direction_y = ay / offset_length
+                edge_distance = box_edge_distance(line_direction_x, line_direction_y, half_width, half_height)
+
+                ax_per_candidate_per_label[candidate_index, label_index] = ax
+                ay_per_candidate_per_label[candidate_index, label_index] = ay
+                left_per_candidate_per_label[candidate_index, label_index] = center_x - half_width
+                top_per_candidate_per_label[candidate_index, label_index] = center_y - half_height
+                right_per_candidate_per_label[candidate_index, label_index] = center_x + half_width
+                bottom_per_candidate_per_label[candidate_index, label_index] = center_y + half_height
+                line_start_x_per_candidate_per_label[candidate_index, label_index] =
+                    point_x + standoff * line_direction_x
+                line_start_y_per_candidate_per_label[candidate_index, label_index] =
+                    point_y + standoff * line_direction_y
+                line_end_x_per_candidate_per_label[candidate_index, label_index] =
+                    center_x - edge_distance * line_direction_x
+                line_end_y_per_candidate_per_label[candidate_index, label_index] =
+                    center_y - edge_distance * line_direction_y
+                cost_per_candidate_per_label[candidate_index, label_index] =
+                    abs(turn_steps) * angle_step * LABEL_TURN_COST +
+                    (line_length - shortest_line_length) * LABEL_LENGTH_COST
+            end
+        end
+    end
+
+    return (;
+        ax_per_candidate_per_label,
+        ay_per_candidate_per_label,
+        left_per_candidate_per_label,
+        top_per_candidate_per_label,
+        right_per_candidate_per_label,
+        bottom_per_candidate_per_label,
+        line_start_x_per_candidate_per_label,
+        line_start_y_per_candidate_per_label,
+        line_end_x_per_candidate_per_label,
+        line_end_y_per_candidate_per_label,
+        cost_per_candidate_per_label,
+        is_clear_per_candidate_per_label,
+    )
+end
+
+# The distance from the center of a box (of `half_width` and `half_height`) to its edge, in a direction (a unit vector).
+function box_edge_distance(direction_x::Real, direction_y::Real, half_width::Real, half_height::Real)::Float64
+    if direction_x == 0
+        return Float64(half_height)
+    elseif direction_y == 0
+        return Float64(half_width)
+    else
+        return min(half_width / abs(direction_x), half_height / abs(direction_y))
+    end
+end
+
+# Add to the cost of each candidate place of each label the penalties which don't depend on the other labels: its box
+# over a marker or outside the plot area, and its line over a marker.
+function add_labels_static_costs!(
+    candidates::NamedTuple;
+    x_per_marker::AbstractVector{<:Real},
+    y_per_marker::AbstractVector{<:Real},
+    radius_per_marker::AbstractVector{<:Real},
+    plot_width::Real,
+    plot_height::Real,
+)::Nothing
+    n_markers = length(x_per_marker)
+    @assert length(y_per_marker) == n_markers
+    @assert length(radius_per_marker) == n_markers
+
+    # The indices of the markers whose centers are in each grid cell.
+    markers_per_cell = Dict{Tuple{Int, Int}, Vector{Int}}()
+    for marker_index in 1:n_markers
+        cell = (
+            floor(Int, x_per_marker[marker_index] / LABEL_MARKERS_GRID_SIZE),
+            floor(Int, y_per_marker[marker_index] / LABEL_MARKERS_GRID_SIZE),
+        )
+        push!(get!(markers_per_cell, cell, Int[]), marker_index)
+    end
+    largest_radius = n_markers == 0 ? 0.0 : Float64(maximum(radius_per_marker))
+
+    n_candidates, n_labels = size(candidates.cost_per_candidate_per_label)
+    for label_index in 1:n_labels
+        for candidate_index in 1:n_candidates
+            left = candidates.left_per_candidate_per_label[candidate_index, label_index]
+            top = candidates.top_per_candidate_per_label[candidate_index, label_index]
+            right = candidates.right_per_candidate_per_label[candidate_index, label_index]
+            bottom = candidates.bottom_per_candidate_per_label[candidate_index, label_index]
+            line_start_x = candidates.line_start_x_per_candidate_per_label[candidate_index, label_index]
+            line_start_y = candidates.line_start_y_per_candidate_per_label[candidate_index, label_index]
+            line_end_x = candidates.line_end_x_per_candidate_per_label[candidate_index, label_index]
+            line_end_y = candidates.line_end_y_per_candidate_per_label[candidate_index, label_index]
+
+            box_area = (right - left) * (bottom - top)
+            cost = box_area - overlap_area(left, top, right, bottom, 0, 0, plot_width, plot_height)
+
+            # The line ends at the box, so one search covers both.
+            first_cell_x = floor(Int, (min(left, line_start_x) - largest_radius) / LABEL_MARKERS_GRID_SIZE)
+            last_cell_x = floor(Int, (max(right, line_start_x) + largest_radius) / LABEL_MARKERS_GRID_SIZE)
+            first_cell_y = floor(Int, (min(top, line_start_y) - largest_radius) / LABEL_MARKERS_GRID_SIZE)
+            last_cell_y = floor(Int, (max(bottom, line_start_y) + largest_radius) / LABEL_MARKERS_GRID_SIZE)
+            for cell_x in first_cell_x:last_cell_x
+                for cell_y in first_cell_y:last_cell_y
+                    for marker_index in get(markers_per_cell, (cell_x, cell_y), Int[])
+                        marker_x = Float64(x_per_marker[marker_index])
+                        marker_y = Float64(y_per_marker[marker_index])
+                        radius = Float64(radius_per_marker[marker_index])
+                        cost +=
+                            overlap_area(
+                                left,
+                                top,
+                                right,
+                                bottom,
+                                marker_x - radius,
+                                marker_y - radius,
+                                marker_x + radius,
+                                marker_y + radius,
+                            ) * pi / 4
+                        if is_segment_over_circle(
+                            line_start_x,
+                            line_start_y,
+                            line_end_x,
+                            line_end_y,
+                            marker_x,
+                            marker_y,
+                            radius,
+                        )
+                            cost += LABEL_LINE_CROSSING_COST
+                        end
+                    end
+                end
+            end
+
+            candidates.cost_per_candidate_per_label[candidate_index, label_index] += cost
+            candidates.is_clear_per_candidate_per_label[candidate_index, label_index] = cost == 0
+        end
+    end
+
+    return nothing
+end
+
+# Whether a segment passes over a circle (touching doesn't count).
+function is_segment_over_circle(
+    start_x::Real,
+    start_y::Real,
+    end_x::Real,
+    end_y::Real,
+    center_x::Real,
+    center_y::Real,
+    radius::Real,
+)::Bool
+    delta_x = end_x - start_x
+    delta_y = end_y - start_y
+    squared_length = delta_x^2 + delta_y^2
+    if squared_length == 0
+        fraction = 0.0
+    else
+        fraction = clamp(((center_x - start_x) * delta_x + (center_y - start_y) * delta_y) / squared_length, 0, 1)
+    end
+    nearest_x = start_x + fraction * delta_x
+    nearest_y = start_y + fraction * delta_y
+    return (nearest_x - center_x)^2 + (nearest_y - center_y)^2 < radius^2
+end
+
+# The cheapest place of a label, given the places of the other labels (ignoring those not placed yet), and its cost.
+function cheapest_label_place(
+    candidates::NamedTuple,
+    place_per_label::AbstractVector{<:Integer},
+    label_index::Integer,
+)::Tuple{Int, Float64}
+    n_candidates = size(candidates.cost_per_candidate_per_label, 1)
+    best_place_index = 0
+    best_cost = Inf
+    for place_index in 1:n_candidates
+        cost = label_place_cost(candidates, place_per_label, label_index, place_index)
+        if cost < best_cost
+            best_place_index = place_index
+            best_cost = cost
+        end
+    end
+    return (best_place_index, best_cost)
+end
+
+# The cost of a label in a place, given the places of the other labels (ignoring those not placed yet).
+function label_place_cost(
+    candidates::NamedTuple,
+    place_per_label::AbstractVector{<:Integer},
+    label_index::Integer,
+    place_index::Integer,
+)::Float64
+    cost = candidates.cost_per_candidate_per_label[place_index, label_index]
+    for (other_label_index, other_place_index) in enumerate(place_per_label)
+        if other_label_index != label_index && other_place_index > 0
+            cost += labels_pair_cost(candidates, place_index, label_index, other_place_index, other_label_index)
+        end
+    end
+    return cost
+end
+
+# Move both labels of a pair whose lines cross to their cheapest pair of places, if it is cheaper than their current
+# places. Return whether they moved.
+function move_crossing_labels!(
+    candidates::NamedTuple,
+    place_per_label::AbstractVector{<:Integer},
+    first_label_index::Integer,
+    second_label_index::Integer,
+)::Bool
+    n_candidates = size(candidates.cost_per_candidate_per_label, 1)
+    current_first_place_index = place_per_label[first_label_index]
+    current_second_place_index = place_per_label[second_label_index]
+
+    # The cost of each place of each of the two labels, without the cost of the pair itself.
+    first_cost_per_place = [
+        label_place_cost(candidates, place_per_label, first_label_index, place_index) - labels_pair_cost(
+            candidates,
+            place_index,
+            first_label_index,
+            current_second_place_index,
+            second_label_index,
+        ) for place_index in 1:n_candidates
+    ]
+    second_cost_per_place = [
+        label_place_cost(candidates, place_per_label, second_label_index, place_index) -
+        labels_pair_cost(candidates, place_index, second_label_index, current_first_place_index, first_label_index)
+        for place_index in 1:n_candidates
+    ]
+
+    best_first_place_index = current_first_place_index
+    best_second_place_index = current_second_place_index
+    best_cost =
+        first_cost_per_place[current_first_place_index] +
+        second_cost_per_place[current_second_place_index] +
+        labels_pair_cost(
+            candidates,
+            current_first_place_index,
+            first_label_index,
+            current_second_place_index,
+            second_label_index,
+        )
+    for first_place_index in 1:n_candidates
+        for second_place_index in 1:n_candidates
+            cost =
+                first_cost_per_place[first_place_index] +
+                second_cost_per_place[second_place_index] +
+                labels_pair_cost(
+                    candidates,
+                    first_place_index,
+                    first_label_index,
+                    second_place_index,
+                    second_label_index,
+                )
+            if cost < best_cost
+                best_cost = cost
+                best_first_place_index = first_place_index
+                best_second_place_index = second_place_index
+            end
+        end
+    end
+
+    place_per_label[first_label_index] = best_first_place_index
+    place_per_label[second_label_index] = best_second_place_index
+    return best_first_place_index != current_first_place_index || best_second_place_index != current_second_place_index
+end
+
+# The cost of two labels in their places: the pixels where their boxes overlap, their lines crossing, and each line
+# crossing the other's box.
+function labels_pair_cost(
+    candidates::NamedTuple,
+    first_place_index::Integer,
+    first_label_index::Integer,
+    second_place_index::Integer,
+    second_label_index::Integer,
+)::Float64
+    cost = overlap_area(
+        candidates.left_per_candidate_per_label[first_place_index, first_label_index],
+        candidates.top_per_candidate_per_label[first_place_index, first_label_index],
+        candidates.right_per_candidate_per_label[first_place_index, first_label_index],
+        candidates.bottom_per_candidate_per_label[first_place_index, first_label_index],
+        candidates.left_per_candidate_per_label[second_place_index, second_label_index],
+        candidates.top_per_candidate_per_label[second_place_index, second_label_index],
+        candidates.right_per_candidate_per_label[second_place_index, second_label_index],
+        candidates.bottom_per_candidate_per_label[second_place_index, second_label_index],
+    )
+    if do_lines_cross(candidates, first_place_index, first_label_index, second_place_index, second_label_index)
+        cost += LABEL_LINE_CROSSING_COST
+    end
+    if does_line_cross_box(candidates, first_place_index, first_label_index, second_place_index, second_label_index)
+        cost += LABEL_LINE_CROSSING_COST
+    end
+    if does_line_cross_box(candidates, second_place_index, second_label_index, first_place_index, first_label_index)
+        cost += LABEL_LINE_CROSSING_COST
+    end
+    return cost
+end
+
+# The area (in square pixels) where two boxes overlap, 0 if they don't (touching doesn't count).
+function overlap_area(
+    first_left::Real,
+    first_top::Real,
+    first_right::Real,
+    first_bottom::Real,
+    second_left::Real,
+    second_top::Real,
+    second_right::Real,
+    second_bottom::Real,
+)::Float64
+    overlap_width = min(first_right, second_right) - max(first_left, second_left)
+    overlap_height = min(first_bottom, second_bottom) - max(first_top, second_top)
+    if overlap_width > 0 && overlap_height > 0
+        return Float64(overlap_width * overlap_height)
+    else
+        return 0.0
+    end
+end
+
+# Whether the lines of two labels in their places cross (touching doesn't count).
+function do_lines_cross(
+    candidates::NamedTuple,
+    first_place_index::Integer,
+    first_label_index::Integer,
+    second_place_index::Integer,
+    second_label_index::Integer,
+)::Bool
+    first_start_x = candidates.line_start_x_per_candidate_per_label[first_place_index, first_label_index]
+    first_start_y = candidates.line_start_y_per_candidate_per_label[first_place_index, first_label_index]
+    first_end_x = candidates.line_end_x_per_candidate_per_label[first_place_index, first_label_index]
+    first_end_y = candidates.line_end_y_per_candidate_per_label[first_place_index, first_label_index]
+    second_start_x = candidates.line_start_x_per_candidate_per_label[second_place_index, second_label_index]
+    second_start_y = candidates.line_start_y_per_candidate_per_label[second_place_index, second_label_index]
+    second_end_x = candidates.line_end_x_per_candidate_per_label[second_place_index, second_label_index]
+    second_end_y = candidates.line_end_y_per_candidate_per_label[second_place_index, second_label_index]
+    return turn_sign(first_start_x, first_start_y, first_end_x, first_end_y, second_start_x, second_start_y) *
+           turn_sign(first_start_x, first_start_y, first_end_x, first_end_y, second_end_x, second_end_y) < 0 &&
+           turn_sign(second_start_x, second_start_y, second_end_x, second_end_y, first_start_x, first_start_y) *
+           turn_sign(second_start_x, second_start_y, second_end_x, second_end_y, first_end_x, first_end_y) < 0
+end
+
+# The sign of the turn from the segment from (`start_x`, `start_y`) to (`end_x`, `end_y`) towards a point.
+function turn_sign(start_x::Real, start_y::Real, end_x::Real, end_y::Real, point_x::Real, point_y::Real)::Float64
+    return sign((end_x - start_x) * (point_y - start_y) - (end_y - start_y) * (point_x - start_x))
+end
+
+# Whether the line of one label in its place passes through the box of another label in its place (touching doesn't
+# count).
+function does_line_cross_box(
+    candidates::NamedTuple,
+    line_place_index::Integer,
+    line_label_index::Integer,
+    box_place_index::Integer,
+    box_label_index::Integer,
+)::Bool
+    start_x = candidates.line_start_x_per_candidate_per_label[line_place_index, line_label_index]
+    start_y = candidates.line_start_y_per_candidate_per_label[line_place_index, line_label_index]
+    delta_x = candidates.line_end_x_per_candidate_per_label[line_place_index, line_label_index] - start_x
+    delta_y = candidates.line_end_y_per_candidate_per_label[line_place_index, line_label_index] - start_y
+    left = candidates.left_per_candidate_per_label[box_place_index, box_label_index]
+    top = candidates.top_per_candidate_per_label[box_place_index, box_label_index]
+    right = candidates.right_per_candidate_per_label[box_place_index, box_label_index]
+    bottom = candidates.bottom_per_candidate_per_label[box_place_index, box_label_index]
+
+    # Clip the line to the box (Liang-Barsky). The part inside the box is from `low_fraction` to `high_fraction`.
+    low_fraction = 0.0
+    high_fraction = 1.0
+    for (delta, distance) in
+        ((-delta_x, start_x - left), (delta_x, right - start_x), (-delta_y, start_y - top), (delta_y, bottom - start_y))
+        if delta == 0
+            if distance <= 0
+                return false
+            end
+        elseif delta < 0
+            low_fraction = max(low_fraction, distance / delta)
+        else
+            high_fraction = min(high_fraction, distance / delta)
+        end
+    end
+    return low_fraction < high_fraction
+end
+
 """
     points_density(
         points_xs::AbstractVector{<:Real},

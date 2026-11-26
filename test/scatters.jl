@@ -35,6 +35,149 @@ nested_test("points") do
         @test graph.data.points.label_directions[1:5] == flipped_directions
     end
 
+    # Angles are counterclockwise from the right; points are in pixels from the top left of a 200 x 100 plot area.
+    nested_test("label_angles") do
+        angle = SomeGraphs.Scatters.label_direction_angle
+        plot_size = (; plot_width = 200, plot_height = 100)
+
+        @test angle(UpDirection; point_x = 10, point_y = 10, plot_size...) == 90
+        @test angle(DownLeftDirection; point_x = 10, point_y = 10, plot_size...) == -135
+        @test angle(LeftDirection; point_x = 10, point_y = 10, plot_size...) == 180
+
+        @test angle(AwayFromCenterDirection; point_x = 150, point_y = 50, plot_size...) == 0
+        @test angle(TowardsCenterDirection; point_x = 150, point_y = 50, plot_size...) == 180
+        @test angle(AwayFromCenterDirection; point_x = 100, point_y = 50, plot_size...) == 90
+
+        # The top left corner is above the rising diagonal; away from it is perpendicular to it, up and left.
+        @test angle(AwayFromRisingDiagonalDirection; point_x = 0, point_y = 0, plot_size...) ==
+              atan(200, -100) * 180 / pi
+        @test angle(TowardsRisingDiagonalDirection; point_x = 0, point_y = 0, plot_size...) ==
+              atan(-200, 100) * 180 / pi
+        @test angle(AwayFromRisingDiagonalDirection; point_x = 100, point_y = 50, plot_size...) == 90
+
+        @test angle(AwayFromFallingDiagonalDirection; point_x = 200, point_y = 0, plot_size...) ==
+              atan(200, 100) * 180 / pi
+        @test angle(TowardsFallingDiagonalDirection; point_x = 0, point_y = 100, plot_size...) ==
+              atan(200, 100) * 180 / pi
+        @test angle(AwayFromFallingDiagonalDirection; point_x = 100, point_y = 50, plot_size...) == 90
+
+        @test angle(AwayFromTopLeftDirection; point_x = 50, point_y = 50, plot_size...) == -45
+        @test angle(TowardsTopLeftDirection; point_x = 50, point_y = 50, plot_size...) == 135
+        @test angle(AwayFromTopRightDirection; point_x = 150, point_y = 50, plot_size...) == -135
+        @test angle(AwayFromBottomLeftDirection; point_x = 50, point_y = 50, plot_size...) == 45
+        @test angle(AwayFromBottomRightDirection; point_x = 150, point_y = 50, plot_size...) == 135
+        @test angle(TowardsBottomRightDirection; point_x = 200, point_y = 100, plot_size...) == 90
+    end
+
+    # Each label is 20 x 10 pixels, with a standoff of 5 pixels, in a 200 x 200 plot area.
+    nested_test("label_placement") do
+        function place(;
+            x_per_label::AbstractVector{<:Real},
+            y_per_label::AbstractVector{<:Real},
+            angle_per_label::AbstractVector{<:Real},
+            x_per_marker::AbstractVector{<:Real} = Float64[],
+            y_per_marker::AbstractVector{<:Real} = Float64[],
+            radius_per_marker::AbstractVector{<:Real} = Float64[],
+        )::Tuple{Vector{Int32}, Vector{Int32}}
+            n_labels = length(x_per_label)
+            return SomeGraphs.Scatters.place_point_labels(;
+                x_per_label,
+                y_per_label,
+                angle_per_label,
+                width_per_label = fill(20, n_labels),
+                height_per_label = fill(10, n_labels),
+                standoff_per_label = fill(5, n_labels),
+                x_per_marker,
+                y_per_marker,
+                radius_per_marker,
+                plot_width = 200,
+                plot_height = 200,
+            )
+        end
+
+        # The box of each label, as (left, top, right, bottom).
+        function boxes(
+            x_per_label::AbstractVector{<:Real},
+            y_per_label::AbstractVector{<:Real},
+            placement::Tuple{Vector{Int32}, Vector{Int32}},
+        )::Vector{NTuple{4, Float64}}
+            ax_per_label, ay_per_label = placement
+            return [
+                (x + ax - 10.0, y + ay - 5.0, x + ax + 10.0, y + ay + 5.0) for
+                (x, y, ax, ay) in zip(x_per_label, y_per_label, ax_per_label, ay_per_label)
+            ]
+        end
+
+        # The shortest line, in the label's direction: 5 for the standoff, 10 for the line, and half the box.
+        nested_test("alone") do
+            @test place(; x_per_label = [100], y_per_label = [100], angle_per_label = [90]) == ([0], [-20])
+            @test place(; x_per_label = [100], y_per_label = [100], angle_per_label = [0]) == ([25], [0])
+        end
+
+        nested_test("marker") do
+            placement = place(;
+                x_per_label = [100],
+                y_per_label = [100],
+                angle_per_label = [90],
+                x_per_marker = [100, 100],
+                y_per_marker = [100, 80],
+                radius_per_marker = [4, 8],
+            )
+            left, top, right, bottom = boxes([100], [100], placement)[1]
+            @test !(left < 108 && 92 < right && top < 88 && 72 < bottom)
+            @test placement[2][1] < 0
+        end
+
+        nested_test("edge") do
+            placement = place(; x_per_label = [100], y_per_label = [5], angle_per_label = [90])
+            left, top, right, bottom = boxes([100], [5], placement)[1]
+            @test 0 <= left && 0 <= top && right <= 200 && bottom <= 200
+        end
+
+        nested_test("crowd") do
+            x_per_label = [90, 95, 100, 105, 110, 95, 100, 105]
+            y_per_label = [100, 95, 90, 95, 100, 105, 110, 105]
+            angle_per_label = [
+                SomeGraphs.Scatters.label_direction_angle(
+                    AwayFromCenterDirection;
+                    point_x = x,
+                    point_y = y,
+                    plot_width = 200,
+                    plot_height = 200,
+                ) for (x, y) in zip(x_per_label, y_per_label)
+            ]
+            placement = place(;
+                x_per_label,
+                y_per_label,
+                angle_per_label,
+                x_per_marker = x_per_label,
+                y_per_marker = y_per_label,
+                radius_per_marker = fill(3, 8),
+            )
+            @test place(;
+                x_per_label,
+                y_per_label,
+                angle_per_label,
+                x_per_marker = x_per_label,
+                y_per_marker = y_per_label,
+                radius_per_marker = fill(3, 8),
+            ) == placement
+
+            label_boxes = boxes(x_per_label, y_per_label, placement)
+            for (first_index, (first_left, first_top, first_right, first_bottom)) in enumerate(label_boxes)
+                @test 0 <= first_left && 0 <= first_top && first_right <= 200 && first_bottom <= 200
+                for (second_left, second_top, second_right, second_bottom) in label_boxes[(first_index + 1):end]
+                    @test !(
+                        first_left < second_right &&
+                        second_left < first_right &&
+                        first_top < second_bottom &&
+                        second_top < first_bottom
+                    )
+                end
+            end
+        end
+    end
+
     nested_test("invalid") do
         context = ValidationContext(["graph"])
 

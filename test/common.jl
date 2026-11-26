@@ -695,6 +695,28 @@ nested_test("common") do
             )
         end
 
+        nested_test("segment") do
+            @test SomeGraphs.Common.palette_segment(palette, 0) == ("red", "red", 0.0)
+            @test SomeGraphs.Common.palette_segment(palette, 0.25) == ("red", "green", 0.5)
+            @test SomeGraphs.Common.palette_segment(palette, 0.5) == ("green", "green", 0.0)
+            @test SomeGraphs.Common.palette_segment(palette, 0.75) == ("green", "blue", 0.5)
+            @test SomeGraphs.Common.palette_segment(palette, 1) == ("blue", "blue", 0.0)
+        end
+
+        nested_test("interpolate") do
+            @test SomeGraphs.Common.interpolate_color(palette, 0) == "#FF0000"
+            @test SomeGraphs.Common.interpolate_color(palette, 1) == "#0000FF"
+        end
+
+        # Plotly blends linearly in RGB, rounding each channel up at half: (255 + 0) / 2 is 128.
+        nested_test("plotly") do
+            plotly_color = SomeGraphs.Utilities.plotly_continuous_color
+            @test plotly_color(palette, 0.25; range = Range(; minimum = 0, maximum = 1)) == "#804000"
+            @test plotly_color([(0, "blue"), (1, "red")], 15; range = Range(; minimum = 10, maximum = 20)) == "#800080"
+            @test plotly_color(palette, -1; range = Range(; minimum = 0, maximum = 1)) == "#ff0000"
+            @test plotly_color(palette, 2; range = Range(; minimum = 0, maximum = 1)) == "#0000ff"
+        end
+
         nested_test("categorical") do
             @test categorical_palette(["c", "b", "a", "a", "d"]) ==
                   Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
