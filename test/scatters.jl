@@ -1269,14 +1269,14 @@ nested_test("points") do
             nested_test("configuration") do
                 graph.data.points.sizes.title = nothing
                 graph.configuration.points.sizes.title = "Sizes"
-                test_html(graph, "points.sizes.legend.html")
+                test_html(graph, "points.sizes.legend.configuration.html"; expected = "points.sizes.legend.html")
                 return nothing
             end
 
             # The title of the data overrides the title of the configuration.
             nested_test("override") do
                 graph.configuration.points.sizes.title = "Configuration"
-                test_html(graph, "points.sizes.legend.html")
+                test_html(graph, "points.sizes.legend.override.html"; expected = "points.sizes.legend.html")
                 return nothing
             end
 

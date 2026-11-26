@@ -135,8 +135,22 @@ function read_expected(expected_path::AbstractString)::String
     end
 end
 
-function test_svg(graph::Graph, path::AbstractString)::Nothing
-    actual_path = "actual/" * path
+# The actual files written so far in this run.
+const ACTUAL_PATHS = Set{String}()
+
+# The path of a new actual file. Test cases may run in parallel, so writing the same actual file twice is an error.
+function new_actual_path(path::AbstractString)::String
+    if path in ACTUAL_PATHS
+        error("test/actual/$(path) is written by more than one test case")  # UNTESTED
+    end
+    push!(ACTUAL_PATHS, path)
+    return "actual/" * path
+end
+
+# Save the graph as `actual/<path>` and compare it with `expected/<expected>`. Cases which must draw the same graph each
+# write their own actual file, and share their `expected` file.
+function test_svg(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
+    actual_path = new_actual_path(path)
     save_graph(graph, actual_path)
     actual_svg = open(actual_path, "r") do file
         return read(file, String)
@@ -149,7 +163,7 @@ function test_svg(graph::Graph, path::AbstractString)::Nothing
     end
     actual_result = ResultFile("test/" * actual_path, chomp(actual_svg))
 
-    expected_path = "expected/" * path
+    expected_path = "expected/" * expected
     expected_svg = normalize_spaces(read_expected(expected_path))
     expected_result = ResultFile("test/" * expected_path, chomp(expected_svg))
 
@@ -157,8 +171,9 @@ function test_svg(graph::Graph, path::AbstractString)::Nothing
     return nothing
 end
 
-function test_html(graph::Graph, path::AbstractString)::Nothing
-    actual_path = "actual/" * path
+# Like `test_svg`, for an HTML page.
+function test_html(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
+    actual_path = new_actual_path(path)
     save_graph(graph, actual_path)
     actual_html = open(actual_path, "r") do file
         return read(file, String)
@@ -172,7 +187,7 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
 
     actual_result = ResultFile("test/" * actual_path, actual_html)
 
-    expected_path = "expected/" * path
+    expected_path = "expected/" * expected
     expected_html = normalize_spaces(read_expected(expected_path))
     expected_result = ResultFile("test/" * expected_path, expected_html)
 

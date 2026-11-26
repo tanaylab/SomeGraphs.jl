@@ -319,11 +319,13 @@ const PLOTLY_JS_SHA256 = "3b6e15d45dbb7fca5bd2094291e961ddc5472cd887009e6009a56d
 const PLOTLY_JS_URL = "https://cdn.plot.ly/plotly-$(PLOTLY_JS_VERSION).min.js"
 
 # The path of the local copy of plotly.js (for static images and standalone HTML pages). It is downloaded from the CDN
-# into a scratch space of this package the first time it is needed, and checked against its SHA-256.
+# into a scratch space of this package the first time it is needed, and checked against its SHA-256. The download goes to
+# a temporary file in the same directory. Renaming it is atomic, so another process never reads a partial file.
 function plotly_js_path()::AbstractString
-    path = joinpath(Scratch.@get_scratch!("plotly.js"), "plotly-$(PLOTLY_JS_VERSION).min.js")
+    directory = Scratch.@get_scratch!("plotly.js")
+    path = joinpath(directory, "plotly-$(PLOTLY_JS_VERSION).min.js")
     if !isfile(path)
-        downloaded = Downloads.download(PLOTLY_JS_URL)  # FLAKY TESTED  # NOJET
+        downloaded = Downloads.download(PLOTLY_JS_URL, tempname(directory))  # FLAKY TESTED  # NOJET
         checksum = bytes2hex(open(SHA.sha256, downloaded))  # FLAKY TESTED
         if checksum != PLOTLY_JS_SHA256  # FLAKY TESTED
             rm(downloaded)  # UNTESTED
