@@ -914,11 +914,31 @@ nested_test("points") do
         graph.configuration.x_axis.scale.minimum = 20
         graph.configuration.x_axis.scale.maximum = 80
         graph.configuration.y_axis.scale.maximum = 60
-        graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue")
-        graph.configuration.points.colors.legend.show = true
-        graph.data.points.colors.vector = ["Baz", "Foo", "Foo", "Bar", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Baz"]
-        test_html(graph, "points.clamped.html")
-        return nothing
+
+        nested_test("()") do
+            graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue")
+            graph.configuration.points.colors.legend.show = true
+            graph.data.points.colors.vector =
+                ["Baz", "Foo", "Foo", "Bar", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Baz"]
+            test_html(graph, "points.clamped.html")
+            return nothing
+        end
+
+        # Without colors, the clamped points have the color of the other points, though they are a trace of their own.
+        nested_test("uncolored") do
+            test_html(graph, "points.clamped.uncolored.html")
+            return nothing
+        end
+
+        # Each category's clamped points have the color which Plotly picks for the category's other points.
+        nested_test("automatic") do
+            graph.configuration.points.colors.palette = AutomaticColors()
+            graph.configuration.points.colors.legend.show = true
+            graph.data.points.colors.vector =
+                ["Baz", "Foo", "Foo", "Bar", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Baz"]
+            test_html(graph, "points.clamped.automatic.html")
+            return nothing
+        end
     end
 
     nested_test("log") do

@@ -1667,6 +1667,20 @@ function push_points_trace!(;
         is_clamped_per_point .&= mask
     end
 
+    # Without a color, Plotly gives each trace the next of its default colors. The clamped points are a trace of their
+    # own, so both traces get the color which the first would have had.
+    trace_color = if color isa AbstractVector
+        color
+    else
+        pinned_trace_color(
+            color,
+            length(traces) + 1,
+            color === nothing &&
+                configured_points.colors.colors_configuration.fixed === nothing &&
+                any(is_clamped_per_point),
+        )
+    end
+
     # A trace of the points of the `part_mask`. The clamped points are drawn as arrows pointing toward their real place,
     # and are left out of the legend, which shows the symbol of a trace's first point.
     function part_trace(part_mask::Maybe{Union{AbstractVector{Bool}, BitVector}}, is_clamped::Bool)::GenericTrace
@@ -1687,7 +1701,7 @@ function push_points_trace!(;
                 configured_points.pixel_size,
             ),
             marker_color = prefer_data(
-                color isa AbstractVector ? masked_values(color, part_mask, order) : color,
+                trace_color isa AbstractVector ? masked_values(trace_color, part_mask, order) : trace_color,
                 configured_points.colors.colors_configuration.fixed,
             ),
             marker_symbol = is_clamped ? "arrow-up" : nothing,
@@ -1726,7 +1740,7 @@ function push_points_trace!(;
                     x = [missing],
                     y = [missing],
                     marker_size = configured_points.pixel_size,
-                    marker_color = prefer_data(color, configured_points.colors.colors_configuration.fixed),
+                    marker_color = prefer_data(trace_color, configured_points.colors.colors_configuration.fixed),
                     marker_line_width = configured_points.outline_width,
                     marker_line_color = configured_points.outline_color,
                     legendgroup = legend_group,
@@ -1917,7 +1931,7 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
         scaled_points_xs = shown_points_xs,
         scaled_points_ys = shown_points_ys,
         hovers,
-        line_color = pinned_line_color(
+        line_color = pinned_trace_color(
             graph.configuration.line.color,
             1,
             graph.configuration.line.is_filled && is_fill_baseline_needed(graph.configuration.y_axis),
@@ -2503,7 +2517,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
             scaled_points_ys = line_points_ys,
             hovers,
             name = line.name,
-            line_color = pinned_line_color(
+            line_color = pinned_trace_color(
                 prefer_data(line.color, graph.configuration.line.color),
                 position,
                 graph.configuration.line.is_filled &&
@@ -2712,12 +2726,13 @@ function is_fill_baseline_needed(y_axis::AxisConfiguration)::Bool
     return y_axis.scale.log_base === Log2Base
 end
 
-# The color of the line at `position`. If `is_pinned` and it has none, this is the Plotly default it would have had.
-function pinned_line_color(line_color::Maybe{AbstractString}, position::Integer, is_pinned::Bool)::Maybe{AbstractString}
-    if line_color === nothing && is_pinned
+# The color of the trace at `position` (counting from 1). If `is_pinned` and it has none, this is the Plotly default it
+# would have had.
+function pinned_trace_color(color::Maybe{AbstractString}, position::Integer, is_pinned::Bool)::Maybe{AbstractString}
+    if color === nothing && is_pinned
         return PLOTLY_DEFAULT_COLORS[mod1(position, length(PLOTLY_DEFAULT_COLORS))]
     else
-        return line_color
+        return color
     end
 end
 
