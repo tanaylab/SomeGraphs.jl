@@ -134,6 +134,128 @@ nested_test("points") do
             test_html(graph, "points.labels.!line.html")
             return nothing
         end
+
+        # The script places the labels again for the plot area as Plotly draws it: at the size SomeGraphs laid out, it
+        # moves nothing, and at another size it moves the labels' annotations.
+        nested_test("script") do
+            figure_json = graph_to_json(graph; kind = ScriptedFigure)
+            layout = JSON.parse(figure_json)["layout"]
+            meta = layout["meta"]["some_graphs_labels"]
+            @test meta["direction_per_label"] == [
+                "AwayFromRisingDiagonalDirection",
+                "AwayFromRisingDiagonalDirection",
+                "UpDirection",
+                "DownRightDirection",
+                "AwayFromRisingDiagonalDirection",
+            ]
+            @test meta["has_line"]
+            margin = layout["margin"]
+            plot_width = 500 - margin["l"] - margin["r"]
+            plot_height = 400 - margin["t"] - margin["b"]
+            x_range = layout["xaxis"]["range"]
+            y_range = layout["yaxis"]["range"]
+            program = """
+                $(SOME_GRAPHS_SCRIPT)
+                const figure = $(figure_json);
+                const [x_minimum, x_maximum] = [$(x_range[1]), $(x_range[2])];
+                const [y_minimum, y_maximum] = [$(y_range[1]), $(y_range[2])];
+                function placed_updates(scale) {
+                  const width = $(plot_width) * scale;
+                  const height = $(plot_height);
+                  const graph = {
+                    data: figure.data,
+                    layout: figure.layout,
+                    on: () => {},
+                    _fullLayout: {
+                      xaxis: {
+                        _length: width,
+                        l2p: (value) => ((value - x_minimum) / (x_maximum - x_minimum)) * width,
+                      },
+                      yaxis: {
+                        _length: height,
+                        l2p: (value) => ((y_maximum - value) / (y_maximum - y_minimum)) * height,
+                      },
+                    },
+                  };
+                  const updates = [];
+                  some_graphs_keep_point_labels(graph, { relayout: (graph, update) => updates.push(update) });
+                  return updates;
+                }
+                console.log(JSON.stringify([placed_updates(1), placed_updates(2)]));
+                """
+            same_updates, wider_updates = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            @test same_updates == []
+            @test length(wider_updates) == 1
+            first_annotation = meta["first_annotation"]
+            label_keys = Set(
+                "annotations[$(index)].$(field)" for index in first_annotation:(first_annotation + 4) for
+                field in ("ax", "ay")
+            )
+            @test !isempty(keys(only(wider_updates)))
+            @test all(key in label_keys for key in keys(only(wider_updates)))
+            return nothing
+        end
+
+        # The script's placement gives the same offsets as SomeGraphs' for the same inputs, for every direction.
+        nested_test("parity") do
+            directions = collect(instances(LabelDirection))
+            n_labels = length(directions)
+            plot_width = 300.0
+            plot_height = 240.0
+            # A crowd near the middle, and a few points at the edges and corners.
+            x_per_label = vcat([150 + 40 * sin(1.7 * index) for index in 1:(n_labels - 4)], [2.0, 298.0, 150.0, 5.0])
+            y_per_label = vcat([120 + 30 * cos(2.3 * index) for index in 1:(n_labels - 4)], [3.0, 120.0, 238.0, 236.0])
+            angle_per_label = [
+                SomeGraphs.Scatters.label_direction_angle(direction; point_x, point_y, plot_width, plot_height) for
+                (direction, point_x, point_y) in zip(directions, x_per_label, y_per_label)
+            ]
+            inputs = Dict(
+                "x_per_label" => x_per_label,
+                "y_per_label" => y_per_label,
+                "width_per_label" => [20.0 + 3 * mod(index, 7) for index in 1:n_labels],
+                "height_per_label" => fill(14.0, n_labels),
+                "standoff_per_label" => fill(6.5, n_labels),
+                "x_per_marker" => vcat(x_per_label, [150 + 60 * sin(0.9 * index) for index in 1:40]),
+                "y_per_marker" => vcat(y_per_label, [120 + 50 * cos(1.3 * index) for index in 1:40]),
+                "radius_per_marker" => fill(6.5, n_labels + 40),
+                "plot_width" => plot_width,
+                "plot_height" => plot_height,
+            )
+            program = """
+                $(SOME_GRAPHS_SCRIPT)
+                const inputs = $(JSON.json(inputs));
+                const directions = $(JSON.json(string.(directions)));
+                inputs.angle_per_label = directions.map((direction, index) =>
+                  some_graphs_label_direction_angle(
+                    direction,
+                    inputs.x_per_label[index],
+                    inputs.y_per_label[index],
+                    inputs.plot_width,
+                    inputs.plot_height,
+                  ),
+                );
+                console.log(JSON.stringify([inputs.angle_per_label, some_graphs_place_point_labels(inputs)]));
+                """
+            javascript_angles, (javascript_ax, javascript_ay) =
+                JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            @test javascript_angles == angle_per_label
+            julia_ax, julia_ay = SomeGraphs.Scatters.place_point_labels(;
+                x_per_label,
+                y_per_label,
+                angle_per_label,
+                width_per_label = inputs["width_per_label"],
+                height_per_label = inputs["height_per_label"],
+                standoff_per_label = inputs["standoff_per_label"],
+                x_per_marker = inputs["x_per_marker"],
+                y_per_marker = inputs["y_per_marker"],
+                radius_per_marker = inputs["radius_per_marker"],
+                plot_width,
+                plot_height,
+            )
+            @test javascript_ax == julia_ax
+            @test javascript_ay == julia_ay
+            return nothing
+        end
     end
 
     # Each label is 20 x 10 pixels, with a standoff of 5 pixels, in a 200 x 200 plot area.

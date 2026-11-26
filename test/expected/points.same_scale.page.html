@@ -193,7 +193,7 @@ Plotly.newPlot(
 </div>
 <script>// Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does four things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does five things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
@@ -212,6 +212,9 @@ Plotly.newPlot(
 //
 // It builds the hover text of each cell of a heatmap, which a scripted figure doesn't hold, from what the trace's
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
+//
+// It places the labels of the points again after every render, for the plot area as Plotly draws it, from what the
+// layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
@@ -529,11 +532,704 @@ plotly.restyle(graph, update, [index]);
 });
 }
 
+// The key of the layout's `meta` holding what the labels of the points are placed from (see
+// `set_layout_point_labels_meta!`).
+const SOME_GRAPHS_LABELS_KEY = "some_graphs_labels";
+
+// The placement of the labels of the points is the same as SomeGraphs' (`place_point_labels` and the functions it uses,
+// each ported here under its own name with a `some_graphs_` prefix), so both give identical offsets for identical
+// inputs. The arithmetic is done in the same order, in the same (64-bit) floating point numbers.
+const SOME_GRAPHS_LABEL_ANGLES_COUNT = 24;
+const SOME_GRAPHS_LABEL_LINE_LENGTHS = [10, 20, 35, 55, 80, 110];
+const SOME_GRAPHS_LABEL_BOX_SHIFTS = [0, 1, -1];
+const SOME_GRAPHS_LABEL_JOINT_PLACES_COUNT = 30;
+const SOME_GRAPHS_LABEL_OUTSIDE_PIXEL_COST = 2.0;
+const SOME_GRAPHS_LABEL_LINE_CROSSING_COST = 100.0;
+const SOME_GRAPHS_LABEL_TURN_COST = 0.5;
+const SOME_GRAPHS_LABEL_LENGTH_COST = 1.0;
+const SOME_GRAPHS_LABEL_MARKERS_GRID_SIZE = 32;
+const SOME_GRAPHS_LABEL_PLACEMENT_MAX_ROUNDS = 20;
+
+// The fixed angles of the directions which are the same for every point.
+const SOME_GRAPHS_FIXED_LABEL_ANGLES = {
+UpDirection: 90.0,
+UpRightDirection: 45.0,
+RightDirection: 0.0,
+DownRightDirection: -45.0,
+DownDirection: -90.0,
+DownLeftDirection: -135.0,
+LeftDirection: 180.0,
+UpLeftDirection: 135.0,
+};
+
+// The screen angle (in degrees, counterclockwise from the right) of a label's `direction` (the name of a
+// `LabelDirection`), for a point at `point_x`, `point_y` (in pixels from the top left of the plot area).
+function some_graphs_label_direction_angle(direction, point_x, point_y, plot_width, plot_height) {
+if (direction in SOME_GRAPHS_FIXED_LABEL_ANGLES) {
+return SOME_GRAPHS_FIXED_LABEL_ANGLES[direction];
+}
+
+const point_up = plot_height - point_y;
+const orientation = direction.startsWith("AwayFrom") ? 1.0 : -1.0;
+let delta_x;
+let delta_y;
+if (direction.endsWith("CenterDirection")) {
+delta_x = orientation * (point_x - plot_width / 2);
+delta_y = orientation * (point_up - plot_height / 2);
+} else if (direction.endsWith("RisingDiagonalDirection")) {
+const side = Math.sign(point_up * plot_width - point_x * plot_height);
+delta_x = -orientation * side * plot_height;
+delta_y = orientation * side * plot_width;
+} else if (direction.endsWith("FallingDiagonalDirection")) {
+const side = Math.sign(point_x * plot_height + point_up * plot_width - plot_width * plot_height);
+delta_x = orientation * side * plot_height;
+delta_y = orientation * side * plot_width;
+} else if (direction.endsWith("TopLeftDirection")) {
+delta_x = orientation * point_x;
+delta_y = orientation * (point_up - plot_height);
+} else if (direction.endsWith("TopRightDirection")) {
+delta_x = orientation * (point_x - plot_width);
+delta_y = orientation * (point_up - plot_height);
+} else if (direction.endsWith("BottomLeftDirection")) {
+delta_x = orientation * point_x;
+delta_y = orientation * point_up;
+} else if (direction.endsWith("BottomRightDirection")) {
+delta_x = orientation * (point_x - plot_width);
+delta_y = orientation * point_up;
+} else {
+throw new Error("unknown label direction: " + direction);
+}
+
+if (delta_x === 0 && delta_y === 0) {
+return 90.0;
+}
+// Adding zero turns a negative zero into a zero, so straight left is 180 rather than -180.
+return (Math.atan2(delta_y + 0.0, delta_x + 0.0) * 180) / Math.PI;
+}
+
+// The distance from the center of a box (of `half_width` and `half_height`) to its edge, in a direction (a unit vector).
+function some_graphs_box_edge_distance(direction_x, direction_y, half_width, half_height) {
+if (direction_x === 0) {
+return half_height;
+} else if (direction_y === 0) {
+return half_width;
+}
+return Math.min(half_width / Math.abs(direction_x), half_height / Math.abs(direction_y));
+}
+
+// Julia's `mod` of a number by a positive `modulus`.
+function some_graphs_mod(value, modulus) {
+let remainder = value % modulus;
+if (remainder !== 0 && remainder < 0) {
+remainder += modulus;
+}
+return remainder;
+}
+
+// The candidate places of each label, in flat arrays indexed by `label_index * n_candidates + candidate_index`.
+function some_graphs_label_candidates(inputs) {
+const n_labels = inputs.x_per_label.length;
+const n_candidates =
+SOME_GRAPHS_LABEL_ANGLES_COUNT * SOME_GRAPHS_LABEL_LINE_LENGTHS.length * SOME_GRAPHS_LABEL_BOX_SHIFTS.length;
+const angle_step = 360 / SOME_GRAPHS_LABEL_ANGLES_COUNT;
+const shortest_line_length = Math.min(...SOME_GRAPHS_LABEL_LINE_LENGTHS);
+const size = n_candidates * n_labels;
+const candidates = {
+n_candidates,
+n_labels,
+ax: new Int32Array(size),
+ay: new Int32Array(size),
+left: new Float64Array(size),
+top: new Float64Array(size),
+right: new Float64Array(size),
+bottom: new Float64Array(size),
+line_start_x: new Float64Array(size),
+line_start_y: new Float64Array(size),
+line_end_x: new Float64Array(size),
+line_end_y: new Float64Array(size),
+cost: new Float64Array(size),
+is_clear: new Array(size).fill(true),
+};
+
+for (let label_index = 0; label_index < n_labels; label_index += 1) {
+const point_x = inputs.x_per_label[label_index];
+const point_y = inputs.y_per_label[label_index];
+const half_width = inputs.width_per_label[label_index] / 2;
+const half_height = inputs.height_per_label[label_index] / 2;
+const standoff = inputs.standoff_per_label[label_index];
+const angle = inputs.angle_per_label[label_index];
+
+let candidate_index = 0;
+for (let turn_index = 1; turn_index <= SOME_GRAPHS_LABEL_ANGLES_COUNT; turn_index += 1) {
+// The steps from the direction are 0, -1, 1, -2, 2, ...
+let turn_steps = Math.floor(turn_index / 2);
+if (turn_index % 2 === 0) {
+turn_steps = -turn_steps;
+}
+const radians = ((angle + turn_steps * angle_step) * Math.PI) / 180;
+const direction_x = Math.cos(radians);
+const direction_y = -Math.sin(radians);
+// The box may slide sideways (across the direction), as far as its own extent across it.
+const across_x = -direction_y;
+const across_y = direction_x;
+const across_extent = half_width * Math.abs(across_x) + half_height * Math.abs(across_y);
+
+for (const line_length of SOME_GRAPHS_LABEL_LINE_LENGTHS) {
+for (const box_shift of SOME_GRAPHS_LABEL_BOX_SHIFTS) {
+const position = label_index * n_candidates + candidate_index;
+candidate_index += 1;
+const center_distance =
+standoff + line_length + some_graphs_box_edge_distance(direction_x, direction_y, half_width, half_height);
+const ax = Math.round(center_distance * direction_x + box_shift * across_extent * across_x);
+const ay = Math.round(center_distance * direction_y + box_shift * across_extent * across_y);
+const center_x = point_x + ax;
+const center_y = point_y + ay;
+
+// Plotly draws the line from the point towards the box's center, up to the box's edge.
+const offset_length = Math.sqrt(ax * ax + ay * ay);
+const line_direction_x = ax / offset_length;
+const line_direction_y = ay / offset_length;
+const edge_distance = some_graphs_box_edge_distance(
+line_direction_x,
+line_direction_y,
+half_width,
+half_height,
+);
+
+candidates.ax[position] = ax;
+candidates.ay[position] = ay;
+candidates.left[position] = center_x - half_width;
+candidates.top[position] = center_y - half_height;
+candidates.right[position] = center_x + half_width;
+candidates.bottom[position] = center_y + half_height;
+candidates.line_start_x[position] = point_x + standoff * line_direction_x;
+candidates.line_start_y[position] = point_y + standoff * line_direction_y;
+candidates.line_end_x[position] = center_x - edge_distance * line_direction_x;
+candidates.line_end_y[position] = center_y - edge_distance * line_direction_y;
+// The turn is of the line (towards the box's center), which a sideways box bends away from the ray.
+const line_angle = (Math.atan2(-ay, ax) * 180) / Math.PI;
+const turn = Math.abs(some_graphs_mod(line_angle - angle + 180, 360) - 180);
+candidates.cost[position] =
+turn * SOME_GRAPHS_LABEL_TURN_COST + (line_length - shortest_line_length) * SOME_GRAPHS_LABEL_LENGTH_COST;
+}
+}
+}
+}
+
+return candidates;
+}
+
+// The area (in square pixels) where two boxes overlap, 0 if they don't (touching doesn't count).
+function some_graphs_overlap_area(
+first_left,
+first_top,
+first_right,
+first_bottom,
+second_left,
+second_top,
+second_right,
+second_bottom,
+) {
+const overlap_width = Math.min(first_right, second_right) - Math.max(first_left, second_left);
+const overlap_height = Math.min(first_bottom, second_bottom) - Math.max(first_top, second_top);
+if (overlap_width > 0 && overlap_height > 0) {
+return overlap_width * overlap_height;
+}
+return 0.0;
+}
+
+// Whether a segment passes over a circle (touching doesn't count).
+function some_graphs_is_segment_over_circle(start_x, start_y, end_x, end_y, center_x, center_y, radius) {
+const delta_x = end_x - start_x;
+const delta_y = end_y - start_y;
+const squared_length = delta_x * delta_x + delta_y * delta_y;
+let fraction;
+if (squared_length === 0) {
+fraction = 0.0;
+} else {
+fraction = Math.min(
+Math.max(((center_x - start_x) * delta_x + (center_y - start_y) * delta_y) / squared_length, 0),
+1,
+);
+}
+const nearest_x = start_x + fraction * delta_x;
+const nearest_y = start_y + fraction * delta_y;
+return (
+(nearest_x - center_x) * (nearest_x - center_x) + (nearest_y - center_y) * (nearest_y - center_y) <
+radius * radius
+);
+}
+
+// Add to the cost of each candidate place of each label the penalties which don't depend on the other labels. A
+// label's own marker (whose center is at its point, to a thousandth of a pixel) doesn't count.
+function some_graphs_add_labels_static_costs(candidates, inputs) {
+const n_markers = inputs.x_per_marker.length;
+
+// The indices of the markers whose centers are in each grid cell.
+const markers_per_cell = new Map();
+for (let marker_index = 0; marker_index < n_markers; marker_index += 1) {
+const cell =
+Math.floor(inputs.x_per_marker[marker_index] / SOME_GRAPHS_LABEL_MARKERS_GRID_SIZE) +
+",
+" +
+Math.floor(inputs.y_per_marker[marker_index] / SOME_GRAPHS_LABEL_MARKERS_GRID_SIZE);
+if (!markers_per_cell.has(cell)) {
+markers_per_cell.set(cell, []);
+}
+markers_per_cell.get(cell).push(marker_index);
+}
+const largest_radius = n_markers === 0 ? 0.0 : Math.max(...inputs.radius_per_marker);
+const grid_size = SOME_GRAPHS_LABEL_MARKERS_GRID_SIZE;
+
+const { n_candidates, n_labels } = candidates;
+for (let label_index = 0; label_index < n_labels; label_index += 1) {
+for (let candidate_index = 0; candidate_index < n_candidates; candidate_index += 1) {
+const position = label_index * n_candidates + candidate_index;
+const left = candidates.left[position];
+const top = candidates.top[position];
+const right = candidates.right[position];
+const bottom = candidates.bottom[position];
+const line_start_x = candidates.line_start_x[position];
+const line_start_y = candidates.line_start_y[position];
+const line_end_x = candidates.line_end_x[position];
+const line_end_y = candidates.line_end_y[position];
+
+const box_area = (right - left) * (bottom - top);
+let cost =
+SOME_GRAPHS_LABEL_OUTSIDE_PIXEL_COST *
+(box_area - some_graphs_overlap_area(left, top, right, bottom, 0, 0, inputs.plot_width, inputs.plot_height));
+
+// The line ends at the box, so one search covers both.
+const first_cell_x = Math.floor((Math.min(left, line_start_x) - largest_radius) / grid_size);
+const last_cell_x = Math.floor((Math.max(right, line_start_x) + largest_radius) / grid_size);
+const first_cell_y = Math.floor((Math.min(top, line_start_y) - largest_radius) / grid_size);
+const last_cell_y = Math.floor((Math.max(bottom, line_start_y) + largest_radius) / grid_size);
+for (let cell_x = first_cell_x; cell_x <= last_cell_x; cell_x += 1) {
+for (let cell_y = first_cell_y; cell_y <= last_cell_y; cell_y += 1) {
+for (const marker_index of markers_per_cell.get(cell_x + ",
+" + cell_y) || []) {
+const marker_x = inputs.x_per_marker[marker_index];
+const marker_y = inputs.y_per_marker[marker_index];
+if (
+Math.abs(marker_x - inputs.x_per_label[label_index]) < 1e-3 &&
+Math.abs(marker_y - inputs.y_per_label[label_index]) < 1e-3
+) {
+continue;
+}
+const radius = inputs.radius_per_marker[marker_index];
+cost +=
+(some_graphs_overlap_area(
+left,
+top,
+right,
+bottom,
+marker_x - radius,
+marker_y - radius,
+marker_x + radius,
+marker_y + radius,
+) *
+Math.PI) /
+4;
+if (
+some_graphs_is_segment_over_circle(
+line_start_x,
+line_start_y,
+line_end_x,
+line_end_y,
+marker_x,
+marker_y,
+radius,
+)
+) {
+cost += SOME_GRAPHS_LABEL_LINE_CROSSING_COST;
+}
+}
+}
+}
+
+candidates.cost[position] += cost;
+candidates.is_clear[position] = cost === 0;
+}
+}
+}
+
+// The sign of the turn from the segment from (`start_x`, `start_y`) to (`end_x`, `end_y`) towards a point.
+function some_graphs_turn_sign(start_x, start_y, end_x, end_y, point_x, point_y) {
+return Math.sign((end_x - start_x) * (point_y - start_y) - (end_y - start_y) * (point_x - start_x));
+}
+
+// Whether the lines of two labels in their places (positions in the candidates' arrays) cross.
+function some_graphs_do_lines_cross(candidates, first_position, second_position) {
+const first_start_x = candidates.line_start_x[first_position];
+const first_start_y = candidates.line_start_y[first_position];
+const first_end_x = candidates.line_end_x[first_position];
+const first_end_y = candidates.line_end_y[first_position];
+const second_start_x = candidates.line_start_x[second_position];
+const second_start_y = candidates.line_start_y[second_position];
+const second_end_x = candidates.line_end_x[second_position];
+const second_end_y = candidates.line_end_y[second_position];
+const first_turns =
+some_graphs_turn_sign(first_start_x, first_start_y, first_end_x, first_end_y, second_start_x, second_start_y) *
+some_graphs_turn_sign(first_start_x, first_start_y, first_end_x, first_end_y, second_end_x, second_end_y);
+const second_turns =
+some_graphs_turn_sign(second_start_x, second_start_y, second_end_x, second_end_y, first_start_x, first_start_y) *
+some_graphs_turn_sign(second_start_x, second_start_y, second_end_x, second_end_y, first_end_x, first_end_y);
+return first_turns < 0 && second_turns < 0;
+}
+
+// Whether the line of one label in its place passes through the box of another label in its place.
+function some_graphs_does_line_cross_box(candidates, line_position, box_position) {
+const start_x = candidates.line_start_x[line_position];
+const start_y = candidates.line_start_y[line_position];
+const delta_x = candidates.line_end_x[line_position] - start_x;
+const delta_y = candidates.line_end_y[line_position] - start_y;
+const left = candidates.left[box_position];
+const top = candidates.top[box_position];
+const right = candidates.right[box_position];
+const bottom = candidates.bottom[box_position];
+
+// Clip the line to the box (Liang-Barsky). The part inside the box is from `low_fraction` to `high_fraction`.
+let low_fraction = 0.0;
+let high_fraction = 1.0;
+for (const [delta, distance] of [
+[-delta_x, start_x - left],
+[delta_x, right - start_x],
+[-delta_y, start_y - top],
+[delta_y, bottom - start_y],
+]) {
+if (delta === 0) {
+if (distance <= 0) {
+return false;
+}
+} else if (delta < 0) {
+low_fraction = Math.max(low_fraction, distance / delta);
+} else {
+high_fraction = Math.min(high_fraction, distance / delta);
+}
+}
+return low_fraction < high_fraction;
+}
+
+// The cost of two labels in their places.
+function some_graphs_labels_pair_cost(
+candidates,
+first_place_index,
+first_label_index,
+second_place_index,
+second_label_index,
+) {
+const first_position = first_label_index * candidates.n_candidates + first_place_index;
+const second_position = second_label_index * candidates.n_candidates + second_place_index;
+let cost = some_graphs_overlap_area(
+candidates.left[first_position],
+candidates.top[first_position],
+candidates.right[first_position],
+candidates.bottom[first_position],
+candidates.left[second_position],
+candidates.top[second_position],
+candidates.right[second_position],
+candidates.bottom[second_position],
+);
+if (some_graphs_do_lines_cross(candidates, first_position, second_position)) {
+cost += SOME_GRAPHS_LABEL_LINE_CROSSING_COST;
+}
+if (some_graphs_does_line_cross_box(candidates, first_position, second_position)) {
+cost += SOME_GRAPHS_LABEL_LINE_CROSSING_COST;
+}
+if (some_graphs_does_line_cross_box(candidates, second_position, first_position)) {
+cost += SOME_GRAPHS_LABEL_LINE_CROSSING_COST;
+}
+return cost;
+}
+
+// The cost of a label in a place, given the places of the other labels (ignoring those not placed yet, at -1).
+function some_graphs_label_place_cost(candidates, place_per_label, label_index, place_index) {
+let cost = candidates.cost[label_index * candidates.n_candidates + place_index];
+place_per_label.forEach((other_place_index, other_label_index) => {
+if (other_label_index !== label_index && other_place_index >= 0) {
+cost += some_graphs_labels_pair_cost(candidates, place_index, label_index, other_place_index, other_label_index);
+}
+});
+return cost;
+}
+
+// The cheapest place of a label, given the places of the other labels, and its cost.
+function some_graphs_cheapest_label_place(candidates, place_per_label, label_index) {
+let best_place_index = -1;
+let best_cost = Infinity;
+for (let place_index = 0; place_index < candidates.n_candidates; place_index += 1) {
+const cost = some_graphs_label_place_cost(candidates, place_per_label, label_index, place_index);
+if (cost < best_cost) {
+best_place_index = place_index;
+best_cost = cost;
+}
+}
+return [best_place_index, best_cost];
+}
+
+// Whether two labels interact: they cost each other something in their current places, or one is in the way of one of
+// the other's cheapest places.
+function some_graphs_do_labels_interact(
+candidates,
+place_per_label,
+joint_places_per_label,
+first_label_index,
+second_label_index,
+) {
+const first_place_index = place_per_label[first_label_index];
+const second_place_index = place_per_label[second_label_index];
+const pair_cost = (first_place, second_place) =>
+some_graphs_labels_pair_cost(candidates, first_place, first_label_index, second_place, second_label_index);
+if (pair_cost(first_place_index, second_place_index) > 0) {
+return true;
+}
+for (const place_index of joint_places_per_label[first_label_index]) {
+if (pair_cost(place_index, second_place_index) > 0) {
+return true;
+}
+}
+for (const place_index of joint_places_per_label[second_label_index]) {
+if (pair_cost(first_place_index, place_index) > 0) {
+return true;
+}
+}
+return false;
+}
+
+// Move two labels together to their cheapest pair of places, if it is cheaper than their current places. Return
+// whether they moved.
+function some_graphs_move_labels_together(
+candidates,
+place_per_label,
+joint_places_per_label,
+first_label_index,
+second_label_index,
+) {
+const current_first_place_index = place_per_label[first_label_index];
+const current_second_place_index = place_per_label[second_label_index];
+const first_places = [current_first_place_index, ...joint_places_per_label[first_label_index]];
+const second_places = [current_second_place_index, ...joint_places_per_label[second_label_index]];
+
+// The cost of each tried place of each of the two labels, without the cost of the pair itself.
+const first_cost_per_place = first_places.map(
+(place_index) =>
+some_graphs_label_place_cost(candidates, place_per_label, first_label_index, place_index) -
+some_graphs_labels_pair_cost(
+candidates,
+place_index,
+first_label_index,
+current_second_place_index,
+second_label_index,
+),
+);
+const second_cost_per_place = second_places.map(
+(place_index) =>
+some_graphs_label_place_cost(candidates, place_per_label, second_label_index, place_index) -
+some_graphs_labels_pair_cost(
+candidates,
+place_index,
+second_label_index,
+current_first_place_index,
+first_label_index,
+),
+);
+
+// The current places come first, so they win ties.
+let best_first_place_index = current_first_place_index;
+let best_second_place_index = current_second_place_index;
+let best_cost = Infinity;
+first_places.forEach((first_place_index, first_position) => {
+second_places.forEach((second_place_index, second_position) => {
+const cost =
+first_cost_per_place[first_position] +
+second_cost_per_place[second_position] +
+some_graphs_labels_pair_cost(
+candidates,
+first_place_index,
+first_label_index,
+second_place_index,
+second_label_index,
+);
+if (cost < best_cost) {
+best_cost = cost;
+best_first_place_index = first_place_index;
+best_second_place_index = second_place_index;
+}
+});
+});
+
+place_per_label[first_label_index] = best_first_place_index;
+place_per_label[second_label_index] = best_second_place_index;
+return best_first_place_index !== current_first_place_index || best_second_place_index !== current_second_place_index;
+}
+
+// The indices of the `values`, sorted by their values, ties keeping the indices' order (as Julia's `sortperm`).
+function some_graphs_sort_permutation(values) {
+return Array.from(values.keys()).sort((first, second) => values[first] - values[second] || first - second);
+}
+
+// The offset (`ax`, `ay`, in pixels) of each label's center from its point (see `place_point_labels`). The `inputs`
+// hold the same keywords.
+function some_graphs_place_point_labels(inputs) {
+const candidates = some_graphs_label_candidates(inputs);
+some_graphs_add_labels_static_costs(candidates, inputs);
+const { n_candidates, n_labels } = candidates;
+
+// The index of the place of each label, or -1 if it isn't placed yet.
+const place_per_label = new Array(n_labels).fill(-1);
+
+// The cheapest places of each label by its own costs, which a joint move of two labels tries.
+const n_joint_places = Math.min(SOME_GRAPHS_LABEL_JOINT_PLACES_COUNT, n_candidates);
+const joint_places_per_label = [];
+for (let label_index = 0; label_index < n_labels; label_index += 1) {
+const costs = Array.from(candidates.cost.slice(label_index * n_candidates, (label_index + 1) * n_candidates));
+joint_places_per_label.push(some_graphs_sort_permutation(costs).slice(0, n_joint_places));
+}
+
+const n_clear_places_per_label = [];
+for (let label_index = 0; label_index < n_labels; label_index += 1) {
+let n_clear_places = 0;
+for (let place_index = 0; place_index < n_candidates; place_index += 1) {
+if (candidates.is_clear[label_index * n_candidates + place_index]) {
+n_clear_places += 1;
+}
+}
+n_clear_places_per_label.push(n_clear_places);
+}
+for (const label_index of some_graphs_sort_permutation(n_clear_places_per_label)) {
+place_per_label[label_index] = some_graphs_cheapest_label_place(candidates, place_per_label, label_index)[0];
+}
+
+for (let round = 0; round < SOME_GRAPHS_LABEL_PLACEMENT_MAX_ROUNDS; round += 1) {
+let did_move = false;
+
+for (let label_index = 0; label_index < n_labels; label_index += 1) {
+const current_cost = some_graphs_label_place_cost(
+candidates,
+place_per_label,
+label_index,
+place_per_label[label_index],
+);
+const [place_index, place_cost] = some_graphs_cheapest_label_place(candidates, place_per_label, label_index);
+if (place_cost < current_cost) {
+place_per_label[label_index] = place_index;
+did_move = true;
+}
+}
+
+for (let first_label_index = 0; first_label_index < n_labels; first_label_index += 1) {
+for (let second_label_index = first_label_index + 1; second_label_index < n_labels; second_label_index += 1) {
+const are_interacting = some_graphs_do_labels_interact(
+candidates,
+place_per_label,
+joint_places_per_label,
+first_label_index,
+second_label_index,
+);
+if (
+are_interacting &&
+some_graphs_move_labels_together(
+candidates,
+place_per_label,
+joint_places_per_label,
+first_label_index,
+second_label_index,
+)
+) {
+did_move = true;
+}
+}
+}
+
+if (!did_move) {
+break;
+}
+}
+
+const ax_per_label = [];
+const ay_per_label = [];
+place_per_label.forEach((place_index, label_index) => {
+ax_per_label.push(candidates.ax[label_index * n_candidates + place_index]);
+ay_per_label.push(candidates.ay[label_index * n_candidates + place_index]);
+});
+return [ax_per_label, ay_per_label];
+}
+
+// Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and domains,
+// which Plotly may have widened or narrowed), and move their annotations only if any offset changed.
+function some_graphs_place_labels(graph, plotly) {
+const meta = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_LABELS_KEY];
+const full_layout = graph._fullLayout;
+if (!meta || !full_layout || !full_layout.xaxis || !full_layout.yaxis) {
+return;
+}
+const x_axis = full_layout.xaxis;
+const y_axis = full_layout.yaxis;
+const plot_width = x_axis._length;
+const plot_height = y_axis._length;
+const x_per_label = meta.x_per_label.map((value) => x_axis.l2p(value));
+const y_per_label = meta.y_per_label.map((value) => y_axis.l2p(value));
+const inputs = {
+x_per_label,
+y_per_label,
+angle_per_label: meta.direction_per_label.map((direction, label_index) =>
+some_graphs_label_direction_angle(
+direction,
+x_per_label[label_index],
+y_per_label[label_index],
+plot_width,
+plot_height,
+),
+),
+width_per_label: meta.width_per_label,
+height_per_label: meta.height_per_label,
+standoff_per_label: meta.standoff_per_label,
+x_per_marker: meta.x_per_marker.map((value) => x_axis.l2p(value)),
+y_per_marker: meta.y_per_marker.map((value) => y_axis.l2p(value)),
+radius_per_marker: meta.radius_per_marker,
+plot_width,
+plot_height,
+};
+const [ax_per_label, ay_per_label] = some_graphs_place_point_labels(inputs);
+
+const annotations = graph.layout.annotations || [];
+const update = {};
+ax_per_label.forEach((ax, label_index) => {
+const ay = ay_per_label[label_index];
+const annotation_index = meta.first_annotation + label_index;
+const annotation = annotations[annotation_index] || {};
+if (meta.has_line) {
+if (annotation.ax !== ax || annotation.ay !== ay) {
+update["annotations[" + annotation_index + "].ax"] = ax;
+update["annotations[" + annotation_index + "].ay"] = ay;
+}
+} else if (annotation.xshift !== ax || annotation.yshift !== -ay) {
+update["annotations[" + annotation_index + "].xshift"] = ax;
+update["annotations[" + annotation_index + "].yshift"] = -ay;
+}
+});
+if (Object.keys(update).length > 0) {
+plotly.relayout(graph, update);
+}
+}
+
+function some_graphs_keep_point_labels(graph, plotly = window.Plotly) {
+if (graph._some_graphs_is_keeping_point_labels) {
+return;
+}
+graph._some_graphs_is_keeping_point_labels = true;
+for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+graph.on(event, () => some_graphs_place_labels(graph, plotly));
+}
+some_graphs_place_labels(graph, plotly);
+}
+
 function some_graphs_attach(graph, plotly = window.Plotly) {
 some_graphs_keep_pixels(graph, plotly);
 some_graphs_fit_same_scale(graph, plotly);
 some_graphs_keep_axis_lines(graph, plotly);
 some_graphs_build_hovers(graph, plotly);
+some_graphs_keep_point_labels(graph, plotly);
 }
 window.addEventListener("load", () => document.querySelectorAll(".js-plotly-plot").forEach((graph) => some_graphs_attach(graph)));</script>
 </body>

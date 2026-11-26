@@ -55,6 +55,7 @@ using KernelDensity
 using PlotlyBase
 
 import ..Common.SOME_GRAPHS_AXIS_LINES_KEY
+import ..Common.SOME_GRAPHS_LABELS_KEY
 import ..Common.categorical_colors_dict
 import ..Common.ensure_cached_scale
 import ..Common.validate_entities_order
@@ -126,19 +127,18 @@ end
 
 """
 The general direction of a point's label from the point (see [`LabelsConfiguration`](@ref)). The label is placed near
-this direction, as far as it fits without hiding other labels or points. All directions are relative to the plot area as
-shown.
+this direction, as far as it fits without hiding other labels or points. All directions are on the screen.
 
 `UpDirection`, `UpRightDirection`, `RightDirection`, `DownRightDirection`, `DownDirection`, `DownLeftDirection`,
 `LeftDirection` and `UpLeftDirection` are the same for every point.
 
-The rest depend on where the point is in the plot area. `AwayFromCenterDirection` and `TowardsCenterDirection` are
-relative to the center of the plot area. `AwayFromRisingDiagonalDirection` and `TowardsRisingDiagonalDirection` are
-perpendicular to the diagonal from the bottom left corner to the top right corner of the plot area, and
-`AwayFromFallingDiagonalDirection` and `TowardsFallingDiagonalDirection` to the diagonal from the top left corner to
-the bottom right corner. `AwayFromTopLeftDirection`, `TowardsTopLeftDirection`, `AwayFromTopRightDirection`,
+The rest depend on where the point is. `AwayFromCenterDirection` and `TowardsCenterDirection` are relative to the
+center of the shown values. `AwayFromRisingDiagonalDirection` and `TowardsRisingDiagonalDirection` are perpendicular
+(on the screen) to the diagonal of the values where `y = x`, and `AwayFromFallingDiagonalDirection` and
+`TowardsFallingDiagonalDirection` to the diagonal where `y = -x`. On log axes, these are the diagonals of the log
+values. `AwayFromTopLeftDirection`, `TowardsTopLeftDirection`, `AwayFromTopRightDirection`,
 `TowardsTopRightDirection`, `AwayFromBottomLeftDirection`, `TowardsBottomLeftDirection`,
-`AwayFromBottomRightDirection` and `TowardsBottomRightDirection` are relative to a corner of the plot area. A point
+`AwayFromBottomRightDirection` and `TowardsBottomRightDirection` are relative to a corner of the shown values. A point
 exactly at the center, on the diagonal, or at the corner, has its label above it.
 """
 @enum LabelDirection begin
@@ -1360,6 +1360,17 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             plot_size = final_plot_size[],
         )
         ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
+        if kind === ScriptedFigure
+            set_layout_point_labels_meta!(
+                final_layout;
+                graph,
+                scaled_points_xs,
+                scaled_points_ys,
+                label_indices,
+                markers,
+                placement_inputs,
+            )
+        end
         push_point_labels_annotations!(
             final_layout;
             graph,
@@ -4030,6 +4041,39 @@ function push_point_labels_annotations!(
         push!(layout[:annotations], annotation)
     end
 
+    return nothing
+end
+
+# Record in the `layout`'s `meta` what the browser script needs to place the labels again, for the plot area as Plotly
+# draws it (see `place_point_labels`). This must be called before `push_point_labels_annotations!`, since it records the
+# (0-based) index of the first label's annotation. Each label has its point (scaled values), its direction, its box's
+# size and its standoff (pixels). Each marker has its center (scaled values) and its radius (pixels).
+function set_layout_point_labels_meta!(
+    layout::Layout;
+    graph::PointsGraph,
+    scaled_points_xs::ScaledData,
+    scaled_points_ys::ScaledData,
+    label_indices::AbstractVector{<:Integer},
+    markers::ScatterMarkers,
+    placement_inputs::NamedTuple,
+)::Nothing
+    label_directions = graph.data.points.label_directions
+    @assert label_directions !== nothing
+    markers_ys = markers.ys
+    @assert markers_ys !== nothing
+    layout_meta(layout)[SOME_GRAPHS_LABELS_KEY] = Dict{String, Any}(
+        "first_annotation" => length(get(layout.fields, :annotations, [])),
+        "has_line" => graph.configuration.labels.line.style !== nothing,
+        "x_per_label" => Float64[scaled_points_xs.values[index] for index in label_indices],
+        "y_per_label" => Float64[scaled_points_ys.values[index] for index in label_indices],
+        "direction_per_label" => String[string(label_directions[index]) for index in label_indices],
+        "width_per_label" => placement_inputs.width_per_label,
+        "height_per_label" => placement_inputs.height_per_label,
+        "standoff_per_label" => placement_inputs.standoff_per_label,
+        "x_per_marker" => markers.xs,
+        "y_per_marker" => markers_ys,
+        "radius_per_marker" => markers.radii,
+    )
     return nothing
 end
 

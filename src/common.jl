@@ -490,6 +490,10 @@ const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels"
 # axis, when Plotly changes the other axis' range or domain to keep the same scale (see `axis_line_place`).
 const SOME_GRAPHS_AXIS_LINES_KEY = "some_graphs_axis_lines"
 
+# The key of a layout's `meta` holding what the script needs to place the labels of the points again, for the plot area
+# as Plotly draws it (see `set_layout_point_labels_meta!`).
+const SOME_GRAPHS_LABELS_KEY = "some_graphs_labels"
+
 # Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
 # trace whose hovers the script builds, it keeps the same scale in the page, or its pixel sizes are kept exact.
 function is_scripted_page(configuration::AbstractGraphConfiguration, figure::PlotlyFigure)::Bool
@@ -510,10 +514,14 @@ function is_scripted_trace(trace::AbstractTrace)::Bool
     return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
 end
 
-# Whether the script keeps the pixel sizes, or the axis lines, of a `layout` in place.
+# Whether the script keeps the pixel sizes, the axis lines, or the labels of the points of a `layout` in place.
 function is_scripted_layout(layout::Layout)::Bool
     meta = get(layout.fields, :meta, nothing)
-    return meta isa AbstractDict && (haskey(meta, SOME_GRAPHS_PIXELS_KEY) || haskey(meta, SOME_GRAPHS_AXIS_LINES_KEY))
+    return meta isa AbstractDict && (
+        haskey(meta, SOME_GRAPHS_PIXELS_KEY) ||
+        haskey(meta, SOME_GRAPHS_AXIS_LINES_KEY) ||
+        haskey(meta, SOME_GRAPHS_LABELS_KEY)
+    )
 end
 
 # Whether the graph of the `configuration` keeps the same scale with explicit ranges on both axes, and the figure's size
