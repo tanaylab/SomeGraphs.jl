@@ -4532,11 +4532,11 @@ function palette_with_values(
 end
 
 # The color Plotly draws for a `value` on a color axis with a continuous `palette` over a `range` (the value and the
-# range scaled, as Plotly gets them). Plotly clamps the value to the range. It blends the palette's colors linearly in
-# RGB, and rounds each channel as JavaScript's `Math.round` does.
+# range scaled, as Plotly gets them). Plotly clamps the value to the range (see `plotly_colors_range`). It blends the
+# palette's colors linearly in RGB, and rounds each channel as JavaScript's `Math.round` does.
 function plotly_continuous_color(palette::ContinuousColors, value::Real; range::Range)::String
-    @assert range.maximum > range.minimum
-    fraction = clamp((value - range.minimum) / (range.maximum - range.minimum), 0, 1)
+    minimum, maximum = plotly_colors_range(range)
+    fraction = clamp((value - minimum) / (maximum - minimum), 0, 1)
     low_color, high_color, blend = palette_segment(palette, fraction)
     low_rgb = convert(RGB{Float64}, parse(Colorant, low_color))
     high_rgb = convert(RGB{Float64}, parse(Colorant, high_color))
@@ -4548,6 +4548,29 @@ function plotly_continuous_color(palette::ContinuousColors, value::Real; range::
         push!(hex_channels, string(blended_channel; base = 16, pad = 2))
     end
     return "#" * join(hex_channels)
+end
+
+# The minimum and maximum of a color axis' `range` as Plotly uses them: it widens an empty range by 0.5 on each side.
+function plotly_colors_range(range::Range)::Tuple{Float64, Float64}
+    if range.minimum == range.maximum
+        return (range.minimum - 0.5, range.maximum + 0.5)
+    else
+        return (range.minimum, range.maximum)
+    end
+end
+
+# The name of the color scale Plotly uses for a color axis of a `range` which has no color scale of its own: its `Reds`
+# if the (widened, see `plotly_colors_range`) range is all at or above 0, its `Blues` if all below, and its `RdBu` if it
+# spans 0.
+function plotly_default_colors_scale_name(range::Range)::String
+    minimum, maximum = plotly_colors_range(range)
+    if minimum * maximum < 0
+        return "RdBu"
+    elseif minimum >= 0
+        return "Reds"
+    else
+        return "Blues"
+    end
 end
 
 # The labels of the entries of the categorical legend of some `colors`: their categories, except the empty one.

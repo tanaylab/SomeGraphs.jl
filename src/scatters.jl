@@ -56,6 +56,7 @@ using PlotlyBase
 
 import ..Common.SOME_GRAPHS_AXIS_LINES_KEY
 import ..Common.categorical_colors_dict
+import ..Common.ensure_cached_scale
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
@@ -72,6 +73,8 @@ import ..Utilities.far_range
 import ..Utilities.finalize_layout
 import ..Utilities.layout_meta
 import ..Utilities.legend_side_panel_item
+import ..Utilities.plotly_continuous_color
+import ..Utilities.plotly_default_colors_scale_name
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
 import ..Utilities.zero_forced_range
@@ -1182,7 +1185,14 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )
     end
 
-    push_points_traces!(; traces, scaled_points_xs, scaled_points_ys, configured_points, points_hovers)
+    # The color of each point is needed only for its label.
+    label_directions = points.label_directions
+    color_per_point = if label_directions !== nothing && any(direction -> direction !== nothing, label_directions)
+        Vector{Maybe{String}}(nothing, length(points_xs))
+    else
+        nothing
+    end
+    push_points_traces!(; traces, scaled_points_xs, scaled_points_ys, configured_points, points_hovers, color_per_point)
 
     if edges_points !== nothing && graph.configuration.edges_over_points
         push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges)
@@ -1327,6 +1337,37 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )
         set_layout_margins!(layout, figure_configuration, sides_content)
         fit_same_scale_domains!(layout, graph.configuration)
+
+        # The labels are placed in the final plot area, whose pixels are known only now.
+        if color_per_point !== nothing
+            shown_xs_range, shown_ys_range =
+                shown_ranges(graph.configuration, scaled_points_xs.range, scaled_points_ys.range)
+            label_indices, placement_inputs = point_labels_inputs(;
+                graph,
+                scaled_points_xs,
+                scaled_points_ys,
+                shown_xs_range,
+                shown_ys_range,
+                configured_points,
+                configured_borders = are_borders_drawn ? configured_borders : nothing,
+                markers,
+                layout,
+                plot_size,
+            )
+            ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
+            push_point_labels_annotations!(
+                layout;
+                graph,
+                scaled_points_xs,
+                scaled_points_ys,
+                label_indices,
+                standoff_per_label = placement_inputs.standoff_per_label,
+                ax_per_label,
+                ay_per_label,
+                color_per_label = point_label_colors(; configured_points, color_per_point, label_indices),
+            )
+        end
+
         return layout
     end
     set_layout_pixel_patches!(final_layout, final_pixel_patches[])
@@ -1542,12 +1583,15 @@ function push_edge_traces!(;
     return nothing
 end
 
+# Push the traces of the points. If `color_per_point` is given, it gets the color which Plotly draws for each point,
+# unless the point's color is a number on a color scale (see `point_label_colors`).
 function push_points_traces!(;
     traces::AbstractVector{GenericTrace},
     scaled_points_xs::ScaledData,
     scaled_points_ys::ScaledData,
     configured_points::ConfiguredScatters,
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
+    color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
 )::Nothing
     if configured_points.colors.final_colors_values !== nothing && (
         configured_points.colors.colors_configuration.palette isa CategoricalColors ||
@@ -1608,6 +1652,7 @@ function push_points_traces!(;
                     scaled_points_ys,
                     points_hovers,
                     configured_points,
+                    color_per_point,
                     mask,
                     name = colors_names[color_index],
                     color = colors[color_index],
@@ -1622,6 +1667,7 @@ function push_points_traces!(;
             scaled_points_ys,
             points_hovers,
             configured_points,
+            color_per_point,
             mask = configured_points.mask,
             name = nothing,
             color = prefer_data(
@@ -1640,6 +1686,7 @@ function push_points_trace!(;
     scaled_points_ys::ScaledData,
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
     configured_points::ConfiguredScatters,
+    color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
     name::Maybe{AbstractString},
     color::Maybe{Union{AbstractString, AbstractVector{<:Real}, AbstractVector{<:AbstractString}}},
@@ -1679,6 +1726,23 @@ function push_points_trace!(;
                 configured_points.colors.colors_configuration.fixed === nothing &&
                 any(is_clamped_per_point),
         )
+    end
+
+    if color_per_point !== nothing
+        # Without any color, Plotly gives the (first) trace of these points the next of its default colors.
+        default_color = something(
+            configured_points.colors.colors_configuration.fixed,
+            PLOTLY_DEFAULT_COLORS[mod1(length(traces) + 1, length(PLOTLY_DEFAULT_COLORS))],
+        )
+        for index in eachindex(color_per_point)
+            if prefer_data(mask, index, true)
+                if trace_color isa AbstractVector{<:AbstractString}
+                    color_per_point[index] = String(trace_color[index])
+                elseif !(trace_color isa AbstractVector)
+                    color_per_point[index] = String(something(trace_color, default_color))
+                end
+            end
+        end
     end
 
     # A trace of the points of the `part_mask`. The clamped points are drawn as arrows pointing toward their real place,
@@ -3201,7 +3265,16 @@ function place_point_labels(;
         height_per_label,
         standoff_per_label,
     )
-    add_labels_static_costs!(candidates; x_per_marker, y_per_marker, radius_per_marker, plot_width, plot_height)
+    add_labels_static_costs!(
+        candidates;
+        x_per_label,
+        y_per_label,
+        x_per_marker,
+        y_per_marker,
+        radius_per_marker,
+        plot_width,
+        plot_height,
+    )
     n_candidates = size(candidates.cost_per_candidate_per_label, 1)
 
     # The index of the place of each label, or 0 if it isn't placed yet.
@@ -3364,9 +3437,12 @@ function box_edge_distance(direction_x::Real, direction_y::Real, half_width::Rea
 end
 
 # Add to the cost of each candidate place of each label the penalties which don't depend on the other labels: its box
-# over a marker or outside the plot area, and its line over a marker.
+# over a marker or outside the plot area, and its line over a marker. A label's own marker, whose center is at its point
+# at `x_per_label` and `y_per_label` (to a thousandth of a pixel, since they are computed apart), doesn't count.
 function add_labels_static_costs!(
     candidates::NamedTuple;
+    x_per_label::AbstractVector{<:Real},
+    y_per_label::AbstractVector{<:Real},
     x_per_marker::AbstractVector{<:Real},
     y_per_marker::AbstractVector{<:Real},
     radius_per_marker::AbstractVector{<:Real},
@@ -3413,6 +3489,10 @@ function add_labels_static_costs!(
                     for marker_index in get(markers_per_cell, (cell_x, cell_y), Int[])
                         marker_x = Float64(x_per_marker[marker_index])
                         marker_y = Float64(y_per_marker[marker_index])
+                        if abs(marker_x - x_per_label[label_index]) < 1e-3 &&
+                           abs(marker_y - y_per_label[label_index]) < 1e-3
+                            continue
+                        end
                         radius = Float64(radius_per_marker[marker_index])
                         cost +=
                             overlap_area(
@@ -3718,8 +3798,8 @@ function point_labels_inputs(;
     layout::Layout,
     plot_size::GenericSize{Float32},
 )::Tuple{Vector{Int}, NamedTuple}
-    x_domain = get(layout[:xaxis], :domain, Float32[0, 1])
-    y_domain = get(layout[:yaxis], :domain, Float32[0, 1])
+    x_domain = something(get(layout[:xaxis], :domain, nothing), Float32[0, 1])
+    y_domain = something(get(layout[:yaxis], :domain, nothing), Float32[0, 1])
     plot_width = Float64(plot_size.width * (x_domain[2] - x_domain[1]))
     plot_height = Float64(plot_size.height * (y_domain[2] - y_domain[1]))
 
@@ -3784,6 +3864,110 @@ function point_labels_inputs(;
             plot_height,
         ),
     )
+end
+
+# The color of the label of each of the `label_indices` points, which is the color Plotly draws the point in. The
+# `color_per_point` holds it (see `push_points_traces!`), except for points whose color is a number on a color scale,
+# whose color is computed here. A color axis without a color scale of its own uses Plotly's default scale.
+function point_label_colors(;
+    configured_points::ConfiguredScatters,
+    color_per_point::AbstractVector{Maybe{String}},
+    label_indices::AbstractVector{<:Integer},
+)::Vector{String}
+    colors = configured_points.colors
+    palette = nothing
+    label_colors = String[]
+    for index in label_indices
+        color = color_per_point[index]
+        if color !== nothing
+            push!(label_colors, color)
+        else
+            values = colors.final_colors_values
+            range = colors.final_colors_range
+            @assert values isa AbstractVector{<:Real}
+            @assert range !== nothing
+            if palette === nothing
+                palette = colors.scaled_colors_palette
+                if palette === nothing
+                    configured_palette = colors.colors_configuration.palette
+                    palette_name = if configured_palette isa AbstractString
+                        configured_palette
+                    else
+                        plotly_default_colors_scale_name(range)
+                    end
+                    palette =
+                        ensure_cached_scale(ValidationContext(["graph.configuration.points.colors"]), palette_name)
+                end
+            end
+            push!(label_colors, plotly_continuous_color(palette, values[index]; range))
+        end
+    end
+    return label_colors
+end
+
+# Add to the `layout` an annotation for each of the `label_indices` points: the point's name in a box, whose center is
+# `ax_per_label` and `ay_per_label` pixels from the point. The label's line goes from `standoff_per_label` pixels from
+# the point to the box. Without a line, the box is shifted by the same pixels. A `nothing` color of the text, the border
+# or the line is the point's color (`color_per_label`).
+function push_point_labels_annotations!(
+    layout::Layout;
+    graph::PointsGraph,
+    scaled_points_xs::ScaledData,
+    scaled_points_ys::ScaledData,
+    label_indices::AbstractVector{<:Integer},
+    standoff_per_label::AbstractVector{<:Real},
+    ax_per_label::AbstractVector{<:Integer},
+    ay_per_label::AbstractVector{<:Integer},
+    color_per_label::AbstractVector{<:AbstractString},
+)::Nothing
+    labels_configuration = graph.configuration.labels
+    names = graph.data.points.entities.names
+    @assert names !== nothing
+    border = labels_configuration.border
+    line = labels_configuration.line
+
+    if !haskey(layout.fields, :annotations)
+        layout[:annotations] = []
+    end
+    for (label_index, point_index) in enumerate(label_indices)
+        point_color = color_per_label[label_index]
+        annotation = Dict{Symbol, Any}(
+            :x => scaled_points_xs.values[point_index],
+            :y => scaled_points_ys.values[point_index],
+            :xref => "x",
+            :yref => "y",
+            :text => names[point_index],
+            :font => Dict(
+                :size => labels_configuration.font_size,
+                :color => something(labels_configuration.color, point_color),
+            ),
+            :bgcolor => labels_configuration.background_color,
+            :borderpad => LABEL_BORDER_PAD,
+        )
+        if border.style === nothing
+            # Plotly's default border is 1 pixel wide (and transparent), which would make the box larger.
+            annotation[:borderwidth] = 0
+        else
+            annotation[:borderwidth] = something(border.width, 1)
+            annotation[:bordercolor] = something(border.color, point_color)
+        end
+        if line.style === nothing
+            annotation[:showarrow] = false
+            annotation[:xshift] = ax_per_label[label_index]
+            annotation[:yshift] = -ay_per_label[label_index]
+        else
+            annotation[:showarrow] = true
+            annotation[:arrowhead] = 0
+            annotation[:ax] = ax_per_label[label_index]
+            annotation[:ay] = ay_per_label[label_index]
+            annotation[:standoff] = standoff_per_label[label_index]
+            annotation[:arrowwidth] = something(line.width, 1)
+            annotation[:arrowcolor] = something(line.color, point_color)
+        end
+        push!(layout[:annotations], annotation)
+    end
+
+    return nothing
 end
 
 """

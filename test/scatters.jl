@@ -76,6 +76,66 @@ nested_test("points") do
         @test SomeGraphs.Scatters.label_box_size("WWWWWW"; font_size = 20, borderpad = 0, borderwidth = 0) == (125, 20)
     end
 
+    # Points far from the falling diagonal get labels pointing away from it, as genes far from the diagonal of a
+    # differential expression graph would.
+    nested_test("labels") do
+        graph.configuration.figure.size.width = 500
+        graph.configuration.figure.size.height = 400
+        graph.data.points.entities.names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
+        graph.data.points.label_directions = [
+            AwayFromRisingDiagonalDirection,
+            nothing,
+            AwayFromRisingDiagonalDirection,
+            nothing,
+            UpDirection,
+            nothing,
+            nothing,
+            nothing,
+            DownRightDirection,
+            nothing,
+            AwayFromRisingDiagonalDirection,
+        ]
+
+        nested_test("()") do
+            test_html(graph, "points.labels.html")
+            return nothing
+        end
+
+        nested_test("categorical") do
+            graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
+            graph.data.points.colors.vector =
+                ["Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo"]
+            graph.configuration.labels.color = nothing
+            graph.configuration.labels.line.color = nothing
+            test_html(graph, "points.labels.categorical.html")
+            return nothing
+        end
+
+        # Without a palette, Plotly colors positive values by its `Reds` scale.
+        nested_test("continuous") do
+            graph.data.points.colors.vector = collect(0:10)
+            graph.configuration.labels.color = nothing
+            test_html(graph, "points.labels.continuous.html")
+            return nothing
+        end
+
+        nested_test("boxed") do
+            graph.configuration.labels.font_size = 16
+            graph.configuration.labels.background_color = "lightyellow"
+            graph.configuration.labels.border.style = SolidLine
+            graph.configuration.labels.border.color = "black"
+            test_html(graph, "points.labels.boxed.html")
+            return nothing
+        end
+
+        # Without a line, the box is shifted to where it would be with a line.
+        nested_test("!line") do
+            graph.configuration.labels.line.style = nothing
+            test_html(graph, "points.labels.!line.html")
+            return nothing
+        end
+    end
+
     # Each label is 20 x 10 pixels, with a standoff of 5 pixels, in a 200 x 200 plot area.
     nested_test("label_placement") do
         function place(;
@@ -133,6 +193,18 @@ nested_test("points") do
             left, top, right, bottom = boxes([100], [100], placement)[1]
             @test !(left < 108 && 92 < right && top < 88 && 72 < bottom)
             @test placement[2][1] < 0
+        end
+
+        # The label's own marker is computed apart from its point, so it may be a hair off. It still doesn't count.
+        nested_test("own") do
+            @test place(;
+                x_per_label = [100],
+                y_per_label = [100],
+                angle_per_label = [90],
+                x_per_marker = [100],
+                y_per_marker = [99.999999],
+                radius_per_marker = [5],
+            ) == ([0], [-20])
         end
 
         nested_test("edge") do

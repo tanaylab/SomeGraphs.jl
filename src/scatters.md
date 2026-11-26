@@ -131,6 +131,29 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
+Labels (away from the rising diagonal):
+
+```@example
+using SomeGraphs
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
+graph.data.points.entities.names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
+graph.data.points.label_directions = [
+    nothing,
+    nothing,
+    AwayFromRisingDiagonalDirection,
+    nothing,
+    AwayFromRisingDiagonalDirection,
+    nothing,
+    nothing,
+    nothing,
+    AwayFromRisingDiagonalDirection,
+    nothing,
+    nothing,
+]
+using PlotlyDocumenter
+to_documenter(graph.fig)
+```
+
 ```@docs
 SomeGraphs.Scatters.points_density
 ```
