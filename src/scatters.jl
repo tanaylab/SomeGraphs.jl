@@ -1240,6 +1240,8 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
     sizes_legends_traces = Ref(GenericTrace[])
     # Each pass of the layout records its own pixel patches; the last pass is the final one.
     final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
+    # The plot's size in the last pass of the layout, which is the final one.
+    final_plot_size = Ref{GenericSize{Float32}}()
     final_layout = finalize_layout(graph) do graph, plot_size
         final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         sides_content = SidesContent(graph; plot_size)
@@ -1337,39 +1339,40 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )
         set_layout_margins!(layout, figure_configuration, sides_content)
         fit_same_scale_domains!(layout, graph.configuration)
-
-        # The labels are placed in the final plot area, whose pixels are known only now.
-        if color_per_point !== nothing
-            shown_xs_range, shown_ys_range =
-                shown_ranges(graph.configuration, scaled_points_xs.range, scaled_points_ys.range)
-            label_indices, placement_inputs = point_labels_inputs(;
-                graph,
-                scaled_points_xs,
-                scaled_points_ys,
-                shown_xs_range,
-                shown_ys_range,
-                configured_points,
-                configured_borders = are_borders_drawn ? configured_borders : nothing,
-                markers,
-                layout,
-                plot_size,
-            )
-            ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
-            push_point_labels_annotations!(
-                layout;
-                graph,
-                scaled_points_xs,
-                scaled_points_ys,
-                label_indices,
-                standoff_per_label = placement_inputs.standoff_per_label,
-                ax_per_label,
-                ay_per_label,
-                color_per_label = point_label_colors(; configured_points, color_per_point, label_indices),
-            )
-        end
-
+        final_plot_size[] = plot_size
         return layout
     end
+
+    # The labels don't affect the margins, so they are placed once, in the final plot area.
+    if color_per_point !== nothing
+        shown_xs_range, shown_ys_range =
+            shown_ranges(graph.configuration, scaled_points_xs.range, scaled_points_ys.range)
+        label_indices, placement_inputs = point_labels_inputs(;
+            graph,
+            scaled_points_xs,
+            scaled_points_ys,
+            shown_xs_range,
+            shown_ys_range,
+            configured_points,
+            configured_borders = are_borders_drawn ? configured_borders : nothing,
+            markers,
+            layout = final_layout,
+            plot_size = final_plot_size[],
+        )
+        ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
+        push_point_labels_annotations!(
+            final_layout;
+            graph,
+            scaled_points_xs,
+            scaled_points_ys,
+            label_indices,
+            standoff_per_label = placement_inputs.standoff_per_label,
+            ax_per_label,
+            ay_per_label,
+            color_per_label = point_label_colors(; configured_points, color_per_point, label_indices),
+        )
+    end
+
     set_layout_pixel_patches!(final_layout, final_pixel_patches[])
     append!(traces, sizes_legends_traces[])
     return plotly_figure(traces, final_layout)
@@ -3127,13 +3130,24 @@ end
 const LABEL_ANGLES_COUNT = 24
 
 # The lengths (in pixels) tried for the line from a point to its label, beyond its standoff.
-const LABEL_LINE_LENGTHS = (10, 20, 35, 55)
+const LABEL_LINE_LENGTHS = (10, 20, 35, 55, 80, 110)
 
-# The costs of placing labels are in units of one hidden pixel. Each pixel of a label's box over another label, over a
-# marker, or outside the plot area costs 1.
+# The shifts tried for each label's box, sideways to its line's direction, in units of the box's own extent sideways: 0
+# centers the box on the direction, and 1 or -1 moves it aside so its edge is on the direction.
+const LABEL_BOX_SHIFTS = (0, 1, -1)
+
+# The number of each label's cheapest places (by its own costs) which a joint move of two labels tries.
+const LABEL_JOINT_PLACES_COUNT = 30
+
+# The costs of placing labels are in units of one hidden pixel. Each pixel of a label's box over another label or over a
+# marker costs 1.
+
+# The cost of each pixel of a label's box outside the plot area, where it may cover the tick labels, or be cut off at
+# the figure's edge.
+const LABEL_OUTSIDE_PIXEL_COST = 2.0
 
 # The cost of each thing a label's line crosses: another label's line, another label's box, or a marker.
-const LABEL_LINE_CROSSING_COST = 50.0
+const LABEL_LINE_CROSSING_COST = 100.0
 
 # The cost of each degree of turning away from a label's direction.
 const LABEL_TURN_COST = 0.5
@@ -3227,16 +3241,17 @@ end
 # of `radius_per_marker`. The plot area is `plot_width` by `plot_height`.
 #
 # Each label has a fixed set of candidate places: `LABEL_ANGLES_COUNT` angles all around its point, times the
-# `LABEL_LINE_LENGTHS`. A place costs 1 for each pixel of its box over another label's box, over a marker, or outside
-# the plot area. A marker counts as its bounding square times pi / 4. A place costs `LABEL_LINE_CROSSING_COST` for each
-# thing its line crosses (another label's line or box, or a marker), and for each line which crosses its box. It costs
-# `LABEL_TURN_COST` for each degree it turns from its direction, and `LABEL_LENGTH_COST` for each pixel its line is
-# longer than the shortest. The costs are `Float64`, summed in the same order as the browser script does. The labels
-# with the fewest places clear of all of these but the turn and the length are placed first, each in its cheapest place.
-# Then each round moves each label to its cheapest place. It also moves both labels of each pair of crossing lines
-# together to their cheapest pair of places. This stops when a round changes nothing, or after
-# `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the earlier label and the earlier place, so the result is
-# deterministic. The browser script does exactly the same.
+# `LABEL_LINE_LENGTHS`, times the `LABEL_BOX_SHIFTS` of its box sideways. A place costs 1 for each pixel of its box over
+# another label's box or over a marker, and `LABEL_OUTSIDE_PIXEL_COST` for each pixel outside the plot area. A marker
+# counts as its bounding square times pi / 4. A place costs `LABEL_LINE_CROSSING_COST` for each thing its line crosses
+# (another label's line or box, or a marker), and for each line which crosses its box. It costs `LABEL_TURN_COST` for
+# each degree its line turns from its direction, and `LABEL_LENGTH_COST` for each pixel its line is longer than the
+# shortest. The costs are `Float64`, summed in the same order as the browser script does. The labels with the fewest
+# places clear of all of these but the turn and the length are placed first, each in its cheapest place. Then each round
+# moves each label to its cheapest place. It also moves each pair of labels which interact (see `do_labels_interact`)
+# together to their cheapest pair of places, among their `LABEL_JOINT_PLACES_COUNT` cheapest places each. This stops
+# when a round changes nothing, or after `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the earlier label and the
+# earlier place, so the result is deterministic. The browser script does exactly the same.
 function place_point_labels(;
     x_per_label::AbstractVector{<:Real},
     y_per_label::AbstractVector{<:Real},
@@ -3280,6 +3295,14 @@ function place_point_labels(;
     # The index of the place of each label, or 0 if it isn't placed yet.
     place_per_label = zeros(Int, n_labels)
 
+    # The cheapest places of each label by its own costs, which a joint move of two labels tries. The sort is stable,
+    # so ties keep the places' order.
+    n_joint_places = min(LABEL_JOINT_PLACES_COUNT, n_candidates)
+    joint_places_per_label = [
+        sortperm(view(candidates.cost_per_candidate_per_label, :, label_index))[1:n_joint_places] for
+        label_index in 1:n_labels
+    ]
+
     n_clear_places_per_label = vec(sum(candidates.is_clear_per_candidate_per_label; dims = 1))
     for label_index in sortperm(n_clear_places_per_label)  # The sort is stable, so ties keep the labels' order.
         place_per_label[label_index] = cheapest_label_place(candidates, place_per_label, label_index)[1]
@@ -3299,17 +3322,20 @@ function place_point_labels(;
 
         for first_label_index in 1:n_labels
             for second_label_index in (first_label_index + 1):n_labels
-                first_place_index = place_per_label[first_label_index]
-                second_place_index = place_per_label[second_label_index]
-                if do_lines_cross(
+                if do_labels_interact(
                     candidates,
-                    first_place_index,
+                    place_per_label,
+                    joint_places_per_label,
                     first_label_index,
-                    second_place_index,
                     second_label_index,
                 )
-                    did_move |=
-                        move_crossing_labels!(candidates, place_per_label, first_label_index, second_label_index)
+                    did_move |= move_labels_together!(
+                        candidates,
+                        place_per_label,
+                        joint_places_per_label,
+                        first_label_index,
+                        second_label_index,
+                    )
                 end
             end
         end
@@ -3338,7 +3364,7 @@ function label_candidates(;
     standoff_per_label::AbstractVector{<:Real},
 )::NamedTuple
     n_labels = length(x_per_label)
-    n_candidates = LABEL_ANGLES_COUNT * length(LABEL_LINE_LENGTHS)
+    n_candidates = LABEL_ANGLES_COUNT * length(LABEL_LINE_LENGTHS) * length(LABEL_BOX_SHIFTS)
     angle_step = 360 / LABEL_ANGLES_COUNT
     shortest_line_length = minimum(LABEL_LINE_LENGTHS)
 
@@ -3372,13 +3398,25 @@ function label_candidates(;
             radians = (angle_per_label[label_index] + turn_steps * angle_step) * pi / 180
             direction_x = cos(radians)
             direction_y = -sin(radians)
+            # The box may slide sideways (across the direction), as far as its own extent across it.
+            across_x = -direction_y
+            across_y = direction_x
+            across_extent = half_width * abs(across_x) + half_height * abs(across_y)
 
-            for line_length in LABEL_LINE_LENGTHS
+            for line_length in LABEL_LINE_LENGTHS, box_shift in LABEL_BOX_SHIFTS
                 candidate_index += 1
                 center_distance =
                     standoff + line_length + box_edge_distance(direction_x, direction_y, half_width, half_height)
-                ax = round(Int32, center_distance * direction_x, RoundNearestTiesUp)
-                ay = round(Int32, center_distance * direction_y, RoundNearestTiesUp)
+                ax = round(
+                    Int32,
+                    center_distance * direction_x + box_shift * across_extent * across_x,
+                    RoundNearestTiesUp,
+                )
+                ay = round(
+                    Int32,
+                    center_distance * direction_y + box_shift * across_extent * across_y,
+                    RoundNearestTiesUp,
+                )
                 center_x = point_x + ax
                 center_y = point_y + ay
 
@@ -3402,9 +3440,11 @@ function label_candidates(;
                     center_x - edge_distance * line_direction_x
                 line_end_y_per_candidate_per_label[candidate_index, label_index] =
                     center_y - edge_distance * line_direction_y
+                # The turn is of the line (towards the box's center), which a sideways box bends away from the ray.
+                line_angle = atan(-Float64(ay), Float64(ax)) * 180 / pi
+                turn = abs(mod(line_angle - angle_per_label[label_index] + 180, 360) - 180)
                 cost_per_candidate_per_label[candidate_index, label_index] =
-                    abs(turn_steps) * angle_step * LABEL_TURN_COST +
-                    (line_length - shortest_line_length) * LABEL_LENGTH_COST
+                    turn * LABEL_TURN_COST + (line_length - shortest_line_length) * LABEL_LENGTH_COST
             end
         end
     end
@@ -3477,7 +3517,9 @@ function add_labels_static_costs!(
             line_end_y = candidates.line_end_y_per_candidate_per_label[candidate_index, label_index]
 
             box_area = (right - left) * (bottom - top)
-            cost = box_area - overlap_area(left, top, right, bottom, 0, 0, plot_width, plot_height)
+            cost =
+                LABEL_OUTSIDE_PIXEL_COST *
+                (box_area - overlap_area(left, top, right, bottom, 0, 0, plot_width, plot_height))
 
             # The line ends at the box, so one search covers both.
             first_cell_x = floor(Int, (min(left, line_start_x) - largest_radius) / LABEL_MARKERS_GRID_SIZE)
@@ -3586,19 +3628,48 @@ function label_place_cost(
     return cost
 end
 
-# Move both labels of a pair whose lines cross to their cheapest pair of places, if it is cheaper than their current
-# places. Return whether they moved.
-function move_crossing_labels!(
+# Whether two labels interact: they cost each other something in their current places, or one is in the way of one of
+# the other's cheapest places (its `joint_places_per_label`).
+function do_labels_interact(
     candidates::NamedTuple,
     place_per_label::AbstractVector{<:Integer},
+    joint_places_per_label::AbstractVector{<:AbstractVector{<:Integer}},
     first_label_index::Integer,
     second_label_index::Integer,
 )::Bool
-    n_candidates = size(candidates.cost_per_candidate_per_label, 1)
+    first_place_index = place_per_label[first_label_index]
+    second_place_index = place_per_label[second_label_index]
+    if labels_pair_cost(candidates, first_place_index, first_label_index, second_place_index, second_label_index) > 0
+        return true
+    end
+    for place_index in joint_places_per_label[first_label_index]
+        if labels_pair_cost(candidates, place_index, first_label_index, second_place_index, second_label_index) > 0
+            return true
+        end
+    end
+    for place_index in joint_places_per_label[second_label_index]
+        if labels_pair_cost(candidates, first_place_index, first_label_index, place_index, second_label_index) > 0
+            return true
+        end
+    end
+    return false
+end
+
+# Move two labels together to their cheapest pair of places, if it is cheaper than their current places. Each label
+# tries its current place and its cheapest places (its `joint_places_per_label`). Return whether they moved.
+function move_labels_together!(
+    candidates::NamedTuple,
+    place_per_label::AbstractVector{<:Integer},
+    joint_places_per_label::AbstractVector{<:AbstractVector{<:Integer}},
+    first_label_index::Integer,
+    second_label_index::Integer,
+)::Bool
     current_first_place_index = place_per_label[first_label_index]
     current_second_place_index = place_per_label[second_label_index]
+    first_places = vcat([current_first_place_index], joint_places_per_label[first_label_index])
+    second_places = vcat([current_second_place_index], joint_places_per_label[second_label_index])
 
-    # The cost of each place of each of the two labels, without the cost of the pair itself.
+    # The cost of each tried place of each of the two labels, without the cost of the pair itself.
     first_cost_per_place = [
         label_place_cost(candidates, place_per_label, first_label_index, place_index) - labels_pair_cost(
             candidates,
@@ -3606,31 +3677,23 @@ function move_crossing_labels!(
             first_label_index,
             current_second_place_index,
             second_label_index,
-        ) for place_index in 1:n_candidates
+        ) for place_index in first_places
     ]
     second_cost_per_place = [
         label_place_cost(candidates, place_per_label, second_label_index, place_index) -
         labels_pair_cost(candidates, place_index, second_label_index, current_first_place_index, first_label_index)
-        for place_index in 1:n_candidates
+        for place_index in second_places
     ]
 
+    # The current places come first, so they win ties.
     best_first_place_index = current_first_place_index
     best_second_place_index = current_second_place_index
-    best_cost =
-        first_cost_per_place[current_first_place_index] +
-        second_cost_per_place[current_second_place_index] +
-        labels_pair_cost(
-            candidates,
-            current_first_place_index,
-            first_label_index,
-            current_second_place_index,
-            second_label_index,
-        )
-    for first_place_index in 1:n_candidates
-        for second_place_index in 1:n_candidates
+    best_cost = Inf
+    for (first_position, first_place_index) in enumerate(first_places)
+        for (second_position, second_place_index) in enumerate(second_places)
             cost =
-                first_cost_per_place[first_place_index] +
-                second_cost_per_place[second_place_index] +
+                first_cost_per_place[first_position] +
+                second_cost_per_place[second_position] +
                 labels_pair_cost(
                     candidates,
                     first_place_index,
