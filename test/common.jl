@@ -717,6 +717,16 @@ nested_test("common") do
             @test plotly_color(palette, 2; range = Range(; minimum = 0, maximum = 1)) == "#0000ff"
         end
 
+        # The named scales have plotly.js's stops, which aren't always evenly spaced.
+        nested_test("named") do
+            @test NAMED_COLOR_SCALES["Reds"] == [
+                (0, "rgb(220,220,220)"),
+                (0.2f0, "rgb(245,195,157)"),
+                (0.4f0, "rgb(245,160,105)"),
+                (1, "rgb(178,10,28)"),
+            ]
+        end
+
         nested_test("categorical") do
             @test categorical_palette(["c", "b", "a", "a", "d"]) ==
                   Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
@@ -783,8 +793,8 @@ nested_test("common") do
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds"],
                     [
                         0 => "rgb(220,220,220)",
-                        1 / 3 => "rgb(245,195,157)",
-                        2 / 3 => "rgb(245,160,105)",
+                        0.2 => "rgb(245,195,157)",
+                        0.4 => "rgb(245,160,105)",
                         1 => "rgb(178,10,28)",
                     ],
                 )
@@ -797,8 +807,8 @@ nested_test("common") do
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_r"],
                     [
                         (0, "rgb(178,10,28)"),
-                        (1 / 3, "rgb(245,160,105)"),
-                        (2 / 3, "rgb(245,195,157)"),
+                        (0.6, "rgb(245,160,105)"),
+                        (0.8, "rgb(245,195,157)"),
                         (1, "rgb(220,220,220)"),
                     ],
                 )
@@ -809,13 +819,7 @@ nested_test("common") do
                 validate(context, colors)
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_z:0.2:0.4"],
-                    [
-                        (0, "white"),
-                        (0.2 - 1e-6, "white"),
-                        (0.2, "#F5BD94"),
-                        (5 / 9, "rgb(245,160,105)"),
-                        (1, "rgb(178,10,28)"),
-                    ],
+                    [(0, "white"), (0.2 - 1e-6, "white"), (0.2, "rgb(245,160,105)"), (1, "rgb(178,10,28)")],
                 )
             end
 
@@ -826,12 +830,10 @@ nested_test("common") do
                     SomeGraphs.Common.CACHED_COLOR_SCALES["RdBu_r_c:0.2:0.4"],
                     [
                         (0, "rgb(178,10,28)"),
-                        (0.8 / 3, "rgb(230,145,90)"),
-                        (0.4, "#E19E71"),
+                        (0.4, "#E6915A"),
                         (0.4 + 1e-6, "white"),
                         (0.6 - 1e-6, "white"),
-                        (0.6, "#9BA6DD"),
-                        (2.2 / 3, "rgb(106,137,247)"),
+                        (0.6, "#6380EE"),
                         (1, "rgb(5,10,172)"),
                     ],
                 )
@@ -844,8 +846,8 @@ nested_test("common") do
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_o:0.2:magenta"],
                     [
                         (0, "rgb(220,220,220)"),
-                        (0.8 / 3, "rgb(245,195,157)"),
-                        (1.6 / 3, "rgb(245,160,105)"),
+                        (0.16, "rgb(245,195,157)"),
+                        (0.32, "rgb(245,160,105)"),
                         (0.8, "rgb(178,10,28)"),
                         (0.8 + 1e-6, "magenta"),
                         (1, "magenta"),
@@ -862,8 +864,8 @@ nested_test("common") do
                         (0, "magenta"),
                         (0.2 - 1e-6, "magenta"),
                         (0.2, "rgb(220,220,220)"),
-                        (1.4 / 3, "rgb(245,195,157)"),
-                        (2.2 / 3, "rgb(245,160,105)"),
+                        (0.36, "rgb(245,195,157)"),
+                        (0.52, "rgb(245,160,105)"),
                         (1.0, "rgb(178,10,28)"),
                     ],
                 )

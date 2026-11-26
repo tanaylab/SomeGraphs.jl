@@ -1429,6 +1429,9 @@ function zero_colors_scale(
                 correct_xyz = previous_xyz * (1 - alpha) + first_middle_xyz * alpha
                 correct_color = "#$(hex(correct_xyz))"
                 push!(result, (value_fraction, correct_color))
+            else
+                # The color fraction is exactly at the previous entry, so its color starts the colored values.
+                push!(result, (value_fraction, previous_color))
             end
         end
 
@@ -1467,15 +1470,16 @@ function center_colors_scale(
             @assert previous_color !== nothing
             @assert previous_value !== nothing
             alpha = (0.5 - color_fraction / 2 - previous_value) / (value - previous_value)
+            # If the color fraction is exactly at the previous entry, it was already placed at the value fraction.
             if alpha > 1e-6
                 previous_xyz = parse(XYZ, previous_color)
                 first_middle_xyz = parse(XYZ, color)
                 correct_xyz = previous_xyz * (1 - alpha) + first_middle_xyz * alpha
                 correct_color = "#$(hex(correct_xyz))"
                 push!(result, (0.5 - value_fraction / 2, correct_color))
-                push!(result, (0.5 - value_fraction / 2 + 1e-6, "white"))
-                push!(result, (0.5 + value_fraction / 2 - 1e-6, "white"))
             end
+            push!(result, (0.5 - value_fraction / 2 + 1e-6, "white"))
+            push!(result, (0.5 + value_fraction / 2 - 1e-6, "white"))
         end
 
         if value < 0.5 + color_fraction / 2
@@ -1555,7 +1559,7 @@ Builtin color scales from [Plotly](https://plotly.com/python/builtin-colorscales
 `Bluered`, `Blues`, `Cividis`, `Earth`, `Electric`, `Greens`, `Greys`, `Hot`, `Jet`, `Picnic`, `Portland`, `Rainbow`,
 `RdBu`, `Reds`, `Viridis`, `YlGnBu`, `YlOrRd` and cyclical: `Twilight`, `IceFire`, `Edge`, `Phase`, `HSV`, `mrybm`,
 `mygbm`. In addition, `BuWtRd` which is useful for showing +/- diff values and `WtYlOrRdDm` is useful for showing
-absolute values.
+absolute values. The linear ones have the colors of plotly.js at its stops, so they look the same as plotly.js's own.
 
 !!! note
 
@@ -1711,22 +1715,22 @@ const NAMED_COLOR_SCALES = Dict{String, ContinuousColors}([
         "#c543fa",
         "#ef55f1",
     ]),
-    "Blackbody" => continuous_colors_scale([
-        "rgb(0,0,0)",
-        "rgb(230,0,0)",
-        "rgb(230,210,0)",
-        "rgb(255,255,255)",
-        "rgb(160,200,255)",
-    ]),
+    "Blackbody" => Tuple{Float32, String}[
+        (0, "rgb(0,0,0)"),
+        (0.2, "rgb(230,0,0)"),
+        (0.4, "rgb(230,210,0)"),
+        (0.7, "rgb(255,255,255)"),
+        (1, "rgb(160,200,255)"),
+    ],
     "Bluered" => continuous_colors_scale(["rgb(0,0,255)", "rgb(255,0,0)"]),
-    "Blues" => continuous_colors_scale([
-        "rgb(5,10,172)",
-        "rgb(40,60,190)",
-        "rgb(70,100,245)",
-        "rgb(90,120,245)",
-        "rgb(106,137,247)",
-        "rgb(220,220,220)",
-    ]),
+    "Blues" => Tuple{Float32, String}[
+        (0, "rgb(5,10,172)"),
+        (0.35, "rgb(40,60,190)"),
+        (0.5, "rgb(70,100,245)"),
+        (0.6, "rgb(90,120,245)"),
+        (0.7, "rgb(106,137,247)"),
+        (1, "rgb(220,220,220)"),
+    ],
     "Cividis" => continuous_colors_scale([
         "rgb(0,32,76)",
         "rgb(0,42,102)",
@@ -1747,22 +1751,22 @@ const NAMED_COLOR_SCALES = Dict{String, ContinuousColors}([
         "rgb(243,219,79)",
         "rgb(255,233,69)",
     ]),
-    "Earth" => continuous_colors_scale([
-        "rgb(0,0,130)",
-        "rgb(0,180,180)",
-        "rgb(40,210,40)",
-        "rgb(230,230,50)",
-        "rgb(120,70,20)",
-        "rgb(255,255,255)",
-    ]),
-    "Electric" => continuous_colors_scale([
-        "rgb(0,0,0)",
-        "rgb(30,0,100)",
-        "rgb(120,0,100)",
-        "rgb(160,90,0)",
-        "rgb(230,200,0)",
-        "rgb(255,250,220)",
-    ]),
+    "Earth" => Tuple{Float32, String}[
+        (0, "rgb(0,0,130)"),
+        (0.1, "rgb(0,180,180)"),
+        (0.2, "rgb(40,210,40)"),
+        (0.4, "rgb(230,230,50)"),
+        (0.6, "rgb(120,70,20)"),
+        (1, "rgb(255,255,255)"),
+    ],
+    "Electric" => Tuple{Float32, String}[
+        (0, "rgb(0,0,0)"),
+        (0.15, "rgb(30,0,100)"),
+        (0.4, "rgb(120,0,100)"),
+        (0.6, "rgb(160,90,0)"),
+        (0.8, "rgb(230,200,0)"),
+        (1, "rgb(255,250,220)"),
+    ],
     "Greens" => continuous_colors_scale([
         "rgb(0,68,27)",
         "rgb(0,109,44)",
@@ -1775,15 +1779,20 @@ const NAMED_COLOR_SCALES = Dict{String, ContinuousColors}([
         "rgb(247,252,245)",
     ]),
     "Greys" => continuous_colors_scale(["rgb(0,0,0)", "rgb(255,255,255)"]),
-    "Hot" => continuous_colors_scale(["rgb(0,0,0)", "rgb(230,0,0)", "rgb(255,210,0)", "rgb(255,255,255)"]),
-    "Jet" => continuous_colors_scale([
-        "rgb(0,0,131)",
-        "rgb(0,60,170)",
-        "rgb(5,255,255)",
-        "rgb(255,255,0)",
-        "rgb(250,0,0)",
-        "rgb(128,0,0)",
-    ]),
+    "Hot" => Tuple{Float32, String}[
+        (0, "rgb(0,0,0)"),
+        (0.3, "rgb(230,0,0)"),
+        (0.6, "rgb(255,210,0)"),
+        (1, "rgb(255,255,255)"),
+    ],
+    "Jet" => Tuple{Float32, String}[
+        (0, "rgb(0,0,131)"),
+        (0.125, "rgb(0,60,170)"),
+        (0.375, "rgb(5,255,255)"),
+        (0.625, "rgb(255,255,0)"),
+        (0.875, "rgb(250,0,0)"),
+        (1, "rgb(128,0,0)"),
+    ],
     "Picnic" => continuous_colors_scale([
         "rgb(0,0,255)",
         "rgb(51,153,255)",
@@ -1815,37 +1824,41 @@ const NAMED_COLOR_SCALES = Dict{String, ContinuousColors}([
         "rgb(255,111,0)",
         "rgb(255,0,0)",
     ]),
-    "RdBu" => continuous_colors_scale([
-        "rgb(5,10,172)",
-        "rgb(106,137,247)",
-        "rgb(190,190,190)",
-        "rgb(220,170,132)",
-        "rgb(230,145,90)",
-        "rgb(178,10,28)",
-    ]),
+    "RdBu" => Tuple{Float32, String}[
+        (0, "rgb(5,10,172)"),
+        (0.35, "rgb(106,137,247)"),
+        (0.5, "rgb(190,190,190)"),
+        (0.6, "rgb(220,170,132)"),
+        (0.7, "rgb(230,145,90)"),
+        (1, "rgb(178,10,28)"),
+    ],
     "BuWtRd" => continuous_colors_scale(["rgb(5,10,172)", "rgb(255,255,255)", "rgb(178,10,28)"]),
     "WtYlOrRdDm" => continuous_colors_scale(["white", "yellow", "orange", "darkred", "dimgray"]),
-    "Reds" =>
-        continuous_colors_scale(["rgb(220,220,220)", "rgb(245,195,157)", "rgb(245,160,105)", "rgb(178,10,28)"]),
-    "Viridis" => continuous_colors_scale([
-        "#440154",
-        "#48186a",
-        "#472d7b",
-        "#424086",
-        "#3b528b",
-        "#33638d",
-        "#2c728e",
-        "#26828e",
-        "#21918c",
-        "#1fa088",
-        "#28ae80",
-        "#3fbc73",
-        "#5ec962",
-        "#84d44b",
-        "#addc30",
-        "#d8e219",
-        "#fde725",
-    ]),
+    "Reds" => Tuple{Float32, String}[
+        (0, "rgb(220,220,220)"),
+        (0.2, "rgb(245,195,157)"),
+        (0.4, "rgb(245,160,105)"),
+        (1, "rgb(178,10,28)"),
+    ],
+    "Viridis" => Tuple{Float32, String}[
+        (0, "#440154"),
+        (16 / 255, "#48186a"),
+        (32 / 255, "#472d7b"),
+        (48 / 255, "#424086"),
+        (64 / 255, "#3b528b"),
+        (80 / 255, "#33638d"),
+        (96 / 255, "#2c728e"),
+        (112 / 255, "#26828e"),
+        (128 / 255, "#21918c"),
+        (144 / 255, "#1fa088"),
+        (160 / 255, "#28ae80"),
+        (176 / 255, "#3fbc73"),
+        (192 / 255, "#5ec962"),
+        (208 / 255, "#84d44b"),
+        (224 / 255, "#addc30"),
+        (240 / 255, "#d8e219"),
+        (1, "#fde725"),
+    ],
     "YlGnBu" => continuous_colors_scale([
         "rgb(8,29,88)",
         "rgb(37,52,148)",
