@@ -7,6 +7,17 @@ function test_same_palette(actual_palette::ContinuousColors, expected_palette::C
 end
 
 nested_test("common") do
+    # The nearest Float32 of -3.741844438739224 is above it, and the nearest of 4.1 is below it, so a range rounded to
+    # the nearest would leave out the values it was made from.
+    nested_test("range") do
+        range = Range(; minimum = -3.741844438739224, maximum = 4.1)
+        @test range.minimum <= -3.741844438739224
+        @test range.maximum >= 4.1
+        exact_range = Range(; minimum = 0, maximum = 0.5)
+        @test exact_range.minimum === 0.0f0
+        @test exact_range.maximum === 0.5f0
+    end
+
     nested_test("margins") do
         margins = MarginsConfiguration()
         context = ValidationContext(["margins"])

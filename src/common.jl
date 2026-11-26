@@ -699,6 +699,12 @@ function GenericRange{Maybe{Float32}}(; minimum::Maybe{Real} = nothing, maximum:
     return GenericRange{Maybe{Float32}}(minimum, maximum)
 end
 
+# The bounds are rounded outward to `Float32`, so the range covers the values it is made from. Rounding to the nearest
+# `Float32` could put the range a hair inside an extreme value, and Plotly would then hide that value's point.
+function GenericRange{Float32}(; minimum::Real, maximum::Real)::Range
+    return GenericRange{Float32}(Float32(minimum, RoundDown), Float32(maximum, RoundUp))
+end
+
 """
     @kwdef struct PixelRectangle
         left::Int

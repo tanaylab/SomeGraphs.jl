@@ -4015,11 +4015,12 @@ function collect_range!(
         for value in values
             # Validation rejects non-finite data, so reaching here means some validation was skipped or is incomplete.
             @assert value === nothing || isfinite(value) "non-finite value in a computed range: $(value)"
-            if range.minimum === nothing || (value !== nothing && value < range.minimum)
-                range.minimum = value
+            # The bounds are rounded outward to `Float32`, so the range covers the values (see `Range`).
+            if value !== nothing && (range.minimum === nothing || value < range.minimum)
+                range.minimum = Float32(value, RoundDown)
             end
-            if range.maximum === nothing || (value !== nothing && value > range.maximum)
-                range.maximum = value
+            if value !== nothing && (range.maximum === nothing || value > range.maximum)
+                range.maximum = Float32(value, RoundUp)
             end
         end
     end
