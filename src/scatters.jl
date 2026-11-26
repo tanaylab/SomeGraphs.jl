@@ -955,19 +955,27 @@ function points_markers(;
         if prefer_data(configured_points.mask, index, true) &&
            x_clampings[index] == NotClamped &&
            y_clampings[index] == NotClamped
-            # An outline is centered on the marker's edge, so half of it is outside the marker.
-            radius = (configured_pixel_size(configured_points, index) + configured_points.outline_width) / 2
-            if configured_borders !== nothing && prefer_data(configured_borders.mask, index, true)
-                border_radius =
-                    (configured_pixel_size(configured_borders, index) + configured_borders.outline_width) / 2
-                radius = max(radius, border_radius)
-            end
             push!(markers.xs, scaled_points_xs.values[index])
             push!(markers.ys, scaled_points_ys.values[index])
-            push!(markers.radii, radius)
+            push!(markers.radii, point_marker_radius(configured_points, configured_borders, index))
         end
     end
     return markers
+end
+
+# The radius (in pixels) of the marker of the `index`-th point, which is as large as its border, if `configured_borders`
+# are drawn. An outline is centered on the marker's edge, so half of it is outside the marker.
+function point_marker_radius(
+    configured_points::ConfiguredScatters,
+    configured_borders::Maybe{ConfiguredScatters},
+    index::Integer,
+)::Float32
+    radius = (configured_pixel_size(configured_points, index) + configured_points.outline_width) / 2
+    if configured_borders !== nothing && prefer_data(configured_borders.mask, index, true)
+        border_radius = (configured_pixel_size(configured_borders, index) + configured_borders.outline_width) / 2
+        radius = max(radius, border_radius)
+    end
+    return radius
 end
 
 # The markers of the shown points of a line, of the `points_size` (or Plotly's default). When Plotly stacks the lines
@@ -2829,11 +2837,7 @@ function scatters_layout(;
     x_axis = graph.configuration.x_axis
     y_axis = graph.configuration.y_axis
 
-    # The line of an axis at a `ZeroPosition` is at the other axis' 0, so that axis shows it if it can.
-    shown_xs_range =
-        y_axis.position == ZeroPosition ? zero_forced_range(scaled_xs_range, x_axis.scale) : scaled_xs_range
-    shown_ys_range =
-        x_axis.position == ZeroPosition ? zero_forced_range(scaled_ys_range, y_axis.scale) : scaled_ys_range
+    shown_xs_range, shown_ys_range = shown_ranges(graph.configuration, scaled_xs_range, scaled_ys_range)
 
     if markers !== nothing
         add_markers!(
@@ -2904,6 +2908,22 @@ end
 function range_fractions(values::AbstractVector{<:Real}, range::Range)::Vector{Float32}
     span = range.maximum - range.minimum
     return Float32[span > 0 ? (value - range.minimum) / span : 0.5 for value in values]
+end
+
+# The (scaled) ranges which the x and y axes of a scatter graph show. The line of an axis at a `ZeroPosition` is at the
+# other axis' 0, so that axis shows it if it can.
+function shown_ranges(
+    configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
+    scaled_xs_range::Range,
+    scaled_ys_range::Range,
+)::Tuple{Range, Range}
+    x_axis = configuration.x_axis
+    y_axis = configuration.y_axis
+    shown_xs_range =
+        y_axis.position == ZeroPosition ? zero_forced_range(scaled_xs_range, x_axis.scale) : scaled_xs_range
+    shown_ys_range =
+        x_axis.position == ZeroPosition ? zero_forced_range(scaled_ys_range, y_axis.scale) : scaled_ys_range
+    return (shown_xs_range, shown_ys_range)
 end
 
 # Make one unit the same length on both axes (see `same_scale`), by Plotly's scale constraints on the `layout` axes.
@@ -3648,6 +3668,107 @@ function does_line_cross_box(
         end
     end
     return low_fraction < high_fraction
+end
+
+# The padding (in pixels) inside the box of a label, between its text and its border (Plotly's default).
+const LABEL_BORDER_PAD = 1
+
+# The width and height (in pixels) of the box Plotly draws for a label of some `text` (measured in Kaleido's renders).
+# The height is exact. The width rounds the text's width up, so it is at most 1 pixel wider than Plotly's.
+function label_box_size(
+    text::AbstractString;
+    font_size::Integer,
+    borderpad::Real,
+    borderwidth::Real,
+)::Tuple{Float64, Float64}
+    frame = 2 * (borderpad + borderwidth)
+    return (ceil(text_width(text; font_size)) + frame, font_size + frame)
+end
+
+# The labels of a points graph, and what `place_point_labels` needs to place them. The labeled points are those which
+# are shown and have a label direction. Their pixels are from the top left of the plot area, whose size is the
+# `plot_size` (in pixels) times the domains of the `layout`'s axes. The scaled values map to pixels through the axes'
+# `shown_xs_range` and `shown_ys_range`. The markers are those which may be under a label (see `points_markers`). Each
+# label's line starts at the edge of its point's marker. Returns the indices of the labeled points, and the keywords of
+# `place_point_labels`.
+function point_labels_inputs(;
+    graph::PointsGraph,
+    scaled_points_xs::ScaledData,
+    scaled_points_ys::ScaledData,
+    shown_xs_range::Range,
+    shown_ys_range::Range,
+    configured_points::ConfiguredScatters,
+    configured_borders::Maybe{ConfiguredScatters},
+    markers::ScatterMarkers,
+    layout::Layout,
+    plot_size::GenericSize{Float32},
+)::Tuple{Vector{Int}, NamedTuple}
+    x_domain = get(layout[:xaxis], :domain, Float32[0, 1])
+    y_domain = get(layout[:yaxis], :domain, Float32[0, 1])
+    plot_width = Float64(plot_size.width * (x_domain[2] - x_domain[1]))
+    plot_height = Float64(plot_size.height * (y_domain[2] - y_domain[1]))
+
+    points = graph.data.points
+    label_directions = points.label_directions
+    names = points.entities.names
+    label_indices = Int[]
+    if label_directions !== nothing
+        for (index, direction) in enumerate(label_directions)
+            if direction !== nothing && prefer_data(configured_points.mask, index, true)
+                push!(label_indices, index)
+            end
+        end
+    end
+    @assert isempty(label_indices) || names !== nothing
+
+    labels_configuration = graph.configuration.labels
+    font_size = labels_configuration.font_size
+    border = labels_configuration.border
+    borderwidth = border.style === nothing ? 0 : something(border.width, 1)
+
+    n_labels = length(label_indices)
+    x_per_label = Vector{Float64}(undef, n_labels)
+    y_per_label = Vector{Float64}(undef, n_labels)
+    angle_per_label = Vector{Float64}(undef, n_labels)
+    width_per_label = Vector{Float64}(undef, n_labels)
+    height_per_label = Vector{Float64}(undef, n_labels)
+    standoff_per_label = Vector{Float64}(undef, n_labels)
+    x_fractions = range_fractions(Float32[scaled_points_xs.values[index] for index in label_indices], shown_xs_range)
+    y_fractions = range_fractions(Float32[scaled_points_ys.values[index] for index in label_indices], shown_ys_range)
+    for (label_index, point_index) in enumerate(label_indices)
+        point_x = x_fractions[label_index] * plot_width
+        point_y = (1 - y_fractions[label_index]) * plot_height
+        x_per_label[label_index] = point_x
+        y_per_label[label_index] = point_y
+        direction = label_directions[point_index]
+        @assert direction !== nothing
+        angle_per_label[label_index] = label_direction_angle(direction; point_x, point_y, plot_width, plot_height)
+        width_per_label[label_index], height_per_label[label_index] =
+            label_box_size(names[point_index]; font_size, borderpad = LABEL_BORDER_PAD, borderwidth)
+        standoff_per_label[label_index] = point_marker_radius(configured_points, configured_borders, point_index)
+    end
+
+    x_per_marker = Float64.(range_fractions(markers.xs, shown_xs_range)) .* plot_width
+    markers_ys = markers.ys
+    @assert markers_ys !== nothing
+    y_per_marker = (1 .- Float64.(range_fractions(markers_ys, shown_ys_range))) .* plot_height
+
+    return (
+        label_indices,
+        (;
+            x_per_label,
+            y_per_label,
+            angle_per_label,
+            width_per_label,
+            height_per_label,
+            standoff_per_label,
+            x_per_marker,
+            y_per_marker,
+            radius_per_marker = markers.radii,
+            plot_width,
+            plot_height,
+        ),
+    )
 end
 
 """

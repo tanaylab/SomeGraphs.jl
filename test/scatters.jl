@@ -69,6 +69,13 @@ nested_test("points") do
         @test angle(TowardsBottomRightDirection; point_x = 200, point_y = 100, plot_size...) == 90
     end
 
+    # Boxes Plotly drew in Kaleido: "Foxa2" at 12 px is 36 x 16 with a padding and a border of 1, and "WWWWWW" at 20 px
+    # is 125 x 20 with neither.
+    nested_test("label_box_size") do
+        @test SomeGraphs.Scatters.label_box_size("Foxa2"; font_size = 12, borderpad = 1, borderwidth = 1) == (36, 16)
+        @test SomeGraphs.Scatters.label_box_size("WWWWWW"; font_size = 20, borderpad = 0, borderwidth = 0) == (125, 20)
+    end
+
     # Each label is 20 x 10 pixels, with a standoff of 5 pixels, in a 200 x 200 plot area.
     nested_test("label_placement") do
         function place(;
