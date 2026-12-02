@@ -69,8 +69,10 @@ import ..Utilities.PixelPatches
 import ..Utilities.SIZES_LEGEND_ORDER
 import ..Utilities.SidePanelItem
 import ..Utilities.add_markers!
+import ..Utilities.as_string
 import ..Utilities.axis_line_place
 import ..Utilities.categorical_legend_labels
+import ..Utilities.dict_value
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
 import ..Utilities.layout_meta
@@ -959,16 +961,38 @@ function points_markers(;
     y_clampings = scaled_points_ys.clamping_per_value
     @assert x_clampings !== nothing && y_clampings !== nothing
     markers = ScatterMarkers(; xs = Float32[], ys = Float32[], radii = Float32[])
-    for index in eachindex(scaled_points_xs.values)
+    push_shown_markers!(
+        markers,
+        scaled_points_xs.values,
+        scaled_points_ys.values,
+        x_clampings,
+        y_clampings,
+        configured_points,
+        configured_borders,
+    )
+    return markers
+end
+
+# Push the markers of the shown, unclamped points to `markers`. A function barrier for the types of the `xs` and `ys`.
+function push_shown_markers!(
+    markers::ScatterMarkers,
+    xs::AbstractVector{<:Real},
+    ys::AbstractVector{<:Real},
+    x_clampings::Vector{Clamping},
+    y_clampings::Vector{Clamping},
+    configured_points::ConfiguredScatters,
+    configured_borders::Maybe{ConfiguredScatters},
+)::Nothing
+    for index in eachindex(xs)
         if prefer_data(configured_points.mask, index, true) &&
            x_clampings[index] == NotClamped &&
            y_clampings[index] == NotClamped
-            push!(markers.xs, scaled_points_xs.values[index])
-            push!(markers.ys, scaled_points_ys.values[index])
+            push!(markers.xs, xs[index])
+            push!(markers.ys, ys[index])
             push!(markers.radii, point_marker_radius(configured_points, configured_borders, index))
         end
     end
-    return markers
+    return nothing
 end
 
 # The radius (in pixels) of the marker of the `index`-th point, which is as large as its border, if `configured_borders`
@@ -1637,7 +1661,7 @@ function push_points_traces!(;
             name_color_pairs = collect(categorical_colors_dict(palette))  # NOJET
         end
         for (name, color) in name_color_pairs
-            push!(colors_names, name)
+            push!(colors_names, as_string(name))
             push!(colors, color)
             mask = configured_points.colors.original_color_values .== name
             if configured_points.mask !== nothing
@@ -3089,8 +3113,8 @@ function fit_same_scale_domains!(
     end
 
     margin = layout[:margin]
-    plot_width = figure_width - margin[:l] - margin[:r]
-    plot_height = figure_height - margin[:t] - margin[:b]
+    plot_width = figure_width - margin[:l]::Int - margin[:r]::Int
+    plot_height = figure_height - margin[:t]::Int - margin[:b]::Int
     x_range = layout[:xaxis][:range]::Vector{Float32}
     y_range = layout[:yaxis][:range]::Vector{Float32}
     x_span = abs(x_range[2] - x_range[1])
@@ -3103,16 +3127,16 @@ function fit_same_scale_domains!(
     layout[:yaxis][:domain] = Float32[1 - y_fraction, 1]
 
     # An axis line drawn across the plot, and the titles kept at its edges, are placed in fractions of the whole plot.
-    x_position = get(layout[:xaxis], :position, nothing)
+    x_position = dict_value(layout[:xaxis], :position)::Maybe{Float32}
     if x_position !== nothing
         layout[:xaxis][:position] = Float32(1 - y_fraction + x_position * y_fraction)
     end
-    y_position = get(layout[:yaxis], :position, nothing)
+    y_position = dict_value(layout[:yaxis], :position)::Maybe{Float32}
     if y_position !== nothing
         layout[:yaxis][:position] = Float32(y_position * x_fraction)
     end
     for annotation in get(layout.fields, :annotations, [])
-        name = get(annotation, :name, nothing)
+        name = dict_value(annotation, :name)
         if name == "xaxis title"
             annotation[:x] = x_fraction / 2
             annotation[:y] = 1 - y_fraction
@@ -3123,17 +3147,17 @@ function fit_same_scale_domains!(
 
     if x_fraction < 1
         for (key, value) in layout.fields
-            if startswith(string(key), "legend") && value isa AbstractDict && get(value, :x, nothing) == 1
+            if startswith(string(key), "legend") && value isa AbstractDict && dict_value(value, :x) == 1
                 value[:x] = x_fraction
             elseif startswith(string(key), "coloraxis") && value isa AbstractDict
-                colorbar = get(value, :colorbar, nothing)
-                if colorbar isa AbstractDict && get(colorbar, :x, nothing) == 1
+                colorbar = dict_value(value, :colorbar)
+                if colorbar isa AbstractDict && dict_value(colorbar, :x) == 1
                     colorbar[:x] = x_fraction
                 end
             end
         end
         for annotation in get(layout.fields, :annotations, [])
-            if get(annotation, :xref, nothing) == "paper" && get(annotation, :x, nothing) == 1
+            if dict_value(annotation, :xref) == "paper" && dict_value(annotation, :x) == 1
                 annotation[:x] = x_fraction
             end
         end
@@ -3884,8 +3908,8 @@ function point_labels_inputs(;
     layout::Layout,
     plot_size::GenericSize{Float32},
 )::Tuple{Vector{Int}, NamedTuple}
-    x_domain = something(get(layout[:xaxis], :domain, nothing), Float32[0, 1])
-    y_domain = something(get(layout[:yaxis], :domain, nothing), Float32[0, 1])
+    x_domain = something(dict_value(layout[:xaxis], :domain), Float32[0, 1])
+    y_domain = something(dict_value(layout[:yaxis], :domain), Float32[0, 1])
     plot_width = Float64(plot_size.width * (x_domain[2] - x_domain[1]))
     plot_height = Float64(plot_size.height * (y_domain[2] - y_domain[1]))
 

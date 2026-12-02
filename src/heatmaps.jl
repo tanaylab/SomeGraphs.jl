@@ -71,6 +71,7 @@ import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
+import ..Utilities.dict_value
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.least_plot_pixel_size
@@ -1344,7 +1345,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                             pixel_length = 1 / inverse_pixel_length,
                             color = "",
                         )[1]
-                        return Float64[shape["$(across_letter)0"], shape["$(across_letter)1"]]
+                        return Float64[shape["$(across_letter)0"]::Float64, shape["$(across_letter)1"]::Float64]
                     end,
                     1 / across_pixel_length,
                     1 / (2 * across_pixel_length),
@@ -1488,7 +1489,7 @@ function heatmap_layout(;
     )
 
     rows_names = graph.data.rows.entities.names
-    shown_rows_names = rows_names === nothing ? nothing : rows_names[rows_order]
+    shown_rows_names = rows_names === nothing ? nothing : masked_values(rows_names, nothing, rows_order)
     rows_position_per_entry = entries_centers(rows_gap_per_entry)
     rows_positions = rows_position_per_entry === nothing ? collect(1:length(rows_order)) : rows_position_per_entry
     rows_axis_sub_graph = SubGraph(;
@@ -1554,7 +1555,7 @@ function heatmap_layout(;
     end
 
     columns_names = graph.data.columns.entities.names
-    shown_columns_names = columns_names === nothing ? nothing : columns_names[columns_order]
+    shown_columns_names = columns_names === nothing ? nothing : masked_values(columns_names, nothing, columns_order)
     columns_position_per_entry = entries_centers(columns_gap_per_entry)
     columns_positions =
         columns_position_per_entry === nothing ? collect(1:length(columns_order)) : columns_position_per_entry
@@ -2469,13 +2470,19 @@ function least_net_data_size(graph::HeatmapGraph)::PixelSize
     @assert matrix !== nothing
     rows_mask = graph.data.rows.entities.mask
     columns_mask = graph.data.columns.entities.mask
-    n_shown_rows = rows_mask === nothing ? size(matrix, 1) : count(rows_mask)
-    n_shown_columns = columns_mask === nothing ? size(matrix, 2) : count(columns_mask)
+    n_rows, n_columns = matrix_size(matrix)
+    n_shown_rows = rows_mask === nothing ? n_rows : count(rows_mask)
+    n_shown_columns = columns_mask === nothing ? n_columns : count(columns_mask)
     minimal_net_data_size = graph.configuration.figure.minimal_net_data_size
     return PixelSize(
         max(minimal_net_data_size.width, cld(n_shown_columns, graph.configuration.columns.max_entries_per_pixel)),
         max(minimal_net_data_size.height, cld(n_shown_rows, graph.configuration.rows.max_entries_per_pixel)),
     )
+end
+
+# The number of rows and columns of a `matrix`. A function barrier for its type.
+function matrix_size(matrix::AbstractMatrix)::Tuple{Int, Int}
+    return size(matrix)
 end
 
 # The center of each shown entry of a side, in data units, from the `gap_per_entry` (see `entries_gaps`): the first is
@@ -2669,7 +2676,7 @@ function add_heatmap_side_pixel_patches!(
     axis = plotly_axis(axis_letter, axis_index)
     axis_fields = layout.fields[Symbol(axis)]
     positions_base, positions_rate = positions_coefficients
-    if get(axis_fields, :tickvals, nothing) !== nothing
+    if dict_value(axis_fields, :tickvals) !== nothing
         add_pixel_patch!(
             pixel_patches;
             path = "$(axis).tickvals",
@@ -2694,7 +2701,7 @@ function add_heatmap_side_pixel_patches!(
     boundaries_base, boundaries_rate = boundaries_coefficients
     across_base, across_rate = across_coefficients
     n_gaps = 0
-    for (shape_index, shape) in enumerate(get(layout.fields, :shapes, Dict{String, Any}[]))
+    for (shape_index, shape) in enumerate(get(layout.fields, :shapes, Dict{String, Any}[])::Vector{Dict{String, Any}})
         if get(shape, "$(axis_letter)ref", nothing) == along_reference
             n_gaps += 1
             blank_index = blank_indices[n_gaps]
@@ -2799,15 +2806,17 @@ function binary_matrix(matrix::AbstractMatrix)::Dict{String, String}
     # A plain `Dict`, since PlotlyBase writes no other dictionary as a JSON object.
     return Dict(
         "dtype" => PLOTLY_DTYPES[element_type],
-        "bdata" => Base64.base64encode(reinterpret(UInt8, binary_elements(element_type, matrix))),
+        "bdata" => base64_elements(element_type, matrix),
         "shape" => "$(n_columns),$(n_rows)",
     )
 end
 
-# The elements of the `matrix`, column by column, as values of the type `T`, with the gap value for a missing one.
-function binary_elements(::Type{T}, matrix::AbstractMatrix)::Vector{T} where {T <: Real}
+# The elements of the `matrix`, column by column, as values of the type `T` (with the gap value for a missing one),
+# encoded in base 64. A function barrier for `T`, which is chosen at run time.
+function base64_elements(::Type{T}, matrix::AbstractMatrix)::String where {T <: Real}
     gap = T <: AbstractFloat ? T(NaN) : zero(T)
-    return T[value === missing ? gap : T(value) for value in vec(matrix)]
+    elements = T[value === missing ? gap : T(value) for value in vec(matrix)]
+    return Base64.base64encode(reinterpret(UInt8, elements))
 end
 
 # The `hovers` of the entries of one side (if any) in its padded order, an empty hover for each gap.

@@ -192,18 +192,23 @@ function check_hover_line_size(
     line::Union{VectorHoverLine, MatrixHoverLine},
 )::Nothing
     if !isempty(hover_lines)
-        existing_size = size(hover_line_entries(hover_lines[1]))
-        added_size = size(hover_line_entries(line))
-        if existing_size != added_size
+        existing_entries = hover_line_entries(hover_lines[1])
+        added_entries = hover_line_entries(line)
+        if !is_same_size(existing_entries, added_entries)
             throw(
                 ArgumentError(
-                    "invalid size of added hovers: $(added_size)\n" *
-                    "is different from size of existing hovers: $(existing_size)",
+                    "invalid size of added hovers: $(size(added_entries))\n" *
+                    "is different from size of existing hovers: $(size(existing_entries))",
                 ),
             )
         end
     end
     return nothing
+end
+
+# Whether two arrays have the same size. A function barrier for their types.
+function is_same_size(first::AbstractArray, second::AbstractArray)::Bool
+    return size(first) == size(second)
 end
 
 """

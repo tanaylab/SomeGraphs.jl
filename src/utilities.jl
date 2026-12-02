@@ -1320,11 +1320,12 @@ function search_side_panel_columns!(search::SidePanelSearch, next_unpinned::Inte
     # Adding parts never narrows a column, so the waste of the columns so far is a lower bound of the final waste.
     best_ranking = search.best_ranking
     if best_ranking !== nothing
-        partial_width = sum(
-            maximum(part.width for (part, part_column) in zip(parts, column_per_part) if part_column == column) for
-            column in unique(column_per_part) if column != 0;
-            init = 0.0,
-        )
+        partial_width =
+            sum(
+                maximum(part.width for (part, part_column) in zip(parts, column_per_part) if part_column == column)
+                for column in unique(column_per_part) if column != 0;
+                init = 0.0,
+            )::Float64
         if partial_width - search.total_area > best_ranking[1] + SIDE_PANEL_EPSILON
             return nothing
         end
@@ -1862,11 +1863,13 @@ function place_side_panel!(
                 )
             end
             if item.title !== nothing
-                legend[:title] =
-                    Dict(:text => item.title, :font => Dict(:color => NO_COLOR, :size => item.title_font_size))
+                legend[:title] = Dict{Symbol, Any}(
+                    :text => item.title,
+                    :font => Dict{Symbol, Any}(:color => NO_COLOR, :size => item.title_font_size),
+                )
                 push!(
                     annotations,
-                    Dict(
+                    Dict{Symbol, Any}(
                         :text => item.title,
                         :showarrow => false,
                         :x => 1,
@@ -2067,8 +2070,12 @@ end
 # The `base` and the `rate` of a value which is affine in a scalar, from its values (numbers, or vectors of numbers and
 # `missing`) for two different values of the scalar.
 function affine_coefficients(value_of::Function, scalar_1::Real, scalar_2::Real)::Tuple{Any, Any}
-    value_1 = value_of(scalar_1)
-    value_2 = value_of(scalar_2)
+    return affine_coefficients_of(value_of(scalar_1), value_of(scalar_2), scalar_1, scalar_2)
+end
+
+# The `(base, rate)` of the values which are `value_1` at `scalar_1` and `value_2` at `scalar_2`. A function barrier for
+# the types of the values.
+function affine_coefficients_of(value_1::Any, value_2::Any, scalar_1::Real, scalar_2::Real)::Tuple{Any, Any}
     rate = (value_2 .- value_1) ./ (scalar_2 - scalar_1)  # NOJET
     base = value_1 .- rate .* scalar_1
     return (base, rate)
@@ -2847,7 +2854,8 @@ function masked_values(
     return values[order]
 end
 
-function masked_values(
+# Not inlined into the method below, which calls it, so the code a dynamic call needs is cached with native code.
+@noinline function masked_values(
     values::AbstractVector{T},
     mask::Union{AbstractVector{Bool}, BitVector},
     ::Nothing,
@@ -2895,7 +2903,7 @@ function scale_size_values(
     scaled_values = scale_axis_values(scale_configuration, values; clamp = false)
     @assert scaled_values !== nothing
 
-    return Float32[pixel_size(sizes_mapping, scaled_value) for scaled_value in scaled_values]
+    return pixel_sizes(sizes_mapping, scaled_values)
 end
 
 # How the scaled values of sizes map to pixel sizes, for a specific sizes data.
@@ -2957,6 +2965,11 @@ function pixel_size(sizes_mapping::SizesMapping, scaled_value::Real)::Real
     return sizes_configuration.smallest +
            sizes_configuration.span * (scaled_value - sizes_mapping.scaled_minimum_value) /
            (sizes_mapping.scaled_maximum_value - sizes_mapping.scaled_minimum_value)
+end
+
+# The pixel size of each of the `scaled_values`. A function barrier for their type.
+function pixel_sizes(sizes_mapping::SizesMapping, scaled_values::AbstractVector{<:Real})::Vector{Float32}
+    return Float32[pixel_size(sizes_mapping, scaled_value) for scaled_value in scaled_values]
 end
 
 """
@@ -4531,6 +4544,23 @@ end
 # The `strings` which are not empty.
 function non_empty_strings(strings::AbstractVector{S})::Vector{S} where {S <: AbstractString}
     return S[value for value in strings if !isempty(value)]
+end
+
+# A `text` as a `String`. A function barrier for a `text` whose type isn't known where it is converted.
+function as_string(text::AbstractString)::String
+    return String(text)
+end
+
+# The value of a `key` in a `dict` of a layout, or `nothing` if it has none. A function barrier for the type of the
+# `dict`.
+#
+# This calls `get` with a `missing` default, not a `nothing` one, because of how Julia caches compiled code. Julia's own
+# system image holds `get` of a `Dict{Any, Any}` with a `nothing` default, but only inferred, without native code. A
+# package's cache can't add native code to a method the system image holds, so every session would compile it again,
+# however often our workloads call it. `get` with a `missing` default isn't in the system image, so our cache keeps it.
+function dict_value(dict::AbstractDict, key::Symbol)::Any
+    value = get(dict, key, missing)
+    return value === missing ? nothing : value
 end
 
 # The final color of each of the `colors_values`, as a vector of `T`: no color if the `mask` hides it, the

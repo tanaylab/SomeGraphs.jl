@@ -1390,9 +1390,10 @@ function push_annotation_traces!(;
         ),
         basis_sub_graph,
         values_orientation,
-        color = order === nothing ? final_colors_values : final_colors_values[order],
-        hovers = entries_hovers === nothing || order === nothing ? entries_hovers : entries_hovers[order],
-        names = names === nothing || order === nothing ? names : names[order],
+        color = order === nothing ? final_colors_values : masked_values(final_colors_values, nothing, order),
+        hovers = entries_hovers === nothing || order === nothing ? entries_hovers :
+                 masked_values(entries_hovers, nothing, order),
+        names = names === nothing || order === nothing ? names : masked_values(names, nothing, order),
         positions = position_per_entry,
         name = annotation_title,
         show_in_legend = false,
