@@ -392,14 +392,8 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     figure = graph_to_figure(graph; kind = StaticFigure)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
-    Core.invokelatest(
-        PlotlyKaleido.savefig,
-        image,
-        figure;
-        width = sizes.figure.width,
-        height = sizes.figure.height,
-        format,
-    )
+    payload = kaleido_payload(figure; width = sizes.figure.width, height = sizes.figure.height, format)
+    Core.invokelatest(PlotlyKaleido.save_payload, image, payload, format)
     bytes = take!(image)
     if format == "svg"
         return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))
@@ -429,11 +423,9 @@ You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
 function graph_to_html(graph::Graph; standalone::Bool = false)::String
     figure = graph_to_figure(graph; kind = ScriptedFigure)
-    # PlotlyBase can't load a given plotly.js (it fails for a file or a URL), so the page around its figure is ours.
-    figure_html = sprint() do io
-        Core.invokelatest(PlotlyBase.to_html, io, figure; include_plotlyjs = missing, full_html = false)
-        return nothing
-    end
+    # The page is ours, not PlotlyBase's. It can't load a given plotly.js (it fails for a file or a URL), and the code
+    # which writes its figure is invalidated by packages loaded later (see `figure_json`).
+    figure_html = figure_div(figure)
     load_plotly_js = if standalone
         "<script type=\"text/javascript\">$(read(plotly_js_path(), String))</script>"
     else
@@ -586,7 +578,230 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
     responsible for applying them (they are also included in the JSON `layout`).
 """
 function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
-    return Core.invokelatest(JSON.json, graph_to_figure(graph; kind))::String
+    return figure_json(graph_to_figure(graph; kind))
+end
+
+# The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config`, its traces (`data`), its (empty) `frames`
+# and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary sorted. Each value is written by a
+# method of `write_json` for its concrete type (see `write_json_value`), so no code over `Any` values is compiled.
+# Packages loaded later invalidate such code, as they do to JSON.jl's writer and to PlotlyBase's lowering.
+function figure_json(figure::PlotlyFigure)::String
+    @assert isempty(figure.frames)
+    io = IOBuffer()
+    write(io, "{\"config\":")
+    write_json(io, config_fields(figure.config))
+    write(io, ",\"data\":")
+    write_json(io, figure.data)
+    write(io, ",\"frames\":[],\"layout\":")
+    write_json(io, figure.layout.fields)
+    write(io, UInt8('}'))
+    return String(take!(io))
+end
+
+# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it.
+function config_fields(config::PlotConfig)::Dict{Symbol, Any}
+    fields = Dict{Symbol, Any}()
+    for name in fieldnames(PlotConfig)
+        value = getfield(config, name)
+        if value !== nothing
+            fields[name] = value
+        end
+    end
+    return fields
+end
+
+# The `<div>` showing a `figure`, as `PlotlyBase.to_html` writes it, without plotly.js and without a whole page.
+function figure_div(figure::PlotlyFigure)::String
+    @assert isempty(figure.frames)
+    @assert figure.config.showLink !== true && figure.config.showEditInChartStudio !== true
+    config = config_fields(figure.config)
+    get!(config, :responsive, true)
+    for name in (:plotlyServerURL, :linkText, :showLink)
+        delete!(config, name)
+    end
+    id = string(figure.divid)
+    width = div_size_text(get(figure.layout.fields, :width, nothing))
+    height = div_size_text(get(figure.layout.fields, :height, nothing))
+    return """
+           <div>
+               <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+
+               <div
+                   id=$(id)
+                   class="plotly-graph-div"
+                   style="height:$(height); width:$(width);">
+               </div>
+               <script type="text/javascript">
+
+                   window.PLOTLYENV = window.PLOTLYENV || {}
+
+                   if (document.getElementById('$(id)')) {
+               Plotly.newPlot(
+                   '$(id)',
+                   $(sprint(write_json, figure.data)),
+                   $(sprint(write_json, figure.layout.fields)),
+                   $(sprint(write_json, config)),
+               )
+           }
+
+
+               </script>
+           </div>
+           """
+end
+
+# A layout's `width` or `height`, as the size of the `<div>` holding its figure, which is all of the page without one.
+function div_size_text(@nospecialize(size))::String
+    if size === nothing
+        return "100%"
+    elseif size isa Int64
+        return string(size)
+    elseif size isa String
+        return size
+    else
+        throw(ArgumentError("can't use a $(typeof(size)) as the size of a figure's div"))
+    end
+end
+
+# The request to render a `figure` as an image in the `format`, exactly as `PlotlyKaleido.savefig` writes it.
+function kaleido_payload(
+    figure::PlotlyFigure;
+    width::Integer,
+    height::Integer,
+    format::AbstractString,
+)::String
+    return "{\"height\":$(height),\"width\":$(width),\"scale\":1,\"format\":$(sprint(write_json, format))," *
+           "\"data\":$(figure_json(figure))}"
+end
+
+# A dictionary, with its keys sorted, as `JSON.json` sorts the keys of any `Dict`.
+function write_json(io::IOBuffer, dict::Dict)::Nothing
+    entries = Pair{String, Any}[Pair{String, Any}(json_key(key), value) for (key, value) in dict]
+    sort!(entries; by = first)
+    write(io, UInt8('{'))
+    for (index, (key, value)) in enumerate(entries)
+        if index > 1
+            write(io, UInt8(','))
+        end
+        write_json(io, key)
+        write(io, UInt8(':'))
+        write_json_value(io, value)
+    end
+    write(io, UInt8('}'))
+    return nothing
+end
+
+function json_key(key::Symbol)::String
+    return String(key)
+end
+
+function json_key(key::AbstractString)::String
+    return String(key)
+end
+
+# A vector or a tuple is an array of its elements, and a matrix is an array of its columns, as `JSON.json` writes them.
+function write_json(io::IOBuffer, values::Union{AbstractVector, Tuple})::Nothing
+    write(io, UInt8('['))
+    for (index, value) in enumerate(values)
+        if index > 1
+            write(io, UInt8(','))
+        end
+        write_json_value(io, value)
+    end
+    write(io, UInt8(']'))
+    return nothing
+end
+
+function write_json(io::IOBuffer, matrix::AbstractMatrix)::Nothing
+    write(io, UInt8('['))
+    for column in axes(matrix, 2)
+        if column > first(axes(matrix, 2))
+            write(io, UInt8(','))
+        end
+        write_json(io, view(matrix, :, column))
+    end
+    write(io, UInt8(']'))
+    return nothing
+end
+
+# A string escapes its quotes, its backslashes and its control characters, byte by byte, as `JSON.json` does. A string
+# whose code units aren't bytes (e.g. one from Python) is written as a `String`.
+function write_json(io::IOBuffer, text::AbstractString)::Nothing
+    if codeunit(text) !== UInt8
+        write_json(io, String(text))
+        return nothing
+    end
+    write(io, UInt8('"'))
+    for byte in codeunits(text)
+        if byte == UInt8('"')
+            write(io, "\\\"")
+        elseif byte == UInt8('\\')
+            write(io, "\\\\")
+        elseif byte == UInt8('\b')
+            write(io, "\\b")
+        elseif byte == UInt8('\f')
+            write(io, "\\f")
+        elseif byte == UInt8('\n')
+            write(io, "\\n")
+        elseif byte == UInt8('\r')
+            write(io, "\\r")
+        elseif byte == UInt8('\t')
+            write(io, "\\t")
+        elseif byte < 0x20 || byte == 0x7f
+            write(io, "\\u00", string(byte; base = 16, pad = 2))
+        else
+            write(io, byte)
+        end
+    end
+    write(io, UInt8('"'))
+    return nothing
+end
+
+# A number is the shortest decimal which reads back as the same value, as `JSON.json` writes it.
+function write_json(io::IOBuffer, value::Union{Float32, Float64})::Nothing
+    if !isfinite(value)
+        throw(ArgumentError("can't write a non-finite number in JSON: $(value)"))
+    end
+    write(io, Base.Ryu.writeshortest(value))
+    return nothing
+end
+
+# Write the JSON text of a value in a figure, by its concrete type. A type a figure doesn't hold is an error.
+function write_json_value(io::IOBuffer, @nospecialize(value))::Nothing
+    if value isa String
+        write_json(io, value)
+    elseif value isa Float32
+        write_json(io, value)
+    elseif value isa Float64
+        write_json(io, value)
+    elseif value isa Bool
+        write(io, value ? "true" : "false")
+    elseif value isa Int64
+        write(io, string(value))
+    elseif value isa Int32
+        write(io, string(value))
+    elseif value === nothing || value === missing
+        write(io, "null")
+    elseif value isa Symbol
+        write_json(io, String(value))
+    elseif value isa Dict
+        write_json(io, value)
+    elseif value isa Template
+        write(io, "{\"data\":")
+        write_json(io, value.data)
+        write(io, ",\"layout\":")
+        write_json(io, value.layout.fields)
+        write(io, UInt8('}'))
+    elseif value isa PlotlyBase.HasFields
+        write_json(io, value.fields)
+    elseif value isa AbstractString
+        write_json(io, value)
+    elseif value isa Union{AbstractVector, AbstractMatrix, Tuple}
+        write_json(io, value)
+    else
+        throw(ArgumentError("can't write a $(typeof(value)) in a figure's JSON"))
+    end
+    return nothing
 end
 
 """
