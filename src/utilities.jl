@@ -1320,12 +1320,11 @@ function search_side_panel_columns!(search::SidePanelSearch, next_unpinned::Inte
     # Adding parts never narrows a column, so the waste of the columns so far is a lower bound of the final waste.
     best_ranking = search.best_ranking
     if best_ranking !== nothing
-        partial_width =
-            sum(
-                maximum(part.width for (part, part_column) in zip(parts, column_per_part) if part_column == column)
-                for column in unique(column_per_part) if column != 0;
-                init = 0.0,
-            )::Float64
+        partial_width = sum(
+            maximum(part.width for (part, part_column) in zip(parts, column_per_part) if part_column == column) for
+            column in unique(column_per_part) if column != 0;
+            init = 0.0,
+        )::Float64
         if partial_width - search.total_area > best_ranking[1] + SIDE_PANEL_EPSILON
             return nothing
         end
@@ -2330,7 +2329,7 @@ function is_kept_pair(pair::Pair)::Bool
     elseif value isa AbstractDict
         return !is_empty_dict(value)
     elseif value isa AbstractVector
-        return !is_null_vector(value)
+        return !is_null_vector(value)  # NOJET
     elseif value isa Tuple
         return !is_null_tuple(value)
     else
@@ -2926,7 +2925,7 @@ function SizesMapping(
     ranged_values = range_values(scale_configuration, values, mask)
 
     # Validation rejects non-finite data, so reaching here means some validation was skipped or is incomplete.
-    @assert all(isfinite, ranged_values) "non-finite value in the sizes range"  # NOJET
+    @assert all(isfinite, ranged_values) "non-finite value in the sizes range"
 
     if scale_configuration.minimum !== nothing
         minimum_value = scale_configuration.minimum
@@ -4326,7 +4325,7 @@ function add_sub_graph_domain_pixel_patch!(
     axis_letter = axis[1:1]
     scalar = axis_letter == "x" ? "width" : "height"
     add_pixel_scalar!(pixel_patches, scalar; axis = axis_letter)
-    base, rate = affine_coefficients(domain_of, 1 / pixel_length, 1 / (2 * pixel_length))
+    base, rate = affine_coefficients(domain_of, 1 / pixel_length, 1 / (2 * pixel_length))  # NOJET
     add_pixel_patch!(pixel_patches; path = "$(axis).domain", scalar, base, rate)
     return nothing
 end

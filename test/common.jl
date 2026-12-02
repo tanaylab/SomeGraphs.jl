@@ -69,6 +69,20 @@ nested_test("common") do
         return nothing
     end
 
+    # SomeGraphs writes each value of a figure's JSON itself, exactly as `JSON.json` would.
+    nested_test("json_values") do
+        for value in ("a\"b\\c\b\f\n\r\t\x01\x7f/", SubString("abc", 2), :symbol)
+            io = IOBuffer()
+            SomeGraphs.Common.write_json_value(io, value)
+            @test String(take!(io)) == JSON.json(value)
+        end
+        @test_throws ArgumentError SomeGraphs.Common.write_json_value(IOBuffer(), NaN32)
+        @test_throws ArgumentError SomeGraphs.Common.write_json_value(IOBuffer(), 1 // 2)
+        @test SomeGraphs.Common.div_size_text("50%") == "50%"
+        @test_throws ArgumentError SomeGraphs.Common.div_size_text(1.5)
+        return nothing
+    end
+
     nested_test("image") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
         graph.configuration.figure.size.width = 300

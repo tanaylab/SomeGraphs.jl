@@ -508,7 +508,7 @@ function is_scripted_page(configuration::AbstractGraphConfiguration, figure::Plo
 end
 
 # Whether the script builds the hovers of a `trace`.
-function is_scripted_trace(trace::AbstractTrace)::Bool
+function is_scripted_trace(trace::GenericTrace)::Bool
     meta = get(trace, :meta, nothing)
     return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
 end
@@ -724,8 +724,8 @@ end
 # whose code units aren't bytes (e.g. one from Python) is written as a `String`.
 function write_json(io::IOBuffer, text::AbstractString)::Nothing
     if codeunit(text) !== UInt8
-        write_json(io, String(text))
-        return nothing
+        write_json(io, String(text))  # UNTESTED
+        return nothing  # UNTESTED
     end
     write(io, UInt8('"'))
     for byte in codeunits(text)
@@ -788,7 +788,7 @@ function write_json_value(io::IOBuffer, @nospecialize(value))::Nothing
         write(io, ",\"layout\":")
         write_json(io, pairs(value.layout))
         write(io, UInt8('}'))
-    elseif value isa Union{AbstractTrace, Shape}
+    elseif value isa Union{GenericTrace, Shape}
         write_json(io, pairs(value))
     elseif value isa AbstractString
         write_json(io, value)

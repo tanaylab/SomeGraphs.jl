@@ -18,6 +18,13 @@ nested_test("utilities") do
         @test length(figure.data) == 1
     end
 
+    # A tuple of nothing but `nothing` is purged, and a tuple holding a value is kept.
+    nested_test("purge_nulls") do
+        fields = Dict{Symbol, Any}(:purged => (nothing, nothing), :kept => (1, nothing))
+        SomeGraphs.Utilities.purge_nulls!(fields)
+        @test fields == Dict{Symbol, Any}(:kept => (1, nothing))
+    end
+
     # The margins don't grow, and Plotly is told so by a real boolean. The content beside the plot is bounded by the
     # smallest plot's area, whatever the figure's size.
     nested_test("plotly_layout") do

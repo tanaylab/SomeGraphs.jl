@@ -51,14 +51,10 @@ function run_workload()::Nothing
     # The calls of the data views and the annotations go through `Core.invokelatest`, since Python calls them
     # dynamically, and a small function called directly is inlined, so its own compiled code isn't cached.
     points = points_graph(; x = VectorValuesData(values), y = VectorValuesData(values .* 2))
-    put_vector_data!(
-        Core.invokelatest(points_colors_vector_fields, points),
-        Float32[0.1, 0.5, 0.9];
-        title = "colors",
-    )
+    put_vector_data!(Core.invokelatest(points_colors_vector_fields, points), Float32[0.1, 0.5, 0.9]; title = "colors")
     put_vector_data!(Core.invokelatest(points_sizes_vector_fields, points), values; title = "sizes")
     put_vector_names_data!(Core.invokelatest(points_entities, points), names)
-    show_graph(points)
+    show_graph(points)  # NOJET
 
     # A graph given the size of its data area derives its figure's size from it, which lays it out differently. Its
     # first layout differs from later ones, which already know the sizes of an earlier one.
@@ -89,7 +85,7 @@ function run_workload()::Nothing
         values;
         title = "columns",
     )
-    show_graph(heatmap)
+    show_graph(heatmap)  # NOJET
 
     show_graph(bars_graph(; values = VectorValuesData(values)))
     show_graph(

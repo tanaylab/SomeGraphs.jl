@@ -984,12 +984,14 @@ function push_shown_markers!(
     configured_points::ConfiguredScatters,
     configured_borders::Maybe{ConfiguredScatters},
 )::Nothing
+    markers_ys = markers.ys
+    @assert markers_ys !== nothing
     for index in eachindex(xs)
         if prefer_data(configured_points.mask, index, true) &&
            x_clampings[index] == NotClamped &&
            y_clampings[index] == NotClamped
             push!(markers.xs, xs[index])
-            push!(markers.ys, ys[index])
+            push!(markers_ys, ys[index])
             push!(markers.radii, point_marker_radius(configured_points, configured_borders, index))
         end
     end
