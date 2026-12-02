@@ -2293,24 +2293,54 @@ function purge_nulls!(dict::AbstractDict)::Nothing
     for (_, value) in dict
         if value isa AbstractDict
             purge_nulls!(value)
-        end
-        if value isa AbstractVector
-            for nested in value
-                if nested isa AbstractDict
-                    purge_nulls!(nested)
-                elseif nested isa PlotlyBase.AbstractPlotlyAttribute
-                    purge_nulls!(nested.fields)
-                end
-            end
+        elseif value isa AbstractVector
+            purge_vector_nulls!(value)
         end
     end
-    filter!(dict) do pair
-        return pair.second !== nothing &&
-               !(pair.second isa AbstractDict && isempty(pair.second)) &&
-               !(pair.second isa AbstractVector && (isempty(pair.second) || all(pair.second .=== nothing))) &&
-               !(pair.second isa Tuple && all(pair.second .=== nothing))
+    filter!(is_kept_pair, dict)
+    return nothing
+end
+
+# The values of the dictionaries above are of any type, so each call on a value is a dynamic call. Each lands on one of
+# the functions below (a function barrier), so the code for each type of value is SomeGraphs' own, cached by its
+# workloads, rather than the inferred-only code of a `Base` function.
+
+function purge_vector_nulls!(vector::AbstractVector)::Nothing
+    for nested in vector
+        if nested isa AbstractDict
+            purge_nulls!(nested)
+        elseif nested isa PlotlyBase.AbstractPlotlyAttribute
+            purge_nulls!(nested.fields)
+        end
     end
     return nothing
+end
+
+function is_kept_pair(pair::Pair)::Bool
+    value = pair.second
+    if value === nothing
+        return false
+    elseif value isa AbstractDict
+        return !is_empty_dict(value)
+    elseif value isa AbstractVector
+        return !is_null_vector(value)
+    elseif value isa Tuple
+        return !is_null_tuple(value)
+    else
+        return true
+    end
+end
+
+function is_empty_dict(dict::AbstractDict)::Bool
+    return isempty(dict)
+end
+
+function is_null_vector(vector::AbstractVector)::Bool
+    return isempty(vector) || all(isnothing, vector)
+end
+
+function is_null_tuple(tuple::Tuple)::Bool
+    return all(isnothing, tuple)
 end
 
 """
