@@ -60,6 +60,13 @@ function run_workload()::Nothing
     put_vector_names_data!(Core.invokelatest(points_entities, points), names)
     show_graph(points)
 
+    # A graph given the size of its data area derives its figure's size from it, which lays it out differently. Its
+    # first layout differs from later ones, which already know the sizes of an earlier one.
+    sized_points = points_graph(; x = VectorValuesData(values), y = VectorValuesData(values .* 2))
+    sized_points.configuration.figure.data_size = MaybePixelSize(; width = 300, height = 300)
+    graph_to_json(sized_points)
+    graph_to_json(sized_points)
+
     heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
     heatmap.configuration.rows.order_source = OptimalTreeReorder
     heatmap.configuration.columns.order_source = OptimalTreeReorder

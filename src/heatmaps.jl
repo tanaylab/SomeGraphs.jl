@@ -595,11 +595,11 @@ function Validations.validate(context::ValidationContext, data::HeatmapGraphData
     if values === nothing
         throw(ArgumentError("must specify $(location(context)).entries.matrix"))
     end
-    n_rows, n_columns = size(values)
+    n_rows, n_columns = matrix_size(values)
 
     validate_matrix_is_not_empty(context, "entries.matrix", values)
     validate_matrix_is_finite(context, "entries.matrix", values)
-    validate_hover_lines_size(context, "cells", data.cells.hover_lines, "entries.matrix", size(values))
+    validate_hover_lines_size(context, "cells", data.cells.hover_lines, "entries.matrix", (n_rows, n_columns))
 
     validate(context, data.rows, "rows", n_rows)
     validate(context, data.columns, "columns", n_columns)
@@ -650,7 +650,7 @@ function shown_cells_mask(graph::HeatmapGraph)::Maybe{Union{AbstractMatrix{Bool}
         return nothing
     end
 
-    n_rows, n_columns = size(entries_values(graph))
+    n_rows, n_columns = matrix_size(entries_values(graph))
     return (rows_mask === nothing ? trues(n_rows) : rows_mask) .&
            transpose(columns_mask === nothing ? trues(n_columns) : columns_mask)
 end
@@ -695,8 +695,13 @@ function given_entities_order(side_data::HeatmapSideData)::Maybe{AbstractVector{
     if order_by === nothing
         return side_data.entities.order
     else
-        return sortperm(order_by)
+        return sorted_order(order_by)
     end
+end
+
+# The order which sorts `values` (stably). A function barrier for their type.
+function sorted_order(values::AbstractVector{<:Real})::Vector{Int}
+    return sortperm(values)
 end
 
 # Resolve the sources of the layout of a side, inferring the unspecified ones from what is given as described in
@@ -759,7 +764,7 @@ function Common.validate_graph(graph::HeatmapGraph)::Nothing
                                   """)))
     end
 
-    n_rows, n_columns = size(values)
+    n_rows, n_columns = matrix_size(values)
     if n_rows != n_columns
         for (name, side_same_source) in (("rows", rows_same_source), ("columns", columns_same_source))
             if side_same_source !== nothing

@@ -81,6 +81,7 @@ import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
+import ..Utilities.vector_length
 import ..Utilities.zero_forced_range
 import ..Validations.Maybe
 
@@ -556,7 +557,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     xs = data.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = length(xs)
+    n_points = vector_length(xs)
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
 
@@ -1747,7 +1748,7 @@ function push_points_trace!(;
     show_in_legend = configured_points.colors.show_in_legend
 
     # The (1-based) index of the entity of each point of the trace, so a selection can be mapped back to the entities.
-    n_points = length(scaled_points_xs.values)
+    n_points = vector_length(scaled_points_xs.values)
 
     x_clamping_per_point = scaled_points_xs.clamping_per_value
     y_clamping_per_point = scaled_points_ys.clamping_per_value
@@ -1948,7 +1949,7 @@ function Validations.validate(context::ValidationContext, data::LineGraphData)::
     xs = data.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = length(xs)
+    n_points = vector_length(xs)
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points", data.points.hover_lines, "x.vector", n_points)
@@ -2266,7 +2267,7 @@ function Validations.validate(context::ValidationContext, line::LineData)::Nothi
     xs = line.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = length(xs)
+    n_points = vector_length(xs)
 
     validate_vector_length(context, "y.vector", line.y.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points", line.points.hover_lines, "x.vector", n_points)

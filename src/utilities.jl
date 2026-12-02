@@ -4551,6 +4551,11 @@ function as_string(text::AbstractString)::String
     return String(text)
 end
 
+# The number of entries of a `vector`. A function barrier for its type.
+function vector_length(vector::AbstractVector)::Int
+    return length(vector)
+end
+
 # The value of a `key` in a `dict` of a layout, or `nothing` if it has none. A function barrier for the type of the
 # `dict`.
 #
