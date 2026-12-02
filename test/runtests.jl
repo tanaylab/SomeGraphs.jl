@@ -14,7 +14,6 @@ import Random
 import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.hover_lines_texts
-import SomeGraphs.Common.kaleido_payload
 import SomeGraphs.Utilities.SidesContent
 import SomeGraphs.Utilities.axis_screen_ticks_angle
 import SomeGraphs.Utilities.entities_hovers
@@ -151,14 +150,6 @@ end
 # Save the graph as `actual/<path>` and compare it with `expected/<expected>`. Cases which must draw the same graph each
 # write their own actual file, and share their `expected` file.
 function test_svg(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
-    # SomeGraphs writes the request to Kaleido itself, exactly as `PlotlyKaleido.savefig` would.
-    figure = graph_to_figure(graph; kind = StaticFigure)
-    sizes = graph.sizes
-    width = sizes.figure.width
-    height = sizes.figure.height
-    @test kaleido_payload(figure; width, height, format = "svg") ==
-          JSON.json((; height, width, scale = 1, format = "svg", data = figure))
-
     actual_path = new_actual_path(path)
     save_graph(graph, actual_path)
     actual_svg = open(actual_path, "r") do file

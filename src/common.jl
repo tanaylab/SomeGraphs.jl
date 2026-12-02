@@ -392,8 +392,15 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     figure = graph_to_figure(graph; kind = StaticFigure)
     # Kaleido's own default size differs from Plotly's, so the size is always given.
     sizes = graph.sizes
-    payload = kaleido_payload(figure; width = sizes.figure.width, height = sizes.figure.height, format)
-    Core.invokelatest(PlotlyKaleido.save_payload, image, payload, format)
+    # The figure is passed as its JSON text, which SomeGraphs writes itself (see `figure_json`).
+    Core.invokelatest(
+        PlotlyKaleido.savefig,
+        image,
+        JSON.JSONText(figure_json(figure));
+        width = sizes.figure.width,
+        height = sizes.figure.height,
+        format,
+    )
     bytes = take!(image)
     if format == "svg"
         return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))
@@ -663,17 +670,6 @@ function div_size_text(@nospecialize(size))::String
     end
 end
 
-# The request to render a `figure` as an image in the `format`, exactly as `PlotlyKaleido.savefig` writes it.
-function kaleido_payload(
-    figure::PlotlyFigure;
-    width::Integer,
-    height::Integer,
-    format::AbstractString,
-)::String
-    return "{\"height\":$(height),\"width\":$(width),\"scale\":1,\"format\":$(sprint(write_json, format))," *
-           "\"data\":$(figure_json(figure))}"
-end
-
 # A dictionary, with its keys sorted, as `JSON.json` sorts the keys of any `Dict`.
 function write_json(io::IOBuffer, dict::Dict)::Nothing
     entries = Pair{String, Any}[Pair{String, Any}(json_key(key), value) for (key, value) in dict]
@@ -762,7 +758,7 @@ function write_json(io::IOBuffer, value::Union{Float32, Float64})::Nothing
     if !isfinite(value)
         throw(ArgumentError("can't write a non-finite number in JSON: $(value)"))
     end
-    write(io, Base.Ryu.writeshortest(value))
+    print(io, value)
     return nothing
 end
 
