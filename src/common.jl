@@ -509,13 +509,13 @@ end
 
 # Whether the script builds the hovers of a `trace`.
 function is_scripted_trace(trace::AbstractTrace)::Bool
-    meta = get(trace.fields, :meta, nothing)
+    meta = get(trace, :meta, nothing)
     return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
 end
 
 # Whether the script keeps the pixel sizes, the axis lines, or the labels of the points of a `layout` in place.
 function is_scripted_layout(layout::Layout)::Bool
-    meta = get(layout.fields, :meta, nothing)
+    meta = get(layout, :meta, nothing)
     return meta isa AbstractDict && (
         haskey(meta, SOME_GRAPHS_PIXELS_KEY) ||
         haskey(meta, SOME_GRAPHS_AXIS_LINES_KEY) ||
@@ -600,7 +600,7 @@ function figure_json(figure::PlotlyFigure)::String
     write(io, ",\"data\":")
     write_json(io, figure.data)
     write(io, ",\"frames\":[],\"layout\":")
-    write_json(io, figure.layout.fields)
+    write_json(io, pairs(figure.layout))
     write(io, UInt8('}'))
     return String(take!(io))
 end
@@ -627,8 +627,8 @@ function figure_div(figure::PlotlyFigure)::String
         delete!(config, name)
     end
     id = string(figure.divid)
-    width = div_size_text(get(figure.layout.fields, :width, nothing))
-    height = div_size_text(get(figure.layout.fields, :height, nothing))
+    width = div_size_text(get(figure.layout, :width, nothing))
+    height = div_size_text(get(figure.layout, :height, nothing))
     return """
            <div>
                <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_SVG"></script>
@@ -646,7 +646,7 @@ function figure_div(figure::PlotlyFigure)::String
                Plotly.newPlot(
                    '$(id)',
                    $(sprint(write_json, figure.data)),
-                   $(sprint(write_json, figure.layout.fields)),
+                   $(sprint(write_json, pairs(figure.layout))),
                    $(sprint(write_json, config)),
                )
            }
@@ -786,10 +786,10 @@ function write_json_value(io::IOBuffer, @nospecialize(value))::Nothing
         write(io, "{\"data\":")
         write_json(io, value.data)
         write(io, ",\"layout\":")
-        write_json(io, value.layout.fields)
+        write_json(io, pairs(value.layout))
         write(io, UInt8('}'))
-    elseif value isa PlotlyBase.HasFields
-        write_json(io, value.fields)
+    elseif value isa Union{AbstractTrace, Shape}
+        write_json(io, pairs(value))
     elseif value isa AbstractString
         write_json(io, value)
     elseif value isa Union{AbstractVector, AbstractMatrix, Tuple}
