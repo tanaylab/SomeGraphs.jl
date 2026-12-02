@@ -14,9 +14,10 @@ import ..Common.graph_to_html
 import ..Common.graph_to_image
 import ..Common.graph_to_json
 import ..Common.stop_kaleido
+import ..Common.visit_graph_parts
 
 # Convert the `graph` into each format a user shows it in: plain and scripted JSON (an interactive figure), a small and
-# a standalone HTML page, and SVG and PNG images.
+# a standalone HTML page, and SVG and PNG images. Then read all its fields (see `read_graph_fields`).
 function show_graph(graph::Graph)::Nothing
     graph_to_json(graph)
     graph_to_json(graph; kind = ScriptedFigure)
@@ -24,6 +25,20 @@ function show_graph(graph::Graph)::Nothing
     graph_to_html(graph; standalone = true)
     graph_to_image(graph, "svg")
     graph_to_image(graph, "png")
+    read_graph_fields(graph)
+    return nothing
+end
+
+# Read each field of each part of the `graph` (its data and its configuration) through a dynamic call, as Python reads
+# them. Inside this package `getproperty` is always inlined, so without this only its inferred code is cached, and a
+# package above this one can't add native code to it. Then a session would compile it again at Python's first read.
+function read_graph_fields(graph::Graph)::Nothing
+    visit_graph_parts(graph, Base.IdSet()) do part
+        for name in fieldnames(typeof(part))
+            Core.invokelatest(getproperty, part, name)
+        end
+        return nothing
+    end
     return nothing
 end
 
@@ -33,10 +48,16 @@ function run_workload()::Nothing
     names = ["a", "b", "c"]
     values = Float32[1, 2, 3]
 
+    # The calls of the data views and the annotations go through `Core.invokelatest`, since Python calls them
+    # dynamically, and a small function called directly is inlined, so its own compiled code isn't cached.
     points = points_graph(; x = VectorValuesData(values), y = VectorValuesData(values .* 2))
-    put_vector_data!(points_colors_vector_fields(points), Float32[0.1, 0.5, 0.9]; title = "colors")
-    put_vector_data!(points_sizes_vector_fields(points), values; title = "sizes")
-    put_vector_names_data!(points_entities(points), names)
+    put_vector_data!(
+        Core.invokelatest(points_colors_vector_fields, points),
+        Float32[0.1, 0.5, 0.9];
+        title = "colors",
+    )
+    put_vector_data!(Core.invokelatest(points_sizes_vector_fields, points), values; title = "sizes")
+    put_vector_names_data!(Core.invokelatest(points_entities, points), names)
     show_graph(points)
 
     heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
@@ -44,12 +65,20 @@ function run_workload()::Nothing
     heatmap.configuration.columns.order_source = OptimalTreeReorder
     put_matrix_names_data!(entries_matrix_fields(heatmap), names, names)
     put_vector_data!(
-        rows_annotations_colors_vector_fields(heatmap, add_rows_annotation!(heatmap)),
+        Core.invokelatest(
+            rows_annotations_colors_vector_fields,
+            heatmap,
+            Core.invokelatest(add_rows_annotation!, heatmap),
+        ),
         values;
         title = "rows",
     )
     put_vector_data!(
-        columns_annotations_colors_vector_fields(heatmap, add_columns_annotation!(heatmap)),
+        Core.invokelatest(
+            columns_annotations_colors_vector_fields,
+            heatmap,
+            Core.invokelatest(add_columns_annotation!, heatmap),
+        ),
         values;
         title = "columns",
     )
