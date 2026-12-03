@@ -3051,6 +3051,45 @@ function shown_ranges(
     return (shown_xs_range, shown_ys_range)
 end
 
+# The (scaled) ranges which Plotly shows on the axes of a scatter graph with the `same_scale`, in a plot area of
+# `plot_width` by `plot_height` pixels. Plotly lengthens the `shown_xs_range` or the `shown_ys_range`, so both axes
+# have the same pixels per unit (see `set_layout_same_scale!`). A free axis grows around its middle, or away from its
+# only given bound. An axis with an explicit range keeps it, but Plotly shrinks the plot area along it toward its high
+# end. Within the whole plot area, this is the same as a range which grows below its minimum.
+function same_scale_shown_ranges(
+    configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
+    shown_xs_range::Range,
+    shown_ys_range::Range;
+    plot_width::Real,
+    plot_height::Real,
+)::Tuple{Range, Range}
+    xs_span = shown_xs_range.maximum - shown_xs_range.minimum
+    ys_span = shown_ys_range.maximum - shown_ys_range.minimum
+    if xs_span <= 0 || ys_span <= 0
+        return (shown_xs_range, shown_ys_range)
+    end
+    pixels_per_unit = min(plot_width / xs_span, plot_height / ys_span)
+    return (
+        same_scale_shown_range(configuration.x_axis, shown_xs_range, plot_width / pixels_per_unit),
+        same_scale_shown_range(configuration.y_axis, shown_ys_range, plot_height / pixels_per_unit),
+    )
+end
+
+# The (scaled) `shown_range` of an axis, lengthened to the `span` as Plotly does with the `same_scale` (see
+# `same_scale_shown_ranges`).
+function same_scale_shown_range(axis_configuration::AxisConfiguration, shown_range::Range, span::Real)::Range
+    has_minimum = axis_configuration.scale.minimum !== nothing
+    has_maximum = axis_configuration.scale.maximum !== nothing
+    if has_minimum && !has_maximum
+        return Range(; minimum = shown_range.minimum, maximum = shown_range.minimum + span)
+    elseif has_maximum
+        return Range(; minimum = shown_range.maximum - span, maximum = shown_range.maximum)
+    else
+        middle = (shown_range.minimum + shown_range.maximum) / 2
+        return Range(; minimum = middle - span / 2, maximum = middle + span / 2)
+    end
+end
+
 # Make one unit the same length on both axes (see `same_scale`), by Plotly's scale constraints on the `layout` axes.
 function set_layout_same_scale!(
     layout::Layout,
@@ -3896,7 +3935,8 @@ end
 # The labels of a points graph, and what `place_point_labels` needs to place them. The labeled points are those which
 # are shown and have a label direction. Their pixels are from the top left of the plot area, whose size is the
 # `plot_size` (in pixels) times the domains of the `layout`'s axes. The scaled values map to pixels through the axes'
-# `shown_xs_range` and `shown_ys_range`. The markers are those which may be under a label (see `points_markers`). Each
+# `shown_xs_range` and `shown_ys_range`. With the `same_scale`, these are lengthened as Plotly does (see
+# `same_scale_shown_ranges`). The markers are those which may be under a label (see `points_markers`). Each
 # label's line starts at the edge of its point's marker. Returns the indices of the labeled points, and the keywords of
 # `place_point_labels`.
 function point_labels_inputs(;
@@ -3915,6 +3955,10 @@ function point_labels_inputs(;
     y_domain = something(dict_value(layout[:yaxis], :domain), Float32[0, 1])
     plot_width = Float64(plot_size.width * (x_domain[2] - x_domain[1]))
     plot_height = Float64(plot_size.height * (y_domain[2] - y_domain[1]))
+    if graph.configuration.same_scale
+        shown_xs_range, shown_ys_range =
+            same_scale_shown_ranges(graph.configuration, shown_xs_range, shown_ys_range; plot_width, plot_height)
+    end
 
     points = graph.data.points
     label_directions = points.label_directions

@@ -160,6 +160,35 @@ nested_test("points") do
             return nothing
         end
 
+        # With the same scale, Plotly lengthens the range of the x axis, and the labels are placed in the range it shows.
+        nested_test("same_scale") do
+            graph.configuration.same_scale = true
+
+            nested_test("()") do
+                test_html(graph, "points.labels.same_scale.html")
+                return nothing
+            end
+
+            nested_test("minimum") do
+                graph.configuration.x_axis.scale.minimum = 0
+                test_html(graph, "points.labels.same_scale.minimum.html")
+                return nothing
+            end
+
+            nested_test("maximum") do
+                graph.configuration.x_axis.scale.maximum = 100
+                test_html(graph, "points.labels.same_scale.maximum.html")
+                return nothing
+            end
+
+            # Without a span, no range is lengthened.
+            nested_test("flat") do
+                graph.data.x = VectorValuesData(fill(50, 11))
+                test_html(graph, "points.labels.same_scale.flat.html")
+                return nothing
+            end
+        end
+
         # The script places the labels again for the plot area as Plotly draws it: at the size SomeGraphs laid out, it
         # moves nothing, and at another size it moves the labels' annotations.
         nested_test("script") do
