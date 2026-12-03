@@ -3138,7 +3138,7 @@ function fit_same_scale_domains!(
     if y_position !== nothing
         layout[:yaxis][:position] = Float32(y_position * x_fraction)
     end
-    for annotation in get(layout.fields, :annotations, [])
+    for annotation in get(layout, :annotations, [])
         name = dict_value(annotation, :name)
         if name == "xaxis title"
             annotation[:x] = x_fraction / 2
@@ -3149,7 +3149,7 @@ function fit_same_scale_domains!(
     end
 
     if x_fraction < 1
-        for (key, value) in layout.fields
+        for (key, value) in pairs(layout)
             if startswith(string(key), "legend") && value isa AbstractDict && dict_value(value, :x) == 1
                 value[:x] = x_fraction
             elseif startswith(string(key), "coloraxis") && value isa AbstractDict
@@ -3159,7 +3159,7 @@ function fit_same_scale_domains!(
                 end
             end
         end
-        for annotation in get(layout.fields, :annotations, [])
+        for annotation in get(layout, :annotations, [])
             if dict_value(annotation, :xref) == "paper" && dict_value(annotation, :x) == 1
                 annotation[:x] = x_fraction
             end
@@ -4042,7 +4042,7 @@ function push_point_labels_annotations!(
     border = labels_configuration.border
     line = labels_configuration.line
 
-    if !haskey(layout.fields, :annotations)
+    if !haskey(layout, :annotations)
         layout[:annotations] = []
     end
     for (label_index, point_index) in enumerate(label_indices)
@@ -4104,7 +4104,7 @@ function set_layout_point_labels_meta!(
     markers_ys = markers.ys
     @assert markers_ys !== nothing
     layout_meta(layout)[SOME_GRAPHS_LABELS_KEY] = Dict{String, Any}(
-        "first_annotation" => length(get(layout.fields, :annotations, [])),
+        "first_annotation" => length(get(layout, :annotations, [])),
         "has_line" => graph.configuration.labels.line.style !== nothing,
         "x_per_label" => Float64[scaled_points_xs.values[index] for index in label_indices],
         "y_per_label" => Float64[scaled_points_ys.values[index] for index in label_indices],

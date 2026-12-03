@@ -526,7 +526,7 @@ function plotly_layout(
 
     # The margins are exactly as computed (see `set_layout_margins!`), so the plot's area is known. They replace
     # PlotlyBase's default margins, a `Dict` of integers, into which `false` would be converted to 0, which isn't a
-    # boolean for Plotly.
+    # boolean for Plotly. Indexing the layout would merge them into those, so they are set in its fields.
     layout.fields[:margin] = Dict{Symbol, Any}(
         :l => figure_configuration.margins.left,
         :r => figure_configuration.margins.right,
@@ -780,7 +780,7 @@ function push_edge_axis_title!(
     shift::Real,
 )::Nothing
     center = domain === nothing ? 0.5 : (domain[1] + domain[2]) / 2
-    if !haskey(layout.fields, :annotations)
+    if !haskey(layout, :annotations)
         layout[:annotations] = []
     end
     push!(
@@ -1815,7 +1815,7 @@ function place_side_panel!(
     panel_offset = sides_content.right_names
     sides_content.right = max(sides_content.right, panel_offset + panel_width)
 
-    if !haskey(layout.fields, :annotations)
+    if !haskey(layout, :annotations)
         layout[:annotations] = []
     end
     annotations = layout[:annotations]
@@ -2090,7 +2090,8 @@ function set_layout_pixel_patches!(layout::Layout, pixel_patches::Maybe{PixelPat
     return nothing
 end
 
-# The `meta` of the `layout`, which holds what the script needs, made empty if there is none yet.
+# The `meta` of the `layout`, which holds what the script needs, made empty if there is none yet. It is in the layout's
+# fields, since indexing the layout would take the keys of a `Dict` as the path of a nested attribute.
 function layout_meta(layout::Layout)::Dict{String, Any}
     return get!(layout.fields, :meta, Dict{String, Any}())
 end
@@ -2294,7 +2295,8 @@ function plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::
 end
 
 # Remove the `nothing` values (and the empty ones) from a `dict`, and from the dictionaries nested in it. A Plotly
-# attribute object (e.g. a `Shape`) nested in a vector counts as its dictionary of fields.
+# attribute object (e.g. a trace, the layout, or a `Shape` nested in a vector) counts as its dictionary of fields, which
+# is changed in place, since PlotlyBase's own removal of keys splits them on `_` as paths of nested attributes.
 function purge_nulls!(dict::AbstractDict)::Nothing
     for (_, value) in dict
         if value isa AbstractDict
