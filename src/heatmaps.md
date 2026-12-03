@@ -21,6 +21,8 @@ SomeGraphs.Heatmaps.OrderSource
 SomeGraphs.Heatmaps.HeatmapGraphPlacement
 SomeGraphs.Heatmaps.heatmap_placement
 SomeGraphs.Heatmaps.reset_placement!
+SomeGraphs.Heatmaps.heatmap_data_size
+SomeGraphs.Heatmaps.heatmap_cell_size
 SomeGraphs.Heatmaps.HeatmapLinkage
 SomeGraphs.Heatmaps.HeatmapOrigin
 ```

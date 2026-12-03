@@ -109,6 +109,55 @@ nested_test("heatmaps") do
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 300
             return nothing
         end
+
+        # The data size of given cells holds the shown entries and the gaps between their groups, rounded up. The cells
+        # of a given data size are what the gaps leave of it, so converting back gives the same data size.
+        nested_test("cells") do
+            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
+
+            nested_test("()") do
+                data_size =
+                    heatmap_data_size(graph; cell_size = GenericSize{Maybe{Float32}}(; width = 2.5, height = 3.3))
+                @test (data_size.width, data_size.height) == (4 * 2.5 + 5, 10)
+                cell_size = heatmap_cell_size(graph; data_size = PixelSize(15, 10))
+                @test (cell_size.width, cell_size.height) == (2.5f0, 10.0f0 / 3)
+                data_size = heatmap_data_size(graph; cell_size)
+                @test (data_size.width, data_size.height) == (15, 10)
+                return nothing
+            end
+
+            nested_test("nothing") do
+                data_size =
+                    heatmap_data_size(graph; cell_size = GenericSize{Maybe{Float32}}(; width = 2.5, height = nothing))
+                @test (data_size.width, data_size.height) == (15, nothing)
+                return nothing
+            end
+
+            nested_test("hidden") do
+                graph.data.rows.entities.mask = [true, false, true]
+                data_size = heatmap_data_size(graph; cell_size = GenericSize(; width = 1.0, height = 1.0))
+                @test (data_size.width, data_size.height) == (4 + 5, 2)
+                cell_size = heatmap_cell_size(graph; data_size = PixelSize(9, 2))
+                @test (cell_size.width, cell_size.height) == (1, 1)
+                return nothing
+            end
+
+            nested_test("!cell_size") do
+                @test_throws "too low cell_size.width: 0.0\nis not above: 0" heatmap_data_size(
+                    graph;
+                    cell_size = GenericSize(; width = 0.0, height = 1.0),
+                )
+                return nothing
+            end
+
+            nested_test("!data_size") do
+                @test_throws "too low data_size.width: 5\nis not above: 5" heatmap_cell_size(
+                    graph;
+                    data_size = PixelSize(5, 10),
+                )
+                return nothing
+            end
+        end
     end
 
     # The values aren't clamped to the color scale's range, since the color axis caps the colors at it.

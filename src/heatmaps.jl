@@ -11,6 +11,8 @@ export EntryOrder
 export GivenOrder
 export GivenTree
 export GivenTreeOrder
+export heatmap_cell_size
+export heatmap_data_size
 export heatmap_graph
 export heatmap_placement
 export HeatmapBottomLeft
@@ -2106,6 +2108,95 @@ function Common.graph_property(graph::HeatmapGraph, ::Val{:placement})::HeatmapG
     return heatmap_placement(graph)
 end
 
+"""
+    heatmap_data_size(graph::HeatmapGraph; cell_size::GenericSize{<:Maybe{<:Real}})::MaybePixelSize
+
+The size in pixels of the data area of a heatmap `graph` whose cells are of the `cell_size` (in pixels, possibly less
+than one). The columns give the width, and the rows the height. Each is the cell's size times the number of the side's
+shown entries, plus the gaps between its groups, rounded up. A `nothing` dimension stays `nothing`.
+
+Set the result as the figure's `data_size` to show the cells at this size. Compute it again whenever the shown entries
+or their groups change:
+
+```julia
+graph.configuration.figure.data_size = heatmap_data_size(graph; cell_size = GenericSize(; width = 0.5, height = 10.0))
+```
+"""
+function heatmap_data_size(graph::HeatmapGraph; cell_size::GenericSize{<:Maybe{<:Real}})::MaybePixelSize
+    n_shown_rows, n_shown_columns = n_shown_entries(graph)
+    gap_pixels = data_gap_pixels(graph)
+    return MaybePixelSize(;
+        width = side_data_pixels(
+            ValidationContext(["cell_size", "width"]),
+            cell_size.width;
+            n_entries = n_shown_columns,
+            gap_pixels = gap_pixels.width,
+        ),
+        height = side_data_pixels(
+            ValidationContext(["cell_size", "height"]),
+            cell_size.height;
+            n_entries = n_shown_rows,
+            gap_pixels = gap_pixels.height,
+        ),
+    )
+end
+
+"""
+    heatmap_cell_size(graph::HeatmapGraph; data_size::PixelSize)::GenericSize{Float32}
+
+The size in pixels of the cells of a heatmap `graph` whose data area is of the `data_size`, the reverse of
+[`heatmap_data_size`](@ref). The columns give the width, and the rows the height. Each is what the gaps between the
+side's groups leave of the data area, divided by the number of the side's shown entries.
+
+For example, the size of the cells of the graph as it was last shown:
+
+```julia
+data_rectangle = graph.sizes.data
+cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width, data_rectangle.height))
+```
+"""
+function heatmap_cell_size(graph::HeatmapGraph; data_size::PixelSize)::GenericSize{Float32}
+    n_shown_rows, n_shown_columns = n_shown_entries(graph)
+    gap_pixels = data_gap_pixels(graph)
+    validate_is_above(ValidationContext(["data_size", "width"]), data_size.width, gap_pixels.width)
+    validate_is_above(ValidationContext(["data_size", "height"]), data_size.height, gap_pixels.height)
+    return GenericSize{Float32}(;
+        width = (data_size.width - gap_pixels.width) / n_shown_columns,
+        height = (data_size.height - gap_pixels.height) / n_shown_rows,
+    )
+end
+
+# The number of shown rows and shown columns of a heatmap `graph`.
+function n_shown_entries(graph::HeatmapGraph)::Tuple{Int, Int}
+    matrix = graph.data.entries.matrix
+    @assert matrix !== nothing
+    rows_mask = graph.data.rows.entities.mask
+    columns_mask = graph.data.columns.entities.mask
+    n_rows, n_columns = matrix_size(matrix)
+    n_shown_rows = rows_mask === nothing ? n_rows : count(rows_mask)
+    n_shown_columns = columns_mask === nothing ? n_columns : count(columns_mask)
+    return (n_shown_rows, n_shown_columns)
+end
+
+# The pixels of the gaps inside the data area of a `graph` along each of its dimensions.
+function data_gap_pixels(graph::HeatmapGraph)::PixelSize
+    gaps = data_gaps(graph)
+    return PixelSize(sum(last, gaps.width; init = 0), sum(last, gaps.height; init = 0))
+end
+
+# The pixels of the data area along a side of a heatmap whose `n_entries` shown entries have the `cell_size`, with
+# `gap_pixels` of gaps between their groups, or `nothing` if the `cell_size` is `nothing`.
+function side_data_pixels(::ValidationContext, ::Nothing; n_entries::Integer, gap_pixels::Integer)::Nothing  # NOLINT
+    return nothing
+end
+
+function side_data_pixels(context::ValidationContext, cell_size::Real; n_entries::Integer, gap_pixels::Integer)::Int
+    validate_is_above(context, cell_size, 0)
+    # A cell size computed by `heatmap_cell_size` is a `Float32`, whose rounding error would make `ceil` add a whole
+    # pixel to the data size it came from, so the pixels are rounded to a hundredth first.
+    return ceil(Int, round(Float64(cell_size) * n_entries + gap_pixels; digits = 2))
+end
+
 # The entries of a side which are shown, in the order they are shown in: the order of the data without the hidden
 # entries, reversed if the `origin` places the first entry at the far end of the axis.
 function displayed_order(
@@ -2471,13 +2562,7 @@ end
 
 function least_net_data_size(graph::HeatmapGraph)::PixelSize
     # Each side may have at most its `max_entries_per_pixel`.
-    matrix = graph.data.entries.matrix
-    @assert matrix !== nothing
-    rows_mask = graph.data.rows.entities.mask
-    columns_mask = graph.data.columns.entities.mask
-    n_rows, n_columns = matrix_size(matrix)
-    n_shown_rows = rows_mask === nothing ? n_rows : count(rows_mask)
-    n_shown_columns = columns_mask === nothing ? n_columns : count(columns_mask)
+    n_shown_rows, n_shown_columns = n_shown_entries(graph)
     minimal_net_data_size = graph.configuration.figure.minimal_net_data_size
     return PixelSize(
         max(minimal_net_data_size.width, cld(n_shown_columns, graph.configuration.columns.max_entries_per_pixel)),
