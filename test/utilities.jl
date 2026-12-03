@@ -510,7 +510,7 @@ nested_test("utilities") do
 
         nested_test("colors_scale_unit") do
             labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 1), 9.25; font_size = 12)
-            @test labels == ["0.0", "0.2", "0.4", "0.6", "0.8", "1.0"]
+            @test labels == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
             @test 47.8 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 50
         end
 
@@ -575,7 +575,7 @@ nested_test("utilities") do
                 scaled_range = Range(; minimum = 0, maximum = 2.5)
                 @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font_size = 12) == ["0", "1", "2"]
                 labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font_size = 12)
-                @test labels == ["0.0", "0.5", "1.0", "1.5", "2.0", "2.5"]
+                @test labels == ["0", "0.5", "1", "1.5", "2", "2.5"]
                 widths, positions = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 12)
                 @test maximum(widths) == widest(labels)
                 @test extrema(positions) == (0, 1)

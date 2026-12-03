@@ -45,11 +45,14 @@ import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
+import ..Utilities.rotated_label_extent
 import ..Utilities.scaled_zero
 import ..Utilities.set_layout_pixel_patches!
+import ..Utilities.slanted_tick_labels_overlap_shifts
 import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
 import ..Utilities.tick_labels_gap
+import ..Utilities.tick_labels_reach_before_start
 import ..Validations.Maybe
 
 """
@@ -298,6 +301,7 @@ function data_overheads(graph::BarsGraph)::PixelsSpent
     overheads = sub_graphs_overheads(;
         n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
         annotation_size = graph.configuration.annotations,
+        extra_data_gap = annotations_extra_gap(graph),
     )
     if graph.configuration.values_orientation == VerticalValues
         return PixelsSpent(Pair{String, Int}[], overheads)
@@ -325,6 +329,24 @@ function n_bar_positions(graph::BarsGraph)::Int
     return mask === nothing ? length(graph.data.values.vector) : count(mask)
 end
 
+# The ranges of the scaled values of the value axes of a `graph`, before an explicit range of the axis applies: the
+# `common` one, and (for series bars with several value axes) the `specific` one of each axis. A bars graph has one
+# value axis, covering the shown values, the hidden ones (unless its scale leaves them out), and 0 if the bar axis'
+# line is at zero.
+function implicit_value_ranges(
+    graph::BarsGraph,
+)::@NamedTuple{common::MaybeRange, specific::Maybe{Vector{MaybeRange}}}
+    scale = graph.configuration.value_axis.scale
+    values = numeric_values(graph.data.values)
+    @assert values !== nothing
+    mask = graph.data.bars.mask
+    common = MaybeRange()
+    collect_range!(common, scale_axis_values(scale, masked_values(values, mask, graph.data.bars.order); clamp = false))
+    collect_hidden_range!(common, scale, scale_axis_values(scale, values; clamp = false), mask)
+    collect_zero_range!(common, graph.configuration.value_axis, graph.configuration.bar_axis)
+    return (; common, specific = nothing)
+end
+
 function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
@@ -332,7 +354,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
 
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
 
-    implicit_values_range = MaybeRange()
+    implicit_values_range = implicit_value_ranges(graph).common
 
     values = numeric_values(graph.data.values)
     @assert values !== nothing
@@ -371,17 +393,8 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
         hovers,
         names,
         show_in_legend = false,
-        implicit_values_range,
         colors_scale_index = colors.colors_scale_index,
     )
-
-    collect_hidden_range!(
-        implicit_values_range,
-        graph.configuration.value_axis.scale,
-        scale_axis_values(graph.configuration.value_axis.scale, values; clamp = false),
-        mask,
-    )
-    collect_zero_range!(implicit_values_range, graph.configuration.value_axis, graph.configuration.bar_axis)
 
     has_legend_only_traces = [false]
     annotations_colors = push_annotations_traces!(;
@@ -808,6 +821,7 @@ function data_overheads(graph::SeriesBarsGraph)::PixelsSpent
         overheads = sub_graphs_overheads(;
             n_annotations = length(displayed_annotations(graph.data.annotations, graph.data.annotations_order)),
             annotation_size = graph.configuration.annotations,
+            extra_data_gap = annotations_extra_gap(graph),
         )
     end
     if graph.configuration.values_orientation == VerticalValues
@@ -838,6 +852,209 @@ function n_bar_positions(graph::SeriesBarsGraph)::Int
         is_shown_per_entry .|= series_mask
     end
     return count(is_shown_per_entry)
+end
+
+# The ranges of the scaled values of the value axes of a `graph` (see `implicit_value_ranges` of a bars graph). Each
+# series covers its axis (and, mirrored, the axis facing it): its shown and hidden values, or stacked, the totals of the
+# series of the axis. Stacked values also cover the values of the last series. Stacked fractions cover 0 to 1 (or 100%).
+function implicit_value_ranges(
+    graph::SeriesBarsGraph,
+)::@NamedTuple{common::MaybeRange, specific::Maybe{Vector{MaybeRange}}}
+    configuration = graph.configuration
+    scale = configuration.value_axis.scale
+    arrangement = series_arrangement(graph)
+    n_axes = arrangement.n_axes
+    shared_mask = graph.data.bars.mask
+    shared_order = graph.data.bars.order
+    specific = n_axes == 1 ? nothing : MaybeRange[MaybeRange() for _ in 1:n_axes]
+
+    if configuration.stacking == StackFractions
+        maximum_fraction = scale.percent ? 100 : 1
+        common = MaybeRange(; minimum = 0, maximum = maximum_fraction)
+        if specific !== nothing
+            for axis_index in 1:n_axes
+                specific[axis_index] = MaybeRange(; minimum = 0, maximum = maximum_fraction)
+            end
+        end
+
+    else
+        common = MaybeRange()
+        total_scaled_values_per_axis = Maybe{AbstractVector{<:AbstractFloat}}[nothing for _ in 1:n_axes]
+        all_total_scaled_values_per_axis = Maybe{AbstractVector{<:AbstractFloat}}[nothing for _ in 1:n_axes]
+        last_scaled_values::AbstractVector{<:AbstractFloat} = Float32[]
+        for (position, series_index) in enumerate(arrangement.series_indices)
+            series = graph.data.series[series_index]
+            series_mask = combined_mask(shared_mask, series.bars.mask)
+            all_values = numeric_values(series.values)
+            @assert all_values !== nothing
+            scaled_values = scale_axis_values(scale, masked_values(all_values, series_mask, shared_order); clamp = false)
+            all_scaled_values = scale_axis_values(scale, all_values; clamp = false)
+            axis_index = arrangement.axis_indices[position]
+
+            if configuration.stacking === nothing
+                collect_range!(common, scaled_values)
+                collect_hidden_range!(common, scale, all_scaled_values, series_mask)
+                if specific !== nothing
+                    range_axes_indices =
+                        configuration.mirrored ? (axis_index, mirror_value_axis_index(axis_index)) : (axis_index,)
+                    for range_axis_index in range_axes_indices
+                        collect_range!(specific[range_axis_index], scaled_values)
+                        collect_hidden_range!(specific[range_axis_index], scale, all_scaled_values, series_mask)
+                    end
+                end
+            else
+                last_scaled_values = scaled_values
+                total_scaled_values = total_scaled_values_per_axis[axis_index]
+                all_total_scaled_values = all_total_scaled_values_per_axis[axis_index]
+                if total_scaled_values === nothing
+                    total_scaled_values_per_axis[axis_index] = copy(scaled_values)
+                    all_total_scaled_values_per_axis[axis_index] = copy(all_scaled_values)
+                else
+                    @assert all_total_scaled_values !== nothing
+                    total_scaled_values .+= scaled_values
+                    all_total_scaled_values .+= all_scaled_values
+                end
+            end
+        end
+
+        if configuration.stacking == StackValues
+            collect_range!(common, last_scaled_values)
+            for (axis_index, total_scaled_values) in enumerate(total_scaled_values_per_axis)
+                @assert total_scaled_values !== nothing
+                all_total_scaled_values = all_total_scaled_values_per_axis[axis_index]
+                @assert all_total_scaled_values !== nothing
+                if specific === nothing
+                    collect_range!(common, total_scaled_values)
+                    collect_hidden_range!(common, scale, all_total_scaled_values, shared_mask)
+                else
+                    for range_axis_index in (axis_index, mirror_value_axis_index(axis_index))
+                        collect_range!(specific[range_axis_index], total_scaled_values)
+                        collect_hidden_range!(specific[range_axis_index], scale, all_total_scaled_values, shared_mask)
+                    end
+                end
+            end
+        else
+            @assert configuration.stacking === nothing
+        end
+    end
+
+    collect_zero_range!(common, configuration.value_axis, configuration.bar_axis)
+    if specific !== nothing
+        for specific_range in specific
+            collect_zero_range!(specific_range, configuration.value_axis, configuration.bar_axis)
+        end
+    end
+    return (; common, specific)
+end
+
+# The pixels between a tick label of the value axis and the annotations, at the least.
+const TICK_LABEL_CLEARANCE = 2
+
+# The pixels the annotations of a `graph` keep from its data, beyond their own gaps. They keep each annotation's label
+# at least `TICK_LABEL_CLEARANCE` from the tick labels of the value axis. A straight label (horizontal or vertical)
+# reaches toward the data. The tick labels reach back past the start of the data (see
+# `tick_labels_reach_before_start`). Both reaches and the clearance must fit between the label's strip and the data. A
+# slanted label is parallel to the tick labels, so it may also sit beside them (see
+# `slanted_tick_labels_overlap_shifts`). This is 0 without annotations, or when the graph is mirrored.
+function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
+    annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
+    if isempty(annotations_data) || (graph isa SeriesBarsGraph && graph.configuration.mirrored)
+        return 0
+    end
+    ranges = implicit_value_ranges(graph)
+    first_range = ranges.specific === nothing ? ranges.common : ranges.specific[1]
+    value_axis = graph.configuration.value_axis
+    scaled_range = final_scaled_range(first_range, value_axis)
+    is_vertical_axis = graph.configuration.values_orientation == VerticalValues
+    least_size = least_net_data_size(graph)
+    least_length = is_vertical_axis ? least_size.height : least_size.width
+    if ranges.specific !== nothing
+        least_length /= length(ranges.specific)
+    end
+
+    font_size = value_axis.ticks_font_size
+    screen_angle = annotation_label_screen_angle(value_axis.ticks_angle, is_vertical_axis)
+    is_straight = screen_angle in (-90, 0, 90)
+    ticks_reach =
+        is_straight ? tick_labels_reach_before_start(value_axis, scaled_range; is_vertical_axis, least_length) : 0.0
+    annotation_size = graph.configuration.annotations
+    n_annotations = length(annotations_data)
+    extra_gap = 0.0
+    overlap_shifts = NTuple{2, Float64}[]
+    for (annotation_index, annotation_data) in enumerate(annotations_data)
+        title = prefer_data(annotation_data.values.title, annotation_data.colors.title)
+        if title !== nothing
+            width = text_width(title; font_size)
+            # This is how far the data starts from the middle of the annotation's strip, before any extra gap.
+            distance =
+                (n_annotations - annotation_index + 1) * (annotation_size.size + annotation_size.gap) -
+                annotation_size.size / 2
+            if is_straight
+                extent = rotated_label_extent(; width, height = font_size, screen_angle, is_vertical_axis)
+                label_reach = is_vertical_axis ? extent.before : extent.after
+                extra_gap = max(extra_gap, label_reach + ticks_reach + TICK_LABEL_CLEARANCE - distance)
+            else
+                anchor = is_vertical_axis ? (0.0, distance) : (-distance, 0.0)
+                label_center =
+                    anchor .+ slanted_annotation_label_center(; width, font_size, screen_angle, is_vertical_axis)
+                append!(
+                    overlap_shifts,
+                    slanted_tick_labels_overlap_shifts(
+                        value_axis,
+                        scaled_range;
+                        is_vertical_axis,
+                        least_length,
+                        label_center,
+                        label_width = width,
+                        clearance = TICK_LABEL_CLEARANCE,
+                    ),
+                )
+            end
+        end
+    end
+
+    # The least extra gap outside all the overlaps.
+    for (low_shift, high_shift) in sort!(overlap_shifts)
+        if low_shift < extra_gap < high_shift
+            extra_gap = high_shift
+        end
+    end
+    return ceil(Int, extra_gap)
+end
+
+# The screen angle of the label of an annotation. The label lines up with the tick labels of the value axis, which is
+# vertical if `is_vertical_axis`. The label is rotated like these tick labels. If their `ticks_angle` isn't set, a label
+# beside a vertical axis is horizontal. A label below a horizontal axis then stands up, so the labels of narrow strips
+# side by side don't overlap.
+function annotation_label_screen_angle(ticks_angle::Maybe{Real}, is_vertical_axis::Bool)::Real
+    if ticks_angle === nothing
+        return is_vertical_axis ? 0 : -90
+    else
+        return axis_screen_ticks_angle(ticks_angle, is_vertical_axis)
+    end
+end
+
+# The center of the label of an annotation, `width` pixels wide and `font_size` tall, drawn at a slanted `screen_angle`
+# beside a value axis (vertical if `is_vertical_axis`). It is relative to the label's anchor, in screen pixels (x to
+# the right, y down). Plotly rotates the label's box (with its padding), and places the bounding box of the result by
+# the anchors `push_plotly_annotation!` gives it. The label is in the middle of this bounding box.
+function slanted_annotation_label_center(;
+    width::Real,
+    font_size::Real,
+    screen_angle::Real,
+    is_vertical_axis::Bool,
+)::NTuple{2, Float64}
+    box_width = round(width + 2 * PLOTLY_ANNOTATION_PADDING)
+    box_height = round(font_size + 2 * PLOTLY_ANNOTATION_PADDING)
+    cosine = abs(cosd(screen_angle))
+    sine = abs(sind(screen_angle))
+    half_x_size = (box_width * cosine + box_height * sine) / 2
+    half_y_size = (box_width * sine + box_height * cosine) / 2
+    if is_vertical_axis
+        return (-half_x_size, screen_angle < 0 ? half_y_size : -half_y_size)
+    else
+        return (screen_angle > 0 ? half_x_size : -half_x_size, half_y_size)
+    end
 end
 
 # The pixels of the gaps between the bars of a `graph`, along the bar axis. Plotly puts half a gap on each side of each
@@ -959,7 +1176,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
 
     traces = Vector{GenericTrace}()
 
-    implicit_values_range = MaybeRange()
+    implicit_values_range, specific_scaled_ranges = implicit_value_ranges(graph)
 
     arrangement = series_arrangement(graph)
     series_indices = arrangement.series_indices
@@ -976,16 +1193,9 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
 
     n_axes = arrangement.n_axes
 
-    # The hidden bars take part in the ranges (unless the axis says otherwise); stacked, through their own totals.
-    common_implicit_values_range = MaybeRange()
+    # Stacked fractions divide each series by the totals of its axis.
     total_scaled_values_per_axis = Maybe{AbstractVector{<:AbstractFloat}}[nothing for _ in 1:n_axes]
-    all_total_scaled_values_per_axis = Maybe{AbstractVector{<:AbstractFloat}}[nothing for _ in 1:n_axes]
     specific_scaled_values = Vector{AbstractVector{<:Real}}(undef, n_series)
-    if n_axes == 1
-        specific_scaled_ranges = nothing
-    else
-        specific_scaled_ranges = MaybeRange[MaybeRange() for _ in 1:n_axes]
-    end
 
     show_in_legend =
         any(graph.data.series[series_index].name !== nothing for series_index in series_indices) &&
@@ -1008,12 +1218,6 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
         )
         has_hovers |= hovers !== nothing
 
-        if graph.configuration.stacking === nothing
-            implicit_values_range = common_implicit_values_range
-        else
-            implicit_values_range = MaybeRange()
-        end
-
         scaled_values = push_bar_trace!(;
             traces,
             sub_graph = SubGraph(;
@@ -1032,77 +1236,22 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
             hovers,
             show_in_legend,
             names = masked_values(default_names, series_mask, shared_order),
-            implicit_values_range,
         )
 
         specific_scaled_values[position] = scaled_values
         axis_index = arrangement.axis_indices[position]
-        all_scaled_values = scale_axis_values(graph.configuration.value_axis.scale, all_values; clamp = false)
 
-        # Stacked, it is the totals below which say how far each axis has to reach, so they are collected instead.
-        if graph.configuration.stacking === nothing
-            collect_hidden_range!(
-                implicit_values_range,
-                graph.configuration.value_axis.scale,
-                all_scaled_values,
-                series_mask,
-            )
-            if specific_scaled_ranges !== nothing
-                range_axes_indices =
-                    graph.configuration.mirrored ? (axis_index, mirror_value_axis_index(axis_index)) : (axis_index,)
-                for range_axis_index in range_axes_indices
-                    collect_range!(specific_scaled_ranges[range_axis_index], scaled_values)
-                    collect_hidden_range!(
-                        specific_scaled_ranges[range_axis_index],
-                        graph.configuration.value_axis.scale,
-                        all_scaled_values,
-                        series_mask,
-                    )
-                end
-            end
-        end
-
-        if graph.configuration.stacking !== nothing
+        if graph.configuration.stacking == StackFractions
             total_scaled_values = total_scaled_values_per_axis[axis_index]
-            all_total_scaled_values = all_total_scaled_values_per_axis[axis_index]
             if total_scaled_values === nothing
                 total_scaled_values_per_axis[axis_index] = copy(scaled_values)
-                all_total_scaled_values_per_axis[axis_index] = copy(all_scaled_values)
             else
-                @assert all_total_scaled_values !== nothing
                 total_scaled_values .+= scaled_values
-                all_total_scaled_values .+= all_scaled_values
             end
         end
     end
 
-    if graph.configuration.stacking == StackValues
-        for (axis_index, total_scaled_values) in enumerate(total_scaled_values_per_axis)
-            @assert total_scaled_values !== nothing
-            all_total_scaled_values = all_total_scaled_values_per_axis[axis_index]
-            @assert all_total_scaled_values !== nothing
-            if specific_scaled_ranges === nothing
-                collect_range!(implicit_values_range, total_scaled_values)
-                collect_hidden_range!(
-                    implicit_values_range,
-                    graph.configuration.value_axis.scale,
-                    all_total_scaled_values,
-                    shared_mask,
-                )
-            else
-                for range_axis_index in (axis_index, mirror_value_axis_index(axis_index))
-                    collect_range!(specific_scaled_ranges[range_axis_index], total_scaled_values)
-                    collect_hidden_range!(
-                        specific_scaled_ranges[range_axis_index],
-                        graph.configuration.value_axis.scale,
-                        all_total_scaled_values,
-                        shared_mask,
-                    )
-                end
-            end
-        end
-
-    elseif graph.configuration.stacking == StackFractions
+    if graph.configuration.stacking == StackFractions
         for total_scaled_values in total_scaled_values_per_axis
             @assert total_scaled_values !== nothing
             total_scaled_values[total_scaled_values .== 0] .= 1
@@ -1113,29 +1262,6 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
             if graph.configuration.value_axis.scale.percent
                 specific_scaled_values[position] .*= 100
             end
-        end
-        if graph.configuration.value_axis.scale.percent
-            implicit_values_range = MaybeRange(; minimum = 0, maximum = 100)
-        else
-            implicit_values_range = MaybeRange(; minimum = 0, maximum = 1)
-        end
-        # A range of its own for each axis, rather than one shared between them, since they are mutated below.
-        if specific_scaled_ranges !== nothing
-            for axis_index in 1:n_axes
-                specific_scaled_ranges[axis_index] =
-                    MaybeRange(; minimum = implicit_values_range.minimum, maximum = implicit_values_range.maximum)
-            end
-        end
-
-    else
-        @assert graph.configuration.stacking === nothing
-        implicit_values_range = common_implicit_values_range
-    end
-
-    collect_zero_range!(implicit_values_range, graph.configuration.value_axis, graph.configuration.bar_axis)
-    if specific_scaled_ranges !== nothing
-        for specific_scaled_range in specific_scaled_ranges
-            collect_zero_range!(specific_scaled_range, graph.configuration.value_axis, graph.configuration.bar_axis)
         end
     end
 
@@ -1217,14 +1343,12 @@ function push_bar_trace!(;
     name::Maybe{AbstractString} = nothing,
     sub_graph::SubGraph,
     show_in_legend::Bool = false,
-    implicit_values_range::MaybeRange,
     colors_scale_index::Maybe{Integer} = nothing,
 )::AbstractVector{<:AbstractFloat}
     xaxis_index, x0, yaxis_index, y0 =
         plotly_sub_graph_axes(; basis_sub_graph, values_sub_graph = sub_graph, values_orientation)
 
     scaled_values = scale_axis_values(value_axis.scale, values; clamp = false)
-    collect_range!(implicit_values_range, scaled_values)
 
     # The bars are placed at the given numeric `positions` (e.g. the entries of a heatmap with gaps), else by their
     # names.
@@ -1400,7 +1524,6 @@ function push_annotation_traces!(;
         positions = position_per_entry,
         name = annotation_title,
         show_in_legend = false,
-        implicit_values_range = MaybeRange(),
         colors_scale_index = colors.colors_scale_index,
     )
 
@@ -1576,10 +1699,20 @@ function bars_layout(;
     end
 
     annotation_size = graph.configuration.annotations
+    extra_data_gap = annotations_extra_gap(graph)
 
     if specific_scaled_ranges === nothing
         axis_index = 1 + n_annotations
-        sub_graph = SubGraph(; index = 1, n_graphs, graphs_gap, mirrored, n_annotations, annotation_size, pixel_length)
+        sub_graph = SubGraph(;
+            index = 1,
+            n_graphs,
+            graphs_gap,
+            mirrored,
+            n_annotations,
+            annotation_size,
+            extra_data_gap,
+            pixel_length,
+        )
         set_layout_axis!(
             layout,
             plotly_axis(value_axis_letter, axis_index),
@@ -1614,6 +1747,7 @@ function bars_layout(;
                 mirrored,
                 n_annotations,
                 annotation_size,
+                extra_data_gap,
                 pixel_length,
             )
             set_layout_axis!(
@@ -1809,14 +1943,9 @@ function push_plotly_annotation!(;
     if title !== nothing
         xaxis_index, _, yaxis_index, _ = plotly_sub_graph_axes(; values_sub_graph, basis_sub_graph, values_orientation)
         # The label lines up with the tick labels of the vertical axis (left of a horizontal strip) or of the horizontal
-        # axis (below a vertical strip), so it is rotated and anchored like them. Unless its `ticks_angle` is set, the
-        # label below a vertical strip stands up, so labels of narrow strips side by side don't overlap.
+        # axis (below a vertical strip), so it is rotated and anchored like them.
         is_vertical_axis = values_orientation == VerticalValues
-        if ticks_angle === nothing
-            screen_angle = is_vertical_axis ? 0 : -90
-        else
-            screen_angle = axis_screen_ticks_angle(ticks_angle, is_vertical_axis)
-        end
+        screen_angle = annotation_label_screen_angle(ticks_angle, is_vertical_axis)
         textangle = screen_angle != 0 ? screen_angle : nothing
         # The label is at the middle of its annotation, along the values axis.
         domain = something(values_sub_graph === nothing ? nothing : plotly_sub_graph_domain(values_sub_graph), [0, 1])

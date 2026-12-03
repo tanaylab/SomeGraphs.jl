@@ -428,11 +428,14 @@ nested_test("bars") do
                         return nothing
                     end
 
-                    # The annotation strip is beside the data area: left of it if the values are horizontal, else below
-                    # it.
+                    # The annotation strip, and its extra gap from the tick labels, are beside the data area: left of it
+                    # if the values are horizontal, else below it.
                     nested_test("sizes") do
                         sizes = graph.sizes
-                        strip = graph.configuration.annotations.size + graph.configuration.annotations.gap
+                        strip =
+                            graph.configuration.annotations.size +
+                            graph.configuration.annotations.gap +
+                            SomeGraphs.Bars.annotations_extra_gap(graph)
                         if graph.configuration.values_orientation == HorizontalValues
                             @test (sizes.data.left, sizes.data.width) ==
                                   (sizes.plot.left + strip, sizes.plot.width - strip)
@@ -456,6 +459,13 @@ nested_test("bars") do
                     nested_test("ticks_angle") do
                         graph.configuration.value_axis.ticks_angle = 45
                         test_html(graph, "bars.$(orientation_name).continuous.ticks_angle.html")
+                        return nothing
+                    end
+
+                    # At a negative angle, the annotation's title and the tick labels slant the other way.
+                    nested_test("negative_ticks_angle") do
+                        graph.configuration.value_axis.ticks_angle = -45
+                        test_html(graph, "bars.$(orientation_name).continuous.negative_ticks_angle.html")
                         return nothing
                     end
 

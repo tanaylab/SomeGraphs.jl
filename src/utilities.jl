@@ -601,7 +601,7 @@ function tick_labels_gap(; font_size::Integer, is_vertical_axis::Bool)::Float32
 end
 
 # How far the text of a Plotly annotation is from its anchor, in pixels: its default `borderpad` plus `borderwidth`
-# (not measured).
+# (1 each in Plotly 4.1.1).
 const PLOTLY_ANNOTATION_PADDING = 2
 
 # The pixels between an axis' tick labels and its title.
@@ -1486,9 +1486,10 @@ end
 # The ticks Plotly draws for a `scale` whose (scaled) values are in the `scaled_range`, when it aims at `n_ticks` ticks:
 # their scaled values, and their labels as far as their widths are concerned. This holds for a color bar and for an
 # axis. For a `Log10Base` scale they follow Plotly's rules for a log axis (see `log10_plotly_ticks`). For the rest,
-# Plotly picks the ticks of a linear axis (a step of 2, 5 or 10 times a power of 10), and each label is the wider of its
-# plain and its SI form, since the form Plotly picks isn't known. With `ticks_digits`, each label is the value with
-# these digits instead. Negative values have Plotly's minus sign. The labels are `font_size` pixels.
+# Plotly picks the ticks of a linear axis (a step of 2, 5 or 10 times a power of 10). It shows each value with the
+# step's decimals, less any trailing zeros. Each label is the wider of its plain and its SI form, since the form Plotly
+# picks isn't known. With `ticks_digits`, each label is the value with these digits instead. Negative values have
+# Plotly's minus sign. The labels are `font_size` pixels.
 function plotly_ticks(
     scale::ScaleConfiguration,
     scaled_range::Range,
@@ -1523,7 +1524,7 @@ function plotly_ticks(
     labels = String[]
     for value in values
         if ticks_digits === nothing
-            plain = decimal_text(value, places)
+            plain = decimal_text(value, fewest_places(value, places))
             si = abs(value) >= 1000 ? scale_value_label(si_scale, value, places) : plain
             label = text_width(si) > text_width(plain) ? si : plain
         else
@@ -1602,6 +1603,144 @@ function rotated_label_extent(; width::Real, height::Real, screen_angle::Real, i
     end
 
     return LabelExtent(; depth, before, after)
+end
+
+# How far the tick labels of an axis (vertical if `is_vertical_axis`) showing the `scaled_range` reach back past the
+# start of its data (left of an x axis, below a y axis), in pixels: the most that any label Plotly may pick reaches
+# from its tick toward the start, at the axis' angle, less its tick's distance from the start along the `least_length`
+# of the data (a lower bound, as for `add_labels!`). It is at most 0 if none reaches past the start.
+function tick_labels_reach_before_start(
+    axis_configuration::AxisConfiguration,
+    scaled_range::Range;
+    is_vertical_axis::Bool,
+    least_length::Real,
+)::Float64
+    if !axis_configuration.show_ticks
+        return 0.0
+    end
+    font_size = axis_configuration.ticks_font_size
+    widths, positions = axis_ticks_candidates(axis_configuration.scale, scaled_range; font_size)
+    screen_angle = axis_screen_ticks_angle(axis_configuration.ticks_angle, is_vertical_axis)
+    reach = 0.0
+    for (width, position) in zip(widths, positions)
+        extent = rotated_label_extent(; width, height = font_size, screen_angle, is_vertical_axis)
+        reach_toward_start = is_vertical_axis ? extent.after : extent.before
+        reach = max(reach, reach_toward_start - position * least_length)
+    end
+    return reach
+end
+
+# How far the baseline of an x tick label is from the axis' line beyond the label's font size, in pixels (measured
+# with Plotly 4.1.1).
+const PLOTLY_X_TICK_LABELS_BASELINE = 1
+
+# How far the end of a y tick label is from the axis' line, in pixels: half the line's width (Plotly's `labelStandoff`).
+const PLOTLY_Y_TICK_LABELS_END = 0.5
+
+# How far the baseline of a y tick label is below its tick, as a fraction of the label's font size (Plotly's
+# `MID_SHIFT`).
+const PLOTLY_Y_TICK_LABELS_BASELINE = 0.35
+
+# The center of the box of a tick label `width` pixels wide and `font_size` tall, drawn at a slanted `screen_angle`
+# (not 0, 90 or -90) beside an axis (vertical if `is_vertical_axis`). It is relative to the label's tick on the axis'
+# line, in screen pixels (x to the right, y down). Plotly puts a point of the label's baseline at a fixed offset from
+# its tick. This point is the start of the text for a positive angle on an x axis, and its end otherwise. Plotly then
+# rotates the label about the point half a font above this one.
+function slanted_tick_label_center(;
+    width::Real,
+    font_size::Real,
+    screen_angle::Real,
+    is_vertical_axis::Bool,
+)::NTuple{2, Float64}
+    @assert !(screen_angle in (-90, 0, 90))
+    if is_vertical_axis
+        pivot = (-PLOTLY_Y_TICK_LABELS_END, (PLOTLY_Y_TICK_LABELS_BASELINE - 0.5) * font_size)
+        text_sign = -1
+    else
+        pivot = (0.0, PLOTLY_X_TICK_LABELS_BASELINE + font_size / 2)
+        text_sign = screen_angle > 0 ? 1 : -1
+    end
+    half_text = text_sign * width / 2
+    return (pivot[1] + half_text * cosd(screen_angle), pivot[2] + half_text * sind(screen_angle))
+end
+
+# The shifts of a second box along the `step` (a unit vector in screen pixels) during which it is closer than the
+# `clearance` to a first box. Both boxes are `height` tall and drawn at the same slanted `screen_angle`. The first is
+# `first_width` wide around its `first_center`, and the second is `second_width` wide around its `second_center`. The
+# shifts form an open interval. This is `nothing` if the boxes are never that close.
+function slanted_boxes_overlap_shifts(;
+    first_center::NTuple{2, Real},
+    first_width::Real,
+    second_center::NTuple{2, Real},
+    second_width::Real,
+    height::Real,
+    screen_angle::Real,
+    step::NTuple{2, Real},
+    clearance::Real,
+)::Maybe{NTuple{2, Float64}}
+    along = (cosd(screen_angle), sind(screen_angle))
+    across = (-sind(screen_angle), cosd(screen_angle))
+    delta = second_center .- first_center
+    low = -Inf
+    high = Inf
+    for (direction, half_size) in
+        ((along, (first_width + second_width) / 2 + clearance), (across, height + clearance))
+        slope = sum(step .* direction)
+        @assert slope != 0
+        position = sum(delta .* direction)
+        first_end = (-half_size - position) / slope
+        second_end = (half_size - position) / slope
+        low = max(low, min(first_end, second_end))
+        high = min(high, max(first_end, second_end))
+    end
+    if low < high
+        return (low, high)
+    else
+        return nothing
+    end
+end
+
+# The shifts of the data of an axis during which a slanted tick label is closer than the `clearance` to a label beside
+# the start of the data. The axis is vertical if `is_vertical_axis`, and shows the `scaled_range`. A shift moves the
+# data away from the label. The label is `label_width` wide, drawn at the same angle as the tick labels, and centered at
+# `label_center`. This center is relative to the start of the data on the axis' line, in screen pixels (x to the
+# right, y down). Each tick label Plotly may pick is placed along the `least_length` of the data (a lower bound, as for
+# `add_labels!`).
+function slanted_tick_labels_overlap_shifts(
+    axis_configuration::AxisConfiguration,
+    scaled_range::Range;
+    is_vertical_axis::Bool,
+    least_length::Real,
+    label_center::NTuple{2, Real},
+    label_width::Real,
+    clearance::Real,
+)::Vector{NTuple{2, Float64}}
+    overlap_shifts = NTuple{2, Float64}[]
+    if axis_configuration.show_ticks
+        font_size = axis_configuration.ticks_font_size
+        screen_angle = axis_screen_ticks_angle(axis_configuration.ticks_angle, is_vertical_axis)
+        step = is_vertical_axis ? (0.0, -1.0) : (1.0, 0.0)
+        widths, positions = axis_ticks_candidates(axis_configuration.scale, scaled_range; font_size)
+        for (width, position) in zip(widths, positions)
+            tick_label_center =
+                slanted_tick_label_center(; width, font_size, screen_angle, is_vertical_axis) .+
+                (position * least_length) .* step
+            overlap = slanted_boxes_overlap_shifts(;
+                first_center = label_center,
+                first_width = label_width,
+                second_center = tick_label_center,
+                second_width = width,
+                height = font_size,
+                screen_angle,
+                step,
+                clearance,
+            )
+            if overlap !== nothing
+                push!(overlap_shifts, overlap)
+            end
+        end
+    end
+    return overlap_shifts
 end
 
 # Grow the `sides_content` to hold a group of labels beside a vertical (left) or horizontal (bottom) axis: each of the
@@ -3230,7 +3369,12 @@ end
 # The number of decimal places to show a single `value` with, which has no step to take them from: (up to) 3
 # significant digits, without trailing zeros.
 function single_value_places(value::Real)::Int
-    places = value == 0 ? 0 : max(0, 2 - floor(Int, log10(abs(value))))
+    return fewest_places(value, value == 0 ? 0 : max(0, 2 - floor(Int, log10(abs(value)))))
+end
+
+# The fewest decimal places, up to `places`, which show a `value` as rounding it to `places` would. These are the
+# `places` less the trailing zeros of the rounded value.
+function fewest_places(value::Real, places::Integer)::Int
     while places > 0 && round(value; digits = places - 1) == round(value; digits = places)
         places -= 1
     end
@@ -4127,6 +4271,7 @@ end
         mirrored::Bool = false
         n_annotations::Int = 0
         annotation_size::Maybe{AnnotationSize} = nothing
+        extra_data_gap::Int = 0
         dendogram_size::Maybe{Float32} = nothing
         pixel_length::Maybe{Float32} = nothing
     end
@@ -4141,12 +4286,14 @@ placed between the pairs; the two sub-graphs of a pair are adjacent, meeting at 
 must then be even.
 
 This also supports `n_annotations` (of the other axis) with `annotation_size` (along this axis). If the index is
-negative, it is the (negated) index of an annotation (of the other axis).
+negative, it is the (negated) index of an annotation (of the other axis). The `extra_data_gap` widens the gap between
+the annotations and the data beyond the annotations' own gap (e.g. so a tick label of the data's axis doesn't reach the
+annotations).
 
 If the `index` is 0, this is the dendogram graph (of the other axis) with `dendogram_size` (along this axis).
 
-The `graphs_gap`, `annotation_size` and `dendogram_size` are in pixels. The `pixel_length` is the length of the plot's
-area along this axis, in pixels, which turns them into fractions of the axis. It must be given to compute the
+The `graphs_gap`, `annotation_size`, `extra_data_gap` and `dendogram_size` are in pixels. The `pixel_length` is the
+length of the plot's area along this axis, in pixels, which turns them into fractions of the axis. It must be given to compute the
 sub-graph's domain.
 """
 @kwdef struct SubGraph
@@ -4156,6 +4303,7 @@ sub-graph's domain.
     mirrored::Bool = false
     n_annotations::Int = 0
     annotation_size::Maybe{AnnotationSize} = nothing
+    extra_data_gap::Int = 0
     dendogram_size::Maybe{Float32} = nothing
     pixel_length::Maybe{Float32} = nothing
 end
@@ -4192,6 +4340,7 @@ end
 function sub_graphs_overheads(;
     n_annotations::Integer = 0,
     annotation_size::Maybe{AnnotationSize} = nothing,
+    extra_data_gap::Integer = 0,
     dendogram_size::Integer = 0,
 )::Vector{Pair{String, Int}}
     overheads = Pair{String, Int}[]
@@ -4202,6 +4351,9 @@ function sub_graphs_overheads(;
             "$(n_annotations) annotations of $(annotation_size.size) + $(annotation_size.gap)" =>
                 n_annotations * (annotation_size.size + annotation_size.gap),
         )
+        if extra_data_gap > 0
+            push!(overheads, "gap of the annotations from the first tick label" => extra_data_gap)
+        end
     end
     if dendogram_size > 0
         push!(overheads, "dendogram" => dendogram_size)
@@ -4258,7 +4410,8 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
             start_graph_offset = 0.0
         else
             @assert sub_graph.annotation_size !== nothing
-            start_graph_offset = annotations_size
+            @assert sub_graph.pixel_length !== nothing
+            start_graph_offset = annotations_size + sub_graph.extra_data_gap / sub_graph.pixel_length
         end
 
         graphs_total_size = 1 - start_graph_offset - n_sub_graph_gaps(n_graphs, sub_graph.mirrored) * graphs_gap
