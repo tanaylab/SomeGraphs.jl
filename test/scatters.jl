@@ -224,10 +224,12 @@ nested_test("points") do
                     _fullLayout: {
                       xaxis: {
                         _length: width,
+                        range: [x_minimum, x_maximum],
                         l2p: (value) => ((value - x_minimum) / (x_maximum - x_minimum)) * width,
                       },
                       yaxis: {
                         _length: height,
+                        range: [y_minimum, y_maximum],
                         l2p: (value) => ((y_maximum - value) / (y_maximum - y_minimum)) * height,
                       },
                     },
@@ -251,8 +253,9 @@ nested_test("points") do
             return nothing
         end
 
-        # The script shows each label only while its point's trace is shown (a legend click hides a trace). Hiding or
-        # showing labels moves nothing.
+        # The script shows each label only while its point's trace is shown (a legend click hides a trace), without
+        # placing the labels again. It places them again only for a new figure, or for another data area (its size or
+        # its ranges).
         nested_test("hidden") do
             graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
             graph.data.points.colors.vector =
@@ -274,42 +277,60 @@ nested_test("points") do
                 const figure = $(figure_json);
                 const [x_minimum, x_maximum] = [$(x_range[1]), $(x_range[2])];
                 const [y_minimum, y_maximum] = [$(y_range[1]), $(y_range[2])];
-                function placed_updates() {
-                  const graph = {
-                    data: figure.data,
-                    layout: figure.layout,
-                    on: () => {},
-                    _fullLayout: {
-                      xaxis: {
-                        _length: $(plot_width),
-                        l2p: (value) => ((value - x_minimum) / (x_maximum - x_minimum)) * $(plot_width),
-                      },
-                      yaxis: {
-                        _length: $(plot_height),
-                        l2p: (value) => ((y_maximum - value) / (y_maximum - y_minimum)) * $(plot_height),
-                      },
-                    },
-                  };
+                let n_placements = 0;
+                const counted_place_point_labels = some_graphs_place_point_labels;
+                some_graphs_place_point_labels = (inputs) => {
+                  n_placements += 1;
+                  return counted_place_point_labels(inputs);
+                };
+                const x_axis = { _length: $(plot_width), range: [x_minimum, x_maximum] };
+                x_axis.l2p = (value) =>
+                  ((value - x_axis.range[0]) / (x_axis.range[1] - x_axis.range[0])) * x_axis._length;
+                const y_axis = { _length: $(plot_height), range: [y_minimum, y_maximum] };
+                y_axis.l2p = (value) =>
+                  ((y_axis.range[1] - value) / (y_axis.range[1] - y_axis.range[0])) * y_axis._length;
+                const graph = {
+                  data: figure.data,
+                  layout: figure.layout,
+                  on: () => {},
+                  _fullLayout: { xaxis: x_axis, yaxis: y_axis },
+                };
+                const steps = [];
+                function step() {
                   const updates = [];
                   some_graphs_place_labels(graph, { relayout: (graph, update) => updates.push(update) });
+                  steps.push([n_placements, updates]);
                   return updates;
                 }
+                step();
                 figure.data[$(hidden_trace)].visible = "legendonly";
-                const hidden_updates = placed_updates();
-                for (const [path, value] of Object.entries(hidden_updates[0])) {
+                for (const [path, value] of Object.entries(step()[0])) {
                   figure.layout.annotations[Number(path.match(/[0-9]+/)[0])].visible = value;
                 }
                 figure.data[$(hidden_trace)].visible = true;
-                const shown_updates = placed_updates();
-                console.log(JSON.stringify([hidden_updates, shown_updates]));
+                step();
+                x_axis.range = [x_minimum, (x_minimum + x_maximum) / 2];
+                step();
+                x_axis._length = $(plot_width) * 2;
+                step();
+                const labels_meta = Object.assign({}, graph.layout.meta.some_graphs_labels);
+                graph.layout = Object.assign({}, graph.layout, {
+                  meta: Object.assign({}, graph.layout.meta, { some_graphs_labels: labels_meta }),
+                });
+                step();
+                console.log(JSON.stringify(steps));
                 """
-            hidden_updates, shown_updates = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            steps = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
             first_annotation = meta["first_annotation"]
-            @test hidden_updates == [Dict(
+            # Placed once at first, then skipped while hiding and showing, then placed again for a zoom, a resize, and
+            # a new figure.
+            @test [step[1] for step in steps] == [1, 1, 1, 2, 3, 4]
+            @test steps[1][2] == []
+            @test steps[2][2] == [Dict(
                 "annotations[$(first_annotation + 1)].visible" => false,
                 "annotations[$(first_annotation + 3)].visible" => false,
             )]
-            @test shown_updates == [Dict(
+            @test steps[3][2] == [Dict(
                 "annotations[$(first_annotation + 1)].visible" => true,
                 "annotations[$(first_annotation + 3)].visible" => true,
             )]
