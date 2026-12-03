@@ -2929,7 +2929,7 @@ function SizesMapping(
 
     if scale_configuration.minimum !== nothing
         minimum_value = scale_configuration.minimum
-        is_minimum_clamped = any(values .< minimum_value)
+        is_minimum_clamped = any(<(minimum_value), values)
     else
         minimum_value = minimum(ranged_values)
         is_minimum_clamped = false
@@ -2937,7 +2937,7 @@ function SizesMapping(
 
     if scale_configuration.maximum !== nothing
         maximum_value = scale_configuration.maximum
-        is_maximum_clamped = any(values .> maximum_value)
+        is_maximum_clamped = any(>(maximum_value), values)
     else
         maximum_value = maximum(ranged_values)
         is_maximum_clamped = false
@@ -4110,7 +4110,7 @@ function collect_hidden_range!(
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
 )::Nothing
     if mask !== nothing && scale_configuration.include_hidden
-        collect_range!(range, scaled_values[.!mask])
+        collect_range!(range, scaled_values[map(!, mask)])
     end
     return nothing
 end

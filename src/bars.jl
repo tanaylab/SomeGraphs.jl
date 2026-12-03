@@ -918,7 +918,7 @@ function combined_mask(
     elseif series_mask === nothing
         return shared_mask
     else
-        return shared_mask .& series_mask
+        return map(&, shared_mask, series_mask)
     end
 end
 

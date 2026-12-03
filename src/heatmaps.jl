@@ -1869,7 +1869,7 @@ function all_entries_order(
     order::AbstractVector{<:Integer},
     mask::Union{AbstractVector{Bool}, BitVector},
 )::AbstractVector{<:Integer}
-    return vcat(findall(mask)[order], findall(.!mask))
+    return vcat(findall(mask)[order], findall(map(!, mask)))
 end
 
 # The tree of a side clustered without its hidden entries, extended to all the entries: the leaves renumbered back to
@@ -1885,7 +1885,7 @@ function all_entries_hclust(clusters::Hclust, mask::Union{AbstractVector{Bool}, 
     heights = copy(clusters.heights)
     top_height = isempty(heights) ? zero(eltype(heights)) : maximum(heights)
     root = isempty(heights) ? -shown_indices[1] : length(heights)
-    for hidden_index in findall(.!mask)
+    for hidden_index in findall(map(!, mask))
         merges = vcat(merges, [root -hidden_index])
         push!(heights, top_height)
         root = length(heights)
