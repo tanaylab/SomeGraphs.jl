@@ -90,11 +90,11 @@ function run_workload()::Nothing
     # An editor converts between the sizes of a heatmap's data area and of its cells. Python makes the sizes it passes
     # with the constructors, from its own numbers, or none for a dimension which isn't given.
     data_size = Core.invokelatest(PixelSize, heatmap.sizes.data.width, heatmap.sizes.data.height)
-    cell_size = Core.invokelatest(heatmap_cell_size, heatmap; data_size)  # NOLINT
-    Core.invokelatest(heatmap_data_size, heatmap; cell_size)  # NOLINT
+    cell_size = Core.invokelatest(heatmap_cell_size, heatmap; data_size)
+    Core.invokelatest(heatmap_data_size, heatmap; cell_size)
     for (width, height) in ((2.5, 3.5), (2.5, nothing), (nothing, 3.5))
         maybe_cell_size = Core.invokelatest(GenericSize{Union{Nothing, Float32}}, width, height)
-        Core.invokelatest(heatmap_data_size, heatmap; cell_size = maybe_cell_size)  # NOLINT
+        Core.invokelatest(heatmap_data_size, heatmap; cell_size = maybe_cell_size)
     end
 
     show_graph(bars_graph(; values = VectorValuesData(values)))
