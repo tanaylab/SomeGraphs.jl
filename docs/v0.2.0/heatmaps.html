@@ -1251,6 +1251,81 @@ other_graph.configuration.columns.dendogram_size = 60
 </article>
 <article>
 <details class="docstring" open="true">
+<summary id="SomeGraphs.Heatmaps.heatmap_data_size">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.heatmap_data_size">
+<code>SomeGraphs.Heatmaps.heatmap_data_size
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">heatmap_data_size(graph::HeatmapGraph; cell_size::GenericSize{&lt;:Maybe{&lt;:Real}})::MaybePixelSize
+</code>
+</pre>
+<p>The size in pixels of the data area of a heatmap 
+<code>graph
+</code> whose cells are of the 
+<code>cell_size
+</code> (in pixels, possibly less than one). The columns give the width, and the rows the height. Each is the cell&#39;s size times the number of the side&#39;s shown entries, plus the gaps between its groups, rounded up. A 
+<code>nothing
+</code> dimension stays 
+<code>nothing
+</code>.
+</p>
+<p>Set the result as the figure&#39;s 
+<code>data_size
+</code> to show the cells at this size. Compute it again whenever the shown entries or their groups change:
+</p>
+<pre>
+<code class="language-julia hljs">graph.configuration.figure.data_size = heatmap_data_size(graph; cell_size = GenericSize(; width = 0.5, height = 10.0))
+</code>
+</pre>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Heatmaps.heatmap_cell_size">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.heatmap_cell_size">
+<code>SomeGraphs.Heatmaps.heatmap_cell_size
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">heatmap_cell_size(graph::HeatmapGraph; data_size::PixelSize)::GenericSize{Float32}
+</code>
+</pre>
+<p>The size in pixels of the cells of a heatmap 
+<code>graph
+</code> whose data area is of the 
+<code>data_size
+</code>, the reverse of 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.heatmap_data_size">
+<code>heatmap_data_size
+</code>
+</a>. The columns give the width, and the rows the height. Each is what the gaps between the side&#39;s groups leave of the data area, divided by the number of the side&#39;s shown entries.
+</p>
+<p>For example, the size of the cells of the graph as it was last shown:
+</p>
+<pre>
+<code class="language-julia hljs">data_rectangle = graph.sizes.data
+cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width, data_rectangle.height))
+</code>
+</pre>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
 <summary id="SomeGraphs.Heatmaps.HeatmapLinkage">
 <a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapLinkage">
 <code>SomeGraphs.Heatmaps.HeatmapLinkage
@@ -1315,12 +1390,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='jrh38zDdgx' class='' style=';'>
+<div id='wIL0ERmPo4' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("jrh38zDdgx")
+    const PLOT = document.getElementById("wIL0ERmPo4")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["B\u003cbr>X","B\u003cbr>Y","B\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,3.5],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1351,12 +1426,12 @@ using PlotlyDocumenter
 to_documenter(flipped.fig)
 </code>
 </pre>
-<div id='9jbb4Gm8Pc' class='' style=';'>
+<div id='7nGP7hKE7O' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("9jbb4Gm8Pc")
+    const PLOT = document.getElementById("7nGP7hKE7O")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["X\u003cbr>A","X\u003cbr>B","X\u003cbr>C","X\u003cbr>D"],["Y\u003cbr>A","Y\u003cbr>B","Y\u003cbr>C","Y\u003cbr>D"],["Z\u003cbr>A","Z\u003cbr>B","Z\u003cbr>C","Z\u003cbr>D"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,3.5,4.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAgD8AAKBAAABAQAAAAEAAAIBAAAAAQAAAQEAAAEBAAACAPwAAgEAAAABA","dtype":"f4","shape":"4,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":23,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1387,12 +1462,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BnCAnsXqjW' class='' style=';'>
+<div id='BxH4Vzw60X' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BnCAnsXqjW")
+    const PLOT = document.getElementById("BxH4Vzw60X")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["X\u003cbr>A","X\u003cbr>B","X\u003cbr>C","X\u003cbr>D"],["Y\u003cbr>A","Y\u003cbr>B","Y\u003cbr>C","Y\u003cbr>D"],["Z\u003cbr>A","Z\u003cbr>B","Z\u003cbr>C","Z\u003cbr>D"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,3.5,4.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAgD8AAKBAAABAQAAAAEAAAIBAAAAAQAAAQEAAAEBAAACAPwAAgEAAAABA","dtype":"f4","shape":"4,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":23,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1435,12 +1510,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='MY7HFtYF0v' class='' style=';'>
+<div id='xMeYSo6SIu' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("MY7HFtYF0v")
+    const PLOT = document.getElementById("xMeYSo6SIu")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["B\u003cbr>X","B\u003cbr>Y","B\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,3.5],"xaxis":"x2","y":[0.5,1.5,2.5,3.5,4.5],"yaxis":"y2","z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}},{"customdata":["X","Y","Z"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["black","darkgray","lightgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3"],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","x":[1.0,1.0,1.0,1.0],"y":["1","2","3","4"],"yaxis":"y2"}], "layout": {"annotations":[{"font":{"size":12},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":62,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"domain":[0.0,0.025477707386016846],"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.02866242080926895,1.0],"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,1.0],"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1485,12 +1560,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='0HL5ol2oEl' class='' style=';'>
+<div id='2TjGoOs8xH' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("0HL5ol2oEl")
+    const PLOT = document.getElementById("2TjGoOs8xH")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>Z","A\u003cbr>X","A\u003cbr>Y"],["B\u003cbr>Z","B\u003cbr>X","B\u003cbr>Y"],["C\u003cbr>Z","C\u003cbr>X","C\u003cbr>Y"],["D\u003cbr>Z","D\u003cbr>X","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,3.5],"xaxis":"x2","y":[0.5,1.5,2.5,3.5,4.5],"yaxis":"y2","z":{"bdata":"AACgQAAAgEAAAEBAAAAAQAAAgEAAAEBAAAAAQAAAgD8AAIA/AAAAQAAAQEAAAIBA","dtype":"f4","shape":"3,4"}},{"customdata":["Z","X","Y"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["lightgray","black","darkgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","x":["1","2","3"],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","x":[1.0,1.0,1.0,1.0],"y":["1","2","3","4"],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","x":[0.0,1.7320508,1.7320508,0.0,null,0.0,1.7320508,1.7320508,0.0,null,1.7320508,4.8989797,4.8989797,1.7320508,null],"xaxis":"x3","y":[1.0,1.0,2.0,2.0,null,3.0,3.0,4.0,4.0,null,1.5,1.5,3.5,3.5,null],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","x":[1.0,1.0,2.0,2.0,null,1.5,1.5,3.0,3.0,null],"xaxis":"x2","y":[0.0,2.0,2.0,0.0,null,2.0,5.2915025,5.2915025,0.0,null],"yaxis":"y3"}], "layout": {"annotations":[{"font":{"size":12},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":62,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"domain":[0.0,0.025477707386016846],"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.02866242080926895,0.8726114630699158],"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["Z","X","Y"],"tickvals":[1,2,3],"zeroline":false},"xaxis3":{"automargin":true,"domain":[0.8726114630699158,1.0],"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,0.7994987517595291],"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis3":{"automargin":true,"domain":[0.7994987517595291,1.0],"range":[0.0,5.2915025],"showgrid":false,"showticklabels":false,"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1537,12 +1612,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='hKZ2bt5StN' class='' style=';'>
+<div id='FIcKFnKHzu' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("hKZ2bt5StN")
+    const PLOT = document.getElementById("FIcKFnKHzu")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","","A\u003cbr>Z","A\u003cbr>Y"],["B\u003cbr>X","","B\u003cbr>Z","B\u003cbr>Y"],["","","",""],["C\u003cbr>X","","C\u003cbr>Z","C\u003cbr>Y"],["D\u003cbr>X","","D\u003cbr>Z","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,1.5285715,2.5285714,3.5285714],"xaxis":"x2","y":[0.5,1.5,2.5,2.5675676,3.5675676,4.5675673],"yaxis":"y2","z":{"bdata":"AACAQAAAQEAAAMB/AAAAQAAAgD8AAMB/AADAfwAAwH8AAMB/AADAfwAAoEAAAIBAAADAfwAAQEAAAABAAACAPwAAAEAAAMB/AABAQAAAgEA=","dtype":"f4","shape":"4,5"}},{"customdata":["X","Z","Y"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["black","lightgray","darkgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","width":1,"x":[1.0,2.0285716,3.0285716],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","width":1,"x":[1.0,1.0,1.0,1.0],"y":[1.0,2.0,3.0675676,4.067568],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","x":[0.0,1.7320508,1.7320508,0.0,null,0.0,1.7320508,1.7320508,0.0,null,1.7320508,4.8989797,4.8989797,1.7320508,null],"xaxis":"x3","y":[1.0,1.0,2.0,2.0,null,3.0675676,3.0675676,4.067568,4.067568,null,1.5,1.5,3.5675678,3.5675678,null],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","x":[2.0285716,2.0285716,3.0285716,3.0285716,null,1.0,1.0,2.5285716,2.5285716,null],"xaxis":"x2","y":[0.0,4.8989797,4.8989797,0.0,null,0.0,4.8989797,4.8989797,4.8989797,null],"yaxis":"y3"}], "layout": {"annotations":[{"font":{"size":12},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":62,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":1.5,"x1":1.5285714287310839,"xref":"x2","y0":0.0,"y1":0.7994987517595291,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":0.0,"x1":0.8726114630699158,"xref":"paper","y0":2.5,"y1":2.567567564547062,"yref":"y2"}],"showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"domain":[0.0,0.025477707386016846],"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.02866242080926895,0.8726114630699158],"range":[0.5,3.5285716],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["X","Z","Y"],"tickvals":[1.0,2.0285716,3.0285716],"zeroline":false},"xaxis3":{"automargin":true,"domain":[0.8726114630699158,1.0],"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,0.7994987517595291],"range":[0.5,4.567568],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1.0,2.0,3.0675676,4.067568],"zeroline":false},"yaxis3":{"automargin":true,"domain":[0.7994987517595291,1.0],"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1580,12 +1655,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='3fBKkopKOO' class='' style=';'>
+<div id='v9dglMM0pJ' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("3fBKkopKOO")
+    const PLOT = document.getElementById("v9dglMM0pJ")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>W","A\u003cbr>U","","A\u003cbr>V","","A\u003cbr>Z","","A\u003cbr>X","A\u003cbr>Y"],["B\u003cbr>W","B\u003cbr>U","","B\u003cbr>V","","B\u003cbr>Z","","B\u003cbr>X","B\u003cbr>Y"],["C\u003cbr>W","C\u003cbr>U","","C\u003cbr>V","","C\u003cbr>Z","","C\u003cbr>X","C\u003cbr>Y"],["D\u003cbr>W","D\u003cbr>U","","D\u003cbr>V","","D\u003cbr>Z","","D\u003cbr>X","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,2.5091186,3.5091186,3.5547113,4.5547113,4.56383,5.56383,6.56383],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACgQAAAgEAAAEBAAAAAQAAAgEAAAEBAAAAAQAAAgD8AAMB/AADAfwAAwH8AAMB/AACAPwAAAEAAAEBAAACAQAAAwH8AAMB/AADAfwAAwH8AAIA/AAAAQAAAQEAAAIBAAADAfwAAwH8AAMB/AADAfwAAAEAAAEBAAACAQAAAoEAAAIBAAABAQAAAAEAAAIA/","dtype":"f4","shape":"9,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":2.5,"x1":2.5091185411438346,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":3.5091185411438346,"x1":3.55471124779433,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":4.55471124779433,"x1":4.563829788938165,"y0":0.0,"y1":1.0,"yref":"paper"}],"showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.5,6.56383],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["W","U","V","Z","X","Y"],"tickvals":[1.0,2.0,3.0091186,4.0547113,5.06383,6.06383],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1623,12 +1698,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BHx4Cmqi1n' class='' style=';'>
+<div id='3I8kH6FnsJ' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BHx4Cmqi1n")
+    const PLOT = document.getElementById("3I8kH6FnsJ")
     const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","x":[0.5,1.5,2.5,3.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAAEAAAIA/AACAPwAAQEAAAIBAAACgQAAAQEAAAABA","dtype":"f4","shape":"3,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"xaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12},"ticktext":["A","C","D"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
@@ -1718,6 +1793,18 @@ to_documenter(graph.fig)
 <li>
 <a href="heatmaps.html#SomeGraphs.Heatmaps.TreeSource">
 <code>SomeGraphs.Heatmaps.TreeSource
+</code>
+</a>
+</li>
+<li>
+<a href="heatmaps.html#SomeGraphs.Heatmaps.heatmap_cell_size">
+<code>SomeGraphs.Heatmaps.heatmap_cell_size
+</code>
+</a>
+</li>
+<li>
+<a href="heatmaps.html#SomeGraphs.Heatmaps.heatmap_data_size">
+<code>SomeGraphs.Heatmaps.heatmap_data_size
 </code>
 </a>
 </li>
