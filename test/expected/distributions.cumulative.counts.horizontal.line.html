@@ -112,7 +112,8 @@ Plotly.newPlot(
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
 //
 // It places the labels of the points again after every render, for the plot area as Plotly draws it, from what the
-// layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'.
+// layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'. Each label is
+// shown only while its point's trace is shown.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
@@ -1057,7 +1058,8 @@ return [ax_per_label, ay_per_label];
 }
 
 // Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and domains,
-// which Plotly may have widened or narrowed), and move their annotations only if any offset changed.
+// which Plotly may have widened or narrowed), and move their annotations only if any offset changed. Show each label
+// only while its point's trace is shown (a legend click hides a trace). Hiding a label doesn't move the others.
 function some_graphs_place_labels(graph, plotly) {
 const meta = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_LABELS_KEY];
 const full_layout = graph._fullLayout;
@@ -1102,6 +1104,13 @@ ax_per_label.forEach((ax, label_index) => {
 const ay = ay_per_label[label_index];
 const annotation_index = meta.first_annotation + label_index;
 const annotation = annotations[annotation_index] || {};
+if (meta.trace_per_label) {
+const trace = graph.data[meta.trace_per_label[label_index]] || {};
+const is_visible = trace.visible !== "legendonly" && trace.visible !== false;
+if ((annotation.visible ?? true) !== is_visible) {
+update["annotations[" + annotation_index + "].visible"] = is_visible;
+}
+}
 if (meta.has_line) {
 if (annotation.ax !== ax || annotation.ay !== ay) {
 update["annotations[" + annotation_index + "].ax"] = ax;

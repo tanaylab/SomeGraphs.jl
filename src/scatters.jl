@@ -1217,14 +1217,20 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )
     end
 
-    # The color of each point is needed only for its label.
+    # The color and the trace of each point are needed only for its label.
     label_directions = points.label_directions
-    color_per_point = if label_directions !== nothing && any(direction -> direction !== nothing, label_directions)
-        Vector{Maybe{String}}(nothing, length(points_xs))
-    else
-        nothing
-    end
-    push_points_traces!(; traces, scaled_points_xs, scaled_points_ys, configured_points, points_hovers, color_per_point)
+    has_labels = label_directions !== nothing && any(direction -> direction !== nothing, label_directions)
+    color_per_point = has_labels ? Vector{Maybe{String}}(nothing, length(points_xs)) : nothing
+    trace_per_point = has_labels ? fill(Int32(-1), length(points_xs)) : nothing
+    push_points_traces!(;
+        traces,
+        scaled_points_xs,
+        scaled_points_ys,
+        configured_points,
+        points_hovers,
+        color_per_point,
+        trace_per_point,
+    )
 
     if edges_points !== nothing && graph.configuration.edges_over_points
         push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges)
@@ -1393,12 +1399,14 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )
         ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
         if kind === ScriptedFigure
+            @assert trace_per_point !== nothing
             set_layout_point_labels_meta!(
                 final_layout;
                 graph,
                 scaled_points_xs,
                 scaled_points_ys,
                 label_indices,
+                trace_per_point,
                 markers,
                 placement_inputs,
             )
@@ -1630,7 +1638,8 @@ function push_edge_traces!(;
 end
 
 # Push the traces of the points. If `color_per_point` is given, it gets the color which Plotly draws for each point,
-# unless the point's color is a number on a color scale (see `point_label_colors`).
+# unless the point's color is a number on a color scale (see `point_label_colors`). If `trace_per_point` is given, it
+# gets the (0-based) index of the trace which draws each shown point.
 function push_points_traces!(;
     traces::AbstractVector{GenericTrace},
     scaled_points_xs::ScaledData,
@@ -1638,6 +1647,7 @@ function push_points_traces!(;
     configured_points::ConfiguredScatters,
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
     color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
+    trace_per_point::Maybe{AbstractVector{Int32}} = nothing,
 )::Nothing
     if configured_points.colors.final_colors_values !== nothing && (
         configured_points.colors.colors_configuration.palette isa CategoricalColors ||
@@ -1699,6 +1709,7 @@ function push_points_traces!(;
                     points_hovers,
                     configured_points,
                     color_per_point,
+                    trace_per_point,
                     mask,
                     name = colors_names[color_index],
                     color = colors[color_index],
@@ -1714,6 +1725,7 @@ function push_points_traces!(;
             points_hovers,
             configured_points,
             color_per_point,
+            trace_per_point,
             mask = configured_points.mask,
             name = nothing,
             color = prefer_data(
@@ -1733,6 +1745,7 @@ function push_points_trace!(;
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
     configured_points::ConfiguredScatters,
     color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
+    trace_per_point::Maybe{AbstractVector{Int32}} = nothing,
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
     name::Maybe{AbstractString},
     color::Maybe{Union{AbstractString, AbstractVector{<:Real}, AbstractVector{<:AbstractString}}},
@@ -1832,8 +1845,22 @@ function push_points_trace!(;
         )::GenericTrace{Dict{Symbol, Any}}
     end
 
+    # Record the trace just pushed as the trace of the points of the `part_mask`.
+    function record_trace!(part_mask::Maybe{Union{AbstractVector{Bool}, BitVector}})::Nothing
+        if trace_per_point !== nothing
+            trace_index = Int32(length(traces) - 1)
+            for index in eachindex(trace_per_point)
+                if prefer_data(part_mask, index, true)
+                    trace_per_point[index] = trace_index
+                end
+            end
+        end
+        return nothing
+    end
+
     if !any(is_clamped_per_point)
         push!(traces, part_trace(mask, false))
+        record_trace!(mask)
     else
         unclamped_mask = .!is_clamped_per_point
         if mask !== nothing
@@ -1841,6 +1868,7 @@ function push_points_trace!(;
         end
         if any(unclamped_mask) || !show_in_legend
             push!(traces, part_trace(unclamped_mask, false))
+            record_trace!(unclamped_mask)
         else
             # All the points are clamped, so the legend entry is a trace of its own, with no points.
             push!(
@@ -1863,6 +1891,7 @@ function push_points_trace!(;
             )
         end
         push!(traces, part_trace(is_clamped_per_point, true))
+        record_trace!(is_clamped_per_point)
     end
 
     return nothing
@@ -4133,13 +4162,15 @@ end
 # Record in the `layout`'s `meta` what the browser script needs to place the labels again, for the plot area as Plotly
 # draws it (see `place_point_labels`). This must be called before `push_point_labels_annotations!`, since it records the
 # (0-based) index of the first label's annotation. Each label has its point (scaled values), its direction, its box's
-# size and its standoff (pixels). Each marker has its center (scaled values) and its radius (pixels).
+# size and its standoff (pixels), and the (0-based) index of its point's trace (from the `trace_per_point`), whose
+# visibility it follows. Each marker has its center (scaled values) and its radius (pixels).
 function set_layout_point_labels_meta!(
     layout::Layout;
     graph::PointsGraph,
     scaled_points_xs::ScaledData,
     scaled_points_ys::ScaledData,
     label_indices::AbstractVector{<:Integer},
+    trace_per_point::AbstractVector{Int32},
     markers::ScatterMarkers,
     placement_inputs::NamedTuple,
 )::Nothing
@@ -4156,6 +4187,7 @@ function set_layout_point_labels_meta!(
         "width_per_label" => placement_inputs.width_per_label,
         "height_per_label" => placement_inputs.height_per_label,
         "standoff_per_label" => placement_inputs.standoff_per_label,
+        "trace_per_label" => Int32[trace_per_point[index] for index in label_indices],
         "x_per_marker" => markers.xs,
         "y_per_marker" => markers_ys,
         "radius_per_marker" => markers.radii,

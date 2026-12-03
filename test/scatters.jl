@@ -251,6 +251,71 @@ nested_test("points") do
             return nothing
         end
 
+        # The script shows each label only while its point's trace is shown (a legend click hides a trace). Hiding or
+        # showing labels moves nothing.
+        nested_test("hidden") do
+            graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
+            graph.data.points.colors.vector =
+                ["Foo", "Bar", "Bar", "Foo", "Foo", "Bar", "Foo", "Bar", "Bar", "Bar", "Foo"]
+            figure_json = graph_to_json(graph; kind = ScriptedFigure)
+            layout = JSON.parse(figure_json)["layout"]
+            meta = layout["meta"]["some_graphs_labels"]
+            trace_per_label = meta["trace_per_label"]
+            @test trace_per_label[1] == trace_per_label[3] == trace_per_label[5]
+            @test trace_per_label[2] == trace_per_label[4] != trace_per_label[1]
+            hidden_trace = trace_per_label[2]
+            margin = layout["margin"]
+            plot_width = 500 - margin["l"] - margin["r"]
+            plot_height = 400 - margin["t"] - margin["b"]
+            x_range = layout["xaxis"]["range"]
+            y_range = layout["yaxis"]["range"]
+            program = """
+                $(SOME_GRAPHS_SCRIPT)
+                const figure = $(figure_json);
+                const [x_minimum, x_maximum] = [$(x_range[1]), $(x_range[2])];
+                const [y_minimum, y_maximum] = [$(y_range[1]), $(y_range[2])];
+                function placed_updates() {
+                  const graph = {
+                    data: figure.data,
+                    layout: figure.layout,
+                    on: () => {},
+                    _fullLayout: {
+                      xaxis: {
+                        _length: $(plot_width),
+                        l2p: (value) => ((value - x_minimum) / (x_maximum - x_minimum)) * $(plot_width),
+                      },
+                      yaxis: {
+                        _length: $(plot_height),
+                        l2p: (value) => ((y_maximum - value) / (y_maximum - y_minimum)) * $(plot_height),
+                      },
+                    },
+                  };
+                  const updates = [];
+                  some_graphs_place_labels(graph, { relayout: (graph, update) => updates.push(update) });
+                  return updates;
+                }
+                figure.data[$(hidden_trace)].visible = "legendonly";
+                const hidden_updates = placed_updates();
+                for (const [path, value] of Object.entries(hidden_updates[0])) {
+                  figure.layout.annotations[Number(path.match(/[0-9]+/)[0])].visible = value;
+                }
+                figure.data[$(hidden_trace)].visible = true;
+                const shown_updates = placed_updates();
+                console.log(JSON.stringify([hidden_updates, shown_updates]));
+                """
+            hidden_updates, shown_updates = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            first_annotation = meta["first_annotation"]
+            @test hidden_updates == [Dict(
+                "annotations[$(first_annotation + 1)].visible" => false,
+                "annotations[$(first_annotation + 3)].visible" => false,
+            )]
+            @test shown_updates == [Dict(
+                "annotations[$(first_annotation + 1)].visible" => true,
+                "annotations[$(first_annotation + 3)].visible" => true,
+            )]
+            return nothing
+        end
+
         # The script's placement gives the same offsets as SomeGraphs' for the same inputs, for every direction.
         nested_test("parity") do
             directions = collect(instances(LabelDirection))
