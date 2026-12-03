@@ -1486,9 +1486,10 @@ end
 # The ticks Plotly draws for a `scale` whose (scaled) values are in the `scaled_range`, when it aims at `n_ticks` ticks:
 # their scaled values, and their labels as far as their widths are concerned. This holds for a color bar and for an
 # axis. For a `Log10Base` scale they follow Plotly's rules for a log axis (see `log10_plotly_ticks`). For the rest,
-# Plotly picks the ticks of a linear axis (a step of 2, 5 or 10 times a power of 10). It shows each value with the
-# step's decimals, less any trailing zeros. Each label is the wider of its plain and its SI form, since the form Plotly
-# picks isn't known. With `ticks_digits`, each label is the value with these digits instead. Negative values have
+# Plotly picks the ticks of a linear axis (a step of 2, 5 or 10 times a power of 10). It shows each value with 2 more
+# decimals than the step's leading digit needs, less any trailing zeros. In its SI form, every label of the axis has the
+# same power of 1000, from the larger end of the range (see `LINEAR_SI_SUFFIXES`). Each label is the wider of its plain
+# and its SI form. With `ticks_digits`, each label is the value with these digits instead. Negative values have
 # Plotly's minus sign. The labels are `font_size` pixels.
 function plotly_ticks(
     scale::ScaleConfiguration,
@@ -1513,19 +1514,31 @@ function plotly_ticks(
         power = floor(Int, log10(rough_step))
         multiplier = rough_step / exp10(power)
         step = (multiplier < 2 ? 2 : multiplier < 5 ? 5 : 10) * exp10(power)
-        places = max(0, -floor(Int, log10(step)))
+        places = 2 - floor(Int, log10(step) + 0.01)  # Plotly's `tickround`, which may be negative.
         first_index = ceil(Int, scaled_range.minimum / step - 1e-9)
         last_index = floor(Int, scaled_range.maximum / step + 1e-9)
         values = Float64[index * step for index in first_index:last_index]
     end
 
-    si_scale = ScaleConfiguration(; log_base = Log10Base)
+    largest = max(abs(scaled_range.minimum), abs(scaled_range.maximum))
+    range_exponent = largest == 0 ? 0 : floor(Int, log10(largest) + 0.01)
+    si_thousands = range_exponent > 3 ? round(Int, (range_exponent - 1) / 3) : 0
+    if si_thousands > length(LINEAR_SI_SUFFIXES)
+        si_thousands = 0
+    end
+
     ticks_digits = scale.ticks_digits
     labels = String[]
     for value in values
         if ticks_digits === nothing
-            plain = decimal_text(value, fewest_places(value, places))
-            si = abs(value) >= 1000 ? scale_value_label(si_scale, value, places) : plain
+            plain = decimal_text(value, fewest_places(value, max(0, places)))
+            if si_thousands > 0 && value != 0
+                mantissa = value / exp10(3 * si_thousands)
+                mantissa_places = fewest_places(mantissa, max(0, places + 3 * si_thousands))
+                si = decimal_text(mantissa, mantissa_places) * LINEAR_SI_SUFFIXES[si_thousands]
+            else
+                si = plain
+            end
             label = text_width(si) > text_width(plain) ? si : plain
         else
             label = decimal_text(value, ticks_digits)
@@ -3345,6 +3358,10 @@ end
 
 # The SI suffixes for the powers of 1000, as used by Plotly log axes (with `exponentformat = "SI"`).
 const SI_SUFFIXES = ("k", "M", "G", "T", "P", "E")
+
+# The SI suffixes for the powers of 1000, as used by Plotly linear axes, up to 10^12. Their default `exponentformat` is
+# "B", which writes "B" for 10^9. Beyond 10^14 they write powers of 10 instead.
+const LINEAR_SI_SUFFIXES = ("k", "M", "B", "T")
 
 # The label of a `value` shown by an entry of a legend of sizes, or by a tick of a color bar: with `places` decimal
 # places, and with SI suffixes for a `Log10Base` scale.

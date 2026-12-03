@@ -588,6 +588,20 @@ nested_test("utilities") do
                 @test maximum(widths) == widest(["100000", "120000"])
             end
 
+            # Kaleido drew "10k", "10.05k", ..., "10.4k". An SI label with decimals is wider than the plain one.
+            nested_test("si") do
+                scaled_range = Range(; minimum = 10000, maximum = 10400)
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font_size = 12) ==
+                      ["10000", "10.05k", "10100", "10.15k", "10200", "10.25k", "10300", "10.35k", "10400"]
+            end
+
+            # Beyond 10^14, Plotly writes powers of 10. The plain labels are wider, so they are the estimate.
+            nested_test("huge") do
+                scaled_range = Range(; minimum = 0, maximum = 1e16)
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font_size = 12) ==
+                      ["0", "5000000000000000", "10000000000000000"]
+            end
+
             nested_test("font_size") do
                 scaled_range = Range(; minimum = 0, maximum = 123456)
                 widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 20)
