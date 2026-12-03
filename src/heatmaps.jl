@@ -1073,8 +1073,8 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         hoverongaps = false,
         coloraxis = plotly_axis("color", 1),
     )::GenericTrace{Dict{Symbol, Any}}
-    # Set in the fields, since `heatmap` (and indexing the trace) would take the keys of a `Dict` as the path of a nested
-    # attribute. The trace was made with the matrix, so it already holds the `transpose` a Julia matrix needs.
+    # Set in the fields, since `heatmap` (and indexing the trace) would take the keys of a `Dict` as the path of a
+    # nested attribute. The trace was made with the matrix, so it already holds the `transpose` a Julia matrix needs.
     heatmap_trace.fields[:z] = binary_matrix(expanded_z)
     if scripted_hovers !== nothing
         heatmap_trace.fields[:meta] = scripted_hovers.meta
