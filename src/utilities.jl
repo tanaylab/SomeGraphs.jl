@@ -3795,20 +3795,22 @@ function end_diagonal_band_point(
     end
 end
 
+# The distance between a diagonal band and the X = Y line, in plotted values, for a band at the `offset` (in the data's
+# units). On a log axis the plotted values are `log((value + regularization) * scale)`, so a multiplicative offset is
+# `log(offset)` whatever the percent's scale. On a linear axis they are `value * scale + regularization`, so an
+# additive offset is scaled too.
 function scale_axis_offset(scale_configuration::ScaleConfiguration, offset::Real)::Real
-    if scale_configuration.percent
-        scale = 100.0
-    else
-        scale = 1.0
-    end
-
     if scale_configuration.log_base === Log10Base
-        return log10(offset * scale)
+        return log10(offset)
     elseif scale_configuration.log_base === Log2Base
-        return log2(offset * scale)
+        return log2(offset)
     else
         @assert scale_configuration.log_base === nothing
-        return offset
+        if scale_configuration.percent
+            return offset * 100
+        else
+            return offset
+        end
     end
 end
 

@@ -51,11 +51,14 @@ nested_test("utilities") do
         @test plotly_axis_value(ScaleConfiguration(), nothing; is_plotly_log = false) === nothing
     end
 
-    # A percent scale takes its log after converting the offset to percents.
+    # A log offset is a fold, which a percent scale doesn't change. A linear offset is scaled to percents.
     nested_test("scale_axis_offset") do
         scale_axis_offset = SomeGraphs.Utilities.scale_axis_offset
-        @test scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log10Base), 0.1) ≈ 1.0
+        @test scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log10Base), 10.0) ≈ 1.0
         @test scale_axis_offset(ScaleConfiguration(; log_base = Log10Base), 10.0) ≈ 1.0
+        @test scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log2Base), 8.0) ≈ 3.0
+        @test scale_axis_offset(ScaleConfiguration(; percent = true), 0.25) ≈ 25.0
+        @test scale_axis_offset(ScaleConfiguration(), 0.25) ≈ 0.25
     end
 
     nested_test("scale_axis_values") do

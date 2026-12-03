@@ -981,6 +981,13 @@ nested_test("points") do
                 test_html(graph, "points.diagonal.width.html")
                 return nothing
             end
+
+            nested_test("percent") do
+                graph.configuration.x_axis.scale.percent = true
+                graph.configuration.y_axis.scale.percent = true
+                test_html(graph, "points.diagonal.percent.html")
+                return nothing
+            end
         end
 
         nested_test("left") do
@@ -1258,6 +1265,13 @@ nested_test("points") do
                         graph.configuration.diagonal_bands.high.line.color = "blue"
 
                         test_html(graph, "points.$(log_name).diagonal.fill.html")
+                        return nothing
+                    end
+
+                    nested_test("percent") do
+                        graph.configuration.x_axis.scale.percent = true
+                        graph.configuration.y_axis.scale.percent = true
+                        test_html(graph, "points.$(log_name).diagonal.percent.html")
                         return nothing
                     end
                 end

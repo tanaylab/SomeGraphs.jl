@@ -277,9 +277,9 @@ Using the `vertical_bands`, `horizontal_bands` and/or `diagonal_bands` you can p
 `diagonal_bands` can only be used if both axes are linear or both axes are in (the same) log scale, and both axes have
 the same `percent`. They are parallel to
 the X = Y line. For linear axes, the offset is additive, (Y = X + offset). For log scale axes, the offset is
-multiplicative (Y = X * offset), and the offset must be positive. This is a rare case where we must break orthogonality
-between flags, as switching between linear and log scales must be accompanied by patching the diagonal band offsets to
-match.
+multiplicative (Y = X * offset), and the offset must be positive. The offset is in the data's units, as given before a
+`percent` scales them. This is a rare case where we must break orthogonality between flags, as switching between linear
+and log scales must be accompanied by patching the diagonal band offsets to match.
 
 If `same_scale` is set, one unit has the same length on both axes, also when the figure is resized interactively. Plotly
 keeps it by widening the range of an axis without an explicit range (only its computed side, if one bound is given), or
