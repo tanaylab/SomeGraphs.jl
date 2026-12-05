@@ -1,6 +1,7 @@
 # Compile the common uses of the graphs when the package is precompiled, so that their first use in a session is fast.
 module Workloads
 
+using OrderedCollections
 using PrecompileTools
 
 using ..Bars
@@ -15,6 +16,7 @@ import ..Common.graph_to_image
 import ..Common.graph_to_json
 import ..Common.stop_kaleido
 import ..Common.visit_graph_parts
+import ..Validations.Maybe
 
 # Convert the `graph` into each format a user shows it in: plain and scripted JSON (an interactive figure), a small and
 # a standalone HTML page, and SVG and PNG images. Then read all its fields (see `read_graph_fields`).
@@ -62,6 +64,31 @@ function run_workload()::Nothing
     sized_points.configuration.figure.data_size = MaybePixelSize(; width = 300, height = 300)
     graph_to_json(sized_points)
     graph_to_json(sized_points)
+
+    # Categorical points with labels and diagonal bands, as a differential expression graph has. The palette has no
+    # title, and the axes show percents on a log scale, with the same scale.
+    labeled_points = points_graph(; x = VectorValuesData(values ./ 1000), y = VectorValuesData(values ./ 500))
+    put_vector_data!(Core.invokelatest(points_colors_vector_fields, labeled_points), ["a", "b", "a"])
+    put_vector_names_data!(Core.invokelatest(points_entities, labeled_points), names)
+    labeled_points.data.points.label_directions =
+        Maybe{LabelDirection}[AwayFromRisingDiagonalDirection, nothing, AwayFromRisingDiagonalDirection]
+    configuration = labeled_points.configuration
+    configuration.points.colors.palette = OrderedDict("a" => "red", "b" => "blue")
+    configuration.points.colors.legend.show = true
+    configuration.same_scale = true
+    for axis in (configuration.x_axis, configuration.y_axis)
+        axis.scale.log_base = Log10Base
+        axis.scale.log_regularization = 1e-5
+        axis.scale.percent = true
+        axis.scale.ticks_digits = 3
+        axis.scale.minimum = 0
+        axis.scale.maximum = 0.01
+    end
+    configuration.diagonal_bands.low.offset = 0.125
+    configuration.diagonal_bands.low.line.style = DashLine
+    configuration.diagonal_bands.middle.offset = 1
+    configuration.diagonal_bands.high.offset = 8
+    show_graph(labeled_points)
 
     heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
     heatmap.configuration.rows.order_source = OptimalTreeReorder

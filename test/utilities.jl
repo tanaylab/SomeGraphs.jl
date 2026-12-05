@@ -639,6 +639,41 @@ nested_test("utilities") do
             end
         end
 
+        # An axis without ticks has no tick labels to reach past the start of its data.
+        nested_test("tick_labels_reach_before_start") do
+            reach = SomeGraphs.Utilities.tick_labels_reach_before_start(
+                AxisConfiguration(; show_ticks = false),
+                Range(; minimum = 0, maximum = 10);
+                is_vertical_axis = false,
+                least_length = 100,
+            )
+            @test reach == 0
+        end
+
+        # Two boxes on top of each other are close while the second shifts along the diagonal step by up to the sum of
+        # their halves. A second box far above the first is never close to it, since the shifts which bring it close
+        # along the boxes and across them don't meet.
+        nested_test("slanted_boxes_overlap_shifts") do
+            slanted_boxes_overlap_shifts = SomeGraphs.Utilities.slanted_boxes_overlap_shifts
+            function shifts(second_center)
+                return slanted_boxes_overlap_shifts(;
+                    first_center = (0, 0),
+                    first_width = 10,
+                    second_center,
+                    second_width = 10,
+                    height = 10,
+                    screen_angle = 0,
+                    step = (sqrt(0.5), sqrt(0.5)),
+                    clearance = 0,
+                )
+            end
+            overlap = shifts((0, 0))
+            @test overlap !== nothing
+            @test overlap[1] ≈ -10 / sqrt(0.5)
+            @test overlap[2] ≈ 10 / sqrt(0.5)
+            @test shifts((0, 100)) === nothing
+        end
+
         # Each group of labels reaches its own side. A label near an end of its axis overhangs into the side next to it,
         # by its reach less its distance from that end, for a plot's area of at least 200 by 100.
         nested_test("sides_content") do

@@ -400,7 +400,7 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
         width = sizes.figure.width,
         height = sizes.figure.height,
         format,
-    )
+    )::Int
     bytes = take!(image)
     if format == "svg"
         return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))

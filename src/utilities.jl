@@ -1696,8 +1696,7 @@ function slanted_boxes_overlap_shifts(;
     delta = second_center .- first_center
     low = -Inf
     high = Inf
-    for (direction, half_size) in
-        ((along, (first_width + second_width) / 2 + clearance), (across, height + clearance))
+    for (direction, half_size) in ((along, (first_width + second_width) / 2 + clearance), (across, height + clearance))
         slope = sum(step .* direction)
         @assert slope != 0
         position = sum(delta .* direction)
@@ -4310,8 +4309,8 @@ annotations).
 If the `index` is 0, this is the dendogram graph (of the other axis) with `dendogram_size` (along this axis).
 
 The `graphs_gap`, `annotation_size`, `extra_data_gap` and `dendogram_size` are in pixels. The `pixel_length` is the
-length of the plot's area along this axis, in pixels, which turns them into fractions of the axis. It must be given to compute the
-sub-graph's domain.
+length of the plot's area along this axis, in pixels, which turns them into fractions of the axis. It must be given to
+compute the sub-graph's domain.
 """
 @kwdef struct SubGraph
     index::Int

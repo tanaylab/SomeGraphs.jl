@@ -21,7 +21,8 @@
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
 //
 // It places the labels of the points again after every render, for the plot area as Plotly draws it, from what the
-// layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'.
+// layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'. Each label is
+// shown only while its point's trace is shown.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
@@ -963,7 +964,9 @@ function some_graphs_place_point_labels(inputs) {
 }
 
 // Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and domains,
-// which Plotly may have widened or narrowed), and move their annotations only if any offset changed.
+// which Plotly may have widened or narrowed), and move their annotations only if any offset changed. The placement is
+// skipped if neither the figure nor its data area changed since the last one. Show each label only while its point's
+// trace is shown (a legend click hides a trace). Hiding a label doesn't move the others.
 function some_graphs_place_labels(graph, plotly) {
   const meta = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_LABELS_KEY];
   const full_layout = graph._fullLayout;
@@ -972,52 +975,72 @@ function some_graphs_place_labels(graph, plotly) {
   }
   const x_axis = full_layout.xaxis;
   const y_axis = full_layout.yaxis;
-  const plot_width = x_axis._length;
-  const plot_height = y_axis._length;
-  const x_per_label = meta.x_per_label.map((value) => x_axis.l2p(value));
-  const y_per_label = meta.y_per_label.map((value) => y_axis.l2p(value));
-  const inputs = {
-    x_per_label,
-    y_per_label,
-    angle_per_label: meta.direction_per_label.map((direction, label_index) =>
-      some_graphs_label_direction_angle(
-        direction,
-        x_per_label[label_index],
-        y_per_label[label_index],
-        plot_width,
-        plot_height,
-      ),
-    ),
-    turn_cost_per_label: meta.direction_per_label.map((direction) =>
-      direction === "AnyDirection" ? SOME_GRAPHS_LABEL_ANY_TURN_COST : SOME_GRAPHS_LABEL_TURN_COST,
-    ),
-    width_per_label: meta.width_per_label,
-    height_per_label: meta.height_per_label,
-    standoff_per_label: meta.standoff_per_label,
-    x_per_marker: meta.x_per_marker.map((value) => x_axis.l2p(value)),
-    y_per_marker: meta.y_per_marker.map((value) => y_axis.l2p(value)),
-    radius_per_marker: meta.radius_per_marker,
-    plot_width,
-    plot_height,
-  };
-  const [ax_per_label, ay_per_label] = some_graphs_place_point_labels(inputs);
-
   const annotations = graph.layout.annotations || [];
   const update = {};
-  ax_per_label.forEach((ax, label_index) => {
-    const ay = ay_per_label[label_index];
-    const annotation_index = meta.first_annotation + label_index;
-    const annotation = annotations[annotation_index] || {};
-    if (meta.has_line) {
-      if (annotation.ax !== ax || annotation.ay !== ay) {
-        update["annotations[" + annotation_index + "].ax"] = ax;
-        update["annotations[" + annotation_index + "].ay"] = ay;
+
+  // The placement depends only on the `meta` and on the data area (the axes' lengths and ranges), so a render which
+  // changes none of these (e.g. a legend click) places nothing again.
+  const data_area = [x_axis._length, y_axis._length, ...x_axis.range, ...y_axis.range].join(",");
+  if (graph._some_graphs_placed_labels_meta !== meta || graph._some_graphs_placed_labels_data_area !== data_area) {
+    graph._some_graphs_placed_labels_meta = meta;
+    graph._some_graphs_placed_labels_data_area = data_area;
+    const plot_width = x_axis._length;
+    const plot_height = y_axis._length;
+    const x_per_label = meta.x_per_label.map((value) => x_axis.l2p(value));
+    const y_per_label = meta.y_per_label.map((value) => y_axis.l2p(value));
+    const inputs = {
+      x_per_label,
+      y_per_label,
+      angle_per_label: meta.direction_per_label.map((direction, label_index) =>
+        some_graphs_label_direction_angle(
+          direction,
+          x_per_label[label_index],
+          y_per_label[label_index],
+          plot_width,
+          plot_height,
+        ),
+      ),
+      turn_cost_per_label: meta.direction_per_label.map((direction) =>
+        direction === "AnyDirection" ? SOME_GRAPHS_LABEL_ANY_TURN_COST : SOME_GRAPHS_LABEL_TURN_COST,
+      ),
+      width_per_label: meta.width_per_label,
+      height_per_label: meta.height_per_label,
+      standoff_per_label: meta.standoff_per_label,
+      x_per_marker: meta.x_per_marker.map((value) => x_axis.l2p(value)),
+      y_per_marker: meta.y_per_marker.map((value) => y_axis.l2p(value)),
+      radius_per_marker: meta.radius_per_marker,
+      plot_width,
+      plot_height,
+    };
+    const [ax_per_label, ay_per_label] = some_graphs_place_point_labels(inputs);
+    ax_per_label.forEach((ax, label_index) => {
+      const ay = ay_per_label[label_index];
+      const annotation_index = meta.first_annotation + label_index;
+      const annotation = annotations[annotation_index] || {};
+      if (meta.has_line) {
+        if (annotation.ax !== ax || annotation.ay !== ay) {
+          update["annotations[" + annotation_index + "].ax"] = ax;
+          update["annotations[" + annotation_index + "].ay"] = ay;
+        }
+      } else if (annotation.xshift !== ax || annotation.yshift !== -ay) {
+        update["annotations[" + annotation_index + "].xshift"] = ax;
+        update["annotations[" + annotation_index + "].yshift"] = -ay;
       }
-    } else if (annotation.xshift !== ax || annotation.yshift !== -ay) {
-      update["annotations[" + annotation_index + "].xshift"] = ax;
-      update["annotations[" + annotation_index + "].yshift"] = -ay;
-    }
-  });
+    });
+  }
+
+  if (meta.trace_per_label) {
+    meta.trace_per_label.forEach((trace_index, label_index) => {
+      const annotation_index = meta.first_annotation + label_index;
+      const annotation = annotations[annotation_index] || {};
+      const trace = graph.data[trace_index] || {};
+      const is_visible = trace.visible !== "legendonly" && trace.visible !== false;
+      if ((annotation.visible ?? true) !== is_visible) {
+        update["annotations[" + annotation_index + "].visible"] = is_visible;
+      }
+    });
+  }
+
   if (Object.keys(update).length > 0) {
     plotly.relayout(graph, update);
   }

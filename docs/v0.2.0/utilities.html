@@ -1593,6 +1593,7 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
     mirrored::Bool = false
     n_annotations::Int = 0
     annotation_size::Maybe{AnnotationSize} = nothing
+    extra_data_gap::Int = 0
     dendogram_size::Maybe{Float32} = nothing
     pixel_length::Maybe{Float32} = nothing
 end
@@ -1620,7 +1621,9 @@ end
 <code>n_annotations
 </code> (of the other axis) with 
 <code>annotation_size
-</code> (along this axis). If the index is negative, it is the (negated) index of an annotation (of the other axis).
+</code> (along this axis). If the index is negative, it is the (negated) index of an annotation (of the other axis). The 
+<code>extra_data_gap
+</code> widens the gap between the annotations and the data beyond the annotations&#39; own gap (e.g. so a tick label of the data&#39;s axis doesn&#39;t reach the annotations).
 </p>
 <p>If the 
 <code>index
@@ -1632,6 +1635,8 @@ end
 <code>graphs_gap
 </code>, 
 <code>annotation_size
+</code>, 
+<code>extra_data_gap
 </code> and 
 <code>dendogram_size
 </code> are in pixels. The 

@@ -77,6 +77,13 @@ nested_test("points") do
         @test SomeGraphs.Scatters.label_box_size("WWWWWW"; font_size = 20, borderpad = 0, borderwidth = 0) == (125, 20)
     end
 
+    # An axis without a domain covers all the pixels of its side of the plot area, and one with a domain covers its
+    # part.
+    nested_test("domain_pixels") do
+        @test SomeGraphs.Scatters.domain_pixels(Float32(400), nothing) == 400
+        @test SomeGraphs.Scatters.domain_pixels(Float32(400), Float32[0.25, 0.75]) == 200
+    end
+
     # Points far from the falling diagonal get labels pointing away from it, as genes far from the diagonal of a
     # differential expression graph would.
     nested_test("labels") do
@@ -160,7 +167,8 @@ nested_test("points") do
             return nothing
         end
 
-        # With the same scale, Plotly lengthens the range of the x axis, and the labels are placed in the range it shows.
+        # With the same scale, Plotly lengthens the range of the x axis, and the labels are placed in the range it
+        # shows.
         nested_test("same_scale") do
             graph.configuration.same_scale = true
 
@@ -326,14 +334,18 @@ nested_test("points") do
             # a new figure.
             @test [step[1] for step in steps] == [1, 1, 1, 2, 3, 4]
             @test steps[1][2] == []
-            @test steps[2][2] == [Dict(
-                "annotations[$(first_annotation + 1)].visible" => false,
-                "annotations[$(first_annotation + 3)].visible" => false,
-            )]
-            @test steps[3][2] == [Dict(
-                "annotations[$(first_annotation + 1)].visible" => true,
-                "annotations[$(first_annotation + 3)].visible" => true,
-            )]
+            @test steps[2][2] == [
+                Dict(
+                    "annotations[$(first_annotation + 1)].visible" => false,
+                    "annotations[$(first_annotation + 3)].visible" => false,
+                ),
+            ]
+            @test steps[3][2] == [
+                Dict(
+                    "annotations[$(first_annotation + 1)].visible" => true,
+                    "annotations[$(first_annotation + 3)].visible" => true,
+                ),
+            ]
             return nothing
         end
 

@@ -333,9 +333,7 @@ end
 # `common` one, and (for series bars with several value axes) the `specific` one of each axis. A bars graph has one
 # value axis, covering the shown values, the hidden ones (unless its scale leaves them out), and 0 if the bar axis'
 # line is at zero.
-function implicit_value_ranges(
-    graph::BarsGraph,
-)::@NamedTuple{common::MaybeRange, specific::Maybe{Vector{MaybeRange}}}
+function implicit_value_ranges(graph::BarsGraph)::@NamedTuple{common::MaybeRange, specific::Maybe{Vector{MaybeRange}}}
     scale = graph.configuration.value_axis.scale
     values = numeric_values(graph.data.values)
     @assert values !== nothing
@@ -887,7 +885,9 @@ function implicit_value_ranges(
             series_mask = combined_mask(shared_mask, series.bars.mask)
             all_values = numeric_values(series.values)
             @assert all_values !== nothing
-            scaled_values = scale_axis_values(scale, masked_values(all_values, series_mask, shared_order); clamp = false)
+            scaled_values =
+                scale_axis_values(scale, masked_values(all_values, series_mask, shared_order); clamp = false)
+            @assert scaled_values !== nothing
             all_scaled_values = scale_axis_values(scale, all_values; clamp = false)
             axis_index = arrangement.axis_indices[position]
 

@@ -194,7 +194,7 @@ function check_hover_line_size(
     if !isempty(hover_lines)
         existing_entries = hover_line_entries(hover_lines[1])
         added_entries = hover_line_entries(line)
-        if !is_same_size(existing_entries, added_entries)
+        if !Core.invokelatest(is_same_size, existing_entries, added_entries)::Bool
             throw(
                 ArgumentError(
                     "invalid size of added hovers: $(size(added_entries))\n" *

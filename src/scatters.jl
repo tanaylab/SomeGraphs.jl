@@ -557,7 +557,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     xs = data.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = vector_length(xs)
+    n_points = Core.invokelatest(length, xs)::Int
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
 
@@ -1383,12 +1383,18 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
 
     # The labels don't affect the margins, so they are placed once, in the final plot area.
     if color_per_point !== nothing
+        names = points.entities.names
+        @assert names !== nothing
+        @assert label_directions !== nothing
         shown_xs_range, shown_ys_range =
             shown_ranges(graph.configuration, scaled_points_xs.range, scaled_points_ys.range)
-        label_indices, placement_inputs = point_labels_inputs(;
+        label_indices, placement_inputs = Core.invokelatest(
+            point_labels_inputs;
             graph,
-            scaled_points_xs,
-            scaled_points_ys,
+            scaled_xs = scaled_points_xs.values,
+            scaled_ys = scaled_points_ys.values,
+            names,
+            label_directions,
             shown_xs_range,
             shown_ys_range,
             configured_points,
@@ -1396,32 +1402,36 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             markers,
             layout = final_layout,
             plot_size = final_plot_size[],
-        )
+        )::Tuple{Vector{Int}, PointLabelsPlacement}
         ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
         if kind === ScriptedFigure
             @assert trace_per_point !== nothing
-            set_layout_point_labels_meta!(
+            Core.invokelatest(
+                set_layout_point_labels_meta!,
                 final_layout;
                 graph,
-                scaled_points_xs,
-                scaled_points_ys,
+                scaled_xs = scaled_points_xs.values,
+                scaled_ys = scaled_points_ys.values,
+                label_directions,
                 label_indices,
                 trace_per_point,
                 markers,
                 placement_inputs,
-            )
+            )::Nothing
         end
-        push_point_labels_annotations!(
+        Core.invokelatest(
+            push_point_labels_annotations!,
             final_layout;
             graph,
-            scaled_points_xs,
-            scaled_points_ys,
+            scaled_xs = scaled_points_xs.values,
+            scaled_ys = scaled_points_ys.values,
+            names,
             label_indices,
             standoff_per_label = placement_inputs.standoff_per_label,
             ax_per_label,
             ay_per_label,
             color_per_label = point_label_colors(; configured_points, color_per_point, label_indices),
-        )
+        )::Nothing
     end
 
     set_layout_pixel_patches!(final_layout, final_pixel_patches[])
@@ -1637,6 +1647,20 @@ function push_edge_traces!(;
     return nothing
 end
 
+# The categories of the points, each with its color. For `AutomaticColors`, these are the (unique) `color_values`, in
+# order of appearance, without colors, since Plotly picks them. Otherwise, these are the keys of the categorical
+# `palette`, with their colors.
+function categories_colors(
+    ::AutomaticColors,
+    color_values::AbstractVector{<:AbstractString},
+)::Vector{Tuple{String, Maybe{String}}}
+    return Tuple{String, Maybe{String}}[(name, nothing) for name in unique(color_values)]
+end
+
+function categories_colors(palette::CategoricalColors, ::Any)::Vector{Tuple{String, Maybe{String}}}
+    return Tuple{String, Maybe{String}}[(name, color) for (name, color) in categorical_colors_dict(palette)]
+end
+
 # Push the traces of the points. If `color_per_point` is given, it gets the color which Plotly draws for each point,
 # unless the point's color is a number on a color scale (see `point_label_colors`). If `trace_per_point` is given, it
 # gets the (0-based) index of the trace which draws each shown point.
@@ -1664,15 +1688,11 @@ function push_points_traces!(;
             priorities = Float32[]
         end
 
-        palette = configured_points.colors.colors_configuration.palette
-        if palette isa AutomaticColors
-            # The categories are the (unique) keys, in order of appearance, and the colors are picked automatically.
-            name_color_pairs = Tuple{AbstractString, Nothing}[
-                (name, nothing) for name in unique(configured_points.colors.original_color_values)
-            ]
-        else
-            name_color_pairs = collect(categorical_colors_dict(palette))  # NOJET
-        end
+        name_color_pairs = Core.invokelatest(
+            categories_colors,
+            configured_points.colors.colors_configuration.palette,
+            configured_points.colors.original_color_values,
+        )::Vector{Tuple{String, Maybe{String}}}
         for (name, color) in name_color_pairs
             push!(colors_names, as_string(name))
             push!(colors, color)
@@ -1980,7 +2000,7 @@ function Validations.validate(context::ValidationContext, data::LineGraphData)::
     xs = data.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = vector_length(xs)
+    n_points = Core.invokelatest(length, xs)::Int
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points", data.points.hover_lines, "x.vector", n_points)
@@ -3961,17 +3981,45 @@ function label_box_size(
     return (ceil(text_width(text; font_size)) + frame, font_size + frame)
 end
 
-# The labels of a points graph, and what `place_point_labels` needs to place them. The labeled points are those which
-# are shown and have a label direction. Their pixels are from the top left of the plot area, whose size is the
-# `plot_size` (in pixels) times the domains of the `layout`'s axes. The scaled values map to pixels through the axes'
-# `shown_xs_range` and `shown_ys_range`. With the `same_scale`, these are lengthened as Plotly does (see
-# `same_scale_shown_ranges`). The markers are those which may be under a label (see `points_markers`). Each
-# label's line starts at the edge of its point's marker. Returns the indices of the labeled points, and the keywords of
-# `place_point_labels`.
+# The pixels of the part of an axis `pixels` long which its `domain` (a pair of fractions, or `nothing` for all of it)
+# covers.
+function domain_pixels(pixels::Real, ::Nothing)::Float64
+    return Float64(pixels)
+end
+
+function domain_pixels(pixels::Real, domain::AbstractVector{<:Real})::Float64
+    return Float64(pixels * (domain[2] - domain[1]))
+end
+
+# The keywords of `place_point_labels`, as `point_labels_inputs` gives them.
+const PointLabelsPlacement = @NamedTuple{
+    x_per_label::Vector{Float64},
+    y_per_label::Vector{Float64},
+    angle_per_label::Vector{Float64},
+    turn_cost_per_label::Vector{Float64},
+    width_per_label::Vector{Float64},
+    height_per_label::Vector{Float64},
+    standoff_per_label::Vector{Float64},
+    x_per_marker::Vector{Float64},
+    y_per_marker::Vector{Float64},
+    radius_per_marker::Vector{Float32},
+    plot_width::Float64,
+    plot_height::Float64,
+}
+
+# The labels of a points graph, and what `place_point_labels` needs to place them. The points have the `scaled_xs`, the
+# `scaled_ys`, the `names` and the `label_directions`. The labeled points are those which are shown and have a label
+# direction. Their pixels are from the top left of the plot area, whose size is the `plot_size` (in pixels) times the
+# domains of the `layout`'s axes. The scaled values map to pixels through the axes' `shown_xs_range` and
+# `shown_ys_range`. With the `same_scale`, these are lengthened as Plotly does (see `same_scale_shown_ranges`). The
+# markers are those which may be under a label (see `points_markers`). Each label's line starts at the edge of its
+# point's marker. Returns the indices of the labeled points, and the keywords of `place_point_labels`.
 function point_labels_inputs(;
     graph::PointsGraph,
-    scaled_points_xs::ScaledData,
-    scaled_points_ys::ScaledData,
+    scaled_xs::AbstractVector{<:Real},
+    scaled_ys::AbstractVector{<:Real},
+    names::AbstractVector{<:AbstractString},
+    label_directions::AbstractVector{<:Maybe{LabelDirection}},
     shown_xs_range::Range,
     shown_ys_range::Range,
     configured_points::ConfiguredScatters,
@@ -3979,28 +4027,20 @@ function point_labels_inputs(;
     markers::ScatterMarkers,
     layout::Layout,
     plot_size::GenericSize{Float32},
-)::Tuple{Vector{Int}, NamedTuple}
-    x_domain = something(dict_value(layout[:xaxis], :domain), Float32[0, 1])
-    y_domain = something(dict_value(layout[:yaxis], :domain), Float32[0, 1])
-    plot_width = Float64(plot_size.width * (x_domain[2] - x_domain[1]))
-    plot_height = Float64(plot_size.height * (y_domain[2] - y_domain[1]))
+)::Tuple{Vector{Int}, PointLabelsPlacement}
+    plot_width = domain_pixels(plot_size.width, dict_value(layout[:xaxis], :domain))
+    plot_height = domain_pixels(plot_size.height, dict_value(layout[:yaxis], :domain))
     if graph.configuration.same_scale
         shown_xs_range, shown_ys_range =
             same_scale_shown_ranges(graph.configuration, shown_xs_range, shown_ys_range; plot_width, plot_height)
     end
 
-    points = graph.data.points
-    label_directions = points.label_directions
-    names = points.entities.names
     label_indices = Int[]
-    if label_directions !== nothing
-        for (index, direction) in enumerate(label_directions)
-            if direction !== nothing && prefer_data(configured_points.mask, index, true)
-                push!(label_indices, index)
-            end
+    for (index, direction) in enumerate(label_directions)
+        if direction !== nothing && prefer_data(configured_points.mask, index, true)
+            push!(label_indices, index)
         end
     end
-    @assert isempty(label_indices) || names !== nothing
 
     labels_configuration = graph.configuration.labels
     font_size = labels_configuration.font_size
@@ -4015,8 +4055,8 @@ function point_labels_inputs(;
     width_per_label = Vector{Float64}(undef, n_labels)
     height_per_label = Vector{Float64}(undef, n_labels)
     standoff_per_label = Vector{Float64}(undef, n_labels)
-    x_fractions = range_fractions(Float32[scaled_points_xs.values[index] for index in label_indices], shown_xs_range)
-    y_fractions = range_fractions(Float32[scaled_points_ys.values[index] for index in label_indices], shown_ys_range)
+    x_fractions = range_fractions(Float32[scaled_xs[index] for index in label_indices], shown_xs_range)
+    y_fractions = range_fractions(Float32[scaled_ys[index] for index in label_indices], shown_ys_range)
     for (label_index, point_index) in enumerate(label_indices)
         point_x = x_fractions[label_index] * plot_width
         point_y = (1 - y_fractions[label_index]) * plot_height
@@ -4094,15 +4134,16 @@ function point_label_colors(;
     return label_colors
 end
 
-# Add to the `layout` an annotation for each of the `label_indices` points: the point's name in a box, whose center is
-# `ax_per_label` and `ay_per_label` pixels from the point. The label's line goes from `standoff_per_label` pixels from
-# the point to the box. Without a line, the box is shifted by the same pixels. A `nothing` color of the text, the border
-# or the line is the point's color (`color_per_label`).
+# Add to the `layout` an annotation for each of the `label_indices` points (of the `scaled_xs`, the `scaled_ys` and the
+# `names`): the point's name in a box, whose center is `ax_per_label` and `ay_per_label` pixels from the point. The
+# label's line goes from `standoff_per_label` pixels from the point to the box. Without a line, the box is shifted by
+# the same pixels. A `nothing` color of the text, the border or the line is the point's color (`color_per_label`).
 function push_point_labels_annotations!(
     layout::Layout;
     graph::PointsGraph,
-    scaled_points_xs::ScaledData,
-    scaled_points_ys::ScaledData,
+    scaled_xs::AbstractVector{<:Real},
+    scaled_ys::AbstractVector{<:Real},
+    names::AbstractVector{<:AbstractString},
     label_indices::AbstractVector{<:Integer},
     standoff_per_label::AbstractVector{<:Real},
     ax_per_label::AbstractVector{<:Integer},
@@ -4110,8 +4151,6 @@ function push_point_labels_annotations!(
     color_per_label::AbstractVector{<:AbstractString},
 )::Nothing
     labels_configuration = graph.configuration.labels
-    names = graph.data.points.entities.names
-    @assert names !== nothing
     border = labels_configuration.border
     line = labels_configuration.line
 
@@ -4121,8 +4160,8 @@ function push_point_labels_annotations!(
     for (label_index, point_index) in enumerate(label_indices)
         point_color = color_per_label[label_index]
         annotation = Dict{Symbol, Any}(
-            :x => scaled_points_xs.values[point_index],
-            :y => scaled_points_ys.values[point_index],
+            :x => scaled_xs[point_index],
+            :y => scaled_ys[point_index],
             :xref => "x",
             :yref => "y",
             :text => names[point_index],
@@ -4161,28 +4200,28 @@ end
 
 # Record in the `layout`'s `meta` what the browser script needs to place the labels again, for the plot area as Plotly
 # draws it (see `place_point_labels`). This must be called before `push_point_labels_annotations!`, since it records the
-# (0-based) index of the first label's annotation. Each label has its point (scaled values), its direction, its box's
-# size and its standoff (pixels), and the (0-based) index of its point's trace (from the `trace_per_point`), whose
-# visibility it follows. Each marker has its center (scaled values) and its radius (pixels).
+# (0-based) index of the first label's annotation. Each label has its point (of the `scaled_xs` and the `scaled_ys`),
+# its direction (of the `label_directions`), its box's size and its standoff (pixels), and the (0-based) index of its
+# point's trace (from the `trace_per_point`), whose visibility it follows. Each marker has its center (scaled values)
+# and its radius (pixels).
 function set_layout_point_labels_meta!(
     layout::Layout;
     graph::PointsGraph,
-    scaled_points_xs::ScaledData,
-    scaled_points_ys::ScaledData,
+    scaled_xs::AbstractVector{<:Real},
+    scaled_ys::AbstractVector{<:Real},
+    label_directions::AbstractVector{<:Maybe{LabelDirection}},
     label_indices::AbstractVector{<:Integer},
     trace_per_point::AbstractVector{Int32},
     markers::ScatterMarkers,
-    placement_inputs::NamedTuple,
+    placement_inputs::PointLabelsPlacement,
 )::Nothing
-    label_directions = graph.data.points.label_directions
-    @assert label_directions !== nothing
     markers_ys = markers.ys
     @assert markers_ys !== nothing
     layout_meta(layout)[SOME_GRAPHS_LABELS_KEY] = Dict{String, Any}(
         "first_annotation" => length(get(layout, :annotations, [])),
         "has_line" => graph.configuration.labels.line.style !== nothing,
-        "x_per_label" => Float64[scaled_points_xs.values[index] for index in label_indices],
-        "y_per_label" => Float64[scaled_points_ys.values[index] for index in label_indices],
+        "x_per_label" => Float64[scaled_xs[index] for index in label_indices],
+        "y_per_label" => Float64[scaled_ys[index] for index in label_indices],
         "direction_per_label" => String[string(label_directions[index]) for index in label_indices],
         "width_per_label" => placement_inputs.width_per_label,
         "height_per_label" => placement_inputs.height_per_label,

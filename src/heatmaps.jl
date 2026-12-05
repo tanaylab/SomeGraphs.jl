@@ -597,7 +597,7 @@ function Validations.validate(context::ValidationContext, data::HeatmapGraphData
     if values === nothing
         throw(ArgumentError("must specify $(location(context)).entries.matrix"))
     end
-    n_rows, n_columns = matrix_size(values)
+    n_rows, n_columns = Core.invokelatest(size, values)::Tuple{Int, Int}
 
     validate_matrix_is_not_empty(context, "entries.matrix", values)
     validate_matrix_is_finite(context, "entries.matrix", values)
@@ -652,7 +652,7 @@ function shown_cells_mask(graph::HeatmapGraph)::Maybe{Union{AbstractMatrix{Bool}
         return nothing
     end
 
-    n_rows, n_columns = matrix_size(entries_values(graph))
+    n_rows, n_columns = Core.invokelatest(size, entries_values(graph))::Tuple{Int, Int}
     return (rows_mask === nothing ? trues(n_rows) : rows_mask) .&
            transpose(columns_mask === nothing ? trues(n_columns) : columns_mask)
 end
@@ -766,7 +766,7 @@ function Common.validate_graph(graph::HeatmapGraph)::Nothing
                                   """)))
     end
 
-    n_rows, n_columns = matrix_size(values)
+    n_rows, n_columns = Core.invokelatest(size, values)::Tuple{Int, Int}
     if n_rows != n_columns
         for (name, side_same_source) in (("rows", rows_same_source), ("columns", columns_same_source))
             if side_same_source !== nothing
