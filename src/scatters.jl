@@ -557,7 +557,7 @@ function Validations.validate(context::ValidationContext, data::PointsGraphData)
     xs = data.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = Core.invokelatest(length, xs)::Int
+    n_points = Core.invokelatest(vector_length, xs)::Int
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
 
@@ -2000,7 +2000,7 @@ function Validations.validate(context::ValidationContext, data::LineGraphData)::
     xs = data.x.vector
     @assert xs !== nothing
     validate_vector_is_not_empty(context, "x.vector", xs)
-    n_points = Core.invokelatest(length, xs)::Int
+    n_points = Core.invokelatest(vector_length, xs)::Int
 
     validate_vector_length(context, "y.vector", data.y.vector, "x.vector", n_points)
     validate_hover_lines_length(context, "points", data.points.hover_lines, "x.vector", n_points)
