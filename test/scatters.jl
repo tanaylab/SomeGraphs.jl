@@ -195,6 +195,24 @@ nested_test("points") do
                 test_html(graph, "points.labels.same_scale.flat.html")
                 return nothing
             end
+
+            # An image is drawn at its final size, so with explicit ranges it is laid out (labels included) as if that
+            # size were given.
+            nested_test("image") do
+                graph.configuration.x_axis.scale.minimum = 0
+                graph.configuration.x_axis.scale.maximum = 100
+                graph.configuration.y_axis.scale.minimum = 0
+                graph.configuration.y_axis.scale.maximum = 100
+                unsized_layout = graph_to_figure(graph; kind = StaticFigure).layout
+                graph.configuration.figure.size.width = graph.sizes.figure.width
+                graph.configuration.figure.size.height = graph.sizes.figure.height
+                sized_layout = graph_to_figure(graph; kind = StaticFigure).layout
+                @test unsized_layout[:xaxis][:domain][2] < 1
+                for key in (:xaxis, :yaxis, :annotations)
+                    @test unsized_layout[key] == sized_layout[key]
+                end
+                return nothing
+            end
         end
 
         # The script places the labels again for the plot area as Plotly draws it: at the size SomeGraphs laid out, it

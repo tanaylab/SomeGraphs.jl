@@ -547,9 +547,8 @@ The kind of figure which [`graph_to_figure`](@ref) builds:
 builds the hover of each cell. Shown by Plotly without the script, a cell's hover shows only its value.
 
 `StaticFigure` - A figure for a static image (SVG or PNG, see [`graph_to_image`](@ref)). A heatmap's figure has no
-hovers for its cells, since an image shows no hovers.
-
-Only heatmaps differ between the three kinds.
+hovers for its cells, since an image shows no hovers. An image is drawn at the figure's final size. A scatter graph
+with the same scale and explicit ranges on both axes is laid out for that size, as if its figure's size were given.
 """
 @enum FigureKind PlainFigure ScriptedFigure StaticFigure
 

@@ -1376,7 +1376,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             pixel_patches = final_pixel_patches[],
         )
         set_layout_margins!(layout, figure_configuration, sides_content)
-        fit_same_scale_domains!(layout, graph.configuration)
+        fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
         final_plot_size[] = plot_size
         return layout
     end
@@ -2157,7 +2157,7 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
             is_scripted = kind === ScriptedFigure,
         )
         set_layout_margins!(layout, graph.configuration.figure, sides_content)
-        fit_same_scale_domains!(layout, graph.configuration)
+        fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
         return layout
     end
 
@@ -2766,7 +2766,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 )
             end
             set_layout_margins!(layout, graph.configuration.figure, sides_content)
-            fit_same_scale_domains!(layout, graph.configuration)
+            fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
             return layout
         end
     end
@@ -3183,19 +3183,22 @@ function set_layout_same_scale!(
     return nothing
 end
 
-# With the same scale, explicit ranges on both axes, and a known figure size, lay out the plot area in the size Plotly
-# would shrink it to, at the left (and the top), and move the side panel to right after it, so the excess width ends up
-# past the side panel. Without a known size, Plotly shrinks the plot area itself when it draws the figure. This must be
-# called after the margins are set. In a scatter graph, only the side panel is anchored at the plot's right edge.
+# With the same scale, explicit ranges on both axes, and a known figure size, lay out the plot area of the `plot_size`
+# in the size Plotly would shrink it to, at the left (and the top), and move the side panel to right after it, so the
+# excess width ends up past the side panel. The size is known when the figure configuration gives it. It is also known
+# in a static figure (the `kind`), which is drawn at its final size. Without a known size, Plotly shrinks the plot area
+# itself when it draws the figure. This must be called after the side panel is placed. In a scatter graph, only the
+# side panel is anchored at the plot's right edge.
 function fit_same_scale_domains!(
     layout::Layout,
-    configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
+    configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration};
+    plot_size::GenericSize{Float32},
+    kind::FigureKind,
 )::Nothing
-    figure_width = configuration.figure.size.width
-    figure_height = configuration.figure.size.height
+    figure_size = configuration.figure.size
+    is_size_known = kind === StaticFigure || (figure_size.width !== nothing && figure_size.height !== nothing)
     if !configuration.same_scale ||
-       figure_width === nothing ||
-       figure_height === nothing ||
+       !is_size_known ||
        configuration.x_axis.scale.minimum === nothing ||
        configuration.x_axis.scale.maximum === nothing ||
        configuration.y_axis.scale.minimum === nothing ||
@@ -3203,9 +3206,8 @@ function fit_same_scale_domains!(
         return nothing
     end
 
-    margin = layout[:margin]
-    plot_width = figure_width - margin[:l]::Int - margin[:r]::Int
-    plot_height = figure_height - margin[:t]::Int - margin[:b]::Int
+    plot_width = plot_size.width
+    plot_height = plot_size.height
     x_range = layout[:xaxis][:range]::Vector{Float32}
     y_range = layout[:yaxis][:range]::Vector{Float32}
     x_span = abs(x_range[2] - x_range[1])
