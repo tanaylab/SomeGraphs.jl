@@ -2137,6 +2137,19 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # Within a numbered group, the target order of a column is its rank among the columns of the group, so the
+        # positions of the columns of other groups don't weigh in.
+        nested_test("ranks") do
+            values = Float64[0 1 3 7 100 101 103 107]
+            graph = heatmap_graph(; entries = MatrixValuesData(vcat(values, values .* 2)))
+            graph.data.columns.arrangement.groups.vector = [1, 1, 1, 1, 2, 2, 2, 2]
+            graph.data.columns.entities.order = [1, 5, 6, 7, 3, 4, 8, 2]
+            graph.configuration.columns.tree_source = ClusteredTree
+            graph.configuration.columns.order_source = GivenOrder
+            @test graph.placement.columns.order == [3, 1, 2, 4, 5, 6, 7, 8]
+            return nothing
+        end
+
         # A subgroup is nested in its group, so each group may number its own subgroups the same way.
         nested_test("reused") do
             graph.data.columns.arrangement.subgroups.vector = repeat(1:3; inner = 2, outer = 2)

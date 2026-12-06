@@ -117,8 +117,9 @@ Specify where the order of a heatmap side comes from.
 
 The last five name a target order. When a tree is needed, the branches of a given, same or clustered tree are reordered
 toward the target (using `reorder_hclust`), so the final order only approximates the target. A clustered tree keeps
-its numbered groups and subgroups in the order of their numbers, so the target only orders the entries within them. An
-`OrderTree` is built around the target, so the final order is the target.
+its numbered groups and subgroups in the order of their numbers, so the target only orders the entries within them, by
+their order among the entries of the same numbered group and subgroup. An `OrderTree` is built around the target, so
+the final order is the target.
 """
 @enum OrderSource begin
     GivenTreeOrder
@@ -2515,7 +2516,7 @@ function finalize_order(
             @assert target_order !== nothing
             # Reordering the branches inside `ehclust` keeps its numbered groups and subgroups in the order of their
             # numbers.
-            branchorder = invperm(target_order)
+            branchorder = target_ranks(side_data, target_order)
         end
         clusters = clustered_hclust(side_data, side_configuration, data_arrange_by, branchorder)
         return (clusters.order, clusters)
@@ -2526,6 +2527,25 @@ function finalize_order(
         clusters = reorder_hclust(clusters, target_order)
     end
     return (clusters.order, clusters)
+end
+
+# The rank of each entry in the `target_order` once its entries are stably sorted by their numbered groups and
+# subgroups. A merge of a tree ordered by these ranks orders its children by their places among the entries of their
+# numbered group and subgroup, so the entries of other ones don't weigh in.
+function target_ranks(side_data::HeatmapSideData, target_order::AbstractVector{<:Integer})::Vector{Int}
+    groups = side_data.arrangement.groups.vector
+    subgroups = side_data.arrangement.subgroups.vector
+    group_codes = groups isa AbstractVector{<:Integer} ? groups : nothing
+    subgroup_codes = subgroups isa AbstractVector{<:Integer} ? subgroups : nothing
+    entries_order = sort(
+        target_order;
+        by = entry -> (
+            group_codes === nothing ? 0 : group_codes[entry],
+            subgroup_codes === nothing ? 0 : subgroup_codes[entry],
+        ),
+        alg = MergeSort,
+    )
+    return invperm(entries_order)
 end
 
 # The tree of a side before its order is known, for the other side to copy (`SameTree`) when the order of this side
