@@ -109,7 +109,8 @@ Specify where the order of a heatmap side comes from.
   - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
     entries the same way, they are slanted together; they can't slant the entries in different ways. A side which
     slants the entries on its own slants them against the final order of the other side. If the other side has
-    `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`. The data of
+    `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`.
+    `SlantedOrder` squares the data, so a negative value weighs as much as its absolute value. The data of
     `SlantedPreSquaredOrder` can't be negative.
   - `SameOrder` uses the order of the other side. This can only be applied to square matrices and can't be specified for
     both sides.
