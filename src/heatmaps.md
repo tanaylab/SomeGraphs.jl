@@ -206,7 +206,7 @@ graph = heatmap_graph(;
         ),
     ),
 )
-graph.configuration.columns.order_source = OptimalTreeReorder
+graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 graph.configuration.columns.subgroups_gap = 1
 using PlotlyDocumenter
 to_documenter(graph.fig)

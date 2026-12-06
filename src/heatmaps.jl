@@ -11,6 +11,7 @@ export EntryOrder
 export GivenOrder
 export GivenTree
 export GivenTreeOrder
+export GruvaeusWainerTreeReorder
 export heatmap_cell_size
 export heatmap_data_size
 export heatmap_graph
@@ -27,7 +28,6 @@ export HeatmapSideConfiguration
 export HeatmapSideData
 export HeatmapTopLeft
 export HeatmapTopRight
-export OptimalTreeReorder
 export OrderSource
 export OrderTree
 export RCompatibleTreeReorder
@@ -101,8 +101,9 @@ A tree is needed when any field depends on one: the dendogram is shown, a `tree_
 Specify where the order of a heatmap side comes from.
 
   - `GivenTreeOrder` uses the leaves of the given tree, as they are.
-  - `OptimalTreeReorder` and `RCompatibleTreeReorder` are tree-reorders. They reorder the branches of the tree (using
-    the (better) Bar-Joseph method, or in the same (bad) way that `R` does) and use its leaves.
+  - `GruvaeusWainerTreeReorder` and `RCompatibleTreeReorder` are tree-reorders. They reorder the branches of the tree
+    (using the (better) Gruvaeus and Wainer method, or in the same (bad) way that `R`'s `hclust` does) and use its
+    leaves.
   - `GivenOrder` uses the `order` of the entities.
   - `EntryOrder` uses the entries as they are.
   - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
@@ -120,7 +121,7 @@ its numbered groups and subgroups in the order of their numbers, so the target o
 """
 @enum OrderSource begin
     GivenTreeOrder
-    OptimalTreeReorder
+    GruvaeusWainerTreeReorder
     RCompatibleTreeReorder
     GivenOrder
     EntryOrder
@@ -237,14 +238,14 @@ this side's tree around the other's order; with `ClusteredTree` it clusters towa
 
 Both sources default to `nothing`, which infers them from what is given:
 
-| `order` given | `hclust` given | tree needed | tree source     | order source         |
-|:------------- |:-------------- |:----------- |:--------------- |:-------------------- |
-| no            | no             | no          | (none)          | `EntryOrder`         |
-| no            | no             | yes         | `ClusteredTree` | `OptimalTreeReorder` |
-| yes           | no             | no          | (none)          | `GivenOrder`         |
-| yes           | no             | yes         | `OrderTree`     | `GivenOrder`         |
-| no            | yes            | always      | `GivenTree`     | `GivenTreeOrder`     |
-| yes           | yes            | always      | `GivenTree`     | `GivenOrder`         |
+| `order` given | `hclust` given | tree needed | tree source     | order source                |
+|:------------- |:-------------- |:----------- |:--------------- |:--------------------------- |
+| no            | no             | no          | (none)          | `EntryOrder`                |
+| no            | no             | yes         | `ClusteredTree` | `GruvaeusWainerTreeReorder` |
+| yes           | no             | no          | (none)          | `GivenOrder`                |
+| yes           | no             | yes         | `OrderTree`     | `GivenOrder`                |
+| no            | yes            | always      | `GivenTree`     | `GivenTreeOrder`            |
+| yes           | yes            | always      | `GivenTree`     | `GivenOrder`                |
 
 One source may be inferred while the other is explicit. An `order` with an explicit `ClusteredTree` infers `GivenOrder`
 (cluster, then toward the given order). An explicit `SlantedOrder` with a dendogram infers `OrderTree`. An explicit
@@ -685,7 +686,7 @@ end
 
 # Whether an order source is a tree-reorder: the leaves of the tree after its branches are reordered.
 function is_tree_reorder(order_source::OrderSource)::Bool
-    return order_source in (OptimalTreeReorder, RCompatibleTreeReorder)
+    return order_source in (GruvaeusWainerTreeReorder, RCompatibleTreeReorder)
 end
 
 # Whether an order source is the leaves of the tree, so it needs a tree.
@@ -745,7 +746,7 @@ function side_sources(side_data::HeatmapSideData, side_configuration::HeatmapSid
         elseif tree_source == GivenTree || is_hclust_given
             order_source = GivenTreeOrder
         elseif tree_source == ClusteredTree || (tree_source != OrderTree && side_configuration.dendogram_size > 0)
-            order_source = OptimalTreeReorder
+            order_source = GruvaeusWainerTreeReorder
         else
             order_source = EntryOrder
         end
@@ -2276,7 +2277,7 @@ Use it to show several graphs in the same order, so they can be compared. Cluste
 order (and, if they use the same groups, they will also have the same gaps):
 
 ```julia
-graph.configuration.columns.order_source = OptimalTreeReorder
+graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 other_graph.data.columns.entities.order = graph.placement.columns.order
 ```
 
@@ -2600,7 +2601,7 @@ end
 function hclust_branchorder(order_source::OrderSource)::Symbol
     if order_source == RCompatibleTreeReorder
         return :r
-    elseif order_source == OptimalTreeReorder
+    elseif order_source == GruvaeusWainerTreeReorder
         return :optimal
     else
         @assert false

@@ -242,7 +242,7 @@ nested_test("heatmaps") do
         @test hclust_linkage(WardLinkage) == :ward
         @test hclust_linkage(WardPreSquaredLinkage) == :ward_presquared
         @test SomeGraphs.Heatmaps.hclust_branchorder(RCompatibleTreeReorder) == :r
-        @test SomeGraphs.Heatmaps.hclust_branchorder(OptimalTreeReorder) == :optimal
+        @test SomeGraphs.Heatmaps.hclust_branchorder(GruvaeusWainerTreeReorder) == :optimal
 
         for (side, data, configuration, placement) in (
             (rows_side(graph), graph.data.rows, graph.configuration.rows, graph.placement.rows),
@@ -682,13 +682,13 @@ nested_test("heatmaps") do
             end
 
             nested_test("tree_reorder") do
-                graph.configuration.columns.order_source = OptimalTreeReorder
+                graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 
                 nested_test("given") do
                     graph.data.columns.arrangement.hclust = hclust(distances)
                     @test_throws chomp(
                         """
-                        can't specify heatmap graph.configuration.columns.order_source: OptimalTreeReorder
+                        can't specify heatmap graph.configuration.columns.order_source: GruvaeusWainerTreeReorder
                         for graph.configuration.columns.tree_source: GivenTree
                         """,
                     ) validate(ValidationContext(["graph"]), graph)
@@ -698,7 +698,7 @@ nested_test("heatmaps") do
                     graph.configuration.columns.tree_source = OrderTree
                     @test_throws chomp(
                         """
-                        can't specify heatmap graph.configuration.columns.order_source: OptimalTreeReorder
+                        can't specify heatmap graph.configuration.columns.order_source: GruvaeusWainerTreeReorder
                         for graph.configuration.columns.tree_source: OrderTree
                         """,
                     ) validate(ValidationContext(["graph"]), graph)
@@ -728,7 +728,7 @@ nested_test("heatmaps") do
 
     nested_test("arrange") do
         nested_test("columns") do
-            graph.configuration.columns.order_source = OptimalTreeReorder
+            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 
             nested_test("features") do
                 # A different number of feature rows is allowed; only the reordered (columns) count must match.
@@ -748,7 +748,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("rows") do
-            graph.configuration.rows.order_source = OptimalTreeReorder
+            graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
 
             nested_test("features") do
                 # A different number of feature columns is allowed; only the reordered (rows) count must match.
@@ -946,7 +946,7 @@ nested_test("heatmaps") do
         graph.data.columns.arrangement.subgroups.vector = ["P", "Q", "Q", "R"]
         graph.configuration.columns.subgroups_gap = 1
         graph.data.columns.arrangement.arrange_by = Float32[1 2 3 4; 5 6 7 8]
-        graph.configuration.columns.order_source = OptimalTreeReorder
+        graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
         graph.data.cells.hover_lines = [[
             "XA" "XB" "XC" "XD";
             "YA" "YB" "YC" "YD";
@@ -1136,7 +1136,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("dendogram") do
-            graph.configuration.rows.order_source = OptimalTreeReorder
+            graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
             graph.configuration.rows.dendogram_size = 80
             graph.configuration.columns.dendogram_size = 80
 
@@ -1248,8 +1248,8 @@ nested_test("heatmaps") do
 
             nested_test("ward") do
                 graph.data.entries.matrix = graph.data.entries.matrix[[1, 3, 2], [1, 3, 2, 4]]
-                graph.configuration.rows.order_source = OptimalTreeReorder
-                graph.configuration.columns.order_source = OptimalTreeReorder
+                graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
+                graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
                 test_html(graph, "heatmap.reorder.ward.html")
                 return nothing
             end
@@ -1389,7 +1389,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("dendogram") do
-            graph.configuration.rows.order_source = OptimalTreeReorder
+            graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
             graph.configuration.rows.dendogram_size = 80
             graph.configuration.columns.dendogram_size = 80
 
@@ -1438,7 +1438,7 @@ nested_test("heatmaps") do
         # The rows copy the columns order, which was clustered without the hidden column; both put it last.
         nested_test("!hidden") do
             graph.data.columns.entities.mask = [true, false, true]
-            graph.configuration.columns.order_source = OptimalTreeReorder
+            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             graph.configuration.columns.include_hidden = false
             graph.configuration.rows.order_source = SameOrder
             test_html(graph, "heatmap.reorder.rows=columns.!hidden.html")
@@ -1573,7 +1573,7 @@ nested_test("heatmaps") do
 
             nested_test("arrange_by") do
                 graph.data.rows.arrangement.arrange_by = Float32[1 2; 3 4; 5 6]
-                graph.configuration.rows.order_source = OptimalTreeReorder
+                graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
                 @test sort(graph.placement.rows.order) == 1:3
                 @test graph.placement.rows.order[end] == 2
                 @test graph.placement.columns.order == 1:4
@@ -1583,7 +1583,7 @@ nested_test("heatmaps") do
 
         # The clustering sees all the columns, hidden ones included; only the drawn tree is pruned.
         nested_test("dendogram") do
-            graph.configuration.columns.order_source = OptimalTreeReorder
+            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             graph.configuration.columns.dendogram_size = 80
 
             nested_test("()") do
@@ -1802,7 +1802,7 @@ nested_test("heatmaps") do
         end
 
         # The sources inferred from what is given, by what they yield. Columns 1 and 3 are close, as are 2 and 4, so a
-        # clustering pairs them, and the (optimal) order of the pairs puts the close 2 and 3 side by side.
+        # clustering pairs them, and the Gruvaeus and Wainer order of the pairs puts the close 2 and 3 side by side.
         nested_test("sources") do
             graph.data.entries.matrix = Float32[0 5 1 6; 0 5 1 6; 0 5 1 6]
             distances = pairwise(Euclidean(), graph.data.entries.matrix; dims = 2)
@@ -1881,7 +1881,7 @@ nested_test("heatmaps") do
 
         # The groups constrain the clustering, so they change the order - but only once the cache is reset.
         nested_test("reset") do
-            graph.configuration.columns.order_source = OptimalTreeReorder
+            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
             grouped_order = graph.placement.columns.order
 
@@ -1895,7 +1895,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("reorder") do
-            graph.configuration.columns.order_source = OptimalTreeReorder
+            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             @test sort(graph.placement.columns.order) == 1:4
             @test graph.placement.columns.hclust !== nothing
 
@@ -1937,7 +1937,7 @@ nested_test("heatmaps") do
                 7 6 5;
                 8 9 10;
             ]
-            graph.configuration.rows.order_source = OptimalTreeReorder
+            graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
             graph.configuration.columns.order_source = SameOrder
             @test graph.placement.columns.order == graph.placement.rows.order
             return nothing
@@ -1955,7 +1955,7 @@ nested_test("heatmaps") do
         base.data.columns.arrangement.arrange_by = Float32[0 5 1 6]
         push!(base.data.columns.annotations, AnnotationData(; values = VectorValuesData([1, 2, 3, 4], "score")))
         base.configuration.columns.tree_source = ClusteredTree
-        base.configuration.columns.order_source = OptimalTreeReorder
+        base.configuration.columns.order_source = GruvaeusWainerTreeReorder
         base.configuration.columns.linkage = CompleteLinkage
         base.configuration.columns.dendogram_size = 40
 
@@ -2001,7 +2001,7 @@ nested_test("heatmaps") do
         # A side is copied onto the other side of the same (square) graph.
         nested_test("same") do
             square = heatmap_graph(; entries = MatrixValuesData(Float32[0 5 1; 0 5 1; 0 5 1]))
-            square.configuration.columns.order_source = OptimalTreeReorder
+            square.configuration.columns.order_source = GruvaeusWainerTreeReorder
             columns_order = square.placement.columns.order
             fill_side!(rows_side(square), columns_side(square))
             @test square.placement.rows.order == columns_order
@@ -2104,7 +2104,7 @@ nested_test("heatmaps") do
         graph = heatmap_graph(; entries = MatrixValuesData(vcat(values, values .* 2)))
         graph.data.columns.arrangement.groups.vector = groups
         graph.data.columns.arrangement.subgroups.vector = ["S$(subgroup)" for subgroup in subgroups]
-        graph.configuration.columns.order_source = OptimalTreeReorder
+        graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 
         nested_test("()") do
             columns_order = graph.placement.columns.order

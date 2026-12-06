@@ -91,8 +91,8 @@ function run_workload()::Nothing
     show_graph(labeled_points)
 
     heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
-    heatmap.configuration.rows.order_source = OptimalTreeReorder
-    heatmap.configuration.columns.order_source = OptimalTreeReorder
+    heatmap.configuration.rows.order_source = GruvaeusWainerTreeReorder
+    heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
     put_matrix_names_data!(entries_matrix_fields(heatmap), names, names)
     put_vector_data!(
         Core.invokelatest(
