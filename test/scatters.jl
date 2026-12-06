@@ -167,6 +167,21 @@ nested_test("points") do
             return nothing
         end
 
+        # A label hovers as its point does: the same text, on the point's color.
+        nested_test("hovers") do
+            graph.data.points.entities.hover_lines = [["H: $(index)" for index in 1:11]]
+            graph.configuration.labels.color = nothing
+            test_html(graph, "points.labels.hovers.html")
+            labeled_indices =
+                [index for (index, direction) in enumerate(graph.data.points.label_directions) if direction !== nothing]
+            hover_per_point =
+                entities_hovers(graph.data.points.entities; names_title = graph.configuration.points_title)
+            labels = filter(annotation -> haskey(annotation, :hovertext), graph_to_figure(graph).layout[:annotations])
+            @test [label[:hovertext] for label in labels] == hover_per_point[labeled_indices]
+            @test [label[:hoverlabel][:bgcolor] for label in labels] == [label[:font][:color] for label in labels]
+            return nothing
+        end
+
         # With the same scale, Plotly lengthens the range of the x axis, and the labels are placed in the range it
         # shows.
         nested_test("same_scale") do

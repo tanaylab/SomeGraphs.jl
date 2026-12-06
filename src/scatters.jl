@@ -1432,6 +1432,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             ax_per_label,
             ay_per_label,
             color_per_label = point_label_colors(; configured_points, color_per_point, label_indices),
+            hover_per_point = points_hovers,
         )::Nothing
     end
 
@@ -4157,7 +4158,8 @@ end
 # Add to the `layout` an annotation for each of the `label_indices` points (of the `scaled_xs`, the `scaled_ys` and the
 # `names`): the point's name in a box, whose center is `ax_per_label` and `ay_per_label` pixels from the point. The
 # label's line goes from `standoff_per_label` pixels from the point to the box. Without a line, the box is shifted by
-# the same pixels. A `nothing` color of the text, the border or the line is the point's color (`color_per_label`).
+# the same pixels. A `nothing` color of the text, the border or the line is the point's color (`color_per_label`). A
+# label hovers as its point does: its point's hover text (of the `hover_per_point`, if any) on its point's color.
 function push_point_labels_annotations!(
     layout::Layout;
     graph::PointsGraph,
@@ -4169,6 +4171,7 @@ function push_point_labels_annotations!(
     ax_per_label::AbstractVector{<:Integer},
     ay_per_label::AbstractVector{<:Integer},
     color_per_label::AbstractVector{<:AbstractString},
+    hover_per_point::Maybe{AbstractVector{<:AbstractString}},
 )::Nothing
     labels_configuration = graph.configuration.labels
     border = labels_configuration.border
@@ -4211,6 +4214,11 @@ function push_point_labels_annotations!(
             annotation[:standoff] = standoff_per_label[label_index]
             annotation[:arrowwidth] = something(line.width, 1)
             annotation[:arrowcolor] = something(line.color, point_color)
+        end
+        if hover_per_point !== nothing
+            # Plotly gives the box a border and text which contrast with its color, as it does for a point.
+            annotation[:hovertext] = hover_per_point[point_index]
+            annotation[:hoverlabel] = Dict(:bgcolor => point_color)
         end
         push!(layout[:annotations], annotation)
     end
