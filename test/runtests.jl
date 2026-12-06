@@ -36,6 +36,19 @@ const TRACE_REGEX = r"""trace([-_a-zA-Z0-9]+)"""
 const CLASS_REGEX = r"""class="([-_a-zA-Z]*[0-9][-_a-zA-Z0-9]*)"""
 const HTML_ID_REGEX = r"""id=([-_a-zA-Z0-9]+)"""
 
+# A Node stub of Plotly's `relayout` for a test's program. It records each update of a figure in the `updates`, without
+# its `_doNotReportToPy` marker. An update without the marker is an error, since Plotly's notebook widget would send it
+# back to Python.
+const RECORD_RELAYOUT_SCRIPT = """
+    function record_relayout(updates, update) {
+      if (update._doNotReportToPy !== true) {
+        throw new Error("a relayout is not marked _doNotReportToPy");
+      }
+      const { _doNotReportToPy, ...unmarked_update } = update;
+      updates.push(unmarked_update);
+    }
+    """
+
 function normalize_ids(
     text::AbstractString,
     replace_prefix::AbstractString,

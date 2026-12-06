@@ -261,7 +261,9 @@ nested_test("points") do
                     },
                   };
                   const updates = [];
-                  some_graphs_keep_point_labels(graph, { relayout: (graph, update) => updates.push(update) });
+                  $(RECORD_RELAYOUT_SCRIPT)
+                  const plotly = { relayout: (graph, update) => record_relayout(updates, update) };
+                  some_graphs_keep_point_labels(graph, plotly);
                   return updates;
                 }
                 console.log(JSON.stringify([placed_updates(1), placed_updates(2)]));
@@ -324,7 +326,9 @@ nested_test("points") do
                 const steps = [];
                 function step() {
                   const updates = [];
-                  some_graphs_place_labels(graph, { relayout: (graph, update) => updates.push(update) });
+                  $(RECORD_RELAYOUT_SCRIPT)
+                  const plotly = { relayout: (graph, update) => record_relayout(updates, update) };
+                  some_graphs_place_labels(graph, plotly);
                   steps.push([n_placements, updates]);
                   return updates;
                 }
@@ -996,8 +1000,9 @@ nested_test("points") do
                   },
                 };
                 const updates = [];
+                $(RECORD_RELAYOUT_SCRIPT)
                 const plotly = {
-                  relayout: (graph, update) => updates.push(update),
+                  relayout: (graph, update) => record_relayout(updates, update),
                   update: () => {},
                   restyle: () => {},
                 };

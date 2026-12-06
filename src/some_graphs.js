@@ -68,7 +68,8 @@ function some_graphs_fit_same_scale_domains(graph, items, plotly) {
       Math.abs(y_domain[0] - (1 - y_fraction)) < SOME_GRAPHS_SAME_SCALE_TOLERANCE) {
     return;
   }
-  const update = { "xaxis.domain": [0, x_fraction], "yaxis.domain": [1 - y_fraction, 1] };
+  // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+  const update = { _doNotReportToPy: true, "xaxis.domain": [0, x_fraction], "yaxis.domain": [1 - y_fraction, 1] };
   for (const item of items) {
     update[item] = x_fraction;
   }
@@ -132,7 +133,8 @@ function some_graphs_place_axis_lines(graph, plotly) {
     }
   });
   if (Object.keys(update).length > 0) {
-    plotly.relayout(graph, update);
+    // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+    plotly.relayout(graph, { ...update, _doNotReportToPy: true });
   }
 }
 
@@ -1042,7 +1044,8 @@ function some_graphs_place_labels(graph, plotly) {
   }
 
   if (Object.keys(update).length > 0) {
-    plotly.relayout(graph, update);
+    // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+    plotly.relayout(graph, { ...update, _doNotReportToPy: true });
   }
 }
 
