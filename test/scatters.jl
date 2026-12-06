@@ -1241,6 +1241,13 @@ nested_test("points") do
             graph.data.points.sizes.title = "Sizes"
             graph.configuration.points.sizes.legend.show = true
             test_html(graph, "points.same_scale.sized.html")
+
+            # The data is drawn in a square at the data area's left, so a unit has the same length on both axes.
+            sizes = graph.sizes
+            @test sizes.used_data.width == sizes.used_data.height
+            @test sizes.used_data.width < sizes.data.width
+            @test (sizes.used_data.left, sizes.used_data.top, sizes.used_data.height) ==
+                  (sizes.data.left, sizes.data.top, sizes.data.height)
             return nothing
         end
 

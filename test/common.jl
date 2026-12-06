@@ -93,8 +93,8 @@ nested_test("common") do
         png = graph.png
         @test png[1:4] == [0x89, 0x50, 0x4e, 0x47]
 
-        # Both hold where the data area is: the SVG as attributes of its root, the PNG as text chunks.
-        data = graph.sizes.data
+        # Both hold where the data is drawn: the SVG as attributes of its root, the PNG as text chunks.
+        data = graph.sizes.used_data
         @test occursin(
             "<svg xmlns:sg=\"https://github.com/tanaylab/SomeGraphs.jl\" sg:data-left=\"$(data.left)\" " *
             "sg:data-top=\"$(data.top)\" sg:data-width=\"$(data.width)\" sg:data-height=\"$(data.height)\" ",

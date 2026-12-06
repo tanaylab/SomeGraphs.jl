@@ -378,9 +378,9 @@ which doesn't set them gets Plotly's default size (700 by 450 pixels), as an int
 needs a larger figure (see [`GraphSizes`](@ref)). Rendering an image starts a Kaleido process, which is slow the first
 time.
 
-An SVG or a PNG image also holds where the graph's data area is in it (the `data` of its [`GraphSizes`](@ref)), so
-tools can align the data areas of several graphs. An SVG holds it as the attributes `sg:data-left`, `sg:data-top`,
-`sg:data-width` and `sg:data-height` of its root, in the namespace
+An SVG or a PNG image also holds where the graph's data is drawn in it (the `used_data` of its
+[`GraphSizes`](@ref)), so tools can align the data areas of several graphs. An SVG holds it as the attributes
+`sg:data-left`, `sg:data-top`, `sg:data-width` and `sg:data-height` of its root, in the namespace
 `xmlns:sg="https://github.com/tanaylab/SomeGraphs.jl"`. A PNG holds it as text (`tEXt`) chunks with the same keywords.
 The values are whole pixels, from the image's top-left corner.
 
@@ -403,9 +403,9 @@ function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
     )::Int
     bytes = take!(image)
     if format == "svg"
-        return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.data))
+        return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.used_data))
     elseif format == "png"
-        return with_png_data_chunks(bytes, sizes.data)
+        return with_png_data_chunks(bytes, sizes.used_data)
     else
         return bytes
     end
@@ -422,9 +422,9 @@ keeps the plot area of a graph with the same scale and explicit ranges on both a
 the size the scale allows, as the page's width changes. A figure whose size isn't given follows the page's size, but
 never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the page scrolls instead.
 
-The page's `<body>` holds where the graph's data area is (the `data` of its [`GraphSizes`](@ref)) as the attributes
-`data-left`, `data-top`, `data-width` and `data-height`, as for an image (see [`graph_to_image`](@ref)). These are as
-laid out, so they are exact when the figure's size is given.
+The page's `<body>` holds where the graph's data is drawn (the `used_data` of its [`GraphSizes`](@ref)) as the
+attributes `data-left`, `data-top`, `data-width` and `data-height`, as for an image (see [`graph_to_image`](@ref)).
+These are as laid out, so they are exact when the figure's size is given.
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
@@ -448,7 +448,7 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     sizes = graph.sizes
     minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
     minimal_size_style = "<style>.js-plotly-plot { $(minimal_size) }</style>"
-    data_attributes = join(" $(name)=\"$(value)\"" for (name, value) in data_area_entries(sizes.data))
+    data_attributes = join(" $(name)=\"$(value)\"" for (name, value) in data_area_entries(sizes.used_data))
     return """
         <html>
         <head><meta charset="utf-8" />$(load_plotly_js)$(minimal_size_style)</head>
@@ -950,6 +950,7 @@ end
         figure::PixelSize
         plot::PixelRectangle
         data::PixelRectangle
+        used_data::PixelRectangle
         net_data::PixelSize
         minimal::PixelSize
     end
@@ -963,7 +964,12 @@ margins, the plot's area they leave, and within it the data area, beside the ann
     figure's width, and the bottom margin the rest of its height.
   - `data` is the data area, which is the plot's area less what the graph spends beside it on annotations and
     dendograms. It includes the gaps between groups of entries or between sub-graphs. The annotations between the two
-    sides of a mirrored series bars graph are such a gap. SVG and PNG images and HTML pages hold it (see
+    sides of a mirrored series bars graph are such a gap. A configured `data_size` (see
+    [`FigureConfiguration`](@ref)) is the size of this area.
+  - `used_data` is the part of the data area which the data is drawn in. Usually this is all of it. A scatter graph
+    with the `same_scale` and explicit ranges on both axes is the exception, when its figure's size is known (an image's
+    always is). Its data is drawn in a part of the data area, so that a unit has the same length on both axes. This
+    part starts at the data area's left and top. SVG and PNG images and HTML pages hold the `used_data` (see
     [`graph_to_image`](@ref) and [`graph_to_html`](@ref)).
   - `net_data` is the size of the net data area, which is the data area less these gaps.
   - `minimal` is the size of the smallest figure whose net data area is large enough (see the `minimal_net_data_size`
@@ -975,6 +981,7 @@ Access it through the graph's `sizes`. Every figure of the graph refreshes it, a
     figure::PixelSize
     plot::PixelRectangle
     data::PixelRectangle
+    used_data::PixelRectangle
     net_data::PixelSize
     minimal::PixelSize
 end

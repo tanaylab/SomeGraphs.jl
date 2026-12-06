@@ -81,6 +81,7 @@ import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
+import ..Utilities.used_data_rectangle
 import ..Utilities.vector_length
 import ..Utilities.zero_forced_range
 import ..Validations.Maybe
@@ -3257,6 +3258,23 @@ function fit_same_scale_domains!(
     end
 
     return nothing
+end
+
+# The data of a scatter graph is drawn in the part of its `data` area which its axes' domains hold in its final
+# `layout`. This is all of it, unless `fit_same_scale_domains!` shrank them.
+function used_data_rectangle(
+    ::Union{PointsGraph, LineGraph, LinesGraph},
+    layout::Layout,
+    data::PixelRectangle,
+)::PixelRectangle
+    x_domain = something(dict_value(layout[:xaxis], :domain)::Maybe{Vector{Float32}}, Float32[0, 1])
+    y_domain = something(dict_value(layout[:yaxis], :domain)::Maybe{Vector{Float32}}, Float32[0, 1])
+    return PixelRectangle(;
+        left = data.left + round(Int, x_domain[1] * data.width),
+        top = data.top + round(Int, (1 - y_domain[2]) * data.height),
+        width = round(Int, (x_domain[2] - x_domain[1]) * data.width),
+        height = round(Int, (y_domain[2] - y_domain[1]) * data.height),
+    )
 end
 
 # The number of angles tried for each label, spread evenly all around its point, starting at its direction.

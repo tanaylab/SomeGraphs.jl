@@ -142,6 +142,7 @@ nested_test("sources") do
                     figure = PixelSize(700, 450),
                     plot = PixelRectangle(; left = 10, top = 10, width = 680, height = 430),
                     data = PixelRectangle(; left = 10, top = 10, width = 680, height = 430),
+                    used_data = PixelRectangle(; left = 10, top = 10, width = 680, height = 430),
                     net_data = PixelSize(680, 430),
                     minimal = PixelSize(120, 120),
                 )

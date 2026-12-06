@@ -2109,6 +2109,11 @@ function data_leading_overheads(::Graph)::PixelSize
     return PixelSize(0, 0)
 end
 
+# The part of the `data` area of a graph which its data is drawn in, by its final `layout`. By default, all of it.
+function used_data_rectangle(::Graph, ::Layout, data::PixelRectangle)::PixelRectangle
+    return data
+end
+
 # The least size of the net data area of a graph: its data area less its `data_gaps`. By default this is the
 # configured `minimal_net_data_size`.
 function least_net_data_size(graph::Graph)::PixelSize
@@ -2299,6 +2304,7 @@ function store_graph_sizes!(graph::Graph, layout::Layout, figure_size::PixelSize
         figure = figure_size,
         plot,
         data,
+        used_data = used_data_rectangle(graph, layout, data),
         net_data = PixelSize(
             data.width - sum(last, gaps.width; init = 0),
             data.height - sum(last, gaps.height; init = 0),
