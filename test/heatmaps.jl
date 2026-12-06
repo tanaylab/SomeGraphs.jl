@@ -319,6 +319,22 @@ nested_test("heatmaps") do
                                    """) validate(ValidationContext(["graph"]), graph)
             end
 
+            nested_test("same") do
+                graph = heatmap_graph(; entries = MatrixValuesData([
+                    0 1 2;
+                    7 6 5;
+                    8 9 10;
+                ]))
+                graph.data.rows.arrangement.arrange_by = [1 2; 3 4; 5 6]
+                graph.configuration.rows.order_source = SlantedOrder
+                graph.configuration.columns.order_source = SameOrder
+                @test_throws chomp("""
+                                   can't specify heatmap graph.data.rows.arrangement.arrange_by
+                                   for graph.configuration.rows.order_source: SlantedOrder
+                                   with graph.configuration.columns.order_source: SameOrder
+                                   """) validate(ValidationContext(["graph"]), graph)
+            end
+
             nested_test("cycle") do
                 graph = heatmap_graph(; entries = MatrixValuesData([
                     0 1 2;

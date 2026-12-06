@@ -107,7 +107,8 @@ Specify where the order of a heatmap side comes from.
   - `EntryOrder` uses the entries as they are.
   - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
     entries the same way, they are slanted together; they can't slant the entries in different ways. A side which
-    slants the entries on its own slants them against the final order of the other side.
+    slants the entries on its own slants them against the final order of the other side. If the other side has
+    `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`.
   - `SameOrder` uses the order of the other side. This can only be applied to square matrices and can't be specified for
     both sides.
 
@@ -835,6 +836,15 @@ function validate_slant(
                                   can't specify heatmap graph.configuration.$(name).order_source: $(order_source)
                                   with graph.configuration.$(other_name).order_source: $(other_order_source)
                                   for the same graph.data.entries.matrix
+                                  """)))
+    end
+
+    # The same order for both sides is computed from the entries matrix, whose rows and columns are the same entries.
+    if is_slanted_order(order_source) && other_order_source == SameOrder && side_data.arrangement.arrange_by !== nothing
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.data.$(name).arrangement.arrange_by
+                                  for graph.configuration.$(name).order_source: $(order_source)
+                                  with graph.configuration.$(other_name).order_source: SameOrder
                                   """)))
     end
 
