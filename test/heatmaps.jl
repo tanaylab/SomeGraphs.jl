@@ -1507,6 +1507,45 @@ nested_test("heatmaps") do
                 return nothing
             end
 
+            # An order without a tree isn't computed, so hiding some of the rows doesn't move them.
+            nested_test("given") do
+                graph.data.rows.entities.order = [3, 2, 1]
+                @test graph.placement.rows.order == [3, 2, 1]
+                return nothing
+            end
+
+            nested_test("entry") do
+                @test graph.placement.rows.order == [1, 2, 3]
+                return nothing
+            end
+
+            # A side copying the order of the other one copies all of it.
+            nested_test("same") do
+                graph = heatmap_graph(; entries = MatrixValuesData([
+                    0 1 2;
+                    7 6 5;
+                    8 9 10;
+                ]))
+
+                nested_test("columns") do
+                    graph.data.rows.entities.mask = [true, false, true]
+                    graph.configuration.rows.include_hidden = false
+                    graph.data.rows.entities.order = [3, 2, 1]
+                    graph.configuration.columns.order_source = SameOrder
+                    @test graph.placement.columns.order == [3, 2, 1]
+                    return nothing
+                end
+
+                nested_test("rows") do
+                    graph.data.columns.entities.mask = [true, false, true]
+                    graph.configuration.columns.include_hidden = false
+                    graph.data.columns.entities.order = [3, 2, 1]
+                    graph.configuration.rows.order_source = SameOrder
+                    @test graph.placement.rows.order == [3, 2, 1]
+                    return nothing
+                end
+            end
+
             nested_test("arrange_by") do
                 graph.data.rows.arrangement.arrange_by = Float32[1 2; 3 4; 5 6]
                 graph.configuration.rows.order_source = OptimalTreeReorder

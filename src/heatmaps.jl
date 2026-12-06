@@ -256,7 +256,7 @@ By default, a computed clustering sees all the entries of the side, hidden ones 
 not move the rest. Set `include_hidden` to `false` to cluster the shown entries only. Either way the resulting order and
 tree (see [`heatmap_placement`](@ref)) describe all the entries; when the hidden ones were left out of the clustering,
 they come last, joined to the root of the tree. This has no effect on an `Hclust` given in the data, which is used as
-is.
+is. It also doesn't move a given order or the entry order of a side without a tree, which are used as is.
 
 If groups are specified for the entries in the [`HeatmapSideData`](@ref), they can be used to constrain the clustering,
 and/or to create visible gaps in the heatmap (between entries of different groups). The `groups_gap` is the width of
@@ -2005,22 +2005,54 @@ function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
         graph.configuration,
     )
     clustered_placement = compute_clustered_placement(clustered_graph)
+    rows_sources = side_sources(graph.data.rows, graph.configuration.rows)
+    columns_sources = side_sources(graph.data.columns, graph.configuration.columns)
 
     rows_order = clustered_placement.rows.order
     rows_hclust = clustered_placement.rows.hclust
     if rows_mask !== nothing
-        rows_order = all_entries_order(rows_order, rows_mask)
+        rows_order = all_entries_side_order(graph.data.rows, rows_sources, rows_order, rows_hclust, rows_mask)
         rows_hclust = rows_hclust === nothing ? nothing : all_entries_hclust(rows_hclust, rows_mask)
     end
 
     columns_order = clustered_placement.columns.order
     columns_hclust = clustered_placement.columns.hclust
     if columns_mask !== nothing
-        columns_order = all_entries_order(columns_order, columns_mask)
+        columns_order =
+            all_entries_side_order(graph.data.columns, columns_sources, columns_order, columns_hclust, columns_mask)
         columns_hclust = columns_hclust === nothing ? nothing : all_entries_hclust(columns_hclust, columns_mask)
     end
 
+    # A side copying the order of the other one, without a tree, copies all of its order.
+    if rows_hclust === nothing && rows_sources.order_source == SameOrder
+        rows_order = columns_order
+    elseif columns_hclust === nothing && columns_sources.order_source == SameOrder
+        columns_order = rows_order
+    end
+
     return HeatmapGraphPlacement(SidePlacement(rows_order, rows_hclust), SidePlacement(columns_order, columns_hclust))
+end
+
+# The order of all the entries of a side placed without its hidden entries. An order without a tree which isn't
+# computed (given, or of the entries as they are) is kept whole, so hiding entries doesn't move the others. Any other
+# order is extended to all the entries, with the hidden ones last.
+function all_entries_side_order(
+    side_data::HeatmapSideData,
+    sources::SideSources,
+    order::AbstractVector{<:Integer},
+    clusters::Maybe{Hclust},
+    mask::Union{AbstractVector{Bool}, BitVector},
+)::AbstractVector{<:Integer}
+    if clusters === nothing
+        if sources.order_source == GivenOrder
+            given_order = given_entities_order(side_data)
+            @assert given_order !== nothing
+            return given_order
+        elseif sources.order_source == EntryOrder
+            return collect(1:length(mask))
+        end
+    end
+    return all_entries_order(order, mask)
 end
 
 # The placement of the entries of a graph, clustering all of them.
