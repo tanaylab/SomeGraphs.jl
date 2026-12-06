@@ -110,8 +110,9 @@ Specify where the order of a heatmap side comes from.
     both sides.
 
 The last five name a target order. When a tree is needed, the branches of a given, same or clustered tree are reordered
-toward the target (using `reorder_hclust`), so the final order only approximates the target. An `OrderTree` is built
-around the target, so the final order is the target.
+toward the target (using `reorder_hclust`), so the final order only approximates the target. A clustered tree keeps
+its numbered groups and subgroups in the order of their numbers, so the target only orders the entries within them. An
+`OrderTree` is built around the target, so the final order is the target.
 """
 @enum OrderSource begin
     GivenTreeOrder
@@ -2311,14 +2312,23 @@ function finalize_order(
             return (target_order, clusters)
         end
         @assert tree_source == ClusteredTree
+        if is_tree_reorder(order_source)
+            branchorder = hclust_branchorder(order_source)
+        else
+            @assert target_order !== nothing
+            # Reordering the branches inside `ehclust` keeps its numbered groups and subgroups in the order of their
+            # numbers.
+            branchorder = invperm(target_order)
+        end
         clusters = Core.invokelatest(
             ehclust,
             distances;
             linkage,
             groups = side_data.arrangement.groups.vector,
             subgroups = side_data.arrangement.subgroups.vector,
-            branchorder = is_tree_reorder(order_source) ? hclust_branchorder(order_source) : nothing,
+            branchorder,
         )::Hclust{Float32}
+        return (clusters.order, clusters)
     end
     @assert clusters !== nothing
 

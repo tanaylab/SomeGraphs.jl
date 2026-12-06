@@ -1938,6 +1938,16 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # A target order only orders the columns within their numbered groups and subgroups.
+        nested_test("given") do
+            graph.data.columns.arrangement.subgroups.vector = subgroups
+            graph.data.columns.entities.order = collect(12:-1:1)
+            graph.configuration.columns.tree_source = ClusteredTree
+            graph.configuration.columns.order_source = GivenOrder
+            @test graph.placement.columns.order == [8, 7, 10, 9, 12, 11, 2, 1, 4, 3, 6, 5]
+            return nothing
+        end
+
         # A subgroup is nested in its group, so each group may number its own subgroups the same way.
         nested_test("reused") do
             graph.data.columns.arrangement.subgroups.vector = repeat(1:3; inner = 2, outer = 2)
