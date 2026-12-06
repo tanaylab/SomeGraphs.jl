@@ -105,7 +105,9 @@ Specify where the order of a heatmap side comes from.
     the (better) Bar-Joseph method, or in the same (bad) way that `R` does) and use its leaves.
   - `GivenOrder` uses the `order` of the entities.
   - `EntryOrder` uses the entries as they are.
-  - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`).
+  - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
+    entries the same way, they are slanted together; they can't slant the entries in different ways. A side which
+    slants the entries on its own slants them against the final order of the other side.
   - `SameOrder` uses the order of the other side. This can only be applied to square matrices and can't be specified for
     both sides.
 
@@ -224,6 +226,9 @@ The `order` column says which order source requires the `order` data; the other 
 [`ArrangementData`](@ref)). The invalid
 remainder is `GivenTreeOrder` without a given or same tree, `OrderTree` with `GivenTreeOrder` or a tree-reorder, which
 is circular, and a tree-reorder of a given or same tree, which is not implemented.
+
+A `SameTree` copying the tree of a side which slants the entries on its own is also circular, if that side has an
+`OrderTree`, or if this side has `GivenTreeOrder`.
 
 `SameOrder` is a plain target-order. With `SameTree` it copies the layout of the other side; with `OrderTree` it builds
 this side's tree around the other's order; with `ClusteredTree` it clusters toward it.
@@ -691,6 +696,21 @@ function is_slanted_order(order_source::OrderSource)::Bool
     return order_source in (SlantedOrder, SlantedPreSquaredOrder)
 end
 
+# Whether a side slants the entries on its own, against the final order of the other side. This is the case when it
+# has no `arrange_by`, isn't slanted together with the other side (which slants the entries too), and doesn't share
+# its order with it.
+function is_entries_slant_following(
+    side_data::HeatmapSideData,
+    sources::SideSources,
+    other_side_data::HeatmapSideData,
+    other_sources::SideSources,
+)::Bool
+    return is_slanted_order(sources.order_source) &&
+           side_data.arrangement.arrange_by === nothing &&
+           other_sources.order_source != SameOrder &&
+           !(is_slanted_order(other_sources.order_source) && other_side_data.arrangement.arrange_by === nothing)
+end
+
 # The order of the entries of a side given in its data: the `order` of its entities, or else its `order_by` values,
 # sorted (`sortperm` is stable, so equal values keep the order of their entries).
 function given_entities_order(side_data::HeatmapSideData)::Maybe{AbstractVector{<:Integer}}
@@ -788,6 +808,48 @@ function Common.validate_graph(graph::HeatmapGraph)::Nothing
         "rows",
         rows_sources,
     )
+
+    validate_slant("rows", graph.data.rows, rows_sources, "columns", graph.data.columns, columns_sources)
+    validate_slant("columns", graph.data.columns, columns_sources, "rows", graph.data.rows, rows_sources)
+
+    return nothing
+end
+
+# Validate the slant of a side against the other side.
+function validate_slant(
+    name::AbstractString,
+    side_data::HeatmapSideData,
+    sources::SideSources,
+    other_name::AbstractString,
+    other_side_data::HeatmapSideData,
+    other_sources::SideSources,
+)::Nothing
+    order_source = sources.order_source
+    other_order_source = other_sources.order_source
+    if is_slanted_order(order_source) &&
+       is_slanted_order(other_order_source) &&
+       order_source != other_order_source &&
+       side_data.arrangement.arrange_by === nothing &&
+       other_side_data.arrangement.arrange_by === nothing
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.configuration.$(name).order_source: $(order_source)
+                                  with graph.configuration.$(other_name).order_source: $(other_order_source)
+                                  for the same graph.data.entries.matrix
+                                  """)))
+    end
+
+    # The other side copies the tree of this side, whose slant follows the order of the other side. This is a cycle if
+    # this side builds its tree around its slant, or if the order of the other side is the leaves of the copied tree.
+    if is_entries_slant_following(side_data, sources, other_side_data, other_sources) &&
+       other_sources.tree_source == SameTree &&
+       (sources.tree_source == OrderTree || other_order_source == GivenTreeOrder)
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.configuration.$(other_name).tree_source: SameTree
+                                  with graph.configuration.$(other_name).order_source: $(other_order_source)
+                                  for graph.configuration.$(name).tree_source: $(sources.tree_source)
+                                  with graph.configuration.$(name).order_source: $(order_source)
+                                  """)))
+    end
 
     return nothing
 end
@@ -1967,6 +2029,11 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
     slant_rows_is_pre_squared = rows_sources.order_source == SlantedPreSquaredOrder
     slant_columns_is_pre_squared = columns_sources.order_source == SlantedPreSquaredOrder
 
+    is_rows_slant_following =
+        is_entries_slant_following(graph.data.rows, rows_sources, graph.data.columns, columns_sources)
+    is_columns_slant_following =
+        is_entries_slant_following(graph.data.columns, columns_sources, graph.data.rows, rows_sources)
+
     if slant_rows &&
        slant_columns &&
        slant_rows_is_pre_squared == slant_columns_is_pre_squared &&
@@ -1981,7 +2048,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             if columns_sources.order_source == SameOrder
                 slant_rows_order, slant_columns_order =
                     slanted_orders(data_rows_arrange_by; same_order = true, squared_order = !slant_rows_is_pre_squared)
-            else
+            elseif !is_rows_slant_following
                 slant_rows_order, _ =
                     slanted_orders(data_rows_arrange_by; order_cols = false, squared_order = !slant_rows_is_pre_squared)
             end
@@ -1994,7 +2061,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
                     same_order = true,
                     squared_order = !slant_columns_is_pre_squared,
                 )
-            else
+            elseif !is_columns_slant_following
                 _, slant_columns_order = slanted_orders(
                     data_columns_arrange_by;
                     order_rows = false,
@@ -2007,8 +2074,71 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
     # The rows `arrange_by` is transposed so that, as for the columns, the distances are between its columns.
     data_rows_arrange_by = PermutedDimsArray(data_rows_arrange_by, (2, 1))
 
-    # A side copying from the other one is finalized after it.
-    if same_source(graph.configuration.rows) !== nothing
+    # A side whose slant follows the other side is slanted against the final order of the other side, so it is
+    # finalized after it. A side copying from the other one is also finalized after it.
+    if is_rows_slant_following
+        unordered_rows_hclust = nothing
+        if columns_sources.tree_source == SameTree
+            unordered_rows_hclust =
+                unordered_hclust(graph.data.rows, graph.configuration.rows, rows_sources, data_rows_arrange_by)
+        end
+        columns_order, columns_hclust = finalize_order(
+            graph.data.columns,
+            graph.configuration.columns,
+            columns_sources,
+            data_columns_arrange_by,
+            slant_columns_order,
+            nothing,
+            unordered_rows_hclust,
+        )
+        slant_rows_order, _ = slanted_orders(
+            entries_values(graph)[:, columns_order];
+            order_cols = false,
+            squared_order = !slant_rows_is_pre_squared,
+        )
+        rows_order, rows_hclust = finalize_order(
+            graph.data.rows,
+            graph.configuration.rows,
+            rows_sources,
+            data_rows_arrange_by,
+            slant_rows_order,
+            columns_order,
+            columns_hclust,
+        )
+    elseif is_columns_slant_following
+        unordered_columns_hclust = nothing
+        if rows_sources.tree_source == SameTree
+            unordered_columns_hclust = unordered_hclust(
+                graph.data.columns,
+                graph.configuration.columns,
+                columns_sources,
+                data_columns_arrange_by,
+            )
+        end
+        rows_order, rows_hclust = finalize_order(
+            graph.data.rows,
+            graph.configuration.rows,
+            rows_sources,
+            data_rows_arrange_by,
+            slant_rows_order,
+            nothing,
+            unordered_columns_hclust,
+        )
+        _, slant_columns_order = slanted_orders(
+            entries_values(graph)[rows_order, :];
+            order_rows = false,
+            squared_order = !slant_columns_is_pre_squared,
+        )
+        columns_order, columns_hclust = finalize_order(
+            graph.data.columns,
+            graph.configuration.columns,
+            columns_sources,
+            data_columns_arrange_by,
+            slant_columns_order,
+            rows_order,
+            rows_hclust,
+        )
+    elseif same_source(graph.configuration.rows) !== nothing
         columns_order, columns_hclust = finalize_order(
             graph.data.columns,
             graph.configuration.columns,
@@ -2294,23 +2424,12 @@ function finalize_order(
         clusters = side_data.arrangement.hclust
     elseif tree_source == SameTree
         clusters = same_hclust
+    elseif tree_source == OrderTree
+        @assert target_order !== nothing
+        distances, linkage = side_distances(side_configuration, data_arrange_by)
+        clusters = ehclust(distances; order = target_order, linkage)
+        return (target_order, clusters)
     else
-        configuration_linkage = side_configuration.linkage
-        if configuration_linkage === nothing
-            configuration_linkage = WardLinkage
-        end
-        linkage = hclust_linkage(configuration_linkage)
-
-        configuration_metric = side_configuration.metric
-        if configuration_metric === nothing
-            configuration_metric = Euclidean()
-        end
-        distances = convert(Matrix{Float32}, pairwise(configuration_metric, data_arrange_by; dims = 2))
-        if tree_source == OrderTree
-            @assert target_order !== nothing
-            clusters = ehclust(distances; order = target_order, linkage)
-            return (target_order, clusters)
-        end
         @assert tree_source == ClusteredTree
         if is_tree_reorder(order_source)
             branchorder = hclust_branchorder(order_source)
@@ -2320,14 +2439,7 @@ function finalize_order(
             # numbers.
             branchorder = invperm(target_order)
         end
-        clusters = Core.invokelatest(
-            ehclust,
-            distances;
-            linkage,
-            groups = side_data.arrangement.groups.vector,
-            subgroups = side_data.arrangement.subgroups.vector,
-            branchorder,
-        )::Hclust{Float32}
+        clusters = clustered_hclust(side_data, side_configuration, data_arrange_by, branchorder)
         return (clusters.order, clusters)
     end
     @assert clusters !== nothing
@@ -2336,6 +2448,61 @@ function finalize_order(
         clusters = reorder_hclust(clusters, target_order)
     end
     return (clusters.order, clusters)
+end
+
+# The tree of a side before its order is known, for the other side to copy (`SameTree`) when the order of this side
+# is a slant which follows the final order of the other side. Validation forbids an `OrderTree` in this case.
+function unordered_hclust(
+    side_data::HeatmapSideData,
+    side_configuration::HeatmapSideConfiguration,
+    sources::SideSources,
+    data_arrange_by::AbstractMatrix{<:Real},
+)::Hclust
+    if sources.tree_source == GivenTree
+        clusters = side_data.arrangement.hclust
+        @assert clusters !== nothing
+        return clusters
+    end
+    @assert sources.tree_source == ClusteredTree
+    return clustered_hclust(side_data, side_configuration, data_arrange_by, nothing)
+end
+
+# Cluster the entries of a side, constrained by its groups and subgroups, ordering the branches by the `branchorder`.
+function clustered_hclust(
+    side_data::HeatmapSideData,
+    side_configuration::HeatmapSideConfiguration,
+    data_arrange_by::AbstractMatrix{<:Real},
+    branchorder::Union{Symbol, AbstractVector{<:Integer}, Nothing},
+)::Hclust
+    distances, linkage = side_distances(side_configuration, data_arrange_by)
+    return Core.invokelatest(
+        ehclust,
+        distances;
+        linkage,
+        groups = side_data.arrangement.groups.vector,
+        subgroups = side_data.arrangement.subgroups.vector,
+        branchorder,
+    )::Hclust{Float32}
+end
+
+# The distances between the entries of a side (the columns of the `data_arrange_by`), and the linkage to cluster them
+# by.
+function side_distances(
+    side_configuration::HeatmapSideConfiguration,
+    data_arrange_by::AbstractMatrix{<:Real},
+)::Tuple{Matrix{Float32}, Symbol}
+    configuration_linkage = side_configuration.linkage
+    if configuration_linkage === nothing
+        configuration_linkage = WardLinkage
+    end
+
+    configuration_metric = side_configuration.metric
+    if configuration_metric === nothing
+        configuration_metric = Euclidean()
+    end
+
+    distances = convert(Matrix{Float32}, pairwise(configuration_metric, data_arrange_by; dims = 2))
+    return (distances, hclust_linkage(configuration_linkage))
 end
 
 function hclust_linkage(linkage::HeatmapLinkage)::Symbol

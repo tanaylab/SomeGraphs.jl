@@ -308,6 +308,50 @@ nested_test("heatmaps") do
             end
         end
 
+        nested_test("slant") do
+            nested_test("mixed") do
+                graph.configuration.rows.order_source = SlantedOrder
+                graph.configuration.columns.order_source = SlantedPreSquaredOrder
+                @test_throws chomp("""
+                                   can't specify heatmap graph.configuration.rows.order_source: SlantedOrder
+                                   with graph.configuration.columns.order_source: SlantedPreSquaredOrder
+                                   for the same graph.data.entries.matrix
+                                   """) validate(ValidationContext(["graph"]), graph)
+            end
+
+            nested_test("cycle") do
+                graph = heatmap_graph(; entries = MatrixValuesData([
+                    0 1 2;
+                    7 6 5;
+                    8 9 10;
+                ]))
+                graph.configuration.rows.order_source = SlantedOrder
+                graph.configuration.columns.tree_source = SameTree
+
+                nested_test("order_tree") do
+                    graph.configuration.rows.tree_source = OrderTree
+                    graph.data.columns.entities.order = [3, 2, 1]
+                    @test_throws chomp("""
+                                       can't specify heatmap graph.configuration.columns.tree_source: SameTree
+                                       with graph.configuration.columns.order_source: GivenOrder
+                                       for graph.configuration.rows.tree_source: OrderTree
+                                       with graph.configuration.rows.order_source: SlantedOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("given_tree_order") do
+                    graph.configuration.rows.tree_source = ClusteredTree
+                    graph.configuration.columns.order_source = GivenTreeOrder
+                    @test_throws chomp("""
+                                       can't specify heatmap graph.configuration.columns.tree_source: SameTree
+                                       with graph.configuration.columns.order_source: GivenTreeOrder
+                                       for graph.configuration.rows.tree_source: ClusteredTree
+                                       with graph.configuration.rows.order_source: SlantedOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+            end
+        end
+
         nested_test("groups") do
             graph.data.rows.arrangement.groups.vector = [1, 2, 2]
             graph.configuration.rows.groups_gap = 0
@@ -1223,6 +1267,71 @@ nested_test("heatmaps") do
                     graph.configuration.columns.tree_source = ClusteredTree
                     graph.configuration.columns.order_source = SlantedOrder
                     test_html(graph, "heatmap.reorder.slanted.hclust.html")
+                    return nothing
+                end
+
+                # A side which slants the entries on its own slants them against the final order of the other side.
+                nested_test("follow") do
+                    nested_test("()") do
+                        graph = heatmap_graph(; entries = MatrixValuesData([0 1; 1 0]))
+                        graph.data.columns.entities.order = [2, 1]
+                        graph.configuration.rows.order_source = SlantedOrder
+                        @test graph.placement.rows.order == [1, 2]
+                        return nothing
+                    end
+
+                    # The other side copies the structure of the tree of the slanted side, before it is ordered by the
+                    # slant.
+                    nested_test("same_tree") do
+                        matrix = [
+                            0 1 2;
+                            7 6 5;
+                            8 9 10;
+                        ]
+
+                        nested_test("rows") do
+                            graph = heatmap_graph(; entries = MatrixValuesData(matrix))
+                            graph.data.columns.entities.order = [3, 2, 1]
+                            graph.configuration.rows.order_source = SlantedOrder
+                            graph.configuration.columns.tree_source = SameTree
+
+                            nested_test("clustered") do
+                                graph.configuration.rows.tree_source = ClusteredTree
+                                @test graph.placement.columns.order == [3, 2, 1]
+                                @test graph.placement.rows.order == [1, 3, 2]
+                                return nothing
+                            end
+
+                            nested_test("given") do
+                                graph.data.rows.arrangement.hclust = hclust(pairwise(Euclidean(), matrix; dims = 1))
+                                @test graph.placement.columns.order == [3, 2, 1]
+                                @test graph.placement.rows.order == [1, 3, 2]
+                                return nothing
+                            end
+                        end
+
+                        nested_test("columns") do
+                            graph = heatmap_graph(; entries = MatrixValuesData(permutedims(matrix)))
+                            graph.data.rows.entities.order = [3, 2, 1]
+                            graph.configuration.columns.tree_source = ClusteredTree
+                            graph.configuration.columns.order_source = SlantedOrder
+                            graph.configuration.rows.tree_source = SameTree
+                            @test graph.placement.rows.order == [3, 2, 1]
+                            @test graph.placement.columns.order == [1, 3, 2]
+                            return nothing
+                        end
+                    end
+                end
+
+                # A side which slants its own `arrange_by` doesn't follow the other side.
+                nested_test("arrange_by") do
+                    graph = heatmap_graph(; entries = MatrixValuesData([0 1; 1 0]))
+                    graph.data.rows.arrangement.arrange_by = [1 0; 0 1]
+                    graph.data.columns.arrangement.arrange_by = [1 0; 0 1]
+                    graph.configuration.rows.order_source = SlantedOrder
+                    graph.configuration.columns.order_source = SlantedOrder
+                    @test graph.placement.rows.order == [1, 2]
+                    @test graph.placement.columns.order == [1, 2]
                     return nothing
                 end
             end
