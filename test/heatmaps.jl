@@ -366,6 +366,31 @@ nested_test("heatmaps") do
                                        """) validate(ValidationContext(["graph"]), graph)
                 end
             end
+
+            nested_test("pre_squared") do
+                nested_test("entries") do
+                    graph = heatmap_graph(; entries = MatrixValuesData([
+                        0 1 2;
+                        7 -6 5;
+                    ]))
+                    graph.configuration.rows.order_source = SlantedPreSquaredOrder
+                    @test_throws chomp("""
+                                       too low graph.data.entries.matrix[2, 2]: -6
+                                       is not at least: 0
+                                       when using graph.configuration.rows.order_source: SlantedPreSquaredOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("arrange_by") do
+                    graph.data.rows.arrangement.arrange_by = [1 2; 3 -4; 5 6]
+                    graph.configuration.rows.order_source = SlantedPreSquaredOrder
+                    @test_throws chomp("""
+                                       too low graph.data.rows.arrangement.arrange_by[2, 2]: -4
+                                       is not at least: 0
+                                       when using graph.configuration.rows.order_source: SlantedPreSquaredOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+            end
         end
 
         nested_test("groups") do

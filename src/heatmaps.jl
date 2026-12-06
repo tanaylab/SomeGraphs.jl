@@ -108,7 +108,8 @@ Specify where the order of a heatmap side comes from.
   - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
     entries the same way, they are slanted together; they can't slant the entries in different ways. A side which
     slants the entries on its own slants them against the final order of the other side. If the other side has
-    `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`.
+    `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`. The data of
+    `SlantedPreSquaredOrder` can't be negative.
   - `SameOrder` uses the order of the other side. This can only be applied to square matrices and can't be specified for
     both sides.
 
@@ -813,6 +814,9 @@ function Common.validate_graph(graph::HeatmapGraph)::Nothing
     validate_slant("rows", graph.data.rows, rows_sources, "columns", graph.data.columns, columns_sources)
     validate_slant("columns", graph.data.columns, columns_sources, "rows", graph.data.rows, rows_sources)
 
+    validate_pre_squared_slant("rows", graph.data.rows, rows_sources, values)
+    validate_pre_squared_slant("columns", graph.data.columns, columns_sources, values)
+
     return nothing
 end
 
@@ -859,6 +863,36 @@ function validate_slant(
                                   for graph.configuration.$(name).tree_source: $(sources.tree_source)
                                   with graph.configuration.$(name).order_source: $(order_source)
                                   """)))
+    end
+
+    return nothing
+end
+
+# Validate that the data of a pre-squared slant of a side is not negative.
+function validate_pre_squared_slant(
+    name::AbstractString,
+    side_data::HeatmapSideData,
+    sources::SideSources,
+    values::AbstractMatrix{<:Real},
+)::Nothing
+    if sources.order_source == SlantedPreSquaredOrder
+        arrange_by = side_data.arrangement.arrange_by
+        if arrange_by === nothing
+            data_name = "graph.data.entries.matrix"
+            data = values
+        else
+            data_name = "graph.data.$(name).arrangement.arrange_by"
+            data = arrange_by
+        end
+        negative_index = findfirst(<(0), data)
+        if negative_index !== nothing
+            row_index, column_index = Tuple(negative_index)
+            throw(ArgumentError(chomp("""
+                                      too low $(data_name)[$(row_index), $(column_index)]: $(data[negative_index])
+                                      is not at least: 0
+                                      when using graph.configuration.$(name).order_source: SlantedPreSquaredOrder
+                                      """)))
+        end
     end
 
     return nothing
