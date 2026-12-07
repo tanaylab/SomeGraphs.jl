@@ -263,6 +263,43 @@ tree (see [`heatmap_placement`](@ref)) describe all the entries; when the hidden
 they come last, joined to the root of the tree. This has no effect on an `Hclust` given in the data, which is used as
 is. It also doesn't move a given order or the entry order of a side without a tree, which are used as is.
 
+The placement of a side (its order, and its tree if it has one) is computed from these, and from nothing else:
+
+| A side's placement reads                               | When                                                                                      |
+|:------------------------------------------------------ |:----------------------------------------------------------------------------------------- |
+| its `tree_source`, `order_source` and `dendogram_size` | always, since they decide its sources (see the tables above)                              |
+| its `order`, or its `order_by` values                  | always, since they make its order source `GivenOrder`                                     |
+| its `hclust`                                           | always, since it makes its tree source `GivenTree`                                        |
+| its `linkage` and `metric`                             | when it builds a tree (`ClusteredTree` or `OrderTree`)                                    |
+| its groups and subgroups                               | when it builds a `ClusteredTree`                                                          |
+| its `arrange_by`, or else the `matrix`                 | when it builds a tree, or slants the entries                                              |
+| its `mask` and `include_hidden`                        | when it has a `mask` and no `hclust`, and doesn't copy the other side                     |
+| the other side's `mask`, `include_hidden` and `hclust` | when it reads the `matrix`, and the other side has a `mask` and doesn't copy this side    |
+| the other side's `arrange_by`, or else the `matrix`    | when both sides slant the entries together                                                |
+| the other side's final order, and final tree if any    | when it copies them (`SameOrder`, `SameTree`), or slants against the other's final order  |
+| the other side's tree as built, before its order       | when it copies it (`SameTree`), and the other side slants against this side's final order |
+| the other side's sources                               | when they decide how the sides are tied: by a `SameOrder` or a `SameTree`, or by slanting |
+
+Both sides slant the entries together when both are slanted the same way (`SlantedOrder` or `SlantedPreSquaredOrder`)
+by the same values: both by the `matrix`, or both by the same `arrange_by`. Otherwise a slanted side with no
+`arrange_by` slants against the final order of the other side, unless the other side copies its order, or slants the
+entries on its own too.
+
+A side is cut when it has a `mask`, `include_hidden` is false, and it has no `hclust`, whatever its sources. A side
+copying the other one is cut as the side it copies. The hidden entries of a cut side are left out of the placement of
+both sides (their clustering and slanting).
+
+So a side keeps its placement as long as nothing it reads changes. A side which copies or follows the other one only
+reads the other side's results. Changing it alone doesn't change the other side, unless the change alters its sources.
+The sources of a side decide what the other side computes: for example, a slanted side computes its order with the other
+side when the other side copies it.
+
+Apart from a tree-reorder of a given or same tree, which is not implemented, the forbidden combinations are those in
+which a side would read something computed from itself. Both sides can't copy each other. A side with an `OrderTree`
+can't take its order from its tree (`GivenTreeOrder` or a tree-reorder), since the tree is built around the order. A
+`SameTree` can't copy the tree of a side which slants against this side's final order, if that tree is an `OrderTree`
+(built around that order), or if this side's order is `GivenTreeOrder` (the leaves of the copied tree).
+
 If groups are specified for the entries in the [`HeatmapSideData`](@ref), they can be used to constrain the clustering,
 and/or to create visible gaps in the heatmap (between entries of different groups). The `groups_gap` is the width of
 the blank gap between adjacent entries of different groups, in pixels. A gap of 0 is not shown.
@@ -1944,6 +1981,28 @@ function is_clustering_shown(side_data::HeatmapSideData, side_configuration::Hea
            side_data.arrangement.hclust === nothing
 end
 
+# The masks which cut the rows and the columns (see `HeatmapSideConfiguration`), or `nothing` for a side which isn't
+# cut. A side copying the order or tree of the other one is cut (and completed) exactly as the side it copies from; its
+# own mask only matters when it is displayed.
+function placement_masks(
+    graph::HeatmapGraph,
+)::Tuple{Maybe{Union{AbstractVector{Bool}, BitVector}}, Maybe{Union{AbstractVector{Bool}, BitVector}}}
+    rows_mask = is_clustering_shown(graph.data.rows, graph.configuration.rows) ? graph.data.rows.entities.mask : nothing
+    columns_mask = if is_clustering_shown(graph.data.columns, graph.configuration.columns)
+        graph.data.columns.entities.mask
+    else
+        nothing
+    end
+
+    if same_source(graph.configuration.rows) !== nothing
+        rows_mask = columns_mask
+    elseif same_source(graph.configuration.columns) !== nothing
+        columns_mask = rows_mask
+    end
+
+    return (rows_mask, columns_mask)
+end
+
 # The data of a side restricted to its shown entries, for clustering them alone: the shown entries of the given order
 # (by the `order` or the `order_by`), the groups and subgroups, and the matching dimension of the `arrange_by` matrix.
 # Nothing else takes part in the clustering.
@@ -2006,21 +2065,7 @@ function all_entries_hclust(clusters::Hclust, mask::Union{AbstractVector{Bool}, 
 end
 
 function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
-    rows_mask = is_clustering_shown(graph.data.rows, graph.configuration.rows) ? graph.data.rows.entities.mask : nothing
-    columns_mask = if is_clustering_shown(graph.data.columns, graph.configuration.columns)
-        graph.data.columns.entities.mask
-    else
-        nothing
-    end
-
-    # A side copying the order or tree of the other one is clustered (and completed) exactly as the side it copies from;
-    # its own mask only matters when it is displayed.
-    if same_source(graph.configuration.rows) !== nothing
-        rows_mask = columns_mask
-    elseif same_source(graph.configuration.columns) !== nothing
-        columns_mask = rows_mask
-    end
-
+    rows_mask, columns_mask = placement_masks(graph)
     if rows_mask === nothing && columns_mask === nothing
         return compute_clustered_placement(graph)
     end
@@ -2309,6 +2354,141 @@ Forget the [`HeatmapGraphPlacement`](@ref) cached in the graph's `final_placemen
 function reset_placement!(graph::HeatmapGraph)::Nothing
     graph.configuration.final_placement = nothing
     return nothing
+end
+
+# What the placement of a side reads (see the table in `HeatmapSideConfiguration`), for deciding whether a placement
+# computed before can be reused.
+struct SidePlacementInputs
+    side_data::HeatmapSideData
+    side_configuration::HeatmapSideConfiguration
+    sources::SideSources
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
+    n_entries::Int
+    other_side_data::HeatmapSideData
+    other_sources::SideSources
+    other_mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
+    matrix::AbstractMatrix{<:Real}
+end
+
+# The placement inputs of the rows and of the columns of a graph.
+function sides_placement_inputs(graph::HeatmapGraph)::Tuple{SidePlacementInputs, SidePlacementInputs}
+    matrix = entries_values(graph)
+    n_rows, n_columns = Core.invokelatest(matrix_size, matrix)::Tuple{Int, Int}
+    rows_sources = side_sources(graph.data.rows, graph.configuration.rows)
+    columns_sources = side_sources(graph.data.columns, graph.configuration.columns)
+    rows_mask, columns_mask = placement_masks(graph)
+    rows_inputs = SidePlacementInputs(
+        graph.data.rows,
+        graph.configuration.rows,
+        rows_sources,
+        rows_mask,
+        n_rows,
+        graph.data.columns,
+        columns_sources,
+        columns_mask,
+        matrix,
+    )
+    columns_inputs = SidePlacementInputs(
+        graph.data.columns,
+        graph.configuration.columns,
+        columns_sources,
+        columns_mask,
+        n_columns,
+        graph.data.rows,
+        rows_sources,
+        rows_mask,
+        matrix,
+    )
+    return (rows_inputs, columns_inputs)
+end
+
+# Whether each side of a heatmap `graph` would be placed exactly as the same side of the `previous_graph`, so the
+# placement computed for it can be reused. Configuration is compared by value, and data by identity (`===`), so data
+# changed in place isn't noticed.
+function reusable_placement_sides(
+    previous_graph::HeatmapGraph,
+    graph::HeatmapGraph,
+)::@NamedTuple{is_rows_reusable::Bool, is_columns_reusable::Bool}
+    previous_rows_inputs, previous_columns_inputs = sides_placement_inputs(previous_graph)
+    rows_inputs, columns_inputs = sides_placement_inputs(graph)
+    is_rows_unchanged = is_side_placement_unchanged(previous_rows_inputs, rows_inputs)
+    is_columns_unchanged = is_side_placement_unchanged(previous_columns_inputs, columns_inputs)
+
+    # A side computed from the other side, before or after the change, also needs the other side to be unchanged.
+    is_rows_reusable =
+        is_rows_unchanged &&
+        (is_columns_unchanged || !(is_tied_to_other_side(previous_rows_inputs) || is_tied_to_other_side(rows_inputs)))
+    is_columns_reusable =
+        is_columns_unchanged && (
+            is_rows_unchanged ||
+            !(is_tied_to_other_side(previous_columns_inputs) || is_tied_to_other_side(columns_inputs))
+        )
+
+    return (; is_rows_reusable, is_columns_reusable)
+end
+
+# Whether everything the placement of a side reads is as before, except for the placement of the other side.
+function is_side_placement_unchanged(previous_inputs::SidePlacementInputs, inputs::SidePlacementInputs)::Bool
+    sources = inputs.sources
+    previous_arrangement = previous_inputs.side_data.arrangement
+    arrangement = inputs.side_data.arrangement
+    # Validation allows the `linkage`, `metric` and `arrange_by` only where they are read.
+    if previous_inputs.n_entries != inputs.n_entries ||
+       previous_inputs.sources != sources ||
+       previous_inputs.mask !== inputs.mask ||
+       previous_inputs.side_data.entities.order !== inputs.side_data.entities.order ||
+       previous_arrangement.order_by.vector !== arrangement.order_by.vector ||
+       previous_arrangement.hclust !== arrangement.hclust ||
+       previous_arrangement.arrange_by !== arrangement.arrange_by ||
+       previous_inputs.side_configuration.linkage != inputs.side_configuration.linkage ||
+       previous_inputs.side_configuration.metric != inputs.side_configuration.metric
+        return false
+    end
+
+    # Groups may also be given just for their gaps.
+    if sources.tree_source == ClusteredTree && (
+        previous_arrangement.groups.vector !== arrangement.groups.vector ||
+        previous_arrangement.subgroups.vector !== arrangement.subgroups.vector
+    )
+        return false
+    end
+
+    is_slanted = is_slanted_order(sources.order_source)
+    is_matrix_read =
+        arrangement.arrange_by === nothing &&
+        (sources.tree_source == ClusteredTree || sources.tree_source == OrderTree || is_slanted)
+    if is_matrix_read && (previous_inputs.matrix !== inputs.matrix || previous_inputs.other_mask !== inputs.other_mask)
+        return false
+    end
+
+    # A change of the other side may change how a slanted side is tied to it.
+    return !is_slanted || (
+        is_slanted_jointly(previous_inputs) == is_slanted_jointly(inputs) &&
+        is_slant_following(previous_inputs) == is_slant_following(inputs) &&
+        (previous_inputs.other_sources.order_source == SameOrder) == (inputs.other_sources.order_source == SameOrder)
+    )
+end
+
+# Whether the placement of a side is computed from the other side: it copies its order or tree, slants against its
+# final order, or slants together with it.
+function is_tied_to_other_side(inputs::SidePlacementInputs)::Bool
+    return inputs.sources.order_source == SameOrder ||
+           inputs.sources.tree_source == SameTree ||
+           is_slant_following(inputs) ||
+           is_slanted_jointly(inputs)
+end
+
+# Whether a side slants the entries against the final order of the other side.
+function is_slant_following(inputs::SidePlacementInputs)::Bool
+    return is_entries_slant_following(inputs.side_data, inputs.sources, inputs.other_side_data, inputs.other_sources)
+end
+
+# Whether a side slants the entries together with the other side.
+function is_slanted_jointly(inputs::SidePlacementInputs)::Bool
+    return is_slanted_order(inputs.sources.order_source) &&
+           inputs.other_sources.order_source == inputs.sources.order_source &&
+           prefer_data(inputs.side_data.arrangement.arrange_by, inputs.matrix) ===
+           prefer_data(inputs.other_side_data.arrangement.arrange_by, inputs.matrix)
 end
 
 # Only a heatmap has a computed placement, so only a heatmap has this property; any other graph will complain there's

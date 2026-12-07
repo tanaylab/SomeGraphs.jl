@@ -18,6 +18,32 @@ function scripted_hovers_texts(graph::HeatmapGraph)::Any
     return JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
 end
 
+# Whether the placement of the rows and of the columns of the `previous_graph` can be reused for the `graph`. A side
+# said to be reusable must indeed be placed as before.
+function reusable_sides(previous_graph::HeatmapGraph, graph::HeatmapGraph)::Tuple{Bool, Bool}
+    reusable = SomeGraphs.Heatmaps.reusable_placement_sides(previous_graph, graph)
+    if reusable.is_rows_reusable
+        @test is_same_side_placement(previous_graph.placement.rows, graph.placement.rows)
+    end
+    if reusable.is_columns_reusable
+        @test is_same_side_placement(previous_graph.placement.columns, graph.placement.columns)
+    end
+    return (reusable.is_rows_reusable, reusable.is_columns_reusable)
+end
+
+# Whether two placements of a side put the entries in the same order, by the same tree if any.
+function is_same_side_placement(previous_placement::SidePlacement, placement::SidePlacement)::Bool
+    previous_hclust = previous_placement.hclust
+    hclust = placement.hclust
+    if previous_hclust === nothing || hclust === nothing
+        return previous_placement.order == placement.order && previous_hclust === hclust
+    else
+        return previous_placement.order == placement.order &&
+               previous_hclust.order == hclust.order &&
+               previous_hclust.merges == hclust.merges
+    end
+end
+
 nested_test("heatmaps") do
     graph = heatmap_graph(; entries = MatrixValuesData([
         0 1 2 3;
@@ -1948,6 +1974,244 @@ nested_test("heatmaps") do
                 other_graph.configuration.origin = HeatmapTopLeft
                 @test other_graph.json == graph.json
                 return nothing
+            end
+        end
+
+        # Whether the placement of each side of the graph can be reused for a changed graph, by what the side reads (see
+        # the table in `HeatmapSideConfiguration`). Data is compared by identity, so both graphs share their data.
+        nested_test("reuse") do
+            new_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
+
+            nested_test("()") do
+                @test reusable_sides(graph, new_graph) == (true, true)
+                return nothing
+            end
+
+            nested_test("look") do
+                new_graph.configuration.columns.ticks_angle = 45
+                new_graph.configuration.columns.groups_gap = 10
+                @test reusable_sides(graph, new_graph) == (true, true)
+                return nothing
+            end
+
+            nested_test("n_entries") do
+                new_graph.data.entries.matrix = hcat(graph.data.entries.matrix, [4, 3, 12])
+                @test reusable_sides(graph, new_graph) == (true, false)
+                return nothing
+            end
+
+            # A dendogram needs a tree, but its size doesn't change it.
+            nested_test("dendogram") do
+                nested_test("shown") do
+                    new_graph.configuration.columns.dendogram_size = 40
+                    @test reusable_sides(graph, new_graph) == (true, false)
+                    return nothing
+                end
+
+                nested_test("size") do
+                    graph.configuration.columns.dendogram_size = 40
+                    new_graph.configuration.columns.dendogram_size = 60
+                    @test reusable_sides(graph, new_graph) == (true, true)
+                    return nothing
+                end
+            end
+
+            # An equal copy of the data counts as a change.
+            nested_test("order") do
+                order = [4, 3, 2, 1]
+                graph.data.columns.entities.order = order
+
+                nested_test("same") do
+                    new_graph.data.columns.entities.order = order
+                    @test reusable_sides(graph, new_graph) == (true, true)
+                    return nothing
+                end
+
+                nested_test("copy") do
+                    new_graph.data.columns.entities.order = copy(order)
+                    @test reusable_sides(graph, new_graph) == (true, false)
+                    return nothing
+                end
+            end
+
+            nested_test("order_by") do
+                graph.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
+                new_graph.data.columns.arrangement.order_by.vector = [1, 2, 3, 4]
+                @test reusable_sides(graph, new_graph) == (true, false)
+                return nothing
+            end
+
+            nested_test("hclust") do
+                distances = pairwise(Euclidean(), graph.data.entries.matrix; dims = 2)
+                graph.data.columns.arrangement.hclust = hclust(distances)
+                new_graph.data.columns.arrangement.hclust = hclust(distances; linkage = :average)
+                @test reusable_sides(graph, new_graph) == (true, false)
+                return nothing
+            end
+
+            nested_test("clustered") do
+                graph.configuration.columns.tree_source = ClusteredTree
+                new_graph.configuration.columns.tree_source = ClusteredTree
+
+                nested_test("linkage") do
+                    new_graph.configuration.columns.linkage = AverageLinkage
+                    @test reusable_sides(graph, new_graph) == (true, false)
+                    return nothing
+                end
+
+                nested_test("metric") do
+                    new_graph.configuration.columns.metric = Cityblock()
+                    @test reusable_sides(graph, new_graph) == (true, false)
+                    return nothing
+                end
+
+                nested_test("groups") do
+                    groups = [1, 1, 2, 2]
+                    graph.data.columns.arrangement.groups.vector = groups
+                    new_graph.data.columns.arrangement.groups.vector = [1, 2, 2, 1]
+                    @test reusable_sides(graph, new_graph) == (true, false)
+                    return nothing
+                end
+
+                nested_test("matrix") do
+                    new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
+                    @test reusable_sides(graph, new_graph) == (true, false)
+                    return nothing
+                end
+
+                nested_test("arrange_by") do
+                    arrange_by = Float32[0 5 1 6; 1 6 0 5]
+                    graph.data.columns.arrangement.arrange_by = arrange_by
+                    new_graph.data.columns.arrangement.arrange_by = arrange_by
+                    new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
+                    @test reusable_sides(graph, new_graph) == (true, true)
+                    return nothing
+                end
+
+                nested_test("mask") do
+                    graph.data.columns.entities.mask = [true, true, false, true]
+                    new_graph.data.columns.entities.mask = [true, false, true, true]
+
+                    nested_test("shown") do
+                        @test reusable_sides(graph, new_graph) == (true, true)
+                        return nothing
+                    end
+
+                    nested_test("cut") do
+                        graph.configuration.columns.include_hidden = false
+                        new_graph.configuration.columns.include_hidden = false
+                        @test reusable_sides(graph, new_graph) == (true, false)
+                        return nothing
+                    end
+
+                    # The rows read the matrix without the hidden columns.
+                    nested_test("other") do
+                        graph.configuration.columns.include_hidden = false
+                        new_graph.configuration.columns.include_hidden = false
+                        graph.configuration.rows.tree_source = ClusteredTree
+                        new_graph.configuration.rows.tree_source = ClusteredTree
+                        @test reusable_sides(graph, new_graph) == (false, false)
+
+                        arrange_by = Float32[0 5; 1 6; 0 4]
+                        graph.data.rows.arrangement.arrange_by = arrange_by
+                        new_graph.data.rows.arrangement.arrange_by = arrange_by
+                        @test reusable_sides(graph, new_graph) == (true, false)
+                        return nothing
+                    end
+                end
+            end
+
+            # Groups may be given just for their gaps.
+            nested_test("groups") do
+                graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
+                new_graph.data.columns.arrangement.groups.vector = [1, 2, 2, 1]
+                @test reusable_sides(graph, new_graph) == (true, true)
+                return nothing
+            end
+
+            nested_test("slanted") do
+                graph.configuration.rows.order_source = SlantedOrder
+                new_graph.configuration.rows.order_source = SlantedOrder
+
+                # The rows slant against the final order of the columns.
+                nested_test("following") do
+                    graph.configuration.columns.tree_source = ClusteredTree
+                    new_graph.configuration.columns.tree_source = ClusteredTree
+
+                    nested_test("other") do
+                        new_graph.configuration.columns.linkage = AverageLinkage
+                        @test reusable_sides(graph, new_graph) == (false, false)
+                        return nothing
+                    end
+
+                    nested_test("own") do
+                        new_graph.configuration.rows.dendogram_size = 40
+                        @test reusable_sides(graph, new_graph) == (false, true)
+                        return nothing
+                    end
+                end
+
+                nested_test("jointly") do
+                    graph.configuration.columns.order_source = SlantedOrder
+                    new_graph.configuration.columns.order_source = SlantedOrder
+                    new_graph.configuration.rows.dendogram_size = 40
+                    @test reusable_sides(graph, new_graph) == (false, false)
+                    return nothing
+                end
+
+                # The columns slant by their own values, so the rows follow them.
+                nested_test("alone") do
+                    arrange_by = Float32[0 5 1 6; 1 6 0 5]
+                    graph.configuration.columns.order_source = SlantedOrder
+                    new_graph.configuration.columns.order_source = SlantedOrder
+                    graph.data.columns.arrangement.arrange_by = arrange_by
+                    new_graph.data.columns.arrangement.arrange_by = arrange_by
+                    new_graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
+                    @test reusable_sides(graph, new_graph) == (false, true)
+                    return nothing
+                end
+            end
+
+            nested_test("square") do
+                matrix = [
+                    0 1 2;
+                    7 6 5;
+                    8 9 10;
+                ]
+                graph.data.entries.matrix = matrix
+                new_graph.data.entries.matrix = matrix
+
+                # A side copying the other one is placed (and cut) as the side it copies.
+                nested_test("same") do
+                    graph.configuration.rows.tree_source = ClusteredTree
+                    new_graph.configuration.rows.tree_source = ClusteredTree
+                    graph.configuration.columns.order_source = SameOrder
+                    new_graph.configuration.columns.order_source = SameOrder
+
+                    nested_test("other") do
+                        new_graph.configuration.rows.linkage = AverageLinkage
+                        @test reusable_sides(graph, new_graph) == (false, false)
+                        return nothing
+                    end
+
+                    nested_test("mask") do
+                        graph.configuration.columns.include_hidden = false
+                        new_graph.configuration.columns.include_hidden = false
+                        graph.data.columns.entities.mask = [true, false, true]
+                        new_graph.data.columns.entities.mask = [false, true, true]
+                        @test reusable_sides(graph, new_graph) == (true, true)
+                        return nothing
+                    end
+                end
+
+                # The rows slant for both sides while the columns copy their order, and on their own once they don't.
+                nested_test("copied") do
+                    graph.configuration.rows.order_source = SlantedOrder
+                    new_graph.configuration.rows.order_source = SlantedOrder
+                    graph.configuration.columns.order_source = SameOrder
+                    @test reusable_sides(graph, new_graph) == (false, false)
+                    return nothing
+                end
             end
         end
 
