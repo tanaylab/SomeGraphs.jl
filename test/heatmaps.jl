@@ -2054,6 +2054,41 @@ nested_test("heatmaps") do
             end
         end
 
+        # Two entries the metric can't compare (flat) are at a distance of 0. A flat entry is at a distance of 1 from
+        # any other entry.
+        nested_test("flat") do
+            side_configuration = HeatmapSideConfiguration()
+
+            nested_test("constant") do
+                side_configuration.metric = CorrDist()
+                distances, _ =
+                    SomeGraphs.Heatmaps.side_distances(side_configuration, Float32[0 5 1 7; 1 5 2 7; 2 5 0 7])
+                @test distances[2, 4] == distances[4, 2] == 0
+                @test distances[1, 2] == distances[2, 3] == distances[3, 4] == 1
+                return nothing
+            end
+
+            nested_test("zero") do
+                side_configuration.metric = CosineDist()
+                distances, _ =
+                    SomeGraphs.Heatmaps.side_distances(side_configuration, Float32[0 0 1 0; 1 0 2 0; 2 0 0 0])
+                @test distances[2, 4] == distances[4, 2] == 0
+                @test distances[1, 2] == distances[2, 3] == distances[3, 4] == 1
+                return nothing
+            end
+
+            # The flat columns are clustered together.
+            nested_test("placement") do
+                graph.data.entries.matrix = Float32[0 5 1 7; 1 5 2 7; 2 5 0 7]
+                graph.configuration.columns.tree_source = ClusteredTree
+                graph.configuration.columns.metric = CorrDist()
+                order = graph.placement.columns.order
+                @test abs(findfirst(==(2), order) - findfirst(==(4), order)) == 1
+                @test all(isfinite, graph.placement.columns.hclust.heights)
+                return nothing
+            end
+        end
+
         # Whether the placement of each side of the graph can be reused for a changed graph, by what the side reads (see
         # the table in `HeatmapSideConfiguration`). Data is compared by identity, so both graphs share their data.
         nested_test("reuse") do

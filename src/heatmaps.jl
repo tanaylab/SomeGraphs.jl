@@ -2928,7 +2928,41 @@ function side_distances(
     end
 
     distances = convert(Matrix{Float32}, pairwise(configuration_metric, data_arrange_by; dims = 2))
+
+    fill_undefined_distances!(distances, configuration_metric, data_arrange_by)
     return (distances, hclust_linkage(configuration_linkage))
+end
+
+# A metric gives a `NaN` distance between two entries if it can't compare them because one of them is flat: constant
+# under `CorrDist`, or all zero under `CosineDist`. Two flat entries are as similar as can be, so their distance is 0. A
+# flat entry has no correlation with any other entry, so their distance is 1. Under any other metric, a `NaN` distance
+# is 1.
+function fill_undefined_distances!(
+    distances::Matrix{Float32},
+    metric::PreMetric,
+    data_arrange_by::AbstractMatrix{<:Real},
+)::Nothing
+    is_flat_per_entry = flat_entries_mask(metric, data_arrange_by)
+    for column_index in axes(distances, 2)
+        for row_index in axes(distances, 1)
+            if isnan(distances[row_index, column_index])
+                is_flat_pair = is_flat_per_entry[row_index] && is_flat_per_entry[column_index]
+                distances[row_index, column_index] = is_flat_pair ? 0 : 1
+            end
+        end
+    end
+    return nothing
+end
+
+# Whether each entry (a column of the `data_arrange_by`) is flat under the `metric` (see `fill_undefined_distances!`).
+function flat_entries_mask(metric::PreMetric, data_arrange_by::AbstractMatrix{<:Real})::Vector{Bool}
+    if metric isa CorrDist
+        return Bool[all(==(first(values)), values) for values in eachcol(data_arrange_by)]
+    elseif metric isa CosineDist
+        return Bool[all(iszero, values) for values in eachcol(data_arrange_by)]
+    else
+        return zeros(Bool, size(data_arrange_by, 2))
+    end
 end
 
 function hclust_linkage(linkage::HeatmapLinkage)::Symbol
