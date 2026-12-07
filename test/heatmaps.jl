@@ -1166,6 +1166,24 @@ nested_test("heatmaps") do
                 return nothing
             end
 
+            # The empty value is drawn in its color, but it isn't in the legend.
+            nested_test("legend") do
+                graph.data.rows.annotations[1].colors.palette =
+                    Dict("yes" => "black", "" => "grey", "no" => "lightgray")
+                graph.data.rows.annotations[1].colors.legend.show = true
+                test_html(graph, "heatmap.annotations.empty.legend.html")
+                return nothing
+            end
+
+            # A legend without entries isn't shown at all.
+            nested_test("none") do
+                graph.data.rows.annotations[1].values.vector = ["", "", ""]
+                graph.data.rows.annotations[1].colors.palette = Dict("" => "grey")
+                graph.data.rows.annotations[1].colors.legend.show = true
+                test_html(graph, "heatmap.annotations.empty.none.html")
+                return nothing
+            end
+
             nested_test("no_color") do
                 test_html(graph, "heatmap.annotations.empty.no_color.html")
                 return nothing

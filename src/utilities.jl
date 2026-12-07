@@ -4684,8 +4684,6 @@ function configured_colors(;
     show_scale = false
 
     if colors_values isa AbstractVector{<:AbstractString}
-        show_in_legend = colors_configuration.legend.show
-
         # Automatic colors are resolved here to an explicit categorical palette, so consumers that render the final
         # color values directly (unlike scatters, which draw one trace per category and let Plotly pick) get valid color
         # names.
@@ -4698,6 +4696,8 @@ function configured_colors(;
         if palette isa CategoricalColors
             final_categorical_palette = palette
             palette_dict = categorical_colors_dict(palette)
+            # The empty value has no legend entry, so a palette of only it has no legend.
+            show_in_legend = colors_configuration.legend.show && any(name -> !isempty(name), keys(palette_dict))
             empty_value_color = get(palette_dict, "", NO_COLOR)
             @assert !(mask isa AbstractMatrix)
             final_colors_values = categorical_final_colors(

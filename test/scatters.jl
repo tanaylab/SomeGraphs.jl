@@ -1569,8 +1569,20 @@ nested_test("points") do
 
             nested_test("legend") do
                 graph.configuration.edges.colors.legend.show = true
-                test_html(graph, "points.edges.categorical.legend.html")
-                return nothing
+
+                nested_test("()") do
+                    test_html(graph, "points.edges.categorical.legend.html")
+                    return nothing
+                end
+
+                # The edges of the empty category are drawn in its color, but it isn't in the legend.
+                nested_test("empty") do
+                    graph.configuration.edges.colors.palette =
+                        Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue", "" => "grey")
+                    graph.data.edges.colors.vector = ["Foo", "", "Baz", "", "Foo"]
+                    test_html(graph, "points.edges.categorical.legend.empty.html")
+                    return nothing
+                end
             end
 
             nested_test("priorities") do
@@ -1833,8 +1845,39 @@ nested_test("points") do
 
         nested_test("legend") do
             graph.configuration.points.colors.legend.show = true
-            test_html(graph, "points.categorical.legend.html")
-            return nothing
+
+            nested_test("()") do
+                test_html(graph, "points.categorical.legend.html")
+                return nothing
+            end
+
+            # Only the categories of shown points are in the legend: neither `Qux`, which no point has, nor `Baz`,
+            # whose points are all hidden.
+            nested_test("absent") do
+                graph.configuration.points.colors.palette =
+                    Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue", "Qux" => "black")
+                graph.data.points.entities.mask = [true, true, false, true, true, true, false, true, true, true, false]
+                test_html(graph, "points.categorical.legend.absent.html")
+                return nothing
+            end
+
+            # The points of the empty category are drawn in its color, but it isn't in the legend.
+            nested_test("empty") do
+                graph.configuration.points.colors.palette =
+                    Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue", "" => "grey")
+                graph.data.points.colors.vector = ["Foo", "", "Baz", "", "Foo", "", "Baz", "", "Foo", "", "Baz"]
+                test_html(graph, "points.categorical.legend.empty.html")
+                return nothing
+            end
+
+            # A legend without entries isn't shown at all.
+            nested_test("none") do
+                graph.configuration.points.colors.palette =
+                    Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue", "" => "grey")
+                graph.data.points.colors.vector = fill("", 11)
+                test_html(graph, "points.categorical.legend.none.html")
+                return nothing
+            end
         end
 
         nested_test("ordered") do
@@ -2038,8 +2081,20 @@ nested_test("points") do
 
             nested_test("legend") do
                 graph.configuration.borders.colors.legend.show = true
-                test_html(graph, "points.borders.categorical.legend.html")
-                return nothing
+
+                nested_test("()") do
+                    test_html(graph, "points.borders.categorical.legend.html")
+                    return nothing
+                end
+
+                # The points' legend has no entries, so the borders' legend is the only one.
+                nested_test("empty") do
+                    graph.configuration.points.colors.palette = Dict("Foo" => "red", "" => "grey")
+                    graph.configuration.points.colors.legend.show = true
+                    graph.data.points.colors.vector = fill("", 11)
+                    test_html(graph, "points.borders.categorical.legend.empty.html")
+                    return nothing
+                end
             end
         end
 

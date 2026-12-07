@@ -1497,14 +1497,16 @@ function push_annotation_traces!(;
 
     sub_graph = SubGraph(; index = -annotation_index, n_graphs, graphs_gap, mirrored, n_annotations, annotation_size)
 
-    # Each categorical annotation is a Plotly legend of its own.
+    # Each categorical annotation is a Plotly legend of its own, with an entry per category except the empty one.
     final_categorical_palette = colors.final_categorical_palette
     if colors.show_in_legend && final_categorical_palette !== nothing
         next_legend_index[1] += 1
         legend = plotly_legend(next_legend_index[1])
         for (value, color) in categorical_colors_dict(final_categorical_palette)
-            has_legend_only_traces[1] = true
-            push_annotation_legend_trace!(; traces, color, value, legend)
+            if !isempty(value)
+                has_legend_only_traces[1] = true
+                push_annotation_legend_trace!(; traces, color, value, legend)
+            end
         end
     end
 

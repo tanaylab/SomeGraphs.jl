@@ -71,7 +71,6 @@ import ..Utilities.SidePanelItem
 import ..Utilities.add_markers!
 import ..Utilities.as_string
 import ..Utilities.axis_line_place
-import ..Utilities.categorical_legend_labels
 import ..Utilities.dict_value
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
@@ -914,6 +913,7 @@ end
 @kwdef mutable struct ConfiguredScatters
     colors::ConfiguredColors
     show_in_legend::Bool
+    legend_labels::Vector{String}
     legend::Maybe{String} = nothing
     legend_group::String
     pixel_size::Maybe{Float32}
@@ -1071,15 +1071,23 @@ function configured_scatters(;
         sizes_legend = nothing
     end
 
-    show_in_legend =
-        scatters_configuration.colors.legend.show && (
-            scatters_configuration.colors.palette isa CategoricalColors ||
-            scatters_configuration.colors.palette isa AutomaticColors
-        )
+    # The categorical legend has an entry per category of the shown scatters except the empty one, so it may have none.
+    if colors_values isa AbstractVector{<:AbstractString} &&
+       scatters_configuration.colors.legend.show &&
+       (
+           scatters_configuration.colors.palette isa CategoricalColors ||
+           scatters_configuration.colors.palette isa AutomaticColors
+       )
+        legend_labels = Core.invokelatest(shown_categories, colors_values, mask)::Vector{String}
+    else
+        legend_labels = String[]
+    end
+    show_in_legend = !isempty(legend_labels)
 
     return ConfiguredScatters(;
         colors,
         show_in_legend,
+        legend_labels,
         legend_group,
         pixel_size,
         pixel_sizes,
@@ -1089,6 +1097,19 @@ function configured_scatters(;
         order,
         scatters_configuration.outline_width,
         scatters_configuration.outline_color,
+    )
+end
+
+# The categories of the shown scatters (per the `mask`), except the empty one, in order of appearance.
+function shown_categories(
+    colors_values::AbstractVector{<:AbstractString},
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
+)::Vector{String}
+    return unique(
+        String[
+            String(colors_values[index]) for
+            index in eachindex(colors_values) if prefer_data(mask, index, true) && !isempty(colors_values[index])
+        ],
     )
 end
 
@@ -1308,7 +1329,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
                     side_panel_items,
                     legend_side_panel_item(;
                         legend = configured.legend,
-                        labels = categorical_legend_labels(configured.colors),
+                        labels = configured.legend_labels,
                         title = configured.colors.colors_title,
                         legend_configuration = configured.colors.colors_configuration.legend,
                         default_order = CATEGORICAL_LEGEND_ORDER,
@@ -1560,7 +1581,7 @@ function push_edge_traces!(;
 )::Nothing
     edges = graph.data.edges
 
-    if configured_edges.colors.show_in_legend
+    if configured_edges.show_in_legend
         edges_names = edges.colors.vector
     else
         edges_names = nothing
@@ -1582,7 +1603,8 @@ function push_edge_traces!(;
                 legend_group = "Edges"
             else
                 legend_group = "Edges $(name)"
-                if name in seen_names
+                # The empty category has no legend entry.
+                if isempty(name) || name in seen_names
                     show_in_legend = false
                 else
                     push!(seen_names, name)
@@ -1780,7 +1802,8 @@ function push_points_trace!(;
         "$(configured_points.legend_group) $(legend_group_suffix)"
     end
 
-    show_in_legend = configured_points.colors.show_in_legend
+    # The empty category has no legend entry.
+    show_in_legend = configured_points.show_in_legend && name !== nothing && !isempty(name)
 
     # The (1-based) index of the entity of each point of the trace, so a selection can be mapped back to the entities.
     n_points = vector_length(scaled_points_xs.values)

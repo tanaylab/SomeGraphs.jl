@@ -2593,8 +2593,8 @@ this case.
 
 **Auto fixed (2):** All the data entities will be given the same color, chosen automatically by Plotly.
 
-**Named data (3):** The colors data contains explicit color names. An empty color name will prevent the matching data
-from being plotted.
+**Named data (3):** The colors data contains explicit color names. An empty color name of a shown entity is a validation
+error.
 
 **Auto scale (4):** The colors data (transformed by the `scale`) will be shown in a color scale chosen by Plotly.
 
@@ -2605,8 +2605,8 @@ from being plotted.
 values will also be transformed by the `scale`). The values must be in non-decreasing order, and the overall range of
 values must not be empty.
 
-**Categorical (7):** The colors data contains valid value keys of the categorical colors dictionary. An empty color name
-in the data or the dictionary will prevent the matching data from being plotted.
+**Categorical (7):** The colors data contains valid value keys of the categorical colors dictionary. An empty value is
+drawn in the color of the empty key of the dictionary.
 
 **Automatic (8):** The colors data contains categorical keys, whose colors are picked automatically (see
 [`AutomaticColors`](@ref)).
@@ -2614,6 +2614,10 @@ in the data or the dictionary will prevent the matching data from being plotted.
 If the `legend` is shown, categorical colors (cases 7 and 8 above) will be shown in a legend; numerical colors will be
 shown in a color scale. Either takes its place in the side panel (see [`FigureConfiguration`](@ref)). A color scale is
 half the plot's height by default.
+
+A categorical legend has an entry per category, except the empty one. For points, borders and edges, these are the
+categories of the shown entities. For annotations, these are all the categories of the palette. A legend without entries
+isn't shown at all.
 
 If `title` is specified, it will be used when showing the legend (whatever it is). However, in some cases the correct
 title depends on the data set, so you can override this in the data.
