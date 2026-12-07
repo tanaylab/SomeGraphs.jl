@@ -79,6 +79,7 @@ import ..Utilities.layout_meta
 import ..Utilities.legend_side_panel_item
 import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
+import ..Utilities.plotly_font
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.shown_indices
 import ..Utilities.used_data_rectangle
@@ -177,7 +178,7 @@ end
 
 """
     @kwdef mutable struct LabelsConfiguration <: Validated
-        font_size::Int = 12
+        font::FontConfiguration = FontConfiguration(; size = 12)
         color::Maybe{String} = "black"
         background_color::Maybe{String} = nothing
         border::LineConfiguration = LineConfiguration(; style = nothing)
@@ -190,7 +191,7 @@ Each label is the name of its point, shown next to the point in the general dire
 the points as little as possible. An interactive figure places them again whenever it is resized or zoomed. Labels of
 points outside the shown range of a zoomed figure are hidden.
 
-The text is `font_size` pixels, in the `color`. If the `color` is `nothing`, each label is in the color of its point.
+The text is in the `font`, in the `color`. If the `color` is `nothing`, each label is in the color of its point.
 
 If the `background_color` is specified, it fills the box of each label. If the `border` has a `style`, it is drawn
 around the box. The `line` connects each label to its point, up to the point's edge. If its `color` is `nothing`, each
@@ -200,7 +201,7 @@ be solid, and their `is_filled` must not be set.
 The labels are drawn over the plot. Unlike the points, they are not hidden by clicking on a legend.
 """
 @kwdef mutable struct LabelsConfiguration <: Validated
-    font_size::Int = 12
+    font::FontConfiguration = FontConfiguration(; size = 12)
     color::Maybe{String} = "black"
     background_color::Maybe{String} = nothing
     border::LineConfiguration = LineConfiguration(; style = nothing)
@@ -213,10 +214,7 @@ function Common.visit_graph_parts(visitor::Function, part::LabelsConfiguration, 
 end
 
 function Validations.validate(context::ValidationContext, labels_configuration::LabelsConfiguration)::Nothing
-    validate_in(context, "font_size") do
-        validate_is_above(context, labels_configuration.font_size, 0)
-        return nothing
-    end
+    validate_field(context, "font", labels_configuration.font)
     if labels_configuration.color !== nothing
         validate_in(context, "color") do
             validate_is_color(context, labels_configuration.color)
@@ -3990,16 +3988,17 @@ end
 # The padding (in pixels) inside the box of a label, between its text and its border (Plotly's default).
 const LABEL_BORDER_PAD = 1
 
-# The width and height (in pixels) of the box Plotly draws for a label of some `text` (measured in Kaleido's renders).
-# The height is exact. The width rounds the text's width up, so it is at most 1 pixel wider than Plotly's.
+# The width and height (in pixels) of the box Plotly draws for a label of some `text` in the `font` (measured in
+# Kaleido's renders). The height is exact. The width rounds the text's width up. For a regular text it is at most 1
+# pixel wider than Plotly's, and for a bold or italic text it is at most 1 pixel off either way.
 function label_box_size(
     text::AbstractString;
-    font_size::Integer,
+    font::FontConfiguration,
     borderpad::Real,
     borderwidth::Real,
 )::Tuple{Float64, Float64}
     frame = 2 * (borderpad + borderwidth)
-    return (ceil(text_width(text; font_size)) + frame, font_size + frame)
+    return (ceil(text_width(text, font)) + frame, font.size + frame)
 end
 
 # The pixels of the part of an axis `pixels` long which its `domain` (a pair of fractions, or `nothing` for all of it)
@@ -4064,7 +4063,6 @@ function point_labels_inputs(;
     end
 
     labels_configuration = graph.configuration.labels
-    font_size = labels_configuration.font_size
     border = labels_configuration.border
     borderwidth = border.style === nothing ? 0 : something(border.width, 1)
 
@@ -4088,7 +4086,7 @@ function point_labels_inputs(;
         angle_per_label[label_index] = label_direction_angle(direction; point_x, point_y, plot_width, plot_height)
         turn_cost_per_label[label_index] = direction == AnyDirection ? LABEL_ANY_TURN_COST : LABEL_TURN_COST
         width_per_label[label_index], height_per_label[label_index] =
-            label_box_size(names[point_index]; font_size, borderpad = LABEL_BORDER_PAD, borderwidth)
+            label_box_size(names[point_index]; labels_configuration.font, borderpad = LABEL_BORDER_PAD, borderwidth)
         standoff_per_label[label_index] = point_marker_radius(configured_points, configured_borders, point_index)
     end
 
@@ -4182,16 +4180,15 @@ function push_point_labels_annotations!(
     end
     for (label_index, point_index) in enumerate(label_indices)
         point_color = color_per_label[label_index]
+        label_font = plotly_font(labels_configuration.font)
+        label_font[:color] = something(labels_configuration.color, point_color)
         annotation = Dict{Symbol, Any}(
             :x => scaled_xs[point_index],
             :y => scaled_ys[point_index],
             :xref => "x",
             :yref => "y",
             :text => names[point_index],
-            :font => Dict(
-                :size => labels_configuration.font_size,
-                :color => something(labels_configuration.color, point_color),
-            ),
+            :font => label_font,
             :bgcolor => labels_configuration.background_color,
             :borderpad => LABEL_BORDER_PAD,
         )

@@ -26,6 +26,7 @@ export DotLine
 export EdgePosition
 export FigureConfiguration
 export FigureKind
+export FontConfiguration
 export GenericRange
 export GenericSize
 export Graph
@@ -857,6 +858,41 @@ function Validations.validate(context::ValidationContext, margins_configuration:
 end
 
 """
+    @kwdef mutable struct FontConfiguration <: Validated
+        size::Int = 12
+        is_bold::Bool = false
+        is_italic::Bool = false
+    end
+
+Configure the font of some text of the graph: its `size` in pixels (1/96th of an inch), and whether it `is_bold` and
+whether it `is_italic`. Every text is written in Lato. Its width is estimated from the Lato face it is drawn in. Each
+field holding a font has its own default `size`.
+"""
+@kwdef mutable struct FontConfiguration <: Validated
+    size::Int = 12
+    is_bold::Bool = false
+    is_italic::Bool = false
+end
+
+function visit_graph_parts(visitor::Function, part::FontConfiguration, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+function Validations.validate(context::ValidationContext, font_configuration::FontConfiguration)::Nothing
+    validate_in(context, "size") do
+        validate_is_above(context, font_configuration.size, 0)
+        return nothing
+    end
+    return nothing
+end
+
+# Whether a `font_configuration` is left at the defaults of a field whose default size is `default_size`.
+function is_default_font(font_configuration::FontConfiguration, default_size::Integer)::Bool
+    return font_configuration.size == default_size && !font_configuration.is_bold && !font_configuration.is_italic
+end
+
+"""
     @kwdef mutable struct GenericSize{T}
         width::T
         height::T
@@ -1042,7 +1078,7 @@ end
         minimal_net_data_size::PixelSize = PixelSize(100, 100)
         background_color::String = "white"
         paper_color::String = "white"
-        title_font_size::Int = 17
+        title_font::FontConfiguration = FontConfiguration(; size = 17)
         legends_gap::Int = 10
         final_sizes::Maybe{GraphSizes} = nothing
     end
@@ -1062,7 +1098,7 @@ error.
 You can also manually change the `background_color` (inside the graph's area) and `paper_color` (outside the graph's
 area, that is, the margins).
 
-The `title_font_size` is the size in pixels of the figure's title (if the graph's data has one).
+The `title_font` is the font of the figure's title (if the graph's data has one).
 
 The legends and color scales of a graph (see [`LegendConfiguration`](@ref)) are in a side panel to the right of the
 plot. The panel is placed in columns, each as wide as its widest legend, and the right margin is the panel's width plus
@@ -1085,7 +1121,7 @@ access it through the graph's `sizes`.
     minimal_net_data_size::PixelSize = PixelSize(100, 100)
     background_color::String = "white"
     paper_color::String = "white"
-    title_font_size::Int = 17
+    title_font::FontConfiguration = FontConfiguration(; size = 17)
     legends_gap::Int = 10
     final_sizes::Maybe{GraphSizes} = nothing
 end
@@ -1142,10 +1178,7 @@ function Validations.validate(context::ValidationContext, figure_configuration::
         end
         return nothing
     end
-    validate_in(context, "title_font_size") do
-        validate_is_above(context, figure_configuration.title_font_size, 0)
-        return nothing
-    end
+    validate_field(context, "title_font", figure_configuration.title_font)
     validate_in(context, "legends_gap") do
         validate_is_at_least(context, figure_configuration.legends_gap, 0)
         return nothing
@@ -1307,11 +1340,11 @@ range which excludes it), at the minimum of the other axis' values.
         position_value::Maybe{Float32} = nothing
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
-        ticks_font_size::Int = 12
+        ticks_font::FontConfiguration = FontConfiguration(; size = 12)
         show_grid::Bool = true
         grid_color::String = "lightgrey"
         title::Maybe{String} = nothing
-        title_font_size::Int = 14
+        title_font::FontConfiguration = FontConfiguration(; size = 14)
     end
 
 Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
@@ -1334,11 +1367,11 @@ readable orientation for numbers regardless of the axis direction. The titles of
 (in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles of
 neighbouring annotations don't overlap.
 
-The `ticks_font_size` is the size of the tick labels in pixels. The titles of the annotations next to the tick labels
-(in a bars graph) have the same size. A small digit between the powers of 10 of a log scale is 3/4 of this size.
+The `ticks_font` is the font of the tick labels. The titles of the annotations next to the tick labels (in a bars
+graph) have the same font. A small digit between the powers of 10 of a log scale is 3/4 of its size.
 
-If `title` is specified, it will be shown next to the axis, in `title_font_size` pixels. However, in some cases the
-correct title depends on the data set, so you can override this in the data.
+If `title` is specified, it will be shown next to the axis, in the `title_font`. However, in some cases the correct
+title depends on the data set, so you can override this in the data.
 """
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
@@ -1346,11 +1379,11 @@ correct title depends on the data set, so you can override this in the data.
     position_value::Maybe{Float32} = nothing
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
-    ticks_font_size::Int = 12
+    ticks_font::FontConfiguration = FontConfiguration(; size = 12)
     show_grid::Bool = true
     grid_color::String = "lightgrey"
     title::Maybe{String} = nothing
-    title_font_size::Int = 14
+    title_font::FontConfiguration = FontConfiguration(; size = 14)
 end
 
 function visit_graph_parts(visitor::Function, part::AxisConfiguration, visited::Base.IdSet)::Nothing
@@ -1382,20 +1415,14 @@ function Validations.validate(context::ValidationContext, axis_configuration::Ax
         end
     end
 
-    validate_in(context, "ticks_font_size") do
-        validate_is_above(context, axis_configuration.ticks_font_size, 0)
-        return nothing
-    end
+    validate_field(context, "ticks_font", axis_configuration.ticks_font)
 
     validate_in(context, "grid_color") do
         validate_is_color(context, axis_configuration.grid_color)
         return nothing
     end
 
-    validate_in(context, "title_font_size") do
-        validate_is_above(context, axis_configuration.title_font_size, 0)
-        return nothing
-    end
+    validate_field(context, "title_font", axis_configuration.title_font)
 
     return nothing
 end
@@ -2258,8 +2285,8 @@ function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
 end
 
 # Whether an axis configuration only uses the fields that apply to a categorical (cross-series names) axis, namely
-# `show_ticks`, `ticks_angle`, `ticks_font_size`, `title` and `title_font_size`; the `scale`, `show_grid` and
-# `grid_color` must be left at their defaults.
+# `show_ticks`, `ticks_angle`, `ticks_font`, `title` and `title_font`; the `scale`, `show_grid` and `grid_color` must
+# be left at their defaults.
 function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
     return is_default_scale(axis_configuration.scale) &&
            axis_configuration.show_grid &&
@@ -2271,9 +2298,9 @@ function is_default_axis(axis_configuration::AxisConfiguration)::Bool
     return is_categorical_axis(axis_configuration) &&
            axis_configuration.show_ticks &&
            axis_configuration.ticks_angle === nothing &&
-           axis_configuration.ticks_font_size == 12 &&
+           is_default_font(axis_configuration.ticks_font, 12) &&
            axis_configuration.title === nothing &&
-           axis_configuration.title_font_size == 14
+           is_default_font(axis_configuration.title_font, 14)
 end
 
 # Validate that the `axis_configuration` of a `field` of a graph whose axes aren't positioned is left at `EdgePosition`.
@@ -2295,8 +2322,8 @@ end
         height::Maybe{Float32} = nothing
         column::Maybe{Int} = nothing
         order::Maybe{Float32} = nothing
-        font_size::Int = 12
-        title_font_size::Int = 14
+        font::FontConfiguration = FontConfiguration(; size = 12)
+        title_font::FontConfiguration = FontConfiguration(; size = 14)
     end
 
 Configure the legend (or color scale) of something shown in a graph. It is shown only if `show` is set. The other fields
@@ -2312,9 +2339,8 @@ a color scale and 3 for a legend of sizes, and legends of the same `order` keep 
 example, an `order` of 0 places a legend at the top of its column, and 1.5 between the categorical legends and the color
 scales.
 
-The `font_size` is the size in pixels of the legend's entries (or of the color scale's tick labels), and the
-`title_font_size` is the size of its title. A small digit between the powers of 10 of a log color scale is 3/4 of the
-`font_size`.
+The `font` is the font of the legend's entries (or of the color scale's tick labels), and the `title_font` is the font
+of its title. A small digit between the powers of 10 of a log color scale is 3/4 of the `font`'s size.
 """
 @kwdef mutable struct LegendConfiguration <: Validated
     show::Bool = false
@@ -2322,8 +2348,8 @@ The `font_size` is the size in pixels of the legend's entries (or of the color s
     height::Maybe{Float32} = nothing
     column::Maybe{Int} = nothing
     order::Maybe{Float32} = nothing
-    font_size::Int = 12
-    title_font_size::Int = 14
+    font::FontConfiguration = FontConfiguration(; size = 12)
+    title_font::FontConfiguration = FontConfiguration(; size = 14)
 end
 
 function visit_graph_parts(visitor::Function, part::LegendConfiguration, visited::Base.IdSet)::Nothing
@@ -2343,17 +2369,12 @@ function Validations.validate(context::ValidationContext, legend_configuration::
         end
     end
 
-    for (field, value, default) in (
-        ("font_size", legend_configuration.font_size, 12),
-        ("title_font_size", legend_configuration.title_font_size, 14),
-    )
-        if value != default && !legend_configuration.show
+    for (field, font_configuration, default_size) in
+        (("font", legend_configuration.font, 12), ("title_font", legend_configuration.title_font, 14))
+        if !is_default_font(font_configuration, default_size) && !legend_configuration.show
             throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).show"))
         end
-        validate_in(context, field) do
-            validate_is_above(context, value, 0)
-            return nothing
-        end
+        validate_field(context, field, font_configuration)
     end
 
     if legend_configuration.width !== nothing

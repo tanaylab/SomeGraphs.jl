@@ -492,16 +492,23 @@ nested_test("utilities") do
 
         # Kaleido drew a legend of 24 pixels 294 pixels wide, and one of 3 entries 113 pixels tall (82 at 16 pixels).
         nested_test("legend_font_size") do
-            large = LegendConfiguration(; show = true, font_size = 24)
+            large = LegendConfiguration(; show = true, font = FontConfiguration(; size = 24))
             @test 294 <= legend_pixel_width(["WWWWWWWWWW"]; title = nothing, legend_configuration = large) <= 295
             @test legend_pixel_height(3; has_title = false, legend_configuration = large) == 113
-            medium = LegendConfiguration(; show = true, font_size = 16)
+            medium = LegendConfiguration(; show = true, font = FontConfiguration(; size = 16))
             @test legend_pixel_height(3; has_title = false, legend_configuration = medium) == 82
+        end
+
+        # A bold legend is as wide as its bold entries.
+        nested_test("legend_bold") do
+            bold = LegendConfiguration(; show = true, font = FontConfiguration(; is_bold = true))
+            @test legend_pixel_width(["Population of cells"]; title = nothing, legend_configuration = bold) ==
+                  ceil(text_width("Population of cells"; is_bold = true) + 46)
         end
 
         # Kaleido drew a legend of 2 entries of 12 pixels with a title of 24 pixels 266 by 80 pixels.
         nested_test("legend_title_font_size") do
-            large = LegendConfiguration(; show = true, title_font_size = 24)
+            large = LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 24))
             @test 266 <=
                   legend_pixel_width(["i", "B"]; title = "A rather long legend title", legend_configuration = large) <=
                   267
@@ -560,7 +567,7 @@ nested_test("utilities") do
 
         # Kaleido drew a color bar with a title of 24 pixels 214.67 pixels wide.
         nested_test("colors_scale_title_font_size") do
-            large = LegendConfiguration(; show = true, title_font_size = 24)
+            large = LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 24))
             @test 214.67 <=
                   colors_scale_pixel_width(["1"]; title = "A long color bar title", legend_configuration = large) <=
                   217
@@ -576,7 +583,8 @@ nested_test("utilities") do
                 @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font_size = 12) == ["0", "1", "2"]
                 labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font_size = 12)
                 @test labels == ["0", "0.5", "1", "1.5", "2", "2.5"]
-                widths, positions = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 12)
+                widths, positions =
+                    axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration())
                 @test maximum(widths) == widest(labels)
                 @test extrema(positions) == (0, 1)
                 @test 0.8f0 in positions
@@ -584,7 +592,7 @@ nested_test("utilities") do
 
             nested_test("large") do
                 scaled_range = Range(; minimum = 0, maximum = 123456)
-                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 12)
+                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration())
                 @test maximum(widths) == widest(["100000", "120000"])
             end
 
@@ -604,7 +612,8 @@ nested_test("utilities") do
 
             nested_test("font_size") do
                 scaled_range = Range(; minimum = 0, maximum = 123456)
-                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font_size = 20)
+                widths, _ =
+                    axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration(; size = 20))
                 @test maximum(widths) == widest(["100000", "120000"]; font_size = 20)
             end
         end

@@ -103,12 +103,7 @@ function lato_face(; is_bold::Bool, is_italic::Bool)::LatoFace
 end
 
 """
-    text_width(
-        text::AbstractString;
-        font_size::Real = 12,
-        is_bold::Bool = false,
-        is_italic::Bool = false,
-    )::Float64
+    text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = false, is_italic::Bool = false)::Float64
 
 The width in pixels of a `text` written in Lato (the default font) of `font_size` pixels, in bold and/or italic. This
 adds the advance width of each character and the kerning of each pair of adjacent characters, from the Lato face which
@@ -128,6 +123,25 @@ function text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = 
         previous_character = character
     end
     return font_units * font_size / LATO_UNITS_PER_EM
+end
+
+# The width in pixels of a `text` written in the `font_configuration`.
+function text_width(text::AbstractString, font_configuration::FontConfiguration)::Float64
+    return text_width(
+        text;
+        font_size = font_configuration.size,
+        is_bold = font_configuration.is_bold,
+        is_italic = font_configuration.is_italic,
+    )
+end
+
+# The Plotly font of a `font_configuration`. Its weight and style are always given, as its size is.
+function plotly_font(font_configuration::FontConfiguration)::Dict{Symbol, Any}
+    return Dict{Symbol, Any}(
+        :size => font_configuration.size,
+        :weight => font_configuration.is_bold ? "bold" : "normal",
+        :style => font_configuration.is_italic ? "italic" : "normal",
+    )
 end
 
 @kwdef mutable struct ScaledPoint
@@ -536,8 +550,8 @@ function plotly_layout(
         plotly_figure_title[:y] = 1
         plotly_figure_title[:yanchor] = "top"
         plotly_figure_title[:pad] = Dict(:t => figure_configuration.margins.top)
-        plotly_figure_title[:font] = Dict(:size => figure_configuration.title_font_size)
-        sides_content.title_band = figure_configuration.title_font_size + FIGURE_TITLE_GAP
+        plotly_figure_title[:font] = plotly_font(figure_configuration.title_font)
+        sides_content.title_band = figure_configuration.title_font.size + FIGURE_TITLE_GAP
     end
 
     layout = Core.invokelatest(
@@ -707,26 +721,27 @@ function set_layout_axis!(
     is_log_axis = is_plotly_log && axis_configuration.scale.log_base === Log10Base
     is_vertical_axis = startswith(axis, "y")
     screen_ticks_angle = axis_screen_ticks_angle(axis_configuration.ticks_angle, is_vertical_axis)
-    font_size = axis_configuration.ticks_font_size
+    ticks_font = axis_configuration.ticks_font
 
     if show_ticks
         if ticks_labels !== nothing
             # Plotly shows the labels only at their values, and the range places these.
             @assert ticks_values !== nothing && labels_range !== nothing && labels_range.maximum > labels_range.minimum
-            labels_widths = Float32[text_width(label; font_size) for label in ticks_labels]
+            labels_widths = Float32[text_width(label, ticks_font) for label in ticks_labels]
             labels_positions =
                 Float32.((ticks_values .- labels_range.minimum) ./ (labels_range.maximum - labels_range.minimum))
         else
             @assert labels_range !== nothing
-            labels_widths, labels_positions = axis_ticks_candidates(axis_configuration.scale, labels_range; font_size)
+            labels_widths, labels_positions =
+                axis_ticks_candidates(axis_configuration.scale, labels_range; font = ticks_font)
         end
         if is_reversed
             labels_positions = 1 .- labels_positions
         end
         domain_start, domain_end = domain === nothing ? (0.0f0, 1.0f0) : (Float32(domain[1]), Float32(domain[2]))
         labels_positions = domain_start .+ labels_positions .* (domain_end - domain_start)
-        labels_height = font_size
-        labels_gap = tick_labels_gap(; font_size, is_vertical_axis)
+        labels_height = ticks_font.size
+        labels_gap = tick_labels_gap(; font_size = ticks_font.size, is_vertical_axis)
     else
         labels_widths = labels_positions = Float32[]
         labels_height = labels_gap = 0
@@ -740,7 +755,7 @@ function set_layout_axis!(
         screen_angle = screen_ticks_angle,
         is_vertical_axis,
         gap = labels_gap,
-        title_height = title === nothing ? 0 : axis_configuration.title_font_size,
+        title_height = title === nothing ? 0 : axis_configuration.title_font.size,
         standoff = AXIS_TITLE_STANDOFF,
         line_offset,
         is_far_side,
@@ -750,7 +765,7 @@ function set_layout_axis!(
         plotly_axis_title = plotly_title(title)
         if plotly_axis_title !== nothing
             plotly_axis_title[:standoff] = AXIS_TITLE_STANDOFF
-            plotly_axis_title[:font] = Dict(:size => axis_configuration.title_font_size)
+            plotly_axis_title[:font] = plotly_font(axis_configuration.title_font)
         end
     else
         plotly_axis_title = nothing
@@ -759,7 +774,7 @@ function set_layout_axis!(
                 layout;
                 axis,
                 title,
-                font_size = axis_configuration.title_font_size,
+                font = axis_configuration.title_font,
                 domain,
                 is_vertical_axis,
                 shift = labels_depth + AXIS_TITLE_STANDOFF,
@@ -790,7 +805,7 @@ function set_layout_axis!(
         :tickvals => show_ticks ? ticks_values : nothing,
         :ticktext => show_ticks ? ticks_labels : nothing,
         :tickangle => (show_ticks && screen_ticks_angle != 0) ? screen_ticks_angle : nothing,
-        :tickfont => show_ticks ? Dict(:size => font_size) : nothing,
+        :tickfont => show_ticks ? plotly_font(ticks_font) : nothing,
         :zeroline => false,
         :domain => domain,
         :anchor => line_place === nothing ? nothing : "free",
@@ -801,14 +816,14 @@ function set_layout_axis!(
     return nothing
 end
 
-# Add the `title` of an `axis` to the `layout` as a text label of `font_size` pixels at the edge of the plot, `shift`
-# pixels beyond it, centered along the axis' `domain`. The label is named after the axis (e.g. `xaxis title`), so it can
-# be found again.
+# Add the `title` of an `axis` to the `layout` as a text label in the `font` at the edge of the plot, `shift` pixels
+# beyond it, centered along the axis' `domain`. The label is named after the axis (e.g. `xaxis title`), so it can be
+# found again.
 function push_edge_axis_title!(
     layout::Layout;
     axis::AbstractString,
     title::AbstractString,
-    font_size::Integer,
+    font::FontConfiguration,
     domain::Maybe{AbstractVector{<:Real}},
     is_vertical_axis::Bool,
     shift::Real,
@@ -822,7 +837,7 @@ function push_edge_axis_title!(
         Dict{Symbol, Any}(
             :name => "$(axis) title",
             :text => title,
-            :font => Dict(:size => font_size),
+            :font => plotly_font(font),
             :textangle => is_vertical_axis ? -90 : nothing,
             :x => is_vertical_axis ? 0 : center,
             :y => is_vertical_axis ? center : 0,
@@ -988,15 +1003,15 @@ end
 end
 
 # Something to place in the side panel: the Plotly `legend` of this name, or the color bar of the Plotly `color_axis`
-# of this name, with its `title` (if any), and its `part` for packing it. A legend's entries are `font_size` pixels and
-# its title is `title_font_size` pixels (a color bar's fonts are set with it).
+# of this name, with its `title` (if any), and its `part` for packing it. A legend's entries are in the `font` and its
+# title is in the `title_font` (a color bar's fonts are set with it).
 @kwdef struct SidePanelItem
     part::SidePanelPart
     legend::Maybe{String} = nothing
     color_axis::Maybe{String} = nothing
     title::Maybe{String}
-    font_size::Int = 12
-    title_font_size::Int = 14
+    font::FontConfiguration = FontConfiguration(; size = 12)
+    title_font::FontConfiguration = FontConfiguration(; size = 14)
 end
 
 """
@@ -1062,18 +1077,16 @@ function set_layout_colorscale!(;
         legend_configuration = colors_configuration.legend
         plotly_colorbar_title = plotly_title(title)
         if plotly_colorbar_title !== nothing
-            plotly_colorbar_title[:font] = Dict(:size => legend_configuration.title_font_size)
+            plotly_colorbar_title[:font] = plotly_font(legend_configuration.title_font)
         end
-        colorbar = Dict{Symbol, Any}(
-            :title => plotly_colorbar_title,
-            :tickfont => Dict(:size => legend_configuration.font_size),
-        )
+        colorbar =
+            Dict{Symbol, Any}(:title => plotly_colorbar_title, :tickfont => plotly_font(legend_configuration.font))
         if colors_configuration.scale.log_base === Log10Base
             ticks_values, ticks_labels = log10_plotly_ticks(
                 ticks_range,
                 colors_scale_n_ticks(colors_configuration, sides_content);
                 ticks_digits = colors_configuration.scale.ticks_digits,
-                legend_configuration.font_size,
+                font_size = legend_configuration.font.size,
             )
             ticks_suffix = axis_ticks_suffix(colors_configuration.scale)
             colorbar[:tickmode] = "array"
@@ -1193,14 +1206,19 @@ function is_minor_log_tick_label(label::AbstractString)::Bool
     return endswith(label, MINOR_LOG_TICK_SUFFIX)
 end
 
-# The width in pixels of a tick label of `font_size` pixels, at its own font size (a digit between the powers of 10 on a
-# log axis is smaller).
-function tick_label_pixel_width(label::AbstractString; font_size::Integer)::Float64
+# The width in pixels of a tick label in the `font`, at its own font size (a digit between the powers of 10 on a log
+# axis is smaller).
+function tick_label_pixel_width(label::AbstractString; font::FontConfiguration)::Float64
     if is_minor_log_tick_label(label)
         digit = chop(label; tail = length(MINOR_LOG_TICK_SUFFIX))[end:end]
-        return text_width(digit; font_size = minor_log_tick_font_size(font_size))
+        return text_width(
+            digit;
+            font_size = minor_log_tick_font_size(font.size),
+            is_bold = font.is_bold,
+            is_italic = font.is_italic,
+        )
     else
-        return text_width(label; font_size)
+        return text_width(label, font)
     end
 end
 
@@ -1460,21 +1478,18 @@ const PLOTLY_COLORS_SCALE_THICKNESS = 30
 const PLOTLY_COLORS_SCALE_TICKS_EXTRA_WIDTH = 2
 const PLOTLY_COLORS_SCALE_TITLE_EXTRA_WIDTH = 2
 
-# The width in pixels of a Plotly legend of entries with these `labels` and the `title` (if any), with the font sizes of
-# the `legend_configuration`.
+# The width in pixels of a Plotly legend of entries with these `labels` and the `title` (if any), with the fonts of the
+# `legend_configuration`.
 function legend_pixel_width(
     labels::AbstractVector{<:AbstractString};
     title::Maybe{AbstractString},
     legend_configuration::LegendConfiguration,
 )::Float64
     width =
-        maximum(text_width(label; legend_configuration.font_size) for label in labels; init = 0.0) +
+        maximum(text_width(label, legend_configuration.font) for label in labels; init = 0.0) +
         PLOTLY_LEGEND_LABEL_EXTRA_WIDTH
     if title !== nothing
-        width = max(
-            width,
-            text_width(title; font_size = legend_configuration.title_font_size) + PLOTLY_LEGEND_TITLE_EXTRA_WIDTH,
-        )
+        width = max(width, text_width(title, legend_configuration.title_font) + PLOTLY_LEGEND_TITLE_EXTRA_WIDTH)
     end
     # Plotly rounds the legend's box up to whole pixels.
     return ceil(width)
@@ -1484,14 +1499,14 @@ end
 # sizes of the `legend_configuration`.
 function legend_pixel_height(n_entries::Int; has_title::Bool, legend_configuration::LegendConfiguration)::Float64
     row_height =
-        max(PLOTLY_LINE_HEIGHT * legend_configuration.font_size, PLOTLY_LEGEND_LEAST_ROW_TEXT_HEIGHT) +
+        max(PLOTLY_LINE_HEIGHT * legend_configuration.font.size, PLOTLY_LEGEND_LEAST_ROW_TEXT_HEIGHT) +
         PLOTLY_LEGEND_ROW_EXTRA_HEIGHT
-    title_height = has_title ? PLOTLY_LINE_HEIGHT * legend_configuration.title_font_size : 0.0
+    title_height = has_title ? PLOTLY_LINE_HEIGHT * legend_configuration.title_font.size : 0.0
     return ceil(row_height * n_entries + title_height + PLOTLY_LEGEND_EXTRA_HEIGHT)
 end
 
-# The width in pixels of a Plotly color bar with these `tick_labels` and the `title` (if any), with the font sizes of
-# the `legend_configuration`.
+# The width in pixels of a Plotly color bar with these `tick_labels` and the `title` (if any), with the fonts of the
+# `legend_configuration`.
 function colors_scale_pixel_width(
     tick_labels::AbstractVector{<:AbstractString};
     title::Maybe{AbstractString},
@@ -1499,15 +1514,11 @@ function colors_scale_pixel_width(
 )::Float64
     width =
         PLOTLY_COLORS_SCALE_THICKNESS +
-        maximum(tick_label_pixel_width(label; legend_configuration.font_size) for label in tick_labels; init = 0.0) +
+        maximum(tick_label_pixel_width(label; font = legend_configuration.font) for label in tick_labels; init = 0.0) +
         PLOTLY_COLORS_SCALE_TICKS_EXTRA_WIDTH
     if title !== nothing
-        title_font_size = legend_configuration.title_font_size
-        width = max(
-            width,
-            text_width(title; font_size = title_font_size) +
-            PLOTLY_COLORS_SCALE_TITLE_EXTRA_WIDTH * title_font_size / 14,
-        )
+        title_font = legend_configuration.title_font
+        width = max(width, text_width(title, title_font) + PLOTLY_COLORS_SCALE_TITLE_EXTRA_WIDTH * title_font.size / 14)
     end
     return width
 end
@@ -1593,21 +1604,21 @@ function plotly_tick_labels(
 end
 
 # Every tick label Plotly could draw on an axis of the `scale` whose (scaled) values are in the `scaled_range`, whatever
-# the axis' length: the width of each in pixels (in `font_size` pixels), and its position as a fraction of the range (0
-# at its minimum). Plotly aims at between 5 and 10 ticks (one per 40 pixels of a vertical axis, or 80 of a horizontal
-# one, clamped to 4..9, plus 1). Every step it can pick for a count in that range, it also picks for a whole count, so
-# trying those covers them all.
+# the axis' length: the width of each in pixels (in the `font`), and its position as a fraction of the range (0 at its
+# minimum). Plotly aims at between 5 and 10 ticks (one per 40 pixels of a vertical axis, or 80 of a horizontal one,
+# clamped to 4..9, plus 1). Every step it can pick for a count in that range, it also picks for a whole count, so trying
+# those covers them all.
 function axis_ticks_candidates(
     scale::ScaleConfiguration,
     scaled_range::Range;
-    font_size::Integer,
+    font::FontConfiguration,
 )::Tuple{Vector{Float32}, Vector{Float32}}
     span = scaled_range.maximum - scaled_range.minimum
     widths = Float32[]
     positions = Float32[]
     for n_ticks in 5:10
-        values, labels = plotly_ticks(scale, scaled_range, n_ticks; font_size)
-        append!(widths, tick_label_pixel_width.(labels; font_size))
+        values, labels = plotly_ticks(scale, scaled_range, n_ticks; font_size = font.size)
+        append!(widths, tick_label_pixel_width.(labels; font))
         append!(positions, span == 0 ? fill(0.5f0, length(values)) : (values .- scaled_range.minimum) ./ span)
     end
     return (widths, positions)
@@ -1665,12 +1676,12 @@ function tick_labels_reach_before_start(
     if !axis_configuration.show_ticks
         return 0.0
     end
-    font_size = axis_configuration.ticks_font_size
-    widths, positions = axis_ticks_candidates(axis_configuration.scale, scaled_range; font_size)
+    ticks_font = axis_configuration.ticks_font
+    widths, positions = axis_ticks_candidates(axis_configuration.scale, scaled_range; font = ticks_font)
     screen_angle = axis_screen_ticks_angle(axis_configuration.ticks_angle, is_vertical_axis)
     reach = 0.0
     for (width, position) in zip(widths, positions)
-        extent = rotated_label_extent(; width, height = font_size, screen_angle, is_vertical_axis)
+        extent = rotated_label_extent(; width, height = ticks_font.size, screen_angle, is_vertical_axis)
         reach_toward_start = is_vertical_axis ? extent.after : extent.before
         reach = max(reach, reach_toward_start - position * least_length)
     end
@@ -1763,10 +1774,11 @@ function slanted_tick_labels_overlap_shifts(
 )::Vector{NTuple{2, Float64}}
     overlap_shifts = NTuple{2, Float64}[]
     if axis_configuration.show_ticks
-        font_size = axis_configuration.ticks_font_size
+        font_size = axis_configuration.ticks_font.size
         screen_angle = axis_screen_ticks_angle(axis_configuration.ticks_angle, is_vertical_axis)
         step = is_vertical_axis ? (0.0, -1.0) : (1.0, 0.0)
-        widths, positions = axis_ticks_candidates(axis_configuration.scale, scaled_range; font_size)
+        widths, positions =
+            axis_ticks_candidates(axis_configuration.scale, scaled_range; font = axis_configuration.ticks_font)
         for (width, position) in zip(widths, positions)
             tick_label_center =
                 slanted_tick_label_center(; width, font_size, screen_angle, is_vertical_axis) .+
@@ -1922,13 +1934,7 @@ function legend_side_panel_item(;
         column = configuration.column,
         order = something(configuration.order, default_order),
     )
-    return SidePanelItem(;
-        part,
-        legend,
-        title,
-        font_size = configuration.font_size,
-        title_font_size = configuration.title_font_size,
-    )
+    return SidePanelItem(; part, legend, title, font = configuration.font, title_font = configuration.title_font)
 end
 
 # The side panel item of the color bar of the Plotly `color_axis` of a `colors_configuration`, whose (scaled) values are
@@ -1945,7 +1951,7 @@ function colors_scale_side_panel_item(;
         colors_configuration.scale,
         ticks_range,
         colors_scale_n_ticks(colors_configuration, sides_content);
-        legend_configuration.font_size,
+        font_size = legend_configuration.font.size,
     )
     part = SidePanelPart(;
         width = something(
@@ -2033,7 +2039,7 @@ function place_side_panel!(
             legend[:yanchor] = "top"
             legend[:indentation] = panel_offset + place.x_offset
             legend[:bgcolor] = NO_COLOR
-            legend[:font] = Dict(:size => item.font_size)
+            legend[:font] = plotly_font(item.font)
             legend[:maxheight] = item.part.height
             pixel_height = item.part.pixel_height
             if pixel_patches !== nothing && pixel_height !== nothing
@@ -2047,10 +2053,10 @@ function place_side_panel!(
                 )
             end
             if item.title !== nothing
-                legend[:title] = Dict{Symbol, Any}(
-                    :text => item.title,
-                    :font => Dict{Symbol, Any}(:color => NO_COLOR, :size => item.title_font_size),
-                )
+                # The transparent title is in the visible label's font, so Plotly sizes the legend for that label.
+                transparent_title_font = plotly_font(item.title_font)
+                transparent_title_font[:color] = NO_COLOR
+                legend[:title] = Dict{Symbol, Any}(:text => item.title, :font => transparent_title_font)
                 push!(
                     annotations,
                     Dict{Symbol, Any}(
@@ -2064,7 +2070,7 @@ function place_side_panel!(
                         :yref => "paper",
                         :yanchor => "top",
                         :yshift => LEGEND_TITLE_Y_SHIFT,
-                        :font => Dict(:size => item.title_font_size),
+                        :font => plotly_font(item.title_font),
                     ),
                 )
                 add_y_top_pixel_patch!("annotations[$(length(annotations) - 1)].y", place)

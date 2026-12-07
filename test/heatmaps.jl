@@ -829,31 +829,43 @@ nested_test("heatmaps") do
         nested_test("fonts") do
             graph.data.figure_title = "Fonts"
             graph.data.columns.entities.names = ["A", "B", "C", "D"]
-            graph.configuration.figure.title_font_size = 30
+            graph.configuration.figure.title_font.size = 30
             graph.configuration.rows.title = "Rows"
-            graph.configuration.rows.ticks_font_size = 8
-            graph.configuration.rows.title_font_size = 10
+            graph.configuration.rows.ticks_font.size = 8
+            graph.configuration.rows.title_font.size = 10
             graph.configuration.columns.title = "Columns"
-            graph.configuration.columns.ticks_font_size = 20
-            graph.configuration.columns.title_font_size = 24
+            graph.configuration.columns.ticks_font.size = 20
+            graph.configuration.columns.title_font.size = 24
 
             nested_test("()") do
                 test_html(graph, "heatmap.names.fonts.html")
                 return nothing
             end
 
+            # Bold and italic texts take the widths of their Lato face.
+            nested_test("styled") do
+                graph.configuration.figure.title_font.is_bold = true
+                graph.configuration.rows.ticks_font.is_italic = true
+                graph.configuration.rows.title_font.is_bold = true
+                graph.configuration.columns.ticks_font.is_bold = true
+                graph.configuration.columns.ticks_font.is_italic = true
+                graph.configuration.columns.title_font.is_italic = true
+                test_html(graph, "heatmap.names.fonts.styled.html")
+                return nothing
+            end
+
             nested_test("!ticks_font_size") do
-                graph.configuration.rows.ticks_font_size = 0
+                graph.configuration.rows.ticks_font.size = 0
                 @test_throws chomp("""
-                                   ArgumentError: too low graph.configuration.rows.ticks_font_size: 0
+                                   ArgumentError: too low graph.configuration.rows.ticks_font.size: 0
                                    is not above: 0
                                    """) validate(ValidationContext(["graph"]), graph)
             end
 
             nested_test("!title_font_size") do
-                graph.configuration.figure.title_font_size = 0
+                graph.configuration.figure.title_font.size = 0
                 @test_throws chomp("""
-                                   ArgumentError: too low graph.configuration.figure.title_font_size: 0
+                                   ArgumentError: too low graph.configuration.figure.title_font.size: 0
                                    is not above: 0
                                    """) validate(ValidationContext(["graph"]), graph)
             end

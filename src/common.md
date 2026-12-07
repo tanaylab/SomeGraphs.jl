@@ -84,6 +84,24 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
+SomeGraphs.Common.FontConfiguration
+```
+
+**Examples:**
+
+Bold tick labels and an italic axis title:
+
+```@example
+using SomeGraphs
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph.configuration.value_axis.ticks_font.is_bold = true
+graph.configuration.value_axis.title = "Values"
+graph.configuration.value_axis.title_font.is_italic = true
+using PlotlyDocumenter
+to_documenter(graph.fig)
+```
+
+```@docs
 SomeGraphs.Common.AxisConfiguration
 SomeGraphs.Common.AxisPosition
 SomeGraphs.Common.ScaleConfiguration

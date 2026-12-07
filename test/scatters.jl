@@ -71,10 +71,31 @@ nested_test("points") do
     end
 
     # Boxes Plotly drew in Kaleido: "Foxa2" at 12 px is 36 x 16 with a padding and a border of 1, and "WWWWWW" at 20 px
-    # is 125 x 20 with neither.
+    # is 125 x 20 with neither. With a border of 1 and no padding, a bold "AVATAR" at 20 px is 78 x 22, an italic "WAVE"
+    # at 12 px is 34 x 14, and a bold italic "Type groups" at 12 px is 63 x 14.
     nested_test("label_box_size") do
-        @test SomeGraphs.Scatters.label_box_size("Foxa2"; font_size = 12, borderpad = 1, borderwidth = 1) == (36, 16)
-        @test SomeGraphs.Scatters.label_box_size("WWWWWW"; font_size = 20, borderpad = 0, borderwidth = 0) == (125, 20)
+        label_box_size = SomeGraphs.Scatters.label_box_size
+        @test label_box_size("Foxa2"; font = FontConfiguration(; size = 12), borderpad = 1, borderwidth = 1) == (36, 16)
+        @test label_box_size("WWWWWW"; font = FontConfiguration(; size = 20), borderpad = 0, borderwidth = 0) ==
+              (125, 20)
+        @test label_box_size(
+            "AVATAR";
+            font = FontConfiguration(; size = 20, is_bold = true),
+            borderpad = 0,
+            borderwidth = 1,
+        ) == (78, 22)
+        @test label_box_size(
+            "WAVE";
+            font = FontConfiguration(; size = 12, is_italic = true),
+            borderpad = 0,
+            borderwidth = 1,
+        ) == (34, 14)
+        @test label_box_size(
+            "Type groups";
+            font = FontConfiguration(; size = 12, is_bold = true, is_italic = true),
+            borderpad = 0,
+            borderwidth = 1,
+        ) == (63, 14)
     end
 
     # An axis without a domain covers all the pixels of its side of the plot area, and one with a domain covers its
@@ -152,11 +173,21 @@ nested_test("points") do
         end
 
         nested_test("boxed") do
-            graph.configuration.labels.font_size = 16
+            graph.configuration.labels.font.size = 16
             graph.configuration.labels.background_color = "lightyellow"
             graph.configuration.labels.border.style = SolidLine
             graph.configuration.labels.border.color = "black"
             test_html(graph, "points.labels.boxed.html")
+            return nothing
+        end
+
+        # Bold and italic labels are placed by the widths of their Lato face.
+        nested_test("styled") do
+            graph.configuration.labels.font.is_bold = true
+            graph.configuration.labels.font.is_italic = true
+            graph.configuration.labels.border.style = SolidLine
+            graph.configuration.labels.border.color = "black"
+            test_html(graph, "points.labels.styled.html")
             return nothing
         end
 
@@ -626,9 +657,9 @@ nested_test("points") do
             end
 
             nested_test("!font_size") do
-                graph.configuration.labels.font_size = 0
+                graph.configuration.labels.font.size = 0
                 @test_throws chomp("""
-                                   ArgumentError: too low graph.configuration.labels.font_size: 0
+                                   ArgumentError: too low graph.configuration.labels.font.size: 0
                                    is not above: 0
                                    """) validate(context, graph)
             end
@@ -1739,27 +1770,40 @@ nested_test("points") do
                             graph.data.borders.colors.title = "Borders"
                             graph.configuration.borders.colors.palette = Dict("Foo" => "red", "Bar" => "green")
                             graph.configuration.borders.colors.legend.show = true
-                            graph.configuration.borders.colors.legend.font_size = 20
-                            graph.configuration.borders.colors.legend.title_font_size = 24
-                            graph.configuration.points.colors.legend.font_size = 16
-                            graph.configuration.points.colors.legend.title_font_size = 8
+                            graph.configuration.borders.colors.legend.font.size = 20
+                            graph.configuration.borders.colors.legend.title_font.size = 24
+                            graph.configuration.points.colors.legend.font.size = 16
+                            graph.configuration.points.colors.legend.title_font.size = 8
                             graph.configuration.x_axis.title = "X"
-                            graph.configuration.x_axis.ticks_font_size = 20
-                            graph.configuration.x_axis.title_font_size = 24
+                            graph.configuration.x_axis.ticks_font.size = 20
+                            graph.configuration.x_axis.title_font.size = 24
                             graph.configuration.y_axis.title = "Y"
-                            graph.configuration.y_axis.ticks_font_size = 8
-                            graph.configuration.y_axis.title_font_size = 10
+                            graph.configuration.y_axis.ticks_font.size = 8
+                            graph.configuration.y_axis.title_font.size = 10
 
                             nested_test("()") do
                                 test_html(graph, "points.continuous.$(log_name).legend.fonts.html")
                                 return nothing
                             end
 
+                            # Bold and italic texts take the widths of their Lato face.
+                            nested_test("styled") do
+                                graph.configuration.borders.colors.legend.font.is_bold = true
+                                graph.configuration.borders.colors.legend.title_font.is_italic = true
+                                graph.configuration.points.colors.legend.font.is_italic = true
+                                graph.configuration.x_axis.ticks_font.is_italic = true
+                                graph.configuration.x_axis.title_font.is_bold = true
+                                graph.configuration.y_axis.ticks_font.is_bold = true
+                                graph.configuration.y_axis.title_font.is_italic = true
+                                test_html(graph, "points.continuous.$(log_name).legend.fonts.styled.html")
+                                return nothing
+                            end
+
                             nested_test("!show") do
                                 graph.configuration.points.colors.legend =
-                                    LegendConfiguration(; show = false, font_size = 16)
+                                    LegendConfiguration(; show = false, font = FontConfiguration(; is_bold = true))
                                 legend = "graph.configuration.points.colors.legend"
-                                message = "can't specify $(legend).font_size w/o $(legend).show"
+                                message = "can't specify $(legend).font w/o $(legend).show"
                                 @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
                             end
                         end

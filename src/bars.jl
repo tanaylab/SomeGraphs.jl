@@ -45,6 +45,7 @@ import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
+import ..Utilities.plotly_font
 import ..Utilities.rotated_label_extent
 import ..Utilities.scaled_zero
 import ..Utilities.set_layout_pixel_patches!
@@ -972,7 +973,7 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
         least_length /= length(ranges.specific)
     end
 
-    font_size = value_axis.ticks_font_size
+    font_size = value_axis.ticks_font.size
     screen_angle = annotation_label_screen_angle(value_axis.ticks_angle, is_vertical_axis)
     is_straight = screen_angle in (-90, 0, 90)
     ticks_reach =
@@ -984,7 +985,7 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
     for (annotation_index, annotation_data) in enumerate(annotations_data)
         title = prefer_data(annotation_data.values.title, annotation_data.colors.title)
         if title !== nothing
-            width = text_width(title; font_size)
+            width = text_width(title, value_axis.ticks_font)
             # This is how far the data starts from the middle of the annotation's strip, before any extra gap.
             distance =
                 (n_annotations - annotation_index + 1) * (annotation_size.size + annotation_size.gap) -
@@ -1799,13 +1800,13 @@ function bars_layout(;
     bar_axis_title = plotly_title(bar_axis.title)
     if bar_axis_title !== nothing
         bar_axis_title[:standoff] = AXIS_TITLE_STANDOFF
-        bar_axis_title[:font] = Dict(:size => bar_axis.title_font_size)
+        bar_axis_title[:font] = plotly_font(bar_axis.title_font)
     end
     layout["$(bar_axis_letter)axis"] = Dict{Symbol, Any}(
         :showgrid => false,
         :showticklabels => show_tick_names,
         :tickangle => (show_tick_names && bar_axis_screen_ticks_angle != 0) ? bar_axis_screen_ticks_angle : nothing,
-        :tickfont => show_tick_names ? Dict(:size => bar_axis.ticks_font_size) : nothing,
+        :tickfont => show_tick_names ? plotly_font(bar_axis.ticks_font) : nothing,
         :title => bar_axis_title,
         :automargin => true,
         :anchor => bar_axis_anchor,
@@ -1816,8 +1817,8 @@ function bars_layout(;
     bars_names = graph.data.bars.names
     if show_tick_names && bars_names !== nothing
         n_bars = length(bars_names)
-        font_size = bar_axis.ticks_font_size
-        widest = maximum(text_width(name; font_size) for name in bars_names; init = 0.0)
+        font_size = bar_axis.ticks_font.size
+        widest = maximum(text_width(name, bar_axis.ticks_font) for name in bars_names; init = 0.0)
         labels_widths = fill(Float32(widest), n_bars)
         labels_positions = Float32.(((1:n_bars) .- 0.5) ./ n_bars)
         labels_height = font_size
@@ -1834,7 +1835,7 @@ function bars_layout(;
         screen_angle = bar_axis_screen_ticks_angle,
         is_vertical_axis = is_vertical_bar_axis,
         gap = labels_gap,
-        title_height = bar_axis.title === nothing ? 0 : bar_axis.title_font_size,
+        title_height = bar_axis.title === nothing ? 0 : bar_axis.title_font.size,
         standoff = AXIS_TITLE_STANDOFF,
     )
 
@@ -1855,7 +1856,7 @@ function bars_layout(;
             values_orientation = graph.configuration.values_orientation,
             title = prefer_data(annotation_data.values.title, annotation_data.colors.title),
             ticks_angle = graph.configuration.value_axis.ticks_angle,
-            font_size = graph.configuration.value_axis.ticks_font_size,
+            font = graph.configuration.value_axis.ticks_font,
             sides_content,
         )
         set_layout_axis!(
@@ -1937,7 +1938,7 @@ function push_plotly_annotation!(;
     values_orientation::ValuesOrientation,
     title::Maybe{AbstractString},
     ticks_angle::Maybe{Real},
-    font_size::Integer,
+    font::FontConfiguration,
     sides_content::SidesContent,
 )::Nothing
     if title !== nothing
@@ -1951,9 +1952,9 @@ function push_plotly_annotation!(;
         domain = something(values_sub_graph === nothing ? nothing : plotly_sub_graph_domain(values_sub_graph), [0, 1])
         add_labels!(
             sides_content;
-            widths = [text_width(title; font_size)],
+            widths = [text_width(title, font)],
             positions = [(domain[1] + domain[2]) / 2],
-            height = font_size,
+            height = font.size,
             screen_angle,
             is_vertical_axis,
             gap = PLOTLY_ANNOTATION_PADDING,
@@ -1983,7 +1984,7 @@ function push_plotly_annotation!(;
             plotly_annotations,
             Dict{Symbol, Any}(
                 :text => title,
-                :font => Dict(:size => font_size),
+                :font => plotly_font(font),
                 :textangle => textangle,
                 :x => x,
                 :y => y,

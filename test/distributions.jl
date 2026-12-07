@@ -890,8 +890,8 @@ nested_test("distributions") do
 
                 nested_test("fonts") do
                     graph.data.series_axis_title = "Series"
-                    graph.configuration.series_axis.ticks_font_size = 20
-                    graph.configuration.series_axis.title_font_size = 24
+                    graph.configuration.series_axis.ticks_font.size = 20
+                    graph.configuration.series_axis.title_font.size = 24
                     test_html(graph, "distributions.series_axis.$(name).fonts.html")
                     return nothing
                 end
