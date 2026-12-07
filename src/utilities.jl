@@ -78,10 +78,13 @@ struct LatoFace
     advance_per_character::Dict{Char, Int}
     kerning_per_pair::Dict{Tuple{Char, Char}, Int}
     widest_advance::Int
-end
 
-function LatoFace(advance_per_character::Dict{Char, Int}, kerning_per_pair::Dict{Tuple{Char, Char}, Int})::LatoFace
-    return LatoFace(advance_per_character, kerning_per_pair, maximum(values(advance_per_character)))
+    function LatoFace(  # ONLY SEEMS UNTESTED
+        advance_per_character::Dict{Char, Int},
+        kerning_per_pair::Dict{Tuple{Char, Char}, Int},
+    )::LatoFace
+        return new(advance_per_character, kerning_per_pair, maximum(values(advance_per_character)))
+    end
 end
 
 const LATO_REGULAR_FACE = LatoFace(LATO_REGULAR_ADVANCE_PER_CHARACTER, LATO_REGULAR_KERNING_PER_PAIR)

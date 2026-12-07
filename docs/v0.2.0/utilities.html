@@ -910,14 +910,14 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">text_width(text::AbstractString; font_size::Real = 12)::Float64
+<code class="language-julia hljs">text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = false, is_italic::Bool = false)::Float64
 </code>
 </pre>
 <p>The width in pixels of a 
 <code>text
 </code> written in Lato (the default font) of 
 <code>font_size
-</code> pixels. This adds the advance width of each character and the kerning of each pair of adjacent characters, from the Lato font which Kaleido bundles. A character which is not in the table counts as the widest one. Plotly&#39;s own measure of a text (in Kaleido) may be up to 0.6 pixels wider.
+</code> pixels, in bold and/or italic. This adds the advance width of each character and the kerning of each pair of adjacent characters, from the Lato face which Kaleido bundles. A character which is not in the face&#39;s table counts as its widest one. Plotly&#39;s own measure of a regular text (in Kaleido) may be up to 0.6 pixels wider. A bold or italic text&#39;s box may be a pixel wider than this width rounded up.
 </p>
 </div>
 </section>
