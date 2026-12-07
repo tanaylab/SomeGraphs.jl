@@ -1538,17 +1538,18 @@ end
 # decimals than the step's leading digit needs, less any trailing zeros. In its SI form, every label of the axis has the
 # same power of 1000, from the larger end of the range (see `LINEAR_SI_SUFFIXES`). Each label is the wider of its plain
 # and its SI form. With `ticks_digits`, each label is the value with these digits instead. Negative values have
-# Plotly's minus sign. The labels are `font_size` pixels.
+# Plotly's minus sign. The labels are in the `font`, whose face decides which form is wider.
 function plotly_ticks(
     scale::ScaleConfiguration,
     scaled_range::Range,
     n_ticks::Real;
-    font_size::Integer,
+    font::FontConfiguration,
 )::Tuple{Vector{Float64}, Vector{String}}
     suffix = plain_ticks_affix(axis_ticks_suffix(scale))
 
     if scale.log_base === Log10Base
-        log10_values, log10_labels = log10_plotly_ticks(scaled_range, n_ticks; scale.ticks_digits, font_size)
+        log10_values, log10_labels =
+            log10_plotly_ticks(scaled_range, n_ticks; scale.ticks_digits, font_size = font.size)
         return (log10_values, String[is_minor_log_tick_label(label) ? label : label * suffix for label in log10_labels])
     end
 
@@ -1587,7 +1588,7 @@ function plotly_ticks(
             else
                 si = plain
             end
-            label = text_width(si) > text_width(plain) ? si : plain
+            label = text_width(si, font) > text_width(plain, font) ? si : plain
         else
             label = decimal_text(value, ticks_digits)
         end
@@ -1601,9 +1602,9 @@ function plotly_tick_labels(
     scale::ScaleConfiguration,
     scaled_range::Range,
     n_ticks::Real;
-    font_size::Integer,
+    font::FontConfiguration,
 )::Vector{String}
-    return plotly_ticks(scale, scaled_range, n_ticks; font_size)[2]
+    return plotly_ticks(scale, scaled_range, n_ticks; font)[2]
 end
 
 # Every tick label Plotly could draw on an axis of the `scale` whose (scaled) values are in the `scaled_range`, whatever
@@ -1620,7 +1621,7 @@ function axis_ticks_candidates(
     widths = Float32[]
     positions = Float32[]
     for n_ticks in 5:10
-        values, labels = plotly_ticks(scale, scaled_range, n_ticks; font_size = font.size)
+        values, labels = plotly_ticks(scale, scaled_range, n_ticks; font)
         append!(widths, tick_label_pixel_width.(labels; font))
         append!(positions, span == 0 ? fill(0.5f0, length(values)) : (values .- scaled_range.minimum) ./ span)
     end
@@ -1954,7 +1955,7 @@ function colors_scale_side_panel_item(;
         colors_configuration.scale,
         ticks_range,
         colors_scale_n_ticks(colors_configuration, sides_content);
-        font_size = legend_configuration.font.size,
+        legend_configuration.font,
     )
     part = SidePanelPart(;
         width = something(

@@ -517,21 +517,35 @@ nested_test("utilities") do
         end
 
         nested_test("colors_scale_unit") do
-            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 1), 9.25; font_size = 12)
+            labels = plotly_tick_labels(
+                ScaleConfiguration(),
+                Range(; minimum = 0, maximum = 1),
+                9.25;
+                font = FontConfiguration(),
+            )
             @test labels == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
             @test 47.8 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 50
         end
 
         nested_test("colors_scale_negative") do
-            labels = plotly_tick_labels(ScaleConfiguration(), Range(; minimum = -3, maximum = 3), 9.25; font_size = 12)
+            labels = plotly_tick_labels(
+                ScaleConfiguration(),
+                Range(; minimum = -3, maximum = 3),
+                9.25;
+                font = FontConfiguration(),
+            )
             @test labels == ["−3", "−2", "−1", "0", "1", "2", "3"]
             @test 45 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 47
         end
 
         # Plotly shows "120k", but the estimate doesn't know it would, so it takes the wider "120000".
         nested_test("colors_scale_large") do
-            labels =
-                plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 0, maximum = 123456), 9.25; font_size = 12)
+            labels = plotly_tick_labels(
+                ScaleConfiguration(),
+                Range(; minimum = 0, maximum = 123456),
+                9.25;
+                font = FontConfiguration(),
+            )
             @test labels[end] == "120000"
             @test 58.9 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 75
         end
@@ -543,20 +557,24 @@ nested_test("utilities") do
                 ScaleConfiguration(; log_base = Log10Base, percent = true),
                 Range(; minimum = 0, maximum = 3),
                 9.75;
-                font_size = 12,
+                font = FontConfiguration(),
             )
             small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1%", small(2), small(5), "10%", small(2), small(5), "100%", small(2), small(5), "1k%"]
         end
 
         nested_test("colors_scale_single") do
-            @test plotly_tick_labels(ScaleConfiguration(), Range(; minimum = 2, maximum = 2), 9.25; font_size = 12) ==
-                  ["2"]
+            @test plotly_tick_labels(
+                ScaleConfiguration(),
+                Range(; minimum = 2, maximum = 2),
+                9.25;
+                font = FontConfiguration(),
+            ) == ["2"]
             @test plotly_tick_labels(
                 ScaleConfiguration(),
                 Range(; minimum = 2.5, maximum = 2.5),
                 9.25;
-                font_size = 12,
+                font = FontConfiguration(),
             ) == ["2.5"]
         end
 
@@ -581,8 +599,9 @@ nested_test("utilities") do
 
             nested_test("counts") do
                 scaled_range = Range(; minimum = 0, maximum = 2.5)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font_size = 12) == ["0", "1", "2"]
-                labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font_size = 12)
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font = FontConfiguration()) ==
+                      ["0", "1", "2"]
+                labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font = FontConfiguration())
                 @test labels == ["0", "0.5", "1", "1.5", "2", "2.5"]
                 widths, positions =
                     axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration())
@@ -600,14 +619,28 @@ nested_test("utilities") do
             # Kaleido drew "10k", "10.05k", ..., "10.4k". An SI label with decimals is wider than the plain one.
             nested_test("si") do
                 scaled_range = Range(; minimum = 10000, maximum = 10400)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font_size = 12) ==
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font = FontConfiguration()) ==
                       ["10000", "10.05k", "10100", "10.15k", "10200", "10.25k", "10300", "10.35k", "10400"]
+            end
+
+            # Which form is wider depends on the face of the font: here an SI label is wider in regular, and a plain one
+            # in italic.
+            nested_test("si_face") do
+                scaled_range = Range(; minimum = 990000, maximum = 1000000)
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 6; font = FontConfiguration()) ==
+                      ["990000", "0.992M", "0.994M", "0.996M", "0.998M", "1000000"]
+                @test plotly_tick_labels(
+                    ScaleConfiguration(),
+                    scaled_range,
+                    6;
+                    font = FontConfiguration(; is_italic = true),
+                ) == ["990000", "992000", "994000", "996000", "998000", "1000000"]
             end
 
             # Beyond 10^14, Plotly writes powers of 10. The plain labels are wider, so they are the estimate.
             nested_test("huge") do
                 scaled_range = Range(; minimum = 0, maximum = 1e16)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font_size = 12) ==
+                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font = FontConfiguration()) ==
                       ["0", "5000000000000000", "10000000000000000"]
             end
 
