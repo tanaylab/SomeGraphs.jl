@@ -1627,6 +1627,18 @@ nested_test("heatmaps") do
                     return nothing
                 end
 
+                # A side copying the order and the tree copies all of both.
+                nested_test("tree") do
+                    graph.data.columns.entities.mask = [true, false, true]
+                    graph.configuration.columns.include_hidden = false
+                    graph.configuration.columns.tree_source = ClusteredTree
+                    graph.configuration.rows.order_source = SameOrder
+                    graph.configuration.rows.dendogram_size = 40
+                    @test graph.placement.rows.order == graph.placement.columns.order
+                    @test graph.placement.rows.hclust.merges == graph.placement.columns.hclust.merges
+                    return nothing
+                end
+
                 # A side copying the order by its own given tree reorders all of that tree by it.
                 nested_test("hclust") do
                     nested_test("columns") do
@@ -2290,8 +2302,22 @@ nested_test("heatmaps") do
 
             nested_test("rows") do
                 new_graph.configuration.columns.linkage = AverageLinkage
-                @test test_reused_placement(graph, new_graph).rows === graph.placement.rows
-                return nothing
+
+                nested_test("()") do
+                    @test test_reused_placement(graph, new_graph).rows === graph.placement.rows
+                    return nothing
+                end
+
+                # The columns are clustered again without the hidden rows of the reused rows.
+                nested_test("cut") do
+                    mask = [true, false, true]
+                    graph.data.rows.entities.mask = mask
+                    new_graph.data.rows.entities.mask = mask
+                    graph.configuration.rows.include_hidden = false
+                    new_graph.configuration.rows.include_hidden = false
+                    @test test_reused_placement(graph, new_graph).rows === graph.placement.rows
+                    return nothing
+                end
             end
 
             # The rows slant against the final order of the reused columns.
