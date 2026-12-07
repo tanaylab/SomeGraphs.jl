@@ -135,6 +135,15 @@ function run_workload()::Nothing
         Core.invokelatest(heatmap_data_size, heatmap; cell_size = maybe_cell_size)
     end
 
+    # A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold.
+    # Python fills the entities of each side (e.g. their hovers), so these views are called dynamically too.
+    masked_heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
+    put_matrix_names_data!(entries_matrix_fields(masked_heatmap), names, names)
+    put_vector_mask_data!(Core.invokelatest(rows_entities, masked_heatmap), values .> 1)
+    put_vector_data!(Core.invokelatest(columns_entities, masked_heatmap), values; title = "hovers")
+    graph_to_json(masked_heatmap)
+    graph_to_json(masked_heatmap; kind = ScriptedFigure)
+
     show_graph(bars_graph(; values = VectorValuesData(values)))
     show_graph(
         series_bars_graph(;

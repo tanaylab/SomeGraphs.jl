@@ -2706,8 +2706,8 @@ function n_shown_entries(graph::HeatmapGraph)::Tuple{Int, Int}
     rows_mask = graph.data.rows.entities.mask
     columns_mask = graph.data.columns.entities.mask
     n_rows, n_columns = matrix_size(matrix)
-    n_shown_rows = rows_mask === nothing ? n_rows : count(rows_mask)
-    n_shown_columns = columns_mask === nothing ? n_columns : count(columns_mask)
+    n_shown_rows = rows_mask === nothing ? n_rows : n_shown(rows_mask)
+    n_shown_columns = columns_mask === nothing ? n_columns : n_shown(columns_mask)
     return (n_shown_rows, n_shown_columns)
 end
 
@@ -3210,6 +3210,11 @@ end
 # The number of rows and columns of a `matrix`. A function barrier for its type.
 function matrix_size(matrix::AbstractMatrix)::Tuple{Int, Int}
     return (size(matrix, 1), size(matrix, 2))
+end
+
+# The number of entries a `mask` shows. A function barrier for its type.
+function n_shown(mask::AbstractVector{Bool})::Int
+    return count(mask)
 end
 
 # The center of each shown entry of a side, in data units, from the `gap_per_entry` (see `entries_gaps`): the first is
