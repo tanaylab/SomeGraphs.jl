@@ -31,6 +31,17 @@ function reusable_sides(previous_graph::HeatmapGraph, graph::HeatmapGraph)::Tupl
     return (reusable.is_rows_reusable, reusable.is_columns_reusable)
 end
 
+# Reuse the placement of the `previous_graph` for the `graph`, which must be placed exactly as if it were computed
+# without reusing anything.
+function test_reused_placement(previous_graph::HeatmapGraph, graph::HeatmapGraph)::HeatmapGraphPlacement
+    previous_graph.placement
+    computed_placement = SomeGraphs.Heatmaps.compute_heatmap_placement(graph)
+    reuse_placement!(graph, previous_graph)
+    @test is_same_side_placement(computed_placement.rows, graph.placement.rows)
+    @test is_same_side_placement(computed_placement.columns, graph.placement.columns)
+    return graph.placement
+end
+
 # Whether two placements of a side put the entries in the same order, by the same tree if any.
 function is_same_side_placement(previous_placement::SidePlacement, placement::SidePlacement)::Bool
     previous_hclust = previous_placement.hclust
@@ -2239,6 +2250,93 @@ nested_test("heatmaps") do
                     @test reusable_sides(graph, new_graph) == (false, false)
                     return nothing
                 end
+            end
+        end
+
+        nested_test("reuse!") do
+            graph.configuration.rows.tree_source = ClusteredTree
+            graph.configuration.columns.tree_source = ClusteredTree
+            new_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
+            new_graph.configuration.rows.tree_source = ClusteredTree
+            new_graph.configuration.columns.tree_source = ClusteredTree
+
+            nested_test("both") do
+                new_graph.configuration.columns.ticks_angle = 45
+                @test test_reused_placement(graph, new_graph) === graph.placement
+                return nothing
+            end
+
+            nested_test("neither") do
+                new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
+                graph.placement
+                reuse_placement!(new_graph, graph)
+                @test new_graph.configuration.final_placement === nothing
+                return nothing
+            end
+
+            nested_test("!previous") do
+                reuse_placement!(new_graph, graph)
+                @test new_graph.configuration.final_placement === nothing
+                return nothing
+            end
+
+            nested_test("!replaced") do
+                placement = new_graph.placement
+                graph.placement
+                reuse_placement!(new_graph, graph)
+                @test new_graph.placement === placement
+                return nothing
+            end
+
+            nested_test("rows") do
+                new_graph.configuration.columns.linkage = AverageLinkage
+                @test test_reused_placement(graph, new_graph).rows === graph.placement.rows
+                return nothing
+            end
+
+            # The rows slant against the final order of the reused columns.
+            nested_test("following") do
+                graph.configuration.rows.tree_source = nothing
+                graph.configuration.rows.order_source = SlantedOrder
+                new_graph.configuration.rows.tree_source = nothing
+                new_graph.configuration.rows.order_source = SlantedOrder
+                new_graph.configuration.rows.dendogram_size = 40
+
+                nested_test("()") do
+                    @test test_reused_placement(graph, new_graph).columns === graph.placement.columns
+                    return nothing
+                end
+
+                # The reused columns are placed again without their hidden entries, for the rows to follow.
+                nested_test("cut") do
+                    mask = [true, false, true, true]
+                    graph.data.columns.entities.mask = mask
+                    new_graph.data.columns.entities.mask = mask
+                    graph.configuration.columns.include_hidden = false
+                    new_graph.configuration.columns.include_hidden = false
+                    @test test_reused_placement(graph, new_graph).columns === graph.placement.columns
+                    return nothing
+                end
+            end
+
+            # The rows copy the tree of the reused columns, without their hidden entries.
+            nested_test("same") do
+                matrix = [
+                    0 1 2;
+                    7 6 5;
+                    8 9 10;
+                ]
+                mask = [true, false, true]
+                for each_graph in (graph, new_graph)
+                    each_graph.data.entries.matrix = matrix
+                    each_graph.data.columns.entities.mask = mask
+                    each_graph.configuration.columns.include_hidden = false
+                    each_graph.configuration.rows.tree_source = SameTree
+                end
+                graph.data.rows.entities.order = [3, 2, 1]
+                new_graph.data.rows.entities.order = [1, 3, 2]
+                @test test_reused_placement(graph, new_graph).columns === graph.placement.columns
+                return nothing
             end
         end
 

@@ -32,6 +32,7 @@ export OrderSource
 export OrderTree
 export RCompatibleTreeReorder
 export reset_placement!
+export reuse_placement!
 export SameOrder
 export SameTree
 export SingleLinkage
@@ -2064,10 +2065,39 @@ function all_entries_hclust(clusters::Hclust, mask::Union{AbstractVector{Bool}, 
     return Hclust(merges, heights, all_entries_order(clusters.order, mask), clusters.linkage)
 end
 
-function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
+# The placement of the shown entries of a side, from its placement of all of them: the inverse of `all_entries_order`
+# and `all_entries_hclust`. Without a `placement` there is none, and without a `mask` it is the same.
+function shown_side_placement(
+    placement::Maybe{SidePlacement},
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
+)::Maybe{SidePlacement}
+    if placement === nothing || mask === nothing
+        return placement
+    end
+
+    shown_position_per_entry = cumsum(mask)
+    order = Int[shown_position_per_entry[entry] for entry in placement.order if mask[entry]]  # `Hclust` takes `Int`.
+    clusters = placement.hclust
+    if clusters !== nothing
+        n_merges = length(order) - 1
+        merges = clusters.merges[1:n_merges, :]
+        is_leaf = merges .< 0
+        merges[is_leaf] .= .-shown_position_per_entry[.-merges[is_leaf]]
+        clusters = Hclust(merges, clusters.heights[1:n_merges], order, clusters.linkage)
+    end
+    return SidePlacement(order, clusters)
+end
+
+# The placement of the rows and the columns of a graph. A side with a `reused` placement keeps it (see
+# `reuse_placement!`).
+function compute_heatmap_placement(
+    graph::HeatmapGraph;
+    reused_rows::Maybe{SidePlacement} = nothing,
+    reused_columns::Maybe{SidePlacement} = nothing,
+)::HeatmapGraphPlacement
     rows_mask, columns_mask = placement_masks(graph)
     if rows_mask === nothing && columns_mask === nothing
-        return compute_clustered_placement(graph)
+        return compute_clustered_placement(graph; reused_rows, reused_columns)
     end
 
     values = entries_values(graph)
@@ -2085,7 +2115,11 @@ function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
         ),
         shown_entries_configuration(graph),
     )
-    clustered_placement = compute_clustered_placement(clustered_graph)
+    clustered_placement = compute_clustered_placement(
+        clustered_graph;
+        reused_rows = shown_side_placement(reused_rows, rows_mask),
+        reused_columns = shown_side_placement(reused_columns, columns_mask),
+    )
     rows_sources = side_sources(graph.data.rows, graph.configuration.rows)
     columns_sources = side_sources(graph.data.columns, graph.configuration.columns)
 
@@ -2102,6 +2136,14 @@ function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
         columns_order =
             all_entries_side_order(graph.data.columns, columns_sources, columns_order, columns_hclust, columns_mask)
         columns_hclust = columns_hclust === nothing ? nothing : all_entries_hclust(columns_hclust, columns_mask)
+    end
+
+    # A reused side keeps its placement as is.
+    if reused_rows !== nothing
+        rows_order, rows_hclust = reused_rows.order, reused_rows.hclust
+    end
+    if reused_columns !== nothing
+        columns_order, columns_hclust = reused_columns.order, reused_columns.hclust
     end
 
     if rows_sources.order_source == SameOrder
@@ -2178,8 +2220,13 @@ function all_entries_side_order(
     return all_entries_order(order, mask)
 end
 
-# The placement of the entries of a graph, clustering all of them.
-function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
+# The placement of the entries of a graph, clustering all of them. A side with a `reused` placement isn't computed, and
+# the other side uses its placement as if it were computed (see `reuse_placement!`).
+function compute_clustered_placement(
+    graph::HeatmapGraph;
+    reused_rows::Maybe{SidePlacement} = nothing,
+    reused_columns::Maybe{SidePlacement} = nothing,
+)::HeatmapGraphPlacement
     data_rows_arrange_by = prefer_data(graph.data.rows.arrangement.arrange_by, entries_values(graph))
     data_columns_arrange_by = prefer_data(graph.data.columns.arrangement.arrange_by, entries_values(graph))
     @assert data_rows_arrange_by !== nothing
@@ -2209,7 +2256,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
         slant_rows_order = nothing
         slant_columns_order = nothing
 
-        if slant_rows
+        if slant_rows && reused_rows === nothing
             if columns_sources.order_source == SameOrder
                 slant_rows_order, slant_columns_order =
                     slanted_orders(data_rows_arrange_by; same_order = true, squared_order = !slant_rows_is_pre_squared)
@@ -2219,7 +2266,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             end
         end
 
-        if slant_columns
+        if slant_columns && reused_columns === nothing
             if rows_sources.order_source == SameOrder
                 slant_rows_order, slant_columns_order = slanted_orders(
                     data_columns_arrange_by;
@@ -2255,6 +2302,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_columns_order,
             nothing,
             unordered_rows_hclust,
+            reused_columns,
         )
         slant_rows_order, _ = slanted_orders(
             entries_values(graph)[:, columns_order];
@@ -2269,6 +2317,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_rows_order,
             columns_order,
             columns_hclust,
+            reused_rows,
         )
     elseif is_columns_slant_following
         unordered_columns_hclust = nothing
@@ -2288,6 +2337,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_rows_order,
             nothing,
             unordered_columns_hclust,
+            reused_rows,
         )
         _, slant_columns_order = slanted_orders(
             entries_values(graph)[rows_order, :];
@@ -2302,6 +2352,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_columns_order,
             rows_order,
             rows_hclust,
+            reused_columns,
         )
     elseif same_source(graph.configuration.rows) !== nothing
         columns_order, columns_hclust = finalize_order(
@@ -2312,6 +2363,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_columns_order,
             nothing,
             nothing,
+            reused_columns,
         )
         rows_order, rows_hclust = finalize_order(
             graph.data.rows,
@@ -2321,6 +2373,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_rows_order,
             columns_order,
             columns_hclust,
+            reused_rows,
         )
     else
         rows_order, rows_hclust = finalize_order(
@@ -2331,6 +2384,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_rows_order,
             nothing,
             nothing,
+            reused_rows,
         )
         columns_order, columns_hclust = finalize_order(
             graph.data.columns,
@@ -2340,6 +2394,7 @@ function compute_clustered_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
             slant_columns_order,
             rows_order,
             rows_hclust,
+            reused_columns,
         )
     end
 
@@ -2395,6 +2450,45 @@ Forget the [`HeatmapGraphPlacement`](@ref) cached in the graph's `final_placemen
 """
 function reset_placement!(graph::HeatmapGraph)::Nothing
     graph.configuration.final_placement = nothing
+    return nothing
+end
+
+"""
+    reuse_placement!(graph::HeatmapGraph, previous_graph::HeatmapGraph)::Nothing
+
+Reuse the placement cached in the `previous_graph` for each side of the `graph` which would be placed the same way. This
+saves clustering or slanting a side again when the graph changed only in other ways (for example, its colors or its
+titles).
+
+A side is placed the same way if nothing its placement reads has changed (see the table in
+[`HeatmapSideConfiguration`](@ref)). A side which copies the other side, or slants with or against it, also needs the
+other side to be unchanged.
+
+  - If both sides are placed the same way, the `graph` gets the placement of the `previous_graph`.
+  - If only one side is, the placement of the `graph` is computed right away, keeping that side's placement.
+  - If neither side is, nothing is done, and the placement is computed when it is needed, as usual.
+
+Nothing is done if the `graph` already has its placement, or if the `previous_graph` doesn't have one.
+
+The configuration is compared by value, and the data by identity (`===`). Changing data in place isn't noticed, so give
+the `graph` new data instead (as for the cache of [`heatmap_placement`](@ref)).
+"""
+function reuse_placement!(graph::HeatmapGraph, previous_graph::HeatmapGraph)::Nothing
+    previous_placement = previous_graph.configuration.final_placement
+    if graph.configuration.final_placement !== nothing || previous_placement === nothing
+        return nothing
+    end
+
+    reusable = reusable_placement_sides(previous_graph, graph)
+    if reusable.is_rows_reusable && reusable.is_columns_reusable
+        graph.configuration.final_placement = previous_placement
+    elseif reusable.is_rows_reusable || reusable.is_columns_reusable
+        graph.configuration.final_placement = compute_heatmap_placement(
+            graph;
+            reused_rows = reusable.is_rows_reusable ? previous_placement.rows : nothing,
+            reused_columns = reusable.is_columns_reusable ? previous_placement.columns : nothing,
+        )
+    end
     return nothing
 end
 
@@ -2689,7 +2783,7 @@ end
 # The final order and tree of a side from its resolved sources: the target order, if the order source names one, then
 # the tree, if one is needed, reordered toward the target unless built around it. The `same_order` and `same_hclust`
 # are the final order and tree of the other side, for the sources copying from it. The `data_arrange_by` holds the
-# entries of the side in its columns.
+# entries of the side in its columns. A `reused` placement is returned as is.
 function finalize_order(
     side_data::HeatmapSideData,
     side_configuration::HeatmapSideConfiguration,
@@ -2698,7 +2792,12 @@ function finalize_order(
     slant_order::Maybe{AbstractVector{<:Integer}},
     same_order::Maybe{AbstractVector{<:Integer}},
     same_hclust::Maybe{Hclust},
+    reused::Maybe{SidePlacement},
 )::Tuple{AbstractVector{<:Integer}, Maybe{Hclust}}
+    if reused !== nothing
+        return (reused.order, reused.hclust)
+    end
+
     tree_source = sources.tree_source
     order_source = sources.order_source
 
