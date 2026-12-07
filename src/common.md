@@ -17,6 +17,7 @@ SomeGraphs.Common.PlotlyFigure
 SomeGraphs.Common.save_graph
 SomeGraphs.Common.flip_axes
 SomeGraphs.Common.flip_axes!
+SomeGraphs.Common.shared_data_copy
 SomeGraphs.Common.validate_graph
 SomeGraphs.Common.FigureKind
 SomeGraphs.Common.graph_to_figure

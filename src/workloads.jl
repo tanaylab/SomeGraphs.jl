@@ -112,7 +112,18 @@ function run_workload()::Nothing
         values;
         title = "columns",
     )
+
+    # An editor changes a copy of a heatmap, which reuses its placement where it can: whole when only the look changes,
+    # and the rows' when only the columns are clustered differently.
+    restyled_heatmap = Core.invokelatest(shared_data_copy, heatmap)
+    reclustered_heatmap = Core.invokelatest(shared_data_copy, heatmap)
     show_graph(heatmap)  # NOJET
+    restyled_heatmap.configuration.columns.ticks_angle = 45
+    reclustered_heatmap.configuration.columns.linkage = AverageLinkage
+    for copied_heatmap in (restyled_heatmap, reclustered_heatmap)
+        Core.invokelatest(reuse_placement!, copied_heatmap, heatmap)
+        show_graph(copied_heatmap)
+    end
 
     # An editor converts between the sizes of a heatmap's data area and of its cells. Python makes the sizes it passes
     # with the constructors, from its own numbers, or none for a dimension which isn't given.

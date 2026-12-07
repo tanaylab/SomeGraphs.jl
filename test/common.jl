@@ -18,6 +18,46 @@ nested_test("common") do
         @test exact_range.maximum === 0.5f0
     end
 
+    # The copy has the same data values, and any field of it can be set without changing the original.
+    nested_test("shared_data_copy") do
+        mask = [true, false, true]
+        graph = heatmap_graph(; entries = MatrixValuesData([0 1 2; 7 6 5]))
+        graph.data.columns.entities.mask = mask
+
+        nested_test("()") do
+            tree = hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 2))
+            graph.data.columns.arrangement.hclust = tree
+            graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData([1, 2]))]
+            copied_graph = shared_data_copy(graph)
+            @test copied_graph.data !== graph.data
+            @test copied_graph.data.columns !== graph.data.columns
+            @test copied_graph.data.rows.annotations !== graph.data.rows.annotations
+            @test copied_graph.configuration !== graph.configuration
+            @test copied_graph.data.entries.matrix === graph.data.entries.matrix
+            @test copied_graph.data.columns.entities.mask === mask
+            @test copied_graph.data.columns.arrangement.hclust === tree
+            @test copied_graph.data.rows.annotations[1].values.vector === graph.data.rows.annotations[1].values.vector
+
+            copied_graph.data.figure_title = "Copy"
+            copied_graph.data.columns.entities.mask = nothing
+            copied_graph.configuration.columns.dendogram_size = 40
+            @test graph.data.figure_title === nothing
+            @test graph.data.columns.entities.mask === mask
+            @test graph.configuration.columns.dendogram_size == 0
+            return nothing
+        end
+
+        nested_test("placement") do
+            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
+            copied_graph = shared_data_copy(graph)
+            placement = graph.placement
+            copied_graph.configuration.columns.ticks_angle = 45
+            reuse_placement!(copied_graph, graph)
+            @test copied_graph.configuration.final_placement === placement
+            return nothing
+        end
+    end
+
     nested_test("margins") do
         margins = MarginsConfiguration()
         context = ValidationContext(["margins"])

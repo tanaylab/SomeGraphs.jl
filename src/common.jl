@@ -84,6 +84,7 @@ export number_format
 export percent_format
 export save_graph
 export scientific_format
+export shared_data_copy
 export validate_graph
 
 using Base.Multimedia
@@ -816,6 +817,58 @@ Flip the axes of the given graph in-place (X <-> Y for scatter/line graphs, rows
 return it. Matrices are transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
 """
 function flip_axes!(::Graph)::Graph end  # NOJET
+
+"""
+    shared_data_copy(graph::Graph)::Graph
+
+Return a copy of the `graph` which shares its data values (its vectors, matrices, trees, ...) and nothing else. Any
+field of the copy, in its data or its configuration, can be set without changing the `graph`. Changing a data value in
+place changes both graphs. Since the copy has the same data values,
+[`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) can reuse the placement of a heatmap for it after
+changing only how it looks.
+"""
+function shared_data_copy(
+    graph::Graph{D, C},
+)::Graph{D, C} where {D <: AbstractGraphData, C <: AbstractGraphConfiguration}
+    shared_values = IdDict{Any, Any}()
+    share_data_values!(shared_values, graph.data)
+    return Base.deepcopy_internal(graph, shared_values)
+end
+
+# Make a `deepcopy` given the `shared_values` keep the data values held by the `part` of the data of a graph, and by
+# the parts it holds, as they are.
+function share_data_values!(shared_values::IdDict{Any, Any}, part::Any)::Nothing
+    for name in fieldnames(typeof(part))
+        if isdefined(part, name)
+            value = getfield(part, name)
+            if is_graph_part(value)
+                share_data_values!(shared_values, value)
+            elseif value isa AbstractVector && is_graph_part_type(eltype(value))
+                for item in value
+                    share_data_values!(shared_values, item)
+                end
+            else
+                share_value!(shared_values, value)
+            end
+        end
+    end
+    return nothing
+end
+
+# Make a `deepcopy` given the `shared_values` keep the `value` as it is: a mutable one itself, and an immutable one by
+# its fields.
+function share_value!(shared_values::IdDict{Any, Any}, value::Any)::Nothing
+    if ismutable(value)
+        shared_values[value] = value
+    elseif !isbits(value)
+        for name in fieldnames(typeof(value))
+            if isdefined(value, name)
+                share_value!(shared_values, getfield(value, name))
+            end
+        end
+    end
+    return nothing
+end
 
 """
     @kwdef mutable struct MarginsConfiguration <: Validated
