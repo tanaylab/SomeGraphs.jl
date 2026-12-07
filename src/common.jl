@@ -866,7 +866,9 @@ end
 
 Configure the font of some text of the graph: its `size` in pixels (1/96th of an inch), and whether it `is_bold` and
 whether it `is_italic`. Every text is written in Lato. Its width is estimated from the Lato face it is drawn in. Each
-field holding a font has its own default `size`.
+field holding a font has its own default `size`. By default the titles (of the figure, the axes, the legends and the
+annotations) and the labels of points are bold, and the tick labels, the names of entries and the entries of legends
+are not.
 """
 @kwdef mutable struct FontConfiguration <: Validated
     size::Int = 12
@@ -887,9 +889,11 @@ function Validations.validate(context::ValidationContext, font_configuration::Fo
     return nothing
 end
 
-# Whether a `font_configuration` is left at the defaults of a field whose default size is `default_size`.
-function is_default_font(font_configuration::FontConfiguration, default_size::Integer)::Bool
-    return font_configuration.size == default_size && !font_configuration.is_bold && !font_configuration.is_italic
+# Whether a `font_configuration` is left at the `default_configuration` of its field.
+function is_default_font(font_configuration::FontConfiguration, default_configuration::FontConfiguration)::Bool
+    return font_configuration.size == default_configuration.size &&
+           font_configuration.is_bold == default_configuration.is_bold &&
+           font_configuration.is_italic == default_configuration.is_italic
 end
 
 """
@@ -1078,7 +1082,7 @@ end
         minimal_net_data_size::PixelSize = PixelSize(100, 100)
         background_color::String = "white"
         paper_color::String = "white"
-        title_font::FontConfiguration = FontConfiguration(; size = 17)
+        title_font::FontConfiguration = FontConfiguration(; size = 17, is_bold = true)
         legends_gap::Int = 10
         final_sizes::Maybe{GraphSizes} = nothing
     end
@@ -1121,7 +1125,7 @@ access it through the graph's `sizes`.
     minimal_net_data_size::PixelSize = PixelSize(100, 100)
     background_color::String = "white"
     paper_color::String = "white"
-    title_font::FontConfiguration = FontConfiguration(; size = 17)
+    title_font::FontConfiguration = FontConfiguration(; size = 17, is_bold = true)
     legends_gap::Int = 10
     final_sizes::Maybe{GraphSizes} = nothing
 end
@@ -1344,7 +1348,7 @@ range which excludes it), at the minimum of the other axis' values.
         show_grid::Bool = true
         grid_color::String = "lightgrey"
         title::Maybe{String} = nothing
-        title_font::FontConfiguration = FontConfiguration(; size = 14)
+        title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
     end
 
 Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
@@ -1367,8 +1371,8 @@ readable orientation for numbers regardless of the axis direction. The titles of
 (in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles of
 neighbouring annotations don't overlap.
 
-The `ticks_font` is the font of the tick labels. The titles of the annotations next to the tick labels (in a bars
-graph) have the same font. A small digit between the powers of 10 of a log scale is 3/4 of its size.
+The `ticks_font` is the font of the tick labels. A small digit between the powers of 10 of a log scale is 3/4 of its
+size.
 
 If `title` is specified, it will be shown next to the axis, in the `title_font`. However, in some cases the correct
 title depends on the data set, so you can override this in the data.
@@ -1383,7 +1387,7 @@ title depends on the data set, so you can override this in the data.
     show_grid::Bool = true
     grid_color::String = "lightgrey"
     title::Maybe{String} = nothing
-    title_font::FontConfiguration = FontConfiguration(; size = 14)
+    title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
 end
 
 function visit_graph_parts(visitor::Function, part::AxisConfiguration, visited::Base.IdSet)::Nothing
@@ -2295,12 +2299,13 @@ end
 
 # Whether an axis configuration is left at its defaults (other than its `position`, which is validated on its own).
 function is_default_axis(axis_configuration::AxisConfiguration)::Bool
+    default_axis_configuration = AxisConfiguration()
     return is_categorical_axis(axis_configuration) &&
            axis_configuration.show_ticks &&
            axis_configuration.ticks_angle === nothing &&
-           is_default_font(axis_configuration.ticks_font, 12) &&
+           is_default_font(axis_configuration.ticks_font, default_axis_configuration.ticks_font) &&
            axis_configuration.title === nothing &&
-           is_default_font(axis_configuration.title_font, 14)
+           is_default_font(axis_configuration.title_font, default_axis_configuration.title_font)
 end
 
 # Validate that the `axis_configuration` of a `field` of a graph whose axes aren't positioned is left at `EdgePosition`.
@@ -2323,7 +2328,7 @@ end
         column::Maybe{Int} = nothing
         order::Maybe{Float32} = nothing
         font::FontConfiguration = FontConfiguration(; size = 12)
-        title_font::FontConfiguration = FontConfiguration(; size = 14)
+        title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
     end
 
 Configure the legend (or color scale) of something shown in a graph. It is shown only if `show` is set. The other fields
@@ -2349,7 +2354,7 @@ of its title. A small digit between the powers of 10 of a log color scale is 3/4
     column::Maybe{Int} = nothing
     order::Maybe{Float32} = nothing
     font::FontConfiguration = FontConfiguration(; size = 12)
-    title_font::FontConfiguration = FontConfiguration(; size = 14)
+    title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
 end
 
 function visit_graph_parts(visitor::Function, part::LegendConfiguration, visited::Base.IdSet)::Nothing
@@ -2369,9 +2374,12 @@ function Validations.validate(context::ValidationContext, legend_configuration::
         end
     end
 
-    for (field, font_configuration, default_size) in
-        (("font", legend_configuration.font, 12), ("title_font", legend_configuration.title_font, 14))
-        if !is_default_font(font_configuration, default_size) && !legend_configuration.show
+    default_legend_configuration = LegendConfiguration()
+    for (field, font_configuration, default_configuration) in (
+        ("font", legend_configuration.font, default_legend_configuration.font),
+        ("title_font", legend_configuration.title_font, default_legend_configuration.title_font),
+    )
+        if !is_default_font(font_configuration, default_configuration) && !legend_configuration.show
             throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).show"))
         end
         validate_field(context, field, font_configuration)

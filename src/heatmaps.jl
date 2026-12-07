@@ -164,12 +164,13 @@ end
 """
     @kwdef mutable struct HeatmapSideConfiguration <: Validated
         title::Maybe{String} = nothing
-        title_font::FontConfiguration = FontConfiguration(; size = 14)
+        title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
         show_ticks::Bool = true
         ticks_angle::Maybe{Float32} = nothing
         ticks_font::FontConfiguration = FontConfiguration(; size = 12)
         alternate_names::Bool = false
         annotations::AnnotationSize = AnnotationSize()
+        annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
         tree_source::Maybe{TreeSource} = nothing
         order_source::Maybe{OrderSource} = nothing
         linkage::Maybe{HeatmapLinkage} = nothing
@@ -183,7 +184,8 @@ end
     end
 
 Configure one side (the rows or the columns) of a heatmap. The `title` is shown on the axis of the side, in the
-`title_font`. The `annotations` are the sizes of the annotations shown next to the entries.
+`title_font`. The `annotations` are the sizes of the annotations shown next to the entries, and the `annotations_font`
+is the font of their titles.
 
 A side may have at most `max_entries_per_pixel` shown entries per pixel of its net data area (see
 [`GraphSizes`](@ref)). A figure too small for this is an error, and a figure whose size isn't specified grows to fit
@@ -194,8 +196,7 @@ The entries are labelled by their names from the [`HeatmapSideData`](@ref), if t
 first line of each hover. By default the labels are shown horizontally, and `ticks_angle` rotates them (relative to the
 axis, as in [`AxisConfiguration`](@ref)). The titles of the other side's annotations line up with these labels, so they
 follow a set `ticks_angle` too. By default, a title below an annotation stands up, so the titles of neighbouring
-annotations don't overlap. The `ticks_font` is the font of the labels, and these titles have the same font. A smaller
-size fits more labels.
+annotations don't overlap. The `ticks_font` is the font of the labels. A smaller size fits more labels.
 
 If `alternate_names` is set, every other label is on the opposite side of the heatmap. In the shown order, the 1st, 3rd,
 ... are on the usual side (left of the rows, below the columns), and the 2nd, 4th, ... on the opposite side (right of
@@ -290,12 +291,13 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
 """
 @kwdef mutable struct HeatmapSideConfiguration <: Validated
     title::Maybe{String} = nothing
-    title_font::FontConfiguration = FontConfiguration(; size = 14)
+    title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
     show_ticks::Bool = true
     ticks_angle::Maybe{Float32} = nothing
     ticks_font::FontConfiguration = FontConfiguration(; size = 12)
     alternate_names::Bool = false
     annotations::AnnotationSize = AnnotationSize()
+    annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
     tree_source::Maybe{TreeSource} = nothing
     order_source::Maybe{OrderSource} = nothing
     linkage::Maybe{HeatmapLinkage} = nothing
@@ -315,6 +317,7 @@ end
 
 function Validations.validate(context::ValidationContext, configuration::HeatmapSideConfiguration)::Nothing
     validate_field(context, "annotations", configuration.annotations)
+    validate_field(context, "annotations_font", configuration.annotations_font)
     validate_field(context, "dendogram_line", configuration.dendogram_line)
 
     if configuration.ticks_angle !== nothing
@@ -1772,7 +1775,7 @@ function heatmap_layout(;
         dendogram_size,
         max_height,
         ticks_angle,
-        ticks_font,
+        annotations_font,
         pixel_length,
     ) in (
         (
@@ -1784,7 +1787,7 @@ function heatmap_layout(;
             graph.configuration.columns.dendogram_size,
             columns_max_height,
             graph.configuration.rows.ticks_angle,
-            graph.configuration.rows.ticks_font,
+            graph.configuration.columns.annotations_font,
             plot_size.height,
         ),
         (
@@ -1796,7 +1799,7 @@ function heatmap_layout(;
             graph.configuration.rows.dendogram_size,
             rows_max_height,
             graph.configuration.columns.ticks_angle,
-            graph.configuration.columns.ticks_font,
+            graph.configuration.rows.annotations_font,
             plot_size.width,
         ),
     )
@@ -1820,7 +1823,7 @@ function heatmap_layout(;
                     values_orientation,
                     title = prefer_data(annotation_data.values.title, annotation_data.colors.title),
                     ticks_angle,
-                    font = ticks_font,
+                    font = annotations_font,
                     sides_content,
                 )
                 set_layout_axis!(

@@ -178,7 +178,7 @@ end
 
 """
     @kwdef mutable struct LabelsConfiguration <: Validated
-        font::FontConfiguration = FontConfiguration(; size = 12)
+        font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
         color::Maybe{String} = "black"
         background_color::Maybe{String} = nothing
         border::LineConfiguration = LineConfiguration(; style = nothing)
@@ -201,7 +201,7 @@ be solid, and their `is_filled` must not be set.
 The labels are drawn over the plot. Unlike the points, they are not hidden by clicking on a legend.
 """
 @kwdef mutable struct LabelsConfiguration <: Validated
-    font::FontConfiguration = FontConfiguration(; size = 12)
+    font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
     color::Maybe{String} = "black"
     background_color::Maybe{String} = nothing
     border::LineConfiguration = LineConfiguration(; style = nothing)

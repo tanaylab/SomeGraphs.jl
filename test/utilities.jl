@@ -471,7 +471,8 @@ nested_test("utilities") do
         colors_scale_pixel_width = SomeGraphs.Utilities.colors_scale_pixel_width
         plotly_tick_labels = SomeGraphs.Utilities.plotly_tick_labels
 
-        legend = LegendConfiguration()
+        # The titles Kaleido drew for these measurements were regular, not bold.
+        legend = LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 14))
 
         nested_test("legend_width") do
             @test 142 <=

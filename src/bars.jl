@@ -91,6 +91,7 @@ end
         colors::ColorsConfiguration = ColorsConfiguration()
         bars::BarsConfiguration = BarsConfiguration()
         annotations::AnnotationSize = AnnotationSize()
+        annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
     end
 
 Configure a graph for showing a single series of bars.
@@ -100,7 +101,7 @@ specify bands for this axis using `value_bands`. The `bars` configure the bars t
 [`BarsConfiguration`](@ref)). The `colors` is used to control the color of the bars (if not specified, chosen
 automatically by Plotly), in combination with the data bar colors (if any). A bars graph has no legend, so the colors'
 `legend` can only be shown for continuous colors (in a color scale). The `annotations` are the sizes of the
-annotations shown next to the bars.
+annotations shown next to the bars, and the `annotations_font` is the font of their titles.
 
 The `bar_axis` shows the names of the bars. Only its `show_ticks`, `ticks_angle`, `title` and `position` apply, as the
 rest have no meaning for an axis of names. The names are always at the plot's edge. Its `position` (see
@@ -120,6 +121,7 @@ there. A `MinimumPosition` draws the line at the plot's edge, under the bars, an
     colors::ColorsConfiguration = ColorsConfiguration()
     bars::BarsConfiguration = BarsConfiguration()
     annotations::AnnotationSize = AnnotationSize()
+    annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
 end
 
 function Common.visit_graph_parts(visitor::Function, part::BarsGraphConfiguration, visited::Base.IdSet)::Nothing
@@ -155,6 +157,7 @@ function Validations.validate(context::ValidationContext, configuration::BarsGra
     validate_field(context, "colors", configuration.colors)
     validate_field(context, "bars", configuration.bars)
     validate_field(context, "annotations", configuration.annotations)
+    validate_field(context, "annotations_font", configuration.annotations_font)
 
     if configuration.colors.legend.show && configuration.colors.palette isa CategoricalColors
         throw(
@@ -441,6 +444,7 @@ end
         values_orientation::ValuesOrientation = VerticalValues
         bars::BarsConfiguration = BarsConfiguration()
         annotations::AnnotationSize = AnnotationSize()
+        annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
         sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration()
         stacking::Maybe{Stacking} = nothing
         mirrored::Bool = false
@@ -472,6 +476,7 @@ pairs.
     values_orientation::ValuesOrientation = VerticalValues
     bars::BarsConfiguration = BarsConfiguration()
     annotations::AnnotationSize = AnnotationSize()
+    annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
     sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration()
     stacking::Maybe{Stacking} = nothing
     mirrored::Bool = false
@@ -489,6 +494,7 @@ function Validations.validate(context::ValidationContext, configuration::SeriesB
     validate_bar_axis(context, configuration.bar_axis)
     validate_field(context, "bars", configuration.bars)
     validate_field(context, "annotations", configuration.annotations)
+    validate_field(context, "annotations_font", configuration.annotations_font)
     validate_field(context, "sub_graphs", configuration.sub_graphs)
 
     if configuration.stacking !== nothing && configuration.sub_graphs.separate
@@ -973,7 +979,8 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
         least_length /= length(ranges.specific)
     end
 
-    font_size = value_axis.ticks_font.size
+    annotations_font = graph.configuration.annotations_font
+    font_size = annotations_font.size
     screen_angle = annotation_label_screen_angle(value_axis.ticks_angle, is_vertical_axis)
     is_straight = screen_angle in (-90, 0, 90)
     ticks_reach =
@@ -985,7 +992,7 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
     for (annotation_index, annotation_data) in enumerate(annotations_data)
         title = prefer_data(annotation_data.values.title, annotation_data.colors.title)
         if title !== nothing
-            width = text_width(title, value_axis.ticks_font)
+            width = text_width(title, annotations_font)
             # This is how far the data starts from the middle of the annotation's strip, before any extra gap.
             distance =
                 (n_annotations - annotation_index + 1) * (annotation_size.size + annotation_size.gap) -
@@ -1856,7 +1863,7 @@ function bars_layout(;
             values_orientation = graph.configuration.values_orientation,
             title = prefer_data(annotation_data.values.title, annotation_data.colors.title),
             ticks_angle = graph.configuration.value_axis.ticks_angle,
-            font = graph.configuration.value_axis.ticks_font,
+            font = graph.configuration.annotations_font,
             sides_content,
         )
         set_layout_axis!(

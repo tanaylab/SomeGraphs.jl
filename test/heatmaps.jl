@@ -1061,6 +1061,14 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # Each side's annotations have their own font, whatever the font of the names they line up with.
+        nested_test("annotations_font") do
+            graph.configuration.rows.annotations_font = FontConfiguration(; size = 16, is_bold = false)
+            graph.configuration.columns.annotations_font = FontConfiguration(; size = 10, is_italic = true)
+            test_html(graph, "heatmap.annotations.annotations_font.html")
+            return nothing
+        end
+
         nested_test("ticks_angle") do
             nested_test("straight") do
                 graph.configuration.rows.ticks_angle = 90

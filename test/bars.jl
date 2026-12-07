@@ -469,10 +469,16 @@ nested_test("bars") do
                         return nothing
                     end
 
-                    # The annotation's title has the size of the tick labels it lines up with.
+                    # The annotation's title keeps its own font, whatever the size of the tick labels it lines up with.
                     nested_test("ticks_font_size") do
                         graph.configuration.value_axis.ticks_font.size = 20
                         test_html(graph, "bars.$(orientation_name).continuous.ticks_font_size.html")
+                        return nothing
+                    end
+
+                    nested_test("annotations_font") do
+                        graph.configuration.annotations_font = FontConfiguration(; size = 20, is_italic = true)
+                        test_html(graph, "bars.$(orientation_name).continuous.annotations_font.html")
                         return nothing
                     end
 

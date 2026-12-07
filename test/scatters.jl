@@ -262,8 +262,10 @@ nested_test("points") do
         end
 
         # The script places the labels again for the plot area as Plotly draws it: at the size SomeGraphs laid out, it
-        # moves nothing, and at another size it moves the labels' annotations.
+        # moves nothing, and at another size it moves the labels' annotations. These regular labels move at twice the
+        # width (bold ones happen to keep their places there).
         nested_test("script") do
+            graph.configuration.labels.font = FontConfiguration(; size = 12)
             graph.data.points.label_directions[5] = AnyDirection
             figure_json = graph_to_json(graph; kind = ScriptedFigure)
             layout = JSON.parse(figure_json)["layout"]
