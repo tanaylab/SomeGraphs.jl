@@ -1615,6 +1615,33 @@ nested_test("heatmaps") do
                     @test graph.placement.rows.order == [3, 2, 1]
                     return nothing
                 end
+
+                # A side copying the order by its own given tree reorders all of that tree by it.
+                nested_test("hclust") do
+                    nested_test("columns") do
+                        graph.data.rows.entities.mask = [true, false, true]
+                        graph.configuration.rows.include_hidden = false
+                        graph.data.rows.entities.order = [3, 2, 1]
+                        graph.data.columns.arrangement.hclust =
+                            hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 2))
+                        graph.configuration.columns.order_source = SameOrder
+                        @test graph.placement.columns.order == [3, 2, 1]
+                        @test graph.placement.columns.hclust.order == [3, 2, 1]
+                        return nothing
+                    end
+
+                    nested_test("rows") do
+                        graph.data.columns.entities.mask = [true, false, true]
+                        graph.configuration.columns.include_hidden = false
+                        graph.data.columns.entities.order = [3, 2, 1]
+                        graph.data.rows.arrangement.hclust =
+                            hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 1))
+                        graph.configuration.rows.order_source = SameOrder
+                        @test graph.placement.rows.order == [3, 2, 1]
+                        @test graph.placement.rows.hclust.order == [3, 2, 1]
+                        return nothing
+                    end
+                end
             end
 
             nested_test("arrange_by") do

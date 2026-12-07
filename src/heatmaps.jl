@@ -80,6 +80,7 @@ import ..Utilities.least_plot_pixel_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.sub_graphs_overheads
+import ..Utilities.with_field
 import ..Validations.Maybe
 
 """
@@ -2011,7 +2012,6 @@ function shown_side_data(
     mask::Union{AbstractVector{Bool}, BitVector},
     dimension::Integer,
 )::HeatmapSideData
-    @assert side.arrangement.hclust === nothing
     order = given_entities_order(side)
     if order !== nothing
         shown_positions = cumsum(mask)
@@ -2083,7 +2083,7 @@ function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
                 shown_side_data(graph.data.columns, columns_mask, 2)
             end,
         ),
-        graph.configuration,
+        shown_entries_configuration(graph),
     )
     clustered_placement = compute_clustered_placement(clustered_graph)
     rows_sources = side_sources(graph.data.rows, graph.configuration.rows)
@@ -2104,14 +2104,56 @@ function compute_heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
         columns_hclust = columns_hclust === nothing ? nothing : all_entries_hclust(columns_hclust, columns_mask)
     end
 
-    # A side copying the order of the other one, without a tree, copies all of its order.
-    if rows_hclust === nothing && rows_sources.order_source == SameOrder
-        rows_order = columns_order
-    elseif columns_hclust === nothing && columns_sources.order_source == SameOrder
-        columns_order = rows_order
+    if rows_sources.order_source == SameOrder
+        rows_order, rows_hclust = copied_order_side_placement(graph.data.rows, rows_order, rows_hclust, columns_order)
+    elseif columns_sources.order_source == SameOrder
+        columns_order, columns_hclust =
+            copied_order_side_placement(graph.data.columns, columns_order, columns_hclust, rows_order)
     end
 
     return HeatmapGraphPlacement(SidePlacement(rows_order, rows_hclust), SidePlacement(columns_order, columns_hclust))
+end
+
+# The configuration for placing the shown entries of a graph. A side copying the order of the other one by its own
+# given tree is cut as the side it copies, but its tree isn't, so it is placed here without a tree (see
+# `copied_order_side_placement`).
+function shown_entries_configuration(graph::HeatmapGraph)::HeatmapGraphConfiguration
+    configuration = graph.configuration
+    if is_order_copied_by_given_tree(graph.data.rows, configuration.rows)
+        configuration = with_field(configuration, :rows, treeless_side_configuration(configuration.rows))
+    elseif is_order_copied_by_given_tree(graph.data.columns, configuration.columns)
+        configuration = with_field(configuration, :columns, treeless_side_configuration(configuration.columns))
+    end
+    return configuration
+end
+
+# Whether a side copies the order of the other one by its own given tree.
+function is_order_copied_by_given_tree(side_data::HeatmapSideData, side_configuration::HeatmapSideConfiguration)::Bool
+    return side_data.arrangement.hclust !== nothing && side_configuration.order_source == SameOrder
+end
+
+# The configuration of a side which needs no tree.
+function treeless_side_configuration(side_configuration::HeatmapSideConfiguration)::HeatmapSideConfiguration
+    return with_field(with_field(side_configuration, :tree_source, nothing), :dendogram_size, 0)
+end
+
+# The placement of a side copying the order of the other one, once the other side is placed with all its entries. A
+# side without a tree copies all of that order. A side with its own given tree reorders that tree by it.
+function copied_order_side_placement(
+    side_data::HeatmapSideData,
+    order::AbstractVector{<:Integer},
+    clusters::Maybe{Hclust},
+    other_order::AbstractVector{<:Integer},
+)::Tuple{AbstractVector{<:Integer}, Maybe{Hclust}}
+    given_clusters = side_data.arrangement.hclust
+    if given_clusters !== nothing
+        reordered_clusters = reorder_hclust(given_clusters, other_order)
+        return (reordered_clusters.order, reordered_clusters)
+    elseif clusters === nothing
+        return (other_order, nothing)
+    else
+        return (order, clusters)
+    end
 end
 
 # The order of all the entries of a side placed without its hidden entries. An order without a tree which isn't
