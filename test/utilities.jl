@@ -740,8 +740,27 @@ nested_test("utilities") do
             @test isapprox(text_width("A long color bar title"; font_size = 14), 123.914; atol = 0.001)
         end
 
+        nested_test("bold") do
+            @test isapprox(text_width("Population of cells"; is_bold = true), 97.758; atol = 0.001)
+        end
+
+        nested_test("italic") do
+            @test isapprox(text_width("Population of cells"; is_italic = true), 90.528; atol = 0.001)
+        end
+
+        nested_test("bold_italic") do
+            @test isapprox(text_width("Population of cells"; is_bold = true, is_italic = true), 92.106; atol = 0.001)
+        end
+
         nested_test("missing") do
-            @test text_width("中") == SomeGraphs.Utilities.LATO_WIDEST_ADVANCE * 12 / 2000
+            nested_test("regular") do
+                @test text_width("\u4e2d") == SomeGraphs.Utilities.LATO_REGULAR_FACE.widest_advance * 12 / 2000
+            end
+
+            nested_test("bold") do
+                @test text_width("\u4e2d"; is_bold = true) ==
+                      SomeGraphs.Utilities.LATO_BOLD_FACE.widest_advance * 12 / 2000
+            end
         end
     end
 

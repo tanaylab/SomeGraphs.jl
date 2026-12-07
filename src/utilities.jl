@@ -72,24 +72,58 @@ import .Validations.Maybe
 
 include("lato_widths.jl")
 
-# The advance width of the widest character in `LATO_ADVANCE_PER_CHARACTER`, used for any character it lacks.
-const LATO_WIDEST_ADVANCE = maximum(values(LATO_ADVANCE_PER_CHARACTER))
+# The widths of one Lato face, in font units: the advance width of each character, the kerning of each pair of adjacent
+# characters which has one, and the widest advance, used for any character the face lacks.
+struct LatoFace
+    advance_per_character::Dict{Char, Int}
+    kerning_per_pair::Dict{Tuple{Char, Char}, Int}
+    widest_advance::Int
+end
+
+function LatoFace(advance_per_character::Dict{Char, Int}, kerning_per_pair::Dict{Tuple{Char, Char}, Int})::LatoFace
+    return LatoFace(advance_per_character, kerning_per_pair, maximum(values(advance_per_character)))
+end
+
+const LATO_REGULAR_FACE = LatoFace(LATO_REGULAR_ADVANCE_PER_CHARACTER, LATO_REGULAR_KERNING_PER_PAIR)
+const LATO_BOLD_FACE = LatoFace(LATO_BOLD_ADVANCE_PER_CHARACTER, LATO_BOLD_KERNING_PER_PAIR)
+const LATO_ITALIC_FACE = LatoFace(LATO_ITALIC_ADVANCE_PER_CHARACTER, LATO_ITALIC_KERNING_PER_PAIR)
+const LATO_BOLD_ITALIC_FACE = LatoFace(LATO_BOLD_ITALIC_ADVANCE_PER_CHARACTER, LATO_BOLD_ITALIC_KERNING_PER_PAIR)
+
+# The Lato face which draws a text in bold and/or italic.
+function lato_face(; is_bold::Bool, is_italic::Bool)::LatoFace
+    if is_bold && is_italic
+        return LATO_BOLD_ITALIC_FACE
+    elseif is_bold
+        return LATO_BOLD_FACE
+    elseif is_italic
+        return LATO_ITALIC_FACE
+    else
+        return LATO_REGULAR_FACE
+    end
+end
 
 """
-    text_width(text::AbstractString; font_size::Real = 12)::Float64
+    text_width(
+        text::AbstractString;
+        font_size::Real = 12,
+        is_bold::Bool = false,
+        is_italic::Bool = false,
+    )::Float64
 
-The width in pixels of a `text` written in Lato (the default font) of `font_size` pixels. This adds the advance width
-of each character and the kerning of each pair of adjacent characters, from the Lato font which Kaleido bundles. A
-character which is not in the table counts as the widest one. Plotly's own measure of a text (in Kaleido) may be up to
-0.6 pixels wider.
+The width in pixels of a `text` written in Lato (the default font) of `font_size` pixels, in bold and/or italic. This
+adds the advance width of each character and the kerning of each pair of adjacent characters, from the Lato face which
+Kaleido bundles. A character which is not in the face's table counts as its widest one. Plotly's own measure of a
+regular text (in Kaleido) may be up to 0.6 pixels wider. A bold or italic text's box may be a pixel wider than this
+width rounded up.
 """
-function text_width(text::AbstractString; font_size::Real = 12)::Float64
+function text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = false, is_italic::Bool = false)::Float64
+    face = lato_face(; is_bold, is_italic)
     font_units = 0
     previous_character = nothing
     for character in text
-        font_units += get(LATO_ADVANCE_PER_CHARACTER, character, LATO_WIDEST_ADVANCE)
+        font_units += get(face.advance_per_character, character, face.widest_advance)
         if previous_character !== nothing
-            font_units += get(LATO_KERNING_PER_PAIR, (previous_character, character), 0)
+            font_units += get(face.kerning_per_pair, (previous_character, character), 0)
         end
         previous_character = character
     end
