@@ -343,6 +343,33 @@ nested_test("heatmaps") do
                                        """) validate(ValidationContext(["graph"]), graph)
                 end
             end
+
+            # A side copying the other one is cut as the side it copies.
+            nested_test("include_hidden") do
+                graph = heatmap_graph(; entries = MatrixValuesData([
+                    0 1 2;
+                    7 6 5;
+                    8 9 10;
+                ]))
+                graph.configuration.columns.include_hidden = false
+
+                nested_test("order") do
+                    graph.configuration.columns.order_source = SameOrder
+                    @test_throws chomp("""
+                                       can't specify heatmap graph.configuration.columns.include_hidden
+                                       for graph.configuration.columns.order_source: SameOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+
+                nested_test("tree") do
+                    graph.configuration.rows.dendogram_size = 40
+                    graph.configuration.columns.tree_source = SameTree
+                    @test_throws chomp("""
+                                       can't specify heatmap graph.configuration.columns.include_hidden
+                                       for graph.configuration.columns.tree_source: SameTree
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+            end
         end
 
         nested_test("slant") do
@@ -2245,8 +2272,6 @@ nested_test("heatmaps") do
                     end
 
                     nested_test("mask") do
-                        graph.configuration.columns.include_hidden = false
-                        new_graph.configuration.columns.include_hidden = false
                         graph.data.columns.entities.mask = [true, false, true]
                         new_graph.data.columns.entities.mask = [false, true, true]
                         @test reusable_sides(graph, new_graph) == (true, true)

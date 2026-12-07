@@ -288,8 +288,8 @@ by the same values: both by the `matrix`, or both by the same `arrange_by`. Othe
 entries on its own too.
 
 A side is cut when it has a `mask`, `include_hidden` is false, and it has no `hclust`, whatever its sources. A side
-copying the other one is cut as the side it copies. The hidden entries of a cut side are left out of the placement of
-both sides (their clustering and slanting).
+copying the other one is cut as the side it copies, so it can't specify its own `include_hidden`. The hidden entries of
+a cut side are left out of the placement of both sides (their clustering and slanting).
 
 So a side keeps its placement as long as nothing it reads changes. A side which copies or follows the other one only
 reads the other side's results. Changing it alone doesn't change the other side, unless the change alters its sources.
@@ -972,6 +972,14 @@ function validate_side_sources(
                                       without graph.configuration.$(name).tree_source: ClusteredTree or OrderTree
                                       """)))
         end
+    end
+
+    copy_source = same_source(side_configuration)
+    if copy_source !== nothing && !side_configuration.include_hidden
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.configuration.$(name).include_hidden
+                                  for graph.configuration.$(name).$(copy_source)
+                                  """)))
     end
 
     if tree_source == GivenTree
