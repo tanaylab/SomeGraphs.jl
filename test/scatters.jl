@@ -1592,6 +1592,20 @@ nested_test("points") do
             end
         end
 
+        # The edges of the empty value are drawn in the empty color, and the points after them keep the colors Plotly
+        # would pick without them.
+        nested_test("automatic") do
+            graph.configuration.edges_over_points = false
+            graph.configuration.edges.colors.palette = AutomaticColors()
+            graph.configuration.edges.colors.legend.show = true
+            graph.configuration.points.colors.palette = AutomaticColors()
+            graph.data.points.colors.vector =
+                ["Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz"]
+            graph.data.edges.colors.vector = ["Foo", "", "Baz", "", "Foo"]
+            test_html(graph, "points.edges.automatic.empty.html")
+            return nothing
+        end
+
         nested_test("size") do
             graph.configuration.edges.sizes.fixed = 12
             test_html(graph, "points.edges.size.html")
@@ -1922,6 +1936,41 @@ nested_test("points") do
             return nothing
         end
 
+        # The empty value is drawn in the empty color, has no legend entry, and doesn't shift the colors Plotly picks
+        # for the categories after it.
+        nested_test("empty") do
+            graph.configuration.points.colors.legend.show = true
+            graph.data.points.colors.vector = ["Foo", "", "Baz", "Bar", "Foo", "", "Baz", "Bar", "Foo", "Bar", "Baz"]
+
+            nested_test("()") do
+                test_html(graph, "points.automatic.empty.html")
+                return nothing
+            end
+
+            nested_test("color") do
+                graph.configuration.points.colors.palette = AutomaticColors(; empty_color = "black")
+                test_html(graph, "points.automatic.empty.color.html")
+                return nothing
+            end
+
+            nested_test("!color") do
+                graph.configuration.points.colors.palette = AutomaticColors(; empty_color = nothing)
+                @test_throws chomp("""
+                                   ArgumentError: empty graph.data.points.colors.vector[2]
+                                   for graph.configuration.points.colors.palette.empty_color: nothing
+                                   """) graph.fig
+                return nothing
+            end
+
+            # Without an empty color, a hidden point may have an empty value.
+            nested_test("hidden") do
+                graph.configuration.points.colors.palette = AutomaticColors(; empty_color = nothing)
+                graph.data.points.entities.mask = graph.data.points.colors.vector .!= ""
+                test_html(graph, "points.automatic.empty.hidden.html")
+                return nothing
+            end
+        end
+
         nested_test("~numeric") do
             graph.data.points.colors.vector = collect(0:10)
             @test_throws chomp("""
@@ -2096,6 +2145,18 @@ nested_test("points") do
                     return nothing
                 end
             end
+        end
+
+        # The borders of the empty value are drawn in the empty color, and the points after them keep the colors Plotly
+        # would pick without them.
+        nested_test("automatic") do
+            graph.configuration.borders.colors.palette = AutomaticColors()
+            graph.configuration.points.colors.palette = AutomaticColors()
+            graph.data.borders.colors.vector = ["Foo", "", "Baz", "Bar", "Foo", "", "Baz", "Bar", "Foo", "Bar", "Baz"]
+            graph.data.points.colors.vector =
+                ["Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz"]
+            test_html(graph, "points.borders.automatic.empty.html")
+            return nothing
         end
 
         nested_test("size") do

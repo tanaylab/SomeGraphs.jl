@@ -801,8 +801,29 @@ nested_test("common") do
         end
 
         nested_test("categorical") do
-            @test categorical_palette(["c", "b", "a", "a", "d"]) ==
-                  Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
+            nested_test("()") do
+                @test categorical_palette(["c", "b", "a", "a", "d"]) ==
+                      Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
+            end
+
+            # The empty value takes none of the palette's colors, and comes last.
+            nested_test("empty") do
+                nested_test("()") do
+                    @test collect(categorical_palette(["c", "", "a"])) ==
+                          ["a" => "#00DFD6", "c" => "#FF0000", "" => EMPTY_CATEGORY_COLOR]
+                end
+
+                nested_test("color") do
+                    @test categorical_palette(["c", "", "a"]; empty_color = "black")[""] == "black"
+                end
+
+                nested_test("!color") do
+                    @test_throws "empty value for categorical_palette without an empty_color" categorical_palette(
+                        ["c", "", "a"];
+                        empty_color = nothing,
+                    )
+                end
+            end
         end
     end
 
@@ -1006,6 +1027,23 @@ nested_test("common") do
                                    ArgumentError: can't specify both categorical colors.palette
                                    and any of colors.scale.(minimum,maximum,log_base,percent)
                                    """) validate(context, colors)
+            end
+        end
+
+        nested_test("automatic") do
+            nested_test("()") do
+                colors.palette = AutomaticColors(; empty_color = "black")
+                return validate(context, colors)
+            end
+
+            nested_test("!empty_color") do
+                colors.palette = AutomaticColors(; empty_color = nothing)
+                return validate(context, colors)
+            end
+
+            nested_test("invalid") do
+                colors.palette = AutomaticColors(; empty_color = "Oobleck")
+                @test_throws "ArgumentError: invalid colors.palette.empty_color: Oobleck" validate(context, colors)
             end
         end
     end

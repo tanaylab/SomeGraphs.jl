@@ -202,6 +202,7 @@ SomeGraphs.Common.ColorsConfiguration
 SomeGraphs.Common.ContinuousColors
 SomeGraphs.Common.CategoricalColors
 SomeGraphs.Common.AutomaticColors
+SomeGraphs.Common.EMPTY_CATEGORY_COLOR
 SomeGraphs.Common.categorical_palette
 SomeGraphs.Common.NAMED_COLOR_SCALES
 SomeGraphs.Common.COLOR_SCALES_LOCK

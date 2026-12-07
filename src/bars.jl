@@ -224,7 +224,7 @@ function Validations.validate(context::ValidationContext, data::BarsGraphData)::
     validate_vector_is_finite(context, "colors.vector", data.colors.vector)
 
     validate_vector_entries(context, "annotations", data.annotations) do _, annotation
-        validate(context, annotation, "values.vector", n_bars)
+        validate(context, annotation, "values.vector", n_bars, data.bars.mask)
         return nothing
     end
     validate_vector_length(
@@ -646,7 +646,7 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
     end
     validate_entities_order(context, "bars", data.bars, "series[1].values.vector", n_bars; is_ordered = true)
     validate_vector_entries(context, "annotations", data.annotations) do _, annotation
-        validate(context, annotation, "series[1].values.vector", n_bars)
+        validate(context, annotation, "series[1].values.vector", n_bars, data.bars.mask)
         return nothing
     end
     validate_vector_length(

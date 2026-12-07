@@ -286,6 +286,14 @@ nested_test("bars") do
                     test_html(graph, "bars.$(orientation_name).colors.categorical.html")
                     return nothing
                 end
+
+                # The bar of the empty value is drawn in the empty color.
+                nested_test("automatic") do
+                    graph.data.colors.vector = ["Foo", "", "Baz", "Bar"]
+                    graph.configuration.colors.palette = AutomaticColors()
+                    test_html(graph, "bars.$(orientation_name).colors.automatic.empty.html")
+                    return nothing
+                end
             end
 
             nested_test("!gap") do

@@ -1216,9 +1216,12 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         end
     end
 
+    # The number of the traces of the empty value of `AutomaticColors` so far (see `push_points_traces!`).
+    n_empty_value_traces = [0]
+
     edges_points = graph.data.edges.points
     if edges_points !== nothing && !graph.configuration.edges_over_points
-        push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges)
+        push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges, n_empty_value_traces)
     end
 
     are_borders_drawn =
@@ -1234,6 +1237,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             scaled_points_ys,
             configured_points = configured_borders,
             points_hovers,
+            n_empty_value_traces,
         )
     end
 
@@ -1248,12 +1252,13 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         scaled_points_ys,
         configured_points,
         points_hovers,
+        n_empty_value_traces,
         color_per_point,
         trace_per_point,
     )
 
     if edges_points !== nothing && graph.configuration.edges_over_points
-        push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges)
+        push_edge_traces!(; traces, graph, scaled_points_xs, scaled_points_ys, configured_edges, n_empty_value_traces)
     end
 
     shapes = Shape[]
@@ -1572,12 +1577,15 @@ function add_pixel_sizes(configured_points::ConfiguredScatters, configured_borde
     return nothing
 end
 
+# Push the traces of the edges. The traces of the edges of the empty value of `AutomaticColors` are counted in the
+# `n_empty_value_traces` (see `push_points_traces!`).
 function push_edge_traces!(;
     traces::AbstractVector{GenericTrace},
     graph::PointsGraph,
     scaled_points_xs::ScaledData,
     scaled_points_ys::ScaledData,
     configured_edges::ConfiguredScatters,
+    n_empty_value_traces::AbstractVector{<:Integer},
 )::Nothing
     edges = graph.data.edges
 
@@ -1586,6 +1594,15 @@ function push_edge_traces!(;
     else
         edges_names = nothing
     end
+
+    original_color_values = configured_edges.colors.original_color_values
+    is_empty_value_per_edge =
+        if configured_edges.colors.colors_configuration.palette isa AutomaticColors &&
+           original_color_values isa AbstractVector{<:AbstractString}
+            Core.invokelatest(is_empty_per_value, original_color_values)::Vector{Bool}
+        else
+            nothing
+        end
 
     edges_points = edges.points
     @assert edges_points !== nothing
@@ -1663,35 +1680,51 @@ function push_edge_traces!(;
                 hoverinfo = "skip",
             )::GenericTrace{Dict{Symbol, Any}}
             push!(traces, edge_trace)
+
+            if is_empty_value_per_edge !== nothing && is_empty_value_per_edge[edge_index]
+                n_empty_value_traces[1] += configured_edges.outline_width > 0 ? 2 : 1
+            end
         end
     end
 
     return nothing
 end
 
+# Whether each of the `values` is empty. A function barrier for their type.
+function is_empty_per_value(values::AbstractVector{<:AbstractString})::Vector{Bool}
+    return Bool[isempty(value) for value in values]
+end
+
 # The categories of the points, each with its color. For `AutomaticColors`, these are the (unique) `color_values`, in
-# order of appearance, without colors, since Plotly picks them. Otherwise, these are the keys of the categorical
-# `palette`, with their colors.
+# order of appearance, without colors, since Plotly picks them, except the empty one, which is in the `empty_color`.
+# Otherwise, these are the keys of the categorical `palette`, with their colors.
 function categories_colors(
-    ::AutomaticColors,
+    palette::AutomaticColors,
     color_values::AbstractVector{<:AbstractString},
 )::Vector{Tuple{String, Maybe{String}}}
-    return Tuple{String, Maybe{String}}[(name, nothing) for name in unique(color_values)]
+    return Tuple{String, Maybe{String}}[
+        (name, isempty(name) ? palette.empty_color : nothing) for name in unique(color_values)
+    ]
 end
 
 function categories_colors(palette::CategoricalColors, ::Any)::Vector{Tuple{String, Maybe{String}}}
     return Tuple{String, Maybe{String}}[(name, color) for (name, color) in categorical_colors_dict(palette)]
 end
 
-# Push the traces of the points. If `color_per_point` is given, it gets the color which Plotly draws for each point,
-# unless the point's color is a number on a color scale (see `point_label_colors`). If `trace_per_point` is given, it
-# gets the (0-based) index of the trace which draws each shown point.
+# Push the traces of the points, or of their borders. Plotly gives a trace without a color the next of its default
+# colors, counting all the traces before it. The traces of the empty value of `AutomaticColors` (of edges, borders or
+# points) take none of these colors. The `n_empty_value_traces` (a single entry) counts them so far, and this adds to
+# it. A trace whose default color they would shift gets the color it would have without them, explicitly (see
+# `push_points_trace!`). If `color_per_point` is given, it gets the color which Plotly draws for each point, unless the
+# point's color is a number on a color scale (see `point_label_colors`). If `trace_per_point` is given, it gets the
+# (0-based) index of the trace which draws each shown point.
 function push_points_traces!(;
     traces::AbstractVector{GenericTrace},
     scaled_points_xs::ScaledData,
     scaled_points_ys::ScaledData,
     configured_points::ConfiguredScatters,
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
+    n_empty_value_traces::AbstractVector{<:Integer},
     color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
     trace_per_point::Maybe{AbstractVector{Int32}} = nothing,
 )::Nothing
@@ -1741,15 +1774,18 @@ function push_points_traces!(;
             color_indices = sortperm(priorities)
         end
 
+        is_automatic = configured_points.colors.colors_configuration.palette isa AutomaticColors
         for color_index in color_indices
             mask = colors_masks[color_index]
             if any(mask)
+                n_traces = length(traces)
                 push_points_trace!(;
                     traces,
                     scaled_points_xs,
                     scaled_points_ys,
                     points_hovers,
                     configured_points,
+                    n_empty_value_traces,
                     color_per_point,
                     trace_per_point,
                     mask,
@@ -1757,6 +1793,9 @@ function push_points_traces!(;
                     color = colors[color_index],
                     legend_group_suffix = colors_names[color_index],
                 )
+                if is_automatic && isempty(colors_names[color_index])
+                    n_empty_value_traces[1] += length(traces) - n_traces
+                end
             end
         end
     else
@@ -1766,6 +1805,7 @@ function push_points_traces!(;
             scaled_points_ys,
             points_hovers,
             configured_points,
+            n_empty_value_traces,
             color_per_point,
             trace_per_point,
             mask = configured_points.mask,
@@ -1780,12 +1820,15 @@ function push_points_traces!(;
     return nothing
 end
 
+# Push the trace(s) of some of the points (or borders). The `n_empty_value_traces` is the number of the traces before it
+# which take no default color (see `push_points_traces!`).
 function push_points_trace!(;
     traces::AbstractVector{GenericTrace},
     scaled_points_xs::ScaledData,
     scaled_points_ys::ScaledData,
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
     configured_points::ConfiguredScatters,
+    n_empty_value_traces::AbstractVector{<:Integer},
     color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
     trace_per_point::Maybe{AbstractVector{Int32}} = nothing,
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
@@ -1816,25 +1859,28 @@ function push_points_trace!(;
         is_clamped_per_point .&= mask
     end
 
-    # Without a color, Plotly gives each trace the next of its default colors. The clamped points are a trace of their
-    # own, so both traces get the color which the first would have had.
+    # Without a color, Plotly gives each trace the next of its default colors. These points get the default color they
+    # would have without the traces of the empty value of `AutomaticColors` (see `push_points_traces!`). If these traces
+    # shift it, it is given explicitly. The clamped points are a trace of their own, so both traces get the color which
+    # the first would have had, explicitly.
+    default_color_index = length(traces) - n_empty_value_traces[1]
     trace_color = if color isa AbstractVector
         color
     else
         pinned_trace_color(
             color,
-            length(traces) + 1,
+            default_color_index + 1,
             color === nothing &&
                 configured_points.colors.colors_configuration.fixed === nothing &&
-                any(is_clamped_per_point),
+                (any(is_clamped_per_point) || default_color_index != length(traces)),
         )
     end
 
     if color_per_point !== nothing
-        # Without any color, Plotly gives the (first) trace of these points the next of its default colors.
+        # Without any color, Plotly gives the (first) trace of these points the default color above.
         default_color = something(
             configured_points.colors.colors_configuration.fixed,
-            PLOTLY_DEFAULT_COLORS[mod1(length(traces) + 1, length(PLOTLY_DEFAULT_COLORS))],
+            PLOTLY_DEFAULT_COLORS[mod1(default_color_index + 1, length(PLOTLY_DEFAULT_COLORS))],
         )
         for index in eachindex(color_per_point)
             if prefer_data(mask, index, true)

@@ -368,6 +368,19 @@ function validate_colors(
             )
         else
             @assert colors_data isa AbstractVector{<:AbstractString}
+            automatic_colors = colors_configuration.palette::AutomaticColors
+            if automatic_colors.empty_color === nothing
+                validate_vector_entries(colors_data_context, colors_data, mask) do _, value
+                    if isempty(value)
+                        throw(
+                            ArgumentError(
+                                "empty $(location(colors_data_context))\n" *
+                                "for $(location(colors_configuration_context)).palette.empty_color: nothing",
+                            ),
+                        )
+                    end
+                end
+            end
         end
 
     elseif colors_configuration.palette isa ContinuousColors
@@ -4664,7 +4677,8 @@ const NO_COLOR = "rgba(0,0,0,0)"
 
 Apply the colors configuration to the colors data. The `mask` (if any) marks the shown entities; the hidden ones get no
 categorical color, and are left out of the implicit range of the colors scale unless the scale `include_hidden` is set.
-An empty categorical value gets the color of the empty value in the palette. If the palette has none, it gets no color.
+An empty categorical value gets the color of the empty value in the palette, which is the `empty_color` of
+[`AutomaticColors`](@ref). If the palette has none, it gets no color.
 """
 function configured_colors(;
     colors_configuration::ColorsConfiguration,
@@ -4687,10 +4701,14 @@ function configured_colors(;
         # Automatic colors are resolved here to an explicit categorical palette, so consumers that render the final
         # color values directly (unlike scatters, which draw one trace per category and let Plotly pick) get valid color
         # names.
-        palette = if colors_configuration.palette isa AutomaticColors
-            categorical_palette(non_empty_strings(colors_values))  # NOJET
+        configured_palette = colors_configuration.palette
+        palette = if configured_palette isa AutomaticColors
+            empty_color = configured_palette.empty_color
+            # Without an empty color, only the hidden entities may have an empty value, which needs no color.
+            palette_values = empty_color === nothing ? non_empty_strings(colors_values) : colors_values
+            categorical_palette(palette_values; empty_color)  # NOJET
         else
-            colors_configuration.palette
+            configured_palette
         end
 
         if palette isa CategoricalColors

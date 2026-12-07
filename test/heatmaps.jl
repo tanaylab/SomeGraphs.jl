@@ -1121,8 +1121,38 @@ nested_test("heatmaps") do
         nested_test("automatic") do
             graph.data.rows.annotations[1].colors.palette = AutomaticColors()
             graph.data.rows.annotations[1].colors.legend.show = true
-            test_html(graph, "heatmap.annotations.automatic.html")
-            return nothing
+
+            nested_test("()") do
+                test_html(graph, "heatmap.annotations.automatic.html")
+                return nothing
+            end
+
+            # The empty value is drawn in the empty color, and has no legend entry.
+            nested_test("empty") do
+                graph.data.rows.annotations[1].values = VectorValuesData(["yes", "", "no"], "is")
+
+                nested_test("()") do
+                    test_html(graph, "heatmap.annotations.automatic.empty.html")
+                    return nothing
+                end
+
+                nested_test("!color") do
+                    graph.data.rows.annotations[1].colors.palette = AutomaticColors(; empty_color = nothing)
+                    @test_throws chomp("""
+                                       ArgumentError: empty graph.data.rows.annotations[1].values.vector[2]
+                                       for graph.data.rows.annotations[1].colors.palette.empty_color: nothing
+                                       """) graph.fig
+                    return nothing
+                end
+
+                # Without an empty color, a hidden row may have an empty value.
+                nested_test("hidden") do
+                    graph.data.rows.annotations[1].colors.palette = AutomaticColors(; empty_color = nothing)
+                    graph.data.rows.entities.mask = [true, false, true]
+                    test_html(graph, "heatmap.annotations.automatic.empty.hidden.html")
+                    return nothing
+                end
+            end
         end
 
         # Each side's annotations have their own font, whatever the font of the names they line up with.

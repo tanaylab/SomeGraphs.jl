@@ -23,6 +23,7 @@ export DEFAULT_HOVER_FORMAT
 export DashDotLine
 export DashLine
 export DotLine
+export EMPTY_CATEGORY_COLOR
 export EdgePosition
 export FigureConfiguration
 export FigureKind
@@ -1685,14 +1686,28 @@ function categorical_colors_dict(palette::CategoricalColors)::AbstractDict{<:Abs
 end
 
 """
-    struct AutomaticColors end
+The color of the entities whose categorical value is empty, by default (see [`AutomaticColors`](@ref) and
+[`categorical_palette`](@ref)). The `HSV` color scale of a computed palette holds only fully saturated colors, and this
+isn't one of them.
+"""
+const EMPTY_CATEGORY_COLOR = "grey"
+
+"""
+    @kwdef struct AutomaticColors
+        empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
+    end
 
 A marker for the `palette` of a [`ColorsConfiguration`](@ref) specifying that string color values are categorical keys
 (rather than explicit color names), to be shown as separate series whose colors are picked automatically (the same way
 colors are picked for any other series). This is the only way to have separate auto-colored series without specifying
 the colors at all.
+
+The entities whose value is empty are drawn in the `empty_color` instead. They take none of the automatic colors, keep
+their hovers, and have no legend entry. If the `empty_color` is `nothing`, the value of a shown entity can't be empty.
 """
-struct AutomaticColors end
+@kwdef struct AutomaticColors
+    empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
+end
 
 function continuous_colors_scale(  # ONLY SEEMS UNTESTED
     colors::AbstractVector{S},
@@ -2268,13 +2283,17 @@ end
 """
     categorical_palette(
         values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}},
-        palette::Union{AbstractString, ContinuousColors} = "HSV",
+        palette::Union{AbstractString, ContinuousColors} = "HSV";
+        empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
     )::CategoricalColors
 
 Given some string `values`, generate a categorical palette for them based on some continuous `palette`. This is done by
-giving each unique value an index from 1 to N and then mapping the range 0 to N into the continuous palette (adding 0
-allows for safely using cyclical palettes). This palette should have as many distinct colors in it as possible, to
-maximize legibility of the result; `HSV` is a good default choice.
+giving each unique non-empty value an index from 1 to N and then mapping the range 0 to N into the continuous palette
+(adding 0 allows for safely using cyclical palettes). This palette should have as many distinct colors in it as
+possible, to maximize legibility of the result; `HSV` is a good default choice.
+
+The empty value takes none of these colors. If it is one of the `values`, it gets the `empty_color`, after the others.
+If the `empty_color` is `nothing`, the `values` can't be empty.
 
 !!! note
 
@@ -2285,25 +2304,44 @@ maximize legibility of the result; `HSV` is a good default choice.
 """
 function categorical_palette(
     values::AbstractVector{<:AbstractString},
-    palette::Union{AbstractString, ContinuousColors} = "HSV",
+    palette::Union{AbstractString, ContinuousColors} = "HSV";
+    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
 )::CategoricalColors
-    return categorical_palette(Set(values), palette)
+    return categorical_palette(Set(values), palette; empty_color)
 end
 
-function categorical_palette(values::AbstractSet{<:AbstractString}, palette::AbstractString = "HSV")::CategoricalColors
-    return categorical_palette(values, ensure_cached_scale(ValidationContext(["categorical_palette"]), palette))
+function categorical_palette(
+    values::AbstractSet{<:AbstractString},
+    palette::AbstractString = "HSV";
+    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
+)::CategoricalColors
+    return categorical_palette(
+        values,
+        ensure_cached_scale(ValidationContext(["categorical_palette"]), palette);
+        empty_color,
+    )
 end
 
 function categorical_palette(
     values::AbstractSet{K},
-    palette::ContinuousColors,
+    palette::ContinuousColors;
+    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
 )::CategoricalColors where {K <: AbstractString}
-    scale = 1 / length(values)
-    return OrderedDict(
-        Pair{K, String}[
-            value => interpolate_color(palette, index * scale) for (index, value) in enumerate(sort!(collect(values)))
-        ],
-    )
+    sorted_values = sort!(collect(values))
+    # The empty value sorts first.
+    empty_value = !isempty(sorted_values) && isempty(sorted_values[1]) ? popfirst!(sorted_values) : nothing
+    if empty_value !== nothing && empty_color === nothing
+        throw(ArgumentError("empty value for categorical_palette without an empty_color"))
+    end
+
+    scale = 1 / length(sorted_values)
+    color_pairs = Pair{K, String}[
+        value => interpolate_color(palette, index * scale) for (index, value) in enumerate(sorted_values)
+    ]
+    if empty_value !== nothing
+        push!(color_pairs, empty_value => String(empty_color::AbstractString))
+    end
+    return OrderedDict(color_pairs)
 end
 
 # The color of a `value` (from 0 to 1) in a continuous `palette`, blended in the XYZ color space.
@@ -2609,7 +2647,8 @@ values must not be empty.
 drawn in the color of the empty key of the dictionary.
 
 **Automatic (8):** The colors data contains categorical keys, whose colors are picked automatically (see
-[`AutomaticColors`](@ref)).
+[`AutomaticColors`](@ref)). An empty value is drawn in the `empty_color` of the `palette`. If it has none, an empty
+value of a shown entity is a validation error.
 
 If the `legend` is shown, categorical colors (cases 7 and 8 above) will be shown in a legend; numerical colors will be
 shown in a color scale. Either takes its place in the side panel (see [`FigureConfiguration`](@ref)). A color scale is
@@ -2746,6 +2785,13 @@ function Validations.validate(
     end
 
     if palette isa AutomaticColors
+        empty_color = palette.empty_color
+        if empty_color !== nothing
+            validate_in(context, "palette.empty_color") do
+                validate_is_color(context, empty_color)
+                return nothing
+            end
+        end
         return nothing
     end
 
@@ -3350,6 +3396,7 @@ function Validations.validate(
     annotation_data::AnnotationData,
     expected_base::AbstractString,
     expected_length::Integer,
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
 )::Nothing
     validate_field(context, "colors", annotation_data.colors)
 
@@ -3367,10 +3414,22 @@ function Validations.validate(
 
     # With no palette, the annotation's string values are used as explicit color names; validate them (an invalid color
     # name would otherwise be silently rendered black by Plotly).
-    if annotation_data.colors.palette === nothing && values isa AbstractVector{<:AbstractString}
+    palette = annotation_data.colors.palette
+    if palette === nothing && values isa AbstractVector{<:AbstractString}
         validate_vector_entries(context, "values.vector", values) do _, color
             validate_is_color(context, color)
             return nothing
+        end
+    elseif palette isa AutomaticColors && palette.empty_color === nothing && values isa AbstractVector{<:AbstractString}
+        annotation_location = location(context)
+        validate_vector_entries(context, "values.vector", values, mask) do _, value
+            if isempty(value)
+                throw(
+                    ArgumentError(
+                        "empty $(location(context))\nfor $(annotation_location).colors.palette.empty_color: nothing",
+                    ),
+                )
+            end
         end
     end
 

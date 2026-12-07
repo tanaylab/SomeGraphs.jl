@@ -596,7 +596,7 @@ function Validations.validate(
     )
 
     validate_vector_entries(context, "$(name).annotations", side.annotations) do _, annotation
-        validate(context, annotation, base, n_entries)
+        validate(context, annotation, base, n_entries, side.entities.mask)
         return nothing
     end
 
