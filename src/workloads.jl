@@ -115,8 +115,8 @@ function run_workload()::Nothing
 
     # An editor changes a copy of a heatmap, which reuses its placement where it can: whole when only the look changes,
     # and the rows' when only the columns are clustered differently.
-    restyled_heatmap = Core.invokelatest(shared_data_copy, heatmap)
-    reclustered_heatmap = Core.invokelatest(shared_data_copy, heatmap)
+    restyled_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
+    reclustered_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
     show_graph(heatmap)  # NOJET
     restyled_heatmap.configuration.columns.ticks_angle = 45
     reclustered_heatmap.configuration.columns.linkage = AverageLinkage

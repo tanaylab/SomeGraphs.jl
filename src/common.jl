@@ -74,6 +74,7 @@ export VectorValuesData
 export VerticalValues
 export ZeroPosition
 export categorical_palette
+export clone_sharing_data
 export flip_axes
 export flip_axes!
 export graph_to_figure
@@ -85,7 +86,6 @@ export number_format
 export percent_format
 export save_graph
 export scientific_format
-export shared_data_copy
 export validate_graph
 
 using Base.Multimedia
@@ -820,7 +820,7 @@ return it. Matrices are transposed using zero-copy views (`transpose` for numeri
 function flip_axes!(::Graph)::Graph end  # NOJET
 
 """
-    shared_data_copy(graph::Graph)::Graph
+    clone_sharing_data(graph::Graph)::Graph
 
 Return a copy of the `graph` which shares its data values (its vectors, matrices, trees, ...) and nothing else. Any
 field of the copy, in its data or its configuration, can be set without changing the `graph`. Changing a data value in
@@ -828,7 +828,7 @@ place changes both graphs. Since the copy has the same data values,
 [`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) can reuse the placement of a heatmap for it after
 changing only how it looks.
 """
-function shared_data_copy(
+function clone_sharing_data(
     graph::Graph{D, C},
 )::Graph{D, C} where {D <: AbstractGraphData, C <: AbstractGraphConfiguration}
     shared_values = IdDict{Any, Any}()
