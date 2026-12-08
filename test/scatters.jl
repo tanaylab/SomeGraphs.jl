@@ -1318,6 +1318,71 @@ nested_test("points") do
             return nothing
         end
 
+        # In the browser, the script fits the plot area after every render. When Plotly undoes the fit (as its scale
+        # constraint does after a double click resets the axes), the fit is made once, not again after every render.
+        # Once the graph has settled, a render which needs the same fit (e.g. of a new figure) makes it again.
+        nested_test("undone") do
+            graph.configuration.x_axis.scale.minimum = 0
+            graph.configuration.x_axis.scale.maximum = 100
+            graph.configuration.y_axis.scale.minimum = 0
+            graph.configuration.y_axis.scale.maximum = 100
+            figure_json = graph_to_json(graph; kind = ScriptedFigure)
+            program = """
+                $(SOME_GRAPHS_SCRIPT)
+                const figure = $(figure_json);
+                const handlers = [];
+                const graph = {
+                  data: figure.data,
+                  layout: figure.layout,
+                  on: (_event, handler) => handlers.push(handler),
+                  _fullLayout: { _size: { w: 800, h: 400 } },
+                };
+                const render = () => handlers.forEach((handler) => handler());
+                const set = (object, path, value) => {
+                  const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
+                  const last = parts.pop();
+                  parts.reduce((each, part) => each[part], object)[last] = value;
+                };
+                const x_domains = [];
+                let is_undoing = true;
+                const plotly = {
+                  relayout: (graph, update) => {
+                    x_domains.push(update["xaxis.domain"]);
+                    for (const [path, value] of Object.entries(update)) {
+                      if (path !== "_doNotReportToPy") {
+                        set(graph.layout, path, value);
+                      }
+                    }
+                    // Like Plotly's scale constraint toward the top right, shrink the domains from their bottom left.
+                    if (is_undoing) {
+                      graph.layout.xaxis.domain = [0.4, update["xaxis.domain"][1]];
+                      graph.layout.yaxis.domain = [0.8, update["yaxis.domain"][1]];
+                    }
+                    if (x_domains.length < 100) {
+                      render();
+                    }
+                  },
+                  update: () => {},
+                  restyle: () => {},
+                };
+                some_graphs_attach(graph, plotly);
+                const n_undone = x_domains.length;
+                is_undoing = false;
+                graph.layout.xaxis.domain = x_domains[0];
+                graph.layout.yaxis.domain = [0, 1];
+                render();
+                const n_settled = x_domains.length;
+                graph.layout.xaxis.domain = [0, 1];
+                render();
+                console.log(JSON.stringify([n_undone, n_settled, x_domains]));
+                """
+            n_undone, n_settled, x_domains = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            @test n_undone == 1
+            @test n_settled == 1
+            @test x_domains == [[0, 0.5], [0, 0.5]]
+            return nothing
+        end
+
         # A rounding error never puts a domain outside [0, 1] (a range of 0.7 does at some sizes, unless clamped).
         nested_test("rounding") do
             graph.configuration.x_axis.scale.minimum = 0

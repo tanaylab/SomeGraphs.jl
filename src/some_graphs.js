@@ -30,6 +30,25 @@ const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
 // The events after which the graph is checked again. A resize may come as a relayout without a full redraw.
 const SOME_GRAPHS_RENDER_EVENTS = ["plotly_afterplot", "plotly_relayout", "plotly_update"];
 
+// Whether to make the `change` (anything `JSON.stringify` takes) which a render `hook` (its name) found the `graph`
+// needs, or `null` if it needs none: not if it is the same change as the hook's last, with no render since in which it
+// needed none. Plotly may undo such a change (e.g. its scale constraint shrinks the domains the same scale fit sets,
+// after a double click resets the axes), so making it again would only repeat after every render, forever.
+function some_graphs_is_change_due(graph, hook, change) {
+  graph._some_graphs_last_change_per_hook ??= {};
+  const last_change_per_hook = graph._some_graphs_last_change_per_hook;
+  if (change === null) {
+    delete last_change_per_hook[hook];
+    return false;
+  }
+  const change_text = JSON.stringify(change);
+  if (last_change_per_hook[hook] === change_text) {
+    return false;
+  }
+  last_change_per_hook[hook] = change_text;
+  return true;
+}
+
 // The side panel's items of a `graph` which are anchored at the plot area's right `edge`: legends, color bars, and
 // (title) labels, as the keys `Plotly.relayout` takes.
 function some_graphs_right_edge_items(graph, edge) {
@@ -66,6 +85,7 @@ function some_graphs_fit_same_scale_domains(graph, items, plotly) {
   const y_domain = graph.layout.yaxis.domain || [0, 1];
   if (Math.abs(x_domain[1] - x_fraction) < SOME_GRAPHS_SAME_SCALE_TOLERANCE &&
       Math.abs(y_domain[0] - (1 - y_fraction)) < SOME_GRAPHS_SAME_SCALE_TOLERANCE) {
+    some_graphs_is_change_due(graph, "same_scale", null);
     return;
   }
   // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
@@ -73,7 +93,9 @@ function some_graphs_fit_same_scale_domains(graph, items, plotly) {
   for (const item of items) {
     update[item] = x_fraction;
   }
-  plotly.relayout(graph, update);
+  if (some_graphs_is_change_due(graph, "same_scale", update)) {
+    plotly.relayout(graph, update);
+  }
 }
 
 // Fit the `graph` as it is drawn now, if it keeps the same scale with explicit ranges on both axes.
@@ -132,9 +154,10 @@ function some_graphs_place_axis_lines(graph, plotly) {
       change(`annotations[${index}].y`, annotation.y, (y_start + y_end) / 2);
     }
   });
-  if (Object.keys(update).length > 0) {
-    // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
-    plotly.relayout(graph, { ...update, _doNotReportToPy: true });
+  // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+  const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+  if (some_graphs_is_change_due(graph, "axis_lines", marked_update)) {
+    plotly.relayout(graph, marked_update);
   }
 }
 
@@ -214,6 +237,7 @@ function some_graphs_apply_pixels(graph, plotly) {
     }
   }
   if (!is_changed) {
+    some_graphs_is_change_due(graph, "pixels", null);
     return;
   }
 
@@ -224,7 +248,9 @@ function some_graphs_apply_pixels(graph, plotly) {
   for (const path of new Set(traces.flatMap((trace) => Object.keys(values_per_trace.get(trace))))) {
     data_update[path] = traces.map((trace) => values_per_trace.get(trace)[path] ?? graph.data[trace][path]);
   }
-  plotly.update(graph, data_update, layout_update, traces);
+  if (some_graphs_is_change_due(graph, "pixels", [data_update, layout_update, traces])) {
+    plotly.update(graph, data_update, layout_update, traces);
+  }
 }
 
 function some_graphs_keep_pixels(graph, plotly = window.Plotly) {
@@ -1043,9 +1069,10 @@ function some_graphs_place_labels(graph, plotly) {
     });
   }
 
-  if (Object.keys(update).length > 0) {
-    // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
-    plotly.relayout(graph, { ...update, _doNotReportToPy: true });
+  // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+  const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+  if (some_graphs_is_change_due(graph, "point_labels", marked_update)) {
+    plotly.relayout(graph, marked_update);
   }
 }
 
