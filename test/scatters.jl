@@ -1965,7 +1965,7 @@ nested_test("points") do
             # Without an empty color, a hidden point may have an empty value.
             nested_test("hidden") do
                 graph.configuration.points.colors.palette = AutomaticColors(; empty_color = nothing)
-                graph.data.points.entities.mask = graph.data.points.colors.vector .!= ""
+                graph.data.points.entities.mask = .!isempty.(graph.data.points.colors.vector)
                 test_html(graph, "points.automatic.empty.hidden.html")
                 return nothing
             end
