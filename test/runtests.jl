@@ -215,6 +215,15 @@ function test_html(graph::Graph, path::AbstractString; expected::AbstractString 
     actual_html = open(actual_path, "r") do file
         return read(file, String)
     end
+
+    # The page as saved (before it is normalized) is also written into the directory named by `SOME_GRAPHS_RAW_PAGES`,
+    # if any, for checking it in a browser.
+    raw_pages_directory = get(ENV, "SOME_GRAPHS_RAW_PAGES", nothing)
+    if raw_pages_directory !== nothing
+        mkpath(raw_pages_directory)
+        write(joinpath(raw_pages_directory, path), actual_html)
+    end
+
     actual_html = normalize_html(actual_html)
 
     open(actual_path, "w") do file

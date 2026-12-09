@@ -7,8 +7,8 @@
 const PLOTLY_STUB_SCRIPT = """
     const MAX_WRITES = 100;
 
-    // Set the value at a dotted `path` (e.g. "xaxis.range[0]" or "annotations[2].ax") of an `object`, making any missing
-    // array (for an index) or object on the way.
+    // Set the value at a dotted `path` (e.g. "xaxis.range[0]" or "annotations[2].ax") of an `object`, making any
+    // missing array (for an index) or object on the way.
     function set_path(object, path, value) {
       const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
       const last = parts.pop();
@@ -173,7 +173,8 @@ const GESTURES_SCRIPT = """
     }
 
     function autoscale(graph) {
-      return gesture_relayout(graph, Object.fromEntries(zoomable_axes(graph).map((axis) => [axis + ".autorange", true])));
+      const update = Object.fromEntries(zoomable_axes(graph).map((axis) => [axis + ".autorange", true]));
+      return gesture_relayout(graph, update);
     }
 
     function reset(graph, built_layout) {
