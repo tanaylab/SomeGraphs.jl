@@ -1799,6 +1799,17 @@ nested_test("points") do
                     return nothing
                 end
 
+                # Every edge of a category (and its outline) is in the category's legend group, so a legend click hides
+                # and shows all of them, not only the edge which shows in the legend.
+                nested_test("groups") do
+                    edges_traces = [trace for trace in graph.fig.data if get(trace, :mode, nothing) == "lines"]
+                    @test length(edges_traces) == 10
+                    groups = [get(trace, :legendgroup, nothing) for trace in edges_traces]
+                    categories = ["Foo", "Bar", "Baz", "Bar", "Foo"]
+                    @test groups == repeat(["Edges " * category for category in categories]; inner = 2)
+                    return nothing
+                end
+
                 # The edges of the empty category are drawn in its color, but it isn't in the legend.
                 nested_test("empty") do
                     graph.configuration.edges.colors.palette =

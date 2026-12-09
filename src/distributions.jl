@@ -1430,7 +1430,7 @@ function distribution_layout(;
     maybe_push_series_annotations!(layout, graph, value_axis_letter, density_axis_letter, sides_content, pixel_length)
 
     if has_legend
-        set_layout_legend!(layout, 1; title = nothing)
+        set_layout_legend!(layout, 1; title = nothing, is_data_legend = true)
         item = legend_side_panel_item(;
             legend = plotly_legend(1),
             labels = legend_labels,

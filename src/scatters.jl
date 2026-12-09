@@ -1329,7 +1329,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         for configured in (configured_points, configured_borders, configured_edges)
             if configured.legend !== nothing
                 legend_index += 1
-                set_layout_legend!(layout, legend_index; title = configured.colors.colors_title)
+                set_layout_legend!(layout, legend_index; title = configured.colors.colors_title, is_data_legend = true)
                 push!(
                     side_panel_items,
                     legend_side_panel_item(;
@@ -1539,9 +1539,8 @@ function push_sizes_legend!(;
         push!(traces, entry_trace)
     end
 
-    set_layout_legend!(layout, legend_index; title = configured.sizes_title)
+    set_layout_legend!(layout, legend_index; title = configured.sizes_title, is_data_legend = false)
     layout[legend][:itemsizing] = "trace"
-    layout[legend][:itemclick] = false
     layout[:showlegend] = true
 
     return nothing
@@ -1649,7 +1648,7 @@ function push_edge_traces!(;
                         line_width = edge_width + 2 * configured_edges.outline_width,
                         line_color = configured_edges.outline_color,
                         mode = "lines",
-                        legendgroup = show_in_legend ? legend_group : nothing,
+                        legendgroup = legend_group,
                         showlegend = false,
                         hoverinfo = "skip",
                     )::GenericTrace{Dict{Symbol, Any}},
@@ -1672,7 +1671,8 @@ function push_edge_traces!(;
                 line_dash = plotly_line_dash(prefer_data(edges.styles, edge_index, graph.configuration.edges_style)),
                 name = prefer_data(edges_names, edge_index, nothing),
                 mode = "lines",
-                legendgroup = show_in_legend ? legend_group : nothing,
+                # Every edge of a category is in its legend group, so a legend click hides and shows them all.
+                legendgroup = legend_group,
                 legend = show_in_legend ? configured_edges.legend : nothing,
                 showlegend = show_in_legend,
                 coloraxis = plotly_axis("color", configured_edges.colors.colors_scale_index),
@@ -2815,7 +2815,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
             )
 
             if graph.configuration.legend.show
-                set_layout_legend!(layout, 1; title = nothing)
+                set_layout_legend!(layout, 1; title = nothing, is_data_legend = true)
                 item = legend_side_panel_item(;
                     legend = plotly_legend(1),
                     labels = String[
