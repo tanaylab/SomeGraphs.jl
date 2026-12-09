@@ -616,9 +616,9 @@ end
 
 # The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and two which PlotlyBase's `PlotConfig` has
 # no field for. `doubleClick: "reset"`: a double click resets the axes, as the modebar's "Reset axes" button does,
-# rather than alternate with fitting them to the data. Where `SOME_GRAPHS_SCRIPT` runs, both reset the axes to the
-# ranges the shown figure was drawn with. `showSendToCloud: false`: the modebar has no "Share chart" button, which would
-# post the figure, data included, to Plotly's cloud.
+# rather than alternate with fitting them to the data. Both reset them to the ranges of the first figure Plotly drew in
+# the element, so a host draws a figure with another `uirevision` anew (see `SOME_GRAPHS_SCRIPT`). `showSendToCloud:
+# false`: the modebar has no "Share chart" button, which would post the figure, data included, to Plotly's cloud.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
     fields = Dict{Symbol, Any}(:doubleClick => "reset", :showSendToCloud => false)
     for name in fieldnames(PlotConfig)

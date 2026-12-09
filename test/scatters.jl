@@ -1475,70 +1475,46 @@ nested_test("points") do
             return nothing
         end
 
-        # A double click resets the axes to the ranges the shown figure was drawn with. Plotly resets them to the first
-        # figure it drew in the element, so after it draws a new figure there, the script resets them again. A zoom is
-        # kept.
-        nested_test("reset") do
+        # A host which purges the graph and draws it anew attaches the script again, so the hooks listen to the new
+        # graph, from a fresh start. Attaching the same graph again, or a purged one, adds nothing.
+        nested_test("reattached") do
             graph.configuration.x_axis.scale.minimum = 0
             graph.configuration.x_axis.scale.maximum = 100
             graph.configuration.y_axis.scale.minimum = 0
             graph.configuration.y_axis.scale.maximum = 100
             figure_json = graph_to_json(graph; kind = ScriptedFigure)
-            @test JSON.parse(figure_json)["config"]["doubleClick"] == "reset"
             program = """
                 $(SOME_GRAPHS_SCRIPT)
                 const figure = $(figure_json);
-                const handlers = {};
+                const listener_of = (handlers) => (event, handler) => (handlers[event] ??= []).push(handler);
+                const count = (handlers) => Object.values(handlers).reduce((total, list) => total + list.length, 0);
+                const first_handlers = {};
                 const graph = {
                   data: figure.data,
                   layout: figure.layout,
-                  on: (event, handler) => (handlers[event] ??= []).push(handler),
+                  on: listener_of(first_handlers),
                   _fullLayout: { _size: { w: 800, h: 400 } },
                 };
-                const emit = (event) => (handlers[event] || []).forEach((handler) => handler());
-                const set = (object, path, value) => {
-                  const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
-                  const last = parts.pop();
-                  parts.reduce((each, part) => each[part], object)[last] = value;
-                };
-                const range_updates = [];
-                const plotly = {
-                  relayout: (graph, update) => {
-                    if ("xaxis.range" in update) {
-                      range_updates.push(update);
-                    }
-                    for (const [path, value] of Object.entries(update)) {
-                      if (path !== "_doNotReportToPy") {
-                        set(graph.layout, path, value);
-                      }
-                    }
-                    emit("plotly_relayout");
-                  },
-                  update: () => {},
-                  restyle: () => {},
-                };
-                const set_ranges = (range) => {
-                  graph.layout.xaxis.range = range.slice();
-                  graph.layout.yaxis.range = range.slice();
-                };
+                const plotly = { relayout: () => {}, update: () => {}, restyle: () => {} };
                 some_graphs_attach(graph, plotly);
-                graph.layout = JSON.parse(JSON.stringify(graph.layout));
-                set_ranges([0, 50]);
-                emit("plotly_afterplot");
-                emit("plotly_doubleclick");
-                set_ranges([0, 100]);
-                emit("plotly_relayout");
-                const reset_ranges = [graph.layout.xaxis.range, graph.layout.yaxis.range];
-                set_ranges([0, 20]);
-                emit("plotly_relayout");
-                const zoomed_ranges = [graph.layout.xaxis.range, graph.layout.yaxis.range];
-                console.log(JSON.stringify([range_updates.length, reset_ranges, zoomed_ranges]));
+                const n_first = count(first_handlers);
+                some_graphs_attach(graph, plotly);
+                const n_again = count(first_handlers);
+                graph._some_graphs_last_change_per_hook = { same_scale: "stale" };
+                // Like Plotly's purge, then its drawing anew.
+                delete graph.on;
+                some_graphs_attach(graph, plotly);
+                const second_handlers = {};
+                graph.on = listener_of(second_handlers);
+                some_graphs_attach(graph, plotly);
+                const kept = (graph._some_graphs_last_change_per_hook || {}).same_scale ?? null;
+                console.log(JSON.stringify([n_first, n_again, count(second_handlers), kept]));
                 """
-            n_range_updates, reset_ranges, zoomed_ranges =
-                JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-            @test n_range_updates == 1
-            @test reset_ranges == [[0, 50], [0, 50]]
-            @test zoomed_ranges == [[0, 20], [0, 20]]
+            n_first, n_again, n_second, kept = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            @test n_first > 0
+            @test n_again == n_first
+            @test n_second == n_first
+            @test kept != "stale"
             return nothing
         end
 
