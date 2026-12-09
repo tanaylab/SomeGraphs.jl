@@ -204,6 +204,10 @@ function test_html(graph::Graph, path::AbstractString; expected::AbstractString 
         expected_figure["config"]["doubleClick"] = "reset"
         expected_figure["config"]["showSendToCloud"] = false
         @test JSON.parse(graph_to_json(graph; kind)) == expected_figure
+        # Each trace has a `uid` of its own, which keeps what the user did to it when a browser draws a new figure.
+        traces = expected_figure["data"]
+        @test all(trace -> haskey(trace, "uid"), traces)
+        @test allunique(get(trace, "uid", nothing) for trace in traces)
     end
 
     actual_path = new_actual_path(path)

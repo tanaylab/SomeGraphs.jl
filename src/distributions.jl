@@ -55,6 +55,7 @@ import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
 import ..Utilities.sub_graphs_gaps
+import ..Utilities.trace_uid
 import ..Validations.Maybe
 
 """
@@ -756,6 +757,7 @@ function Common.graph_to_figure(graph::DistributionGraph; kind::FigureKind = Pla
     push!(
         traces,
         distribution_trace(;
+            distribution_index = nothing,
             values,
             hovers,
             name = prefer_data(distribution.name, "Trace"),
@@ -821,6 +823,7 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
         push!(
             traces,
             distribution_trace(;
+                distribution_index = index,
                 values,
                 hovers,
                 name = distribution.name,
@@ -944,7 +947,9 @@ function histogram_density_labels_range(
     end
 end
 
+# The trace of a distribution. Its `uid` is of the distribution, by its `distribution_index` (if any).
 function distribution_trace(;
+    distribution_index::Maybe{Integer},
     values::AbstractVector{<:Real},
     hovers::Maybe{AbstractVector{<:AbstractString}},
     name::Maybe{AbstractString},
@@ -959,6 +964,7 @@ function distribution_trace(;
 )::GenericTrace
     scaled_values = scale_axis_values(configuration.value_axis.scale, values; clamp = false, copy = true)
     collect_range!(implicit_values_range, scaled_values)
+    uid = trace_uid("Distribution", distribution_index, nothing)
 
     xaxis_index, x0, yaxis_index, y0 = plotly_sub_graph_axes(;
         basis_sub_graph = sub_graph,
@@ -1030,6 +1036,7 @@ function distribution_trace(;
             line_color = color,
             line_width = width,
             fill = is_filled ? full : "none",
+            uid,
         )::GenericTrace{Dict{Symbol, Any}}
 
     else # All other styles
@@ -1115,6 +1122,7 @@ function distribution_trace(;
             opacity = is_histogram && is_one_of_many ? 0.5 : nothing,
             scalegroup = scale_group,
             spanmode = "hard",
+            uid,
         )::GenericTrace{Dict{Symbol, Any}}
     end
 end

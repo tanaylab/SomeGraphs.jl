@@ -82,6 +82,7 @@ import ..Utilities.plotly_font
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
+import ..Utilities.trace_uid
 import ..Utilities.used_data_rectangle
 import ..Utilities.vector_length
 import ..Utilities.zero_forced_range
@@ -1535,6 +1536,7 @@ function push_sizes_legend!(;
         entry_trace[:x] = [missing]
         entry_trace[:y] = [missing]
         entry_trace[:name] = entry.label
+        entry_trace[:uid] = trace_uid("Sizes legend", String(kind), entry.label)
         entry_trace[:legend] = legend
         entry_trace[:showlegend] = true
         entry_trace[:hoverinfo] = "skip"
@@ -1652,6 +1654,7 @@ function push_edge_traces!(;
                         mode = "lines",
                         legendgroup = legend_group,
                         showlegend = false,
+                        uid = trace_uid("Edges", edge_index, "outline"),
                         hoverinfo = "skip",
                     )::GenericTrace{Dict{Symbol, Any}},
                 )
@@ -1677,6 +1680,7 @@ function push_edge_traces!(;
                 legendgroup = legend_group,
                 legend = show_in_legend ? configured_edges.legend : nothing,
                 showlegend = show_in_legend,
+                uid = trace_uid("Edges", edge_index, nothing),
                 coloraxis = plotly_axis("color", configured_edges.colors.colors_scale_index),
                 # A two points line is hovered only at its ends, where its points hide it, so edges have no hovers.
                 hoverinfo = "skip",
@@ -1928,6 +1932,7 @@ function push_points_trace!(;
             legend = show_in_legend && !is_clamped ? configured_points.legend : nothing,
             showlegend = show_in_legend && !is_clamped,
             name = name,
+            uid = trace_uid(configured_points.legend_group, name, is_clamped ? "clamped" : nothing),
             hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>",
             hoverinfo = hovers === nothing ? "none" : nothing,
             mode = "markers",
@@ -1976,6 +1981,7 @@ function push_points_trace!(;
                     legend = configured_points.legend,
                     showlegend = true,
                     name = name,
+                    uid = trace_uid(configured_points.legend_group, name, nothing),
                     hoverinfo = "skip",
                     mode = "markers",
                 )::GenericTrace{Dict{Symbol, Any}},
@@ -2151,6 +2157,7 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
             y_axis = graph.configuration.y_axis,
             scaled_points_xs = shown_points_xs,
             scaled_ys_range = scaled_points_ys.range,
+            line_index = nothing,
         )
     else
         fill_mode = nothing
@@ -2158,6 +2165,7 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
 
     push_line_trace!(;
         traces,
+        line_index = nothing,
         scaled_points_xs = shown_points_xs,
         scaled_points_ys = shown_points_ys,
         hovers,
@@ -2730,6 +2738,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 y_axis = graph.configuration.y_axis,
                 scaled_points_xs = line_points_xs,
                 scaled_ys_range,
+                line_index,
             )
         else
             fill_mode = position == 1 ? "tozeroy" : "tonexty"
@@ -2744,6 +2753,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
 
         push_line_trace!(;
             traces,
+            line_index,
             scaled_points_xs = line_points_xs,
             scaled_points_ys = line_points_ys,
             hovers,
@@ -2971,12 +2981,13 @@ end
 # The Plotly fill mode for filling a line down to the bottom of the Y axis. Plotly's `tozeroy` fills down to zero, which
 # is the bottom of a Plotly log axis, but is the scaled value of 1 on a `Log2Base` axis. There we push an invisible
 # baseline trace far below the bottom of the axis, and fill down to it instead, so the fill reaches the plot's bottom
-# even if the axis is widened.
+# even if the axis is widened. The baseline's `uid` is of its line, by its `line_index` (if any).
 function fill_to_bottom_mode!(;
     traces::AbstractVector{GenericTrace},
     y_axis::AxisConfiguration,
     scaled_points_xs::ScaledData,
     scaled_ys_range::Range,
+    line_index::Maybe{Integer},
 )::AbstractString
     if is_fill_baseline_needed(y_axis)
         far_scaled_ys_range =
@@ -2991,6 +3002,7 @@ function fill_to_bottom_mode!(;
                 line_width = 0,
                 hoverinfo = "skip",
                 showlegend = false,
+                uid = trace_uid("Line", line_index, "baseline"),
             )::GenericTrace{Dict{Symbol, Any}},
         )
         return "tonexty"
@@ -2999,8 +3011,10 @@ function fill_to_bottom_mode!(;
     end
 end
 
+# Push the trace of a line. Its `uid` is of the line, by its `line_index` (if any).
 function push_line_trace!(;
     traces::AbstractVector{GenericTrace},
+    line_index::Maybe{Integer},
     scaled_points_xs::ScaledData,
     scaled_points_ys::ScaledData,
     hovers::Maybe{AbstractVector{<:AbstractString}} = nothing,
@@ -3031,6 +3045,7 @@ function push_line_trace!(;
             legendgroup = show_in_legend ? legend_group : nothing,
             showlegend = show_in_legend,
             name = name,
+            uid = trace_uid("Line", line_index, nothing),
             mode,
             line_color,
             line_width,

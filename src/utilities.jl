@@ -970,6 +970,7 @@ function push_twin_log_axis_traces!(
                     plotly_axis(other_letter, cross_axis_index; short = true, force = true),
                 hoverinfo = "skip",
                 showlegend = false,
+                uid = trace_uid("Twin $(letter) log axis", cross_axis_index, nothing),
             )::GenericTrace{Dict{Symbol, Any}},
         )
     end
@@ -2564,6 +2565,22 @@ function ui_revision(graph::Graph, layout::Layout)::String
         hash_content!(context, get(axis, :range, nothing))
         hash_content!(context, get(axis, :autorange, nothing))
     end
+    return bytes2hex(SHA.digest!(context))[1:16]
+end
+
+# The `uid` of a Plotly trace: 16 hexadecimal digits of a hash of what it draws. The `role` says what it draws (e.g.
+# `"Line"`), the `item` which one of several (a category by its name, or a line, a series or a distribution by its index
+# in the graph's data), and the `part` which of the item's traces it is (e.g. `"outline"`). A browser which draws a new
+# figure with the same `uirevision` keeps what the user did to a trace (e.g. hid it) by its `uid`.
+function trace_uid(
+    role::AbstractString,
+    item::Union{Nothing, AbstractString, Integer},
+    part::Maybe{AbstractString},
+)::String
+    context = SHA.SHA2_256_CTX()
+    hash_content!(context, role)
+    hash_content!(context, item)
+    hash_content!(context, part)
     return bytes2hex(SHA.digest!(context))[1:16]
 end
 

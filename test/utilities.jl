@@ -76,6 +76,22 @@ nested_test("utilities") do
         end
     end
 
+    # The `uid` of a trace is of what it draws: the same role, item and part give the same `uid`, and any other gives
+    # another.
+    nested_test("trace_uid") do
+        uid = SomeGraphs.Utilities.trace_uid("Line", 1, "baseline")
+        @test occursin(r"^[0-9a-f]{16}$", uid)
+        @test SomeGraphs.Utilities.trace_uid("Line", 1, "baseline") == uid
+        @test allunique([
+            uid,
+            SomeGraphs.Utilities.trace_uid("Line", 1, nothing),
+            SomeGraphs.Utilities.trace_uid("Line", 2, "baseline"),
+            SomeGraphs.Utilities.trace_uid("Line", "1", "baseline"),
+            SomeGraphs.Utilities.trace_uid("Line", nothing, "baseline"),
+            SomeGraphs.Utilities.trace_uid("Edges", 1, "baseline"),
+        ])
+    end
+
     # A click on an entry of a data legend hides or shows its traces, and a double click shows only them. The entries of
     # any other legend are symbols, which take no clicks.
     nested_test("set_layout_legend") do

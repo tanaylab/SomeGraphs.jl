@@ -81,6 +81,7 @@ import ..Utilities.legend_side_panel_item
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.sub_graphs_overheads
+import ..Utilities.trace_uid
 import ..Utilities.with_field
 import ..Validations.Maybe
 
@@ -1228,6 +1229,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         # The gaps between the groups, and missing values, have no hover.
         hoverongaps = false,
         coloraxis = plotly_axis("color", 1),
+        uid = trace_uid("Heatmap", nothing, nothing),
     )::GenericTrace{Dict{Symbol, Any}}
     # Set in the fields, since `heatmap` (and indexing the trace) would take the keys of a `Dict` as the path of a
     # nested attribute. The trace was made with the matrix, so it already holds the `transpose` a Julia matrix needs.
@@ -1242,6 +1244,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
 
     columns_annotations_colors = push_annotations_traces!(;
         traces,
+        role = "Annotation of the columns",
         names = nothing,
         basis_sub_graph = columns_sub_graph,
         show_grid = true,
@@ -1259,6 +1262,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
 
     rows_annotations_colors = push_annotations_traces!(;
         traces,
+        role = "Annotation of the rows",
         names = nothing,
         basis_sub_graph = rows_sub_graph,
         show_grid = true,
@@ -1349,6 +1353,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                         plotly_axis(anchor_letter, anchor_index; short = true, force = true),
                     hoverinfo = "skip",
                     showlegend = false,
+                    uid = trace_uid("Far names", is_rows ? "rows" : "columns", nothing),
                 )::GenericTrace{Dict{Symbol, Any}},
             )
         end
@@ -3033,6 +3038,8 @@ function push_dendogram_trace!(;
             line_dash = plotly_line_dash(prefer_data(dendogram_line.style, SolidLine)),
             showlegend = false,
             hoverinfo = "skip",
+            # The entries of the rows lie along the Y axis.
+            uid = trace_uid("Dendogram", values_orientation == HorizontalValues ? "rows" : "columns", nothing),
         )::GenericTrace{Dict{Symbol, Any}},
     )
 

@@ -55,6 +55,7 @@ import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
 import ..Utilities.tick_labels_gap
 import ..Utilities.tick_labels_reach_before_start
+import ..Utilities.trace_uid
 import ..Validations.Maybe
 
 """
@@ -382,6 +383,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
 
     push_bar_trace!(;
         traces,
+        uid = trace_uid("Bars", nothing, nothing),
         sub_graph = SubGraph(;
             index = 1,
             n_graphs = 1,
@@ -402,6 +404,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
     has_legend_only_traces = [false]
     annotations_colors = push_annotations_traces!(;
         traces,
+        role = "Annotation",
         names = default_names,
         show_grid = graph.configuration.value_axis.show_grid,
         values_orientation = graph.configuration.values_orientation,
@@ -1234,6 +1237,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
 
         scaled_values = push_bar_trace!(;
             traces,
+            uid = trace_uid("Series", series_index, nothing),
             sub_graph = SubGraph(;
                 index = arrangement.axis_indices[position],
                 n_graphs = n_axes,
@@ -1283,6 +1287,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
     has_legend_only_traces = [false]
     annotations_colors = push_annotations_traces!(;
         traces,
+        role = "Annotation",
         names = default_names,
         show_grid = graph.configuration.value_axis.show_grid,
         values_orientation = graph.configuration.values_orientation,
@@ -1345,8 +1350,10 @@ const FAR_BARS_BASE = -1.0e6
 # The color of the bars: a single color, or a color value per bar.
 const BarsColor = Union{AbstractVector{<:Union{Real, Missing}}, AbstractVector{<:AbstractString}, AbstractString}
 
+# Push the trace of some bars, with the `uid` (see `trace_uid`).
 function push_bar_trace!(;
     traces::Vector{GenericTrace},
+    uid::AbstractString,
     values::AbstractVector{<:Real},
     value_axis::AxisConfiguration,
     basis_sub_graph::Maybe{SubGraph} = nothing,
@@ -1417,14 +1424,17 @@ function push_bar_trace!(;
             hovertemplate = hovers === nothing ? nothing : "%{customdata}<extra></extra>",
             hoverinfo = hovers === nothing ? "none" : nothing,
             showlegend = show_in_legend,
+            uid,
         )::GenericTrace{Dict{Symbol, Any}},
     )
 
     return scaled_values
 end
 
+# Push the traces of the annotations. Their `uid`s are of the `role` (e.g. `"Annotation"`) and the annotation's index.
 function push_annotations_traces!(;
     traces::Vector{GenericTrace},
+    role::AbstractString,
     names::Maybe{AbstractVector{<:AbstractString}},
     show_grid::Bool,
     basis_sub_graph::Maybe{SubGraph} = nothing,
@@ -1445,6 +1455,7 @@ function push_annotations_traces!(;
     return ConfiguredColors[
         push_annotation_traces!(;
             traces,
+            role,
             names,
             show_grid,
             basis_sub_graph,
@@ -1468,9 +1479,12 @@ function push_annotations_traces!(;
 end
 
 # Push the traces of one annotation. The annotation values, `entries_hovers` and `names` cover all the entries; the
-# `order` (if any) selects the shown entries, in the order they are shown in, and the `mask` (if any) marks them.
+# `order` (if any) selects the shown entries, in the order they are shown in, and the `mask` (if any) marks them. The
+# `uid` of its bars is of the `role` and the `annotation_index`, and of each of its legend-only traces also of the
+# value.
 function push_annotation_traces!(;
     traces::Vector{GenericTrace},
+    role::AbstractString,
     names::Maybe{AbstractVector{<:AbstractString}},
     show_grid::Bool,
     basis_sub_graph::Maybe{SubGraph},
@@ -1517,7 +1531,13 @@ function push_annotation_traces!(;
             legend = plotly_legend(next_legend_index[1])
             has_legend_only_traces[1] = true
             for label in colors.legend_labels
-                push_annotation_legend_trace!(; traces, color = palette_dict[label], value = label, legend)
+                push_annotation_legend_trace!(;
+                    traces,
+                    color = palette_dict[label],
+                    value = label,
+                    legend,
+                    uid = trace_uid("$(role) legend", annotation_index, label),
+                )
             end
         end
     end
@@ -1527,6 +1547,7 @@ function push_annotation_traces!(;
 
     push_bar_trace!(;
         traces,
+        uid = trace_uid(role, annotation_index, nothing),
         sub_graph,
         values = fill(1.0f0, order === nothing ? length(annotation_values) : length(order)),
         value_axis = AxisConfiguration(;
@@ -1576,12 +1597,13 @@ function shown_annotation_categories(
     return categories
 end
 
-# Push a legend-only trace for a `value` of a categorical annotation, in its `color`.
+# Push a legend-only trace for a `value` of a categorical annotation, in its `color`, with the `uid`.
 function push_annotation_legend_trace!(;
     traces::Vector{GenericTrace},
     color::AbstractString,
     value::AbstractString,
     legend::AbstractString,
+    uid::AbstractString,
 )::Nothing
     push!(
         traces,
@@ -1598,6 +1620,7 @@ function push_annotation_legend_trace!(;
             legend,
             showlegend = true,
             hoverinfo = "skip",
+            uid,
         )::GenericTrace{Dict{Symbol, Any}},
     )
 
