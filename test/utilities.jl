@@ -76,6 +76,17 @@ nested_test("utilities") do
         end
     end
 
+    # A click on an entry of a data legend hides or shows its traces, and a double click shows only them. The entries of
+    # any other legend are symbols, which take no clicks.
+    nested_test("set_layout_legend") do
+        layout = SomeGraphs.Utilities.Layout()
+        SomeGraphs.Utilities.set_layout_legend!(layout, 1; title = "data", is_data_legend = true)
+        SomeGraphs.Utilities.set_layout_legend!(layout, 2; title = "symbols", is_data_legend = false)
+        @test layout[:legend][:itemdoubleclick] == "toggleothers"
+        @test !haskey(layout[:legend], :itemclick)
+        @test [layout[:legend2][key] for key in (:itemclick, :itemdoubleclick, :titleclick)] == [false, false, false]
+    end
+
     # The margins don't grow, and Plotly is told so by a real boolean. The content beside the plot is bounded by the
     # smallest plot's area, whatever the figure's size.
     nested_test("plotly_layout") do

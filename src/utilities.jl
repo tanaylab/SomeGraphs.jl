@@ -619,14 +619,30 @@ function plotly_legend(index::Integer)::String
 end
 
 """
-    set_layout_legend!(layout::Layout, index::Integer; title::Maybe{AbstractString})::Nothing
+    set_layout_legend!(
+        layout::Layout,
+        index::Integer;
+        title::Maybe{AbstractString},
+        is_data_legend::Bool,
+    )::Nothing
 
 Set the Plotly legend of an `index` (see [`plotly_legend`](@ref)) in a `layout`, with its `title`. Its place is set by
 [`place_side_panel!`](@ref).
+
+The entries of a data legend stand for traces of data (e.g. the points of a category, or a line). A click on an entry
+hides or shows them, and a double click shows only them. The entries of any other legend are symbols (e.g. of the
+colors of an annotation, or of sizes), which draw no data, so that legend takes no clicks.
 """
-function set_layout_legend!(layout::Layout, index::Integer; title::Maybe{AbstractString})::Nothing
-    layout[plotly_legend(index)] =
-        Dict{Symbol, Any}(:title => plotly_title(title), :itemdoubleclick => false, :tracegroupgap => 0)
+function set_layout_legend!(layout::Layout, index::Integer; title::Maybe{AbstractString}, is_data_legend::Bool)::Nothing
+    legend = Dict{Symbol, Any}(:title => plotly_title(title), :tracegroupgap => 0)
+    if is_data_legend
+        legend[:itemdoubleclick] = "toggleothers"
+    else
+        legend[:itemclick] = false
+        legend[:itemdoubleclick] = false
+        legend[:titleclick] = false
+    end
+    layout[plotly_legend(index)] = legend
     return nothing
 end
 

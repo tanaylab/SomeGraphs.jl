@@ -103,6 +103,7 @@ Plotly.newPlot(
 "editable":false,
 "responsive":true,
 "scrollZoom":true,
+"showSendToCloud":false,
 "staticPlot":false},
 )
 }
@@ -112,12 +113,13 @@ Plotly.newPlot(
 </div>
 <script>// Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does six things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does seven things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
 // the size the graph is drawn at. SomeGraphs lays out the graph for one size, and records in the layout's `meta` how
-// each field which depends on the plot's size follows it (see `PixelPatches`). This applies them after every render.
+// each field which depends on the plot's size follows it (see `PixelPatches`). This applies them after every render,
+// except to a range the user moved (by a zoom or a pan).
 //
 // It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows,
 // at the left (and the top), with the side panel (legends, their title labels and color bars) right after it, so the
@@ -125,9 +127,13 @@ Plotly.newPlot(
 // (`fit_same_scale_domains!`). This does it in the browser, after every render, since the width may change. It is
 // attached once; each render checks the graph anew, so the element may be redrawn with another figure.
 //
-// It keeps each positioned axis line of a graph with the same scale at its value of the other axis, and the titles of
-// the axes at the edges of the plot area. Plotly may widen a range, or shrink a domain, to keep the scale, which moves
-// that value; SomeGraphs records the values in the layout's `meta` (see `axis_line_place`).
+// It keeps each positioned axis line at its value of the other axis, or at the nearest edge of the plot area while
+// that value is out of the shown range, and the titles of the axes at the edges of the plot area. Plotly keeps an axis
+// line at its place on the paper, while a zoom or a pan (or Plotly keeping the same scale) moves the ranges;
+// SomeGraphs records the values in the layout's `meta` (see `axis_line_place`).
+//
+// It disables the drag strips which Plotly lays beside an axis line inside the plot area (e.g. at zero), after every
+// render. Over the data they would turn a zoom, pan or selection which starts on them into a move of that one axis.
 //
 // It builds the hover text of each cell of a heatmap, which a scripted figure doesn't hold, from what the trace's
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
@@ -257,7 +263,9 @@ for (const [axis, value] of Object.entries(lines)) {
 const other = full[axis === "xaxis" ? "yaxis" : "xaxis"];
 const [low, high] = other.range;
 const [start, end] = other.domain;
-change(`${axis}.position`, graph.layout[axis].position, start + ((value - low) / (high - low)) * (end - start));
+// A value out of the shown range puts its axis line at the nearest edge of the plot area.
+const fraction = Math.min(1, Math.max(0, (value - low) / (high - low)));
+change(`${axis}.position`, graph.layout[axis].position, start + fraction * (end - start));
 }
 const [x_start, x_end] = full.xaxis.domain;
 const [y_start, y_end] = full.yaxis.domain;
@@ -288,6 +296,43 @@ graph.on(event, () => some_graphs_place_axis_lines(graph, plotly));
 some_graphs_place_axis_lines(graph, plotly);
 }
 
+// Plotly's drag strips of an axis: the middle and the two ends of a y axis, then of an x axis.
+const SOME_GRAPHS_AXIS_STRIPS = ".nsdrag, .ndrag, .sdrag, .ewdrag, .wdrag, .edrag";
+
+// Disable the drag strips of the axes of the `graph` which lie over the plot area of their own subplot. Plotly lays an
+// axis' strips beside its line, so the strips of an axis line inside the plot area (e.g. at zero) lie over the data.
+// There, a zoom, pan or selection which starts on them would move that one axis instead. Plotly has no option for this,
+// so these strips (Plotly's own elements) take no pointer events. A thin drag in the plot area still zooms one axis.
+function some_graphs_disable_inner_axis_strips(graph) {
+if (!graph.querySelectorAll) {
+return;
+}
+for (const subplot of graph.querySelectorAll(".draglayer > g")) {
+const plot_area = subplot.querySelector(".nsewdrag");
+if (!plot_area) {
+continue;
+}
+const area = plot_area.getBoundingClientRect();
+for (const strip of subplot.querySelectorAll(SOME_GRAPHS_AXIS_STRIPS)) {
+const box = strip.getBoundingClientRect();
+const is_inner =
+box.left < area.right - 1 && box.right > area.left + 1 && box.top < area.bottom - 1 && box.bottom > area.top + 1;
+strip.style.pointerEvents = is_inner ? "none" : "";
+}
+}
+}
+
+function some_graphs_keep_inner_axis_strips_disabled(graph) {
+if (graph._some_graphs_is_inner_axis_strips_attached) {
+return;
+}
+graph._some_graphs_is_inner_axis_strips_attached = true;
+for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+graph.on(event, () => some_graphs_disable_inner_axis_strips(graph));
+}
+some_graphs_disable_inner_axis_strips(graph);
+}
+
 // The key of the layout's `meta` holding what keeps the graph's pixel sizes exact (see `PixelPatches`).
 const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels";
 
@@ -305,11 +350,19 @@ return scalar.entries / (scalar.part[0] * length + scalar.part[1] - scalar.gap_p
 }
 
 // Apply the pixel patches of the `graph` (see `add_pixel_patch!`) for the size it is drawn at, in one update, unless
-// none of them changes anything.
+// none of them changes anything. A range the user moved (by a zoom or a pan) is kept: a patch of a range applies only
+// while the range is the one the figure was built with (as first drawn, or reset to by a double click) or the one it
+// was last patched to.
 function some_graphs_apply_pixels(graph, plotly) {
 const pixels = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_PIXELS_KEY];
 if (!pixels || !graph._fullLayout || !graph._fullLayout._size) {
 return;
+}
+// Plotly's zoom writes into the range's array, so the ranges are kept as copies.
+if (graph._some_graphs_pixels_layout !== graph.layout) {
+graph._some_graphs_pixels_layout = graph.layout;
+graph._some_graphs_built_ranges = {};
+graph._some_graphs_patched_ranges = {};
 }
 const scalars = {};
 for (const [name, scalar] of Object.entries(pixels.scalars)) {
@@ -342,7 +395,16 @@ let is_changed = false;
 for (const patch of pixels.patches) {
 const value = patched(patch.base, patch.rate, scalars[patch.scalar]);
 if (patch.trace === undefined) {
-is_changed = is_changed || !is_same(layout_value(patch.path), value);
+const current = layout_value(patch.path);
+if (/^[xy]axis[0-9]*\.range$/.test(patch.path)) {
+graph._some_graphs_built_ranges[patch.path] ??= current?.slice();
+const last = graph._some_graphs_patched_ranges[patch.path];
+if (!is_same(current, graph._some_graphs_built_ranges[patch.path]) && !(last && is_same(current, last))) {
+continue;
+}
+graph._some_graphs_patched_ranges[patch.path] = value.slice();
+}
+is_changed = is_changed || !is_same(current, value);
 layout_update[patch.path] = value;
 } else {
 is_changed = is_changed || !is_same(graph.data[patch.trace][patch.path], value);
@@ -1296,6 +1358,7 @@ some_graphs_keep_own_ranges(graph, plotly);
 some_graphs_keep_pixels(graph, plotly);
 some_graphs_fit_same_scale(graph, plotly);
 some_graphs_keep_axis_lines(graph, plotly);
+some_graphs_keep_inner_axis_strips_disabled(graph);
 some_graphs_build_hovers(graph, plotly);
 some_graphs_keep_point_labels(graph, plotly);
 }

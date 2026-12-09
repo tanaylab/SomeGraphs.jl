@@ -1921,7 +1921,8 @@ function heatmap_layout(;
 
     side_panel_items = SidePanelItem[]
     for (legend_index, (legend_title, legend_labels, legend_configuration)) in enumerate(legends)
-        set_layout_legend!(layout, legend_index; title = legend_title)
+        # An annotation is a strip of colors, so its legend entries are symbols.
+        set_layout_legend!(layout, legend_index; title = legend_title, is_data_legend = false)
         push!(
             side_panel_items,
             legend_side_panel_item(;

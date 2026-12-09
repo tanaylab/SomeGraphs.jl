@@ -993,9 +993,101 @@ nested_test("points") do
             graph.data.y.vector .-= 50
             graph.configuration.x_axis.position = ZeroPosition
             graph.configuration.y_axis.position = ZeroPosition
-            @test graph.fig.layout[:xaxis][:position] == 0.5
-            test_html(graph, "points.position.zero.html")
-            return nothing
+
+            nested_test("()") do
+                @test graph.fig.layout[:xaxis][:position] == 0.5
+                test_html(graph, "points.position.zero.html")
+                return nothing
+            end
+
+            # A zoom or a pan moves the ranges, so the script keeps each axis line at its value, or at the nearest edge
+            # of the plot area while the value is out of view.
+            nested_test("follow") do
+                figure_json = graph_to_json(graph; kind = ScriptedFigure)
+                @test JSON.parse(figure_json)["layout"]["meta"]["some_graphs_axis_lines"] ==
+                      Dict("xaxis" => 0.0, "yaxis" => 0.0)
+                program = """
+                    $(SOME_GRAPHS_SCRIPT)
+                    const figure = $(figure_json);
+                    const handlers = [];
+                    const graph = {
+                      data: figure.data,
+                      layout: figure.layout,
+                      on: (event, handler) => {
+                        if (event !== "plotly_doubleclick") {
+                          handlers.push(handler);
+                        }
+                      },
+                      _fullLayout: {
+                        xaxis: { range: [0, 100], domain: [0, 1] },
+                        yaxis: { range: [-20, 30], domain: [0, 1] },
+                      },
+                    };
+                    const updates = [];
+                    $(RECORD_RELAYOUT_SCRIPT)
+                    const plotly = {
+                      relayout: (graph, update) => record_relayout(updates, update),
+                      update: () => {},
+                      restyle: () => {},
+                    };
+                    some_graphs_attach(graph, plotly);
+                    graph._fullLayout.yaxis.range = [15, 40];
+                    handlers.forEach((handler) => handler());
+                    console.log(JSON.stringify(updates));
+                    """
+                updates = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+                @test length(updates) == 2
+                @test isapprox(updates[1]["xaxis.position"], 0.4)
+                @test updates[2]["xaxis.position"] == 0
+                @test !haskey(updates[1], "yaxis.position")
+                return nothing
+            end
+
+            # The drag strips which Plotly lays beside an axis line over the plot area take no pointer events, so a
+            # zoom, pan or selection may start anywhere in the plot area. Strips beside the plot area are left alone.
+            nested_test("strips") do
+                figure_json = graph_to_json(graph; kind = ScriptedFigure)
+                program = """
+                    $(SOME_GRAPHS_SCRIPT)
+                    const figure = $(figure_json);
+                    const handlers = [];
+                    const box = (left, top, width, height) =>
+                      ({ left, top, right: left + width, bottom: top + height });
+                    const element = (rectangle) =>
+                      ({ style: {}, rectangle, getBoundingClientRect() { return this.rectangle; } });
+                    const plot_area = element(box(40, 20, 400, 300));
+                    const inner_strip = element(box(60, 160, 380, 20));
+                    const edge_strip = element(box(40, 320, 400, 20));
+                    const subplot = {
+                      querySelector: () => plot_area,
+                      querySelectorAll: () => [inner_strip, edge_strip],
+                    };
+                    const graph = {
+                      data: figure.data,
+                      layout: figure.layout,
+                      on: (event, handler) => {
+                        if (event !== "plotly_doubleclick") {
+                          handlers.push(handler);
+                        }
+                      },
+                      querySelectorAll: () => [subplot],
+                      _fullLayout: {
+                        xaxis: { range: [0, 100], domain: [0, 1] },
+                        yaxis: { range: [-50, 50], domain: [0, 1] },
+                      },
+                    };
+                    const plotly = { relayout: () => {}, update: () => {}, restyle: () => {} };
+                    some_graphs_attach(graph, plotly);
+                    const attached = [inner_strip.style.pointerEvents, edge_strip.style.pointerEvents];
+                    inner_strip.rectangle = box(40, 340, 400, 20);
+                    handlers.forEach((handler) => handler());
+                    console.log(JSON.stringify({ attached, moved: inner_strip.style.pointerEvents }));
+                    """
+                result = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+                @test result["attached"] == ["none", ""]
+                @test result["moved"] == ""
+                return nothing
+            end
         end
 
         nested_test("value") do
@@ -1704,6 +1796,17 @@ nested_test("points") do
 
                 nested_test("()") do
                     test_html(graph, "points.edges.categorical.legend.html")
+                    return nothing
+                end
+
+                # Every edge of a category (and its outline) is in the category's legend group, so a legend click hides
+                # and shows all of them, not only the edge which shows in the legend.
+                nested_test("groups") do
+                    edges_traces = [trace for trace in graph.fig.data if get(trace, :mode, nothing) == "lines"]
+                    @test length(edges_traces) == 10
+                    groups = [get(trace, :legendgroup, nothing) for trace in edges_traces]
+                    categories = ["Foo", "Bar", "Baz", "Bar", "Foo"]
+                    @test groups == repeat(["Edges " * category for category in categories]; inner = 2)
                     return nothing
                 end
 

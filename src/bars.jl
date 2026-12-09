@@ -1670,9 +1670,11 @@ function bars_layout(;
     # their traces were pushed), then the color scales.
     figure_configuration = graph.configuration.figure
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
-    legends = Tuple{Maybe{AbstractString}, Vector{String}, Maybe{LegendConfiguration}}[]
+    # Each legend is its title, its labels, its configuration, and whether its entries are traces of data (the series)
+    # rather than symbols (the colors of an annotation's strip).
+    legends = Tuple{Maybe{AbstractString}, Vector{String}, Maybe{LegendConfiguration}, Bool}[]
     if !isempty(series_legend_labels)
-        push!(legends, (nothing, collect(series_legend_labels), nothing))
+        push!(legends, (nothing, collect(series_legend_labels), nothing, true))
     end
     for (annotation_colors, annotation_data) in zip(annotations_colors, annotations_data)
         if annotation_colors.show_in_legend && annotation_colors.final_categorical_palette !== nothing
@@ -1682,6 +1684,7 @@ function bars_layout(;
                     prefer_data(annotation_data.values.title, annotation_data.colors.title),
                     annotation_colors.legend_labels,
                     annotation_data.colors.legend,
+                    false,
                 ),
             )
         end
@@ -1922,8 +1925,8 @@ function bars_layout(;
     end
 
     side_panel_items = SidePanelItem[]
-    for (legend_index, (legend_title, legend_labels, legend_configuration)) in enumerate(legends)
-        set_layout_legend!(layout, legend_index; title = legend_title)
+    for (legend_index, (legend_title, legend_labels, legend_configuration, is_data_legend)) in enumerate(legends)
+        set_layout_legend!(layout, legend_index; title = legend_title, is_data_legend)
         push!(
             side_panel_items,
             legend_side_panel_item(;
