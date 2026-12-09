@@ -489,7 +489,8 @@ const SOME_GRAPHS_HOVERS_KEY = "some_graphs_hovers"
 const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels"
 
 # The key of a layout's `meta` holding where the script keeps each positioned axis line, in the values of the other
-# axis, when Plotly changes the other axis' range or domain to keep the same scale (see `axis_line_place`).
+# axis, as a zoom or a pan (or Plotly keeping the same scale) changes the other axis' range or domain (see
+# `axis_line_place`).
 const SOME_GRAPHS_AXIS_LINES_KEY = "some_graphs_axis_lines"
 
 # The key of a layout's `meta` holding what the script needs to place the labels of the points again, for the plot area
@@ -497,7 +498,8 @@ const SOME_GRAPHS_AXIS_LINES_KEY = "some_graphs_axis_lines"
 const SOME_GRAPHS_LABELS_KEY = "some_graphs_labels"
 
 # Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
-# trace whose hovers the script builds, it keeps the same scale in the page, or its pixel sizes are kept exact.
+# trace whose hovers the script builds, it keeps the same scale in the page, or its layout holds what the script keeps
+# (exact pixel sizes, positioned axis lines, or the labels of the points).
 function is_scripted_page(configuration::AbstractGraphConfiguration, figure::PlotlyFigure)::Bool
     if is_same_scale_fitted_in_page(configuration) || is_scripted_layout(figure.layout)
         return true
@@ -608,12 +610,13 @@ function figure_json(figure::PlotlyFigure)::String
     return String(take!(io))
 end
 
-# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and `doubleClick: "reset"`, which
-# PlotlyBase's `PlotConfig` has no field for: a double click resets the axes, as the modebar's "Reset axes" button does,
+# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and two which PlotlyBase's `PlotConfig` has
+# no field for. `doubleClick: "reset"`: a double click resets the axes, as the modebar's "Reset axes" button does,
 # rather than alternate with fitting them to the data. Where `SOME_GRAPHS_SCRIPT` runs, both reset the axes to the
-# ranges the shown figure was drawn with.
+# ranges the shown figure was drawn with. `showSendToCloud: false`: the modebar has no "Share chart" button, which would
+# post the figure, data included, to Plotly's cloud.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
-    fields = Dict{Symbol, Any}(:doubleClick => "reset")
+    fields = Dict{Symbol, Any}(:doubleClick => "reset", :showSendToCloud => false)
     for name in fieldnames(PlotConfig)
         value = getfield(config, name)
         if value !== nothing

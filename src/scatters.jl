@@ -3130,18 +3130,18 @@ function scatters_layout(;
 
     if graph.configuration.same_scale
         set_layout_same_scale!(layout, graph.configuration, shown_xs_range, shown_ys_range)
+    end
 
-        # Plotly widens a range, or shrinks a domain, to keep the scale, so the script keeps each axis line at its
-        # value.
-        if is_scripted && (x_line_place !== nothing || y_line_place !== nothing)
-            axis_lines = Dict{String, Float32}()
-            for (axis, line_place) in (("xaxis", x_line_place), ("yaxis", y_line_place))
-                if line_place !== nothing
-                    axis_lines[axis] = line_place.value
-                end
+    # Plotly keeps an axis line at its place on the paper, while a zoom or a pan (or Plotly keeping the same scale)
+    # moves the ranges, so the script keeps each axis line at its value.
+    if is_scripted && (x_line_place !== nothing || y_line_place !== nothing)
+        axis_lines = Dict{String, Float32}()
+        for (axis, line_place) in (("xaxis", x_line_place), ("yaxis", y_line_place))
+            if line_place !== nothing
+                axis_lines[axis] = line_place.value
             end
-            layout_meta(layout)[SOME_GRAPHS_AXIS_LINES_KEY] = axis_lines
         end
+        layout_meta(layout)[SOME_GRAPHS_AXIS_LINES_KEY] = axis_lines
     end
 
     return layout

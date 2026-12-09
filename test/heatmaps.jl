@@ -1329,6 +1329,97 @@ nested_test("heatmaps") do
                 @test !occursin("some_graphs_pixels", graph.json)
                 return nothing
             end
+
+            # The browser script keeps a range the user zoomed into, also when the plot is resized, and patches the
+            # range again once a double click resets it to the range the figure was built with.
+            nested_test("zoom") do
+                graph.data.rows.arrangement.groups.vector = [1, 2, 2]
+                graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
+                graph.data.rows.entities.names = ["X", "Y", "Z"]
+                graph.data.columns.entities.names = ["A", "B", "C", "D"]
+                figure_json = graph_to_json(graph; kind = ScriptedFigure)
+                program = """
+                    $(SOME_GRAPHS_SCRIPT)
+                    const figure = $(figure_json);
+                    const built_layout = JSON.parse(JSON.stringify(figure.layout));
+                    const handlers = [];
+                    const double_click_handlers = [];
+                    const graph = {
+                      data: figure.data,
+                      layout: figure.layout,
+                      on: (event, handler) =>
+                        (event === "plotly_doubleclick" ? double_click_handlers : handlers).push(handler),
+                      _fullLayout: { _size: { w: 1100, h: 700 } },
+                    };
+                    const render = () => handlers.forEach((handler) => handler());
+                    const set = (object, path, value) => {
+                      const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
+                      const last = parts.pop();
+                      parts.reduce((each, part) => each[part], object)[last] = value;
+                    };
+                    let n_changes = 0;
+                    const plotly = {
+                      relayout: (graph, update) => {
+                        n_changes += 1;
+                        for (const [path, value] of Object.entries(update)) {
+                          if (path !== "_doNotReportToPy") {
+                            set(graph.layout, path, value);
+                          }
+                        }
+                        if (n_changes < 100) {
+                          render();
+                        }
+                      },
+                      update: (graph, data_update, layout_update, traces) => {
+                        n_changes += 1;
+                        for (const [path, value] of Object.entries(layout_update)) {
+                          if (path !== "_doNotReportToPy") {
+                            set(graph.layout, path, value);
+                          }
+                        }
+                        for (const [path, values] of Object.entries(data_update)) {
+                          if (path !== "_doNotReportToPy") {
+                            traces.forEach((trace, index) => {
+                              graph.data[trace][path] = values[index];
+                            });
+                          }
+                        }
+                        if (n_changes < 100) {
+                          render();
+                        }
+                      },
+                      restyle: () => {},
+                    };
+                    some_graphs_attach(graph, plotly);
+                    const axis = graph.layout.meta.some_graphs_pixels.patches
+                      .map((patch) => patch.path)
+                      .find((path) => /^[xy]axis[0-9]*[.]range\$/.test(path))
+                      .split(".")[0];
+                    const range = () => graph.layout[axis].range.slice();
+                    const drawn = range();
+                    // Like Plotly's zoom, which writes into the range's array.
+                    graph.layout[axis].range[0] = drawn[0] + 0.5;
+                    graph.layout[axis].range[1] = drawn[0] + 1.5;
+                    render();
+                    const zoomed = range();
+                    graph._fullLayout._size = { w: 1400, h: 900 };
+                    render();
+                    const resized = range();
+                    // Like Plotly's double click, which resets the range to the one it first drew.
+                    double_click_handlers.forEach((handler) => handler());
+                    graph.layout[axis].range = built_layout[axis].range.slice();
+                    render();
+                    const reset = range();
+                    console.log(JSON.stringify({ built: built_layout[axis].range, drawn, zoomed, resized, reset }));
+                    """
+                ranges = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+                @test ranges["drawn"][2] != ranges["built"][2]
+                @test ranges["zoomed"] == ranges["drawn"][1] .+ [0.5, 1.5]
+                @test ranges["resized"] == ranges["zoomed"]
+                @test ranges["reset"][2] != ranges["built"][2]
+                @test ranges["reset"][2] != ranges["drawn"][2]
+                return nothing
+            end
         end
 
         nested_test("gaps") do

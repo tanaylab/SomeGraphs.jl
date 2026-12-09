@@ -194,11 +194,12 @@ end
 
 # Like `test_svg`, for an HTML page.
 function test_html(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
-    # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click it configures (see
-    # `config_fields`).
+    # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the modebar it
+    # configures (see `config_fields`).
     for kind in (PlainFigure, ScriptedFigure)
         expected_figure = JSON.parse(JSON.json(graph_to_figure(graph; kind)))
         expected_figure["config"]["doubleClick"] = "reset"
+        expected_figure["config"]["showSendToCloud"] = false
         @test JSON.parse(graph_to_json(graph; kind)) == expected_figure
     end
 
