@@ -42,12 +42,14 @@ import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
+import ..Utilities.graph_values_orientation
 import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.plotly_font
 import ..Utilities.rotated_label_extent
 import ..Utilities.scaled_zero
 import ..Utilities.set_layout_pixel_patches!
+import ..Utilities.set_layout_ui_revision!
 import ..Utilities.slanted_tick_labels_overlap_shifts
 import ..Utilities.sub_graphs_gaps
 import ..Utilities.sub_graphs_overheads
@@ -431,6 +433,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
         )
     end
     set_layout_pixel_patches!(layout, final_pixel_patches[])
+    set_layout_ui_revision!(layout, graph, kind)
 
     return plotly_figure(traces, layout)
 end
@@ -693,6 +696,10 @@ function series_bars_graph(;
         SeriesBarsGraphData(; figure_title, series, order, bars, annotations, annotations_order),
         configuration,
     )
+end
+
+function graph_values_orientation(graph::Union{BarsGraph, SeriesBarsGraph})::Maybe{ValuesOrientation}
+    return graph.configuration.values_orientation
 end
 
 # How the series of a graph are laid out: the indices of the series which are actually drawn, in the order they are
@@ -1326,6 +1333,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
             end
         end
     set_layout_pixel_patches!(layout, final_pixel_patches[])
+    set_layout_ui_revision!(layout, graph, kind)
 
     return plotly_figure(traces, layout)
 end

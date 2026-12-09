@@ -552,6 +552,10 @@ builds the hover of each cell. Shown by Plotly without the script, a cell's hove
 `StaticFigure` - A figure for a static image (SVG or PNG, see [`graph_to_image`](@ref)). A heatmap's figure has no
 hovers for its cells, since an image shows no hovers. An image is drawn at the figure's final size. A scatter graph
 with the same scale and explicit ranges on both axes is laid out for that size, as if its figure's size were given.
+
+A plain or a scripted figure has a layout `uirevision`. It changes only when the graph's data, the scales of its axes,
+or their ranges change. When Plotly draws a new figure with the same `uirevision` in place of an old one
+(`Plotly.react`), it keeps the user's zoom and the traces they hid.
 """
 @enum FigureKind PlainFigure ScriptedFigure StaticFigure
 

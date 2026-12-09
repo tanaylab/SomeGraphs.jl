@@ -46,11 +46,13 @@ import ..Utilities.add_labels!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.data_gaps
 import ..Utilities.finalize_layout
+import ..Utilities.graph_values_orientation
 import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.plotly_font
 import ..Utilities.rotated_label_extent
 import ..Utilities.set_layout_pixel_patches!
+import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
 import ..Utilities.sub_graphs_gaps
 import ..Validations.Maybe
@@ -614,6 +616,10 @@ function distributions_graph(;
     )
 end
 
+function graph_values_orientation(graph::Union{DistributionGraph, DistributionsGraph})::Maybe{ValuesOrientation}
+    return graph.configuration.distribution.values_orientation
+end
+
 # The title of the value axis, taken from the values of the distribution(s).
 function value_axis_title(graph::DistributionGraph)::Maybe{AbstractString}
     return graph.data.distribution.values.title
@@ -785,6 +791,7 @@ function Common.graph_to_figure(graph::DistributionGraph; kind::FigureKind = Pla
         )
     end
     set_layout_pixel_patches!(layout, final_pixel_patches[])
+    set_layout_ui_revision!(layout, graph, kind)
     return plotly_figure(traces, layout)
 end
 
@@ -861,6 +868,7 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
         end
     end
     set_layout_pixel_patches!(layout, final_pixel_patches[])
+    set_layout_ui_revision!(layout, graph, kind)
     return plotly_figure(traces, layout)
 end
 

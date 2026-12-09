@@ -79,6 +79,7 @@ import ..Utilities.least_net_data_size
 import ..Utilities.least_plot_pixel_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.set_layout_pixel_patches!
+import ..Utilities.set_layout_ui_revision!
 import ..Utilities.sub_graphs_overheads
 import ..Utilities.with_field
 import ..Validations.Maybe
@@ -1533,6 +1534,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         end
         set_layout_pixel_patches!(layout, pixel_patches)
     end
+    set_layout_ui_revision!(layout, graph, kind)
 
     return plotly_figure(traces, layout)
 end

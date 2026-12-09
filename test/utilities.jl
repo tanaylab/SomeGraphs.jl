@@ -25,6 +25,57 @@ nested_test("utilities") do
         @test fields == Dict{Symbol, Any}(:kept => (1, nothing))
     end
 
+    # The view's revision changes with the data and the axes, and not with how they look. A static image has none.
+    nested_test("ui_revision") do
+        function revision(graph::Graph)::String
+            return graph.fig.layout[:uirevision]
+        end
+
+        function points(; xs::AbstractVector{<:Real} = Float32[1, 2, 3], x_title::Maybe{String} = nothing)::PointsGraph
+            return points_graph(; x = VectorValuesData(xs, x_title), y = VectorValuesData(Float32[2, 4, 6]))
+        end
+
+        nested_test("points") do
+            @test length(revision(points())) == 16
+            @test revision(points()) == revision(points())
+            @test revision(points(; xs = Float32[1, 2, 4])) != revision(points())
+            @test revision(points(; x_title = "x")) != revision(points())
+
+            percent = points()
+            percent.configuration.x_axis.scale.percent = true
+            @test revision(percent) != revision(points())
+
+            palette = points()
+            palette.configuration.points.colors.palette = "Viridis"
+            @test revision(palette) == revision(points())
+        end
+
+        nested_test("kinds") do
+            graph = points()
+            @test graph_to_figure(graph; kind = ScriptedFigure).layout[:uirevision] == revision(graph)
+            @test get(graph_to_figure(graph; kind = StaticFigure).layout, :uirevision, nothing) === nothing
+        end
+
+        nested_test("bars") do
+            graph = bars_graph(; values = VectorValuesData(Float32[1, 2, 3]))
+            vertical = revision(graph)
+            graph.configuration.values_orientation = HorizontalValues
+            @test revision(graph) != vertical
+        end
+
+        nested_test("distribution") do
+            graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData(Float32[1, 2, 3])))
+            horizontal = revision(graph)
+            graph.configuration.distribution.values_orientation = VerticalValues
+            @test revision(graph) != horizontal
+        end
+
+        nested_test("heatmap") do
+            graph = heatmap_graph(; entries = MatrixValuesData(Float32[1 2; 3 4]))
+            @test revision(heatmap_graph(; entries = MatrixValuesData(Float32[1 2; 3 5]))) != revision(graph)
+        end
+    end
+
     # The margins don't grow, and Plotly is told so by a real boolean. The content beside the plot is bounded by the
     # smallest plot's area, whatever the figure's size.
     nested_test("plotly_layout") do

@@ -36,6 +36,9 @@ const TRACE_REGEX = r"""trace([-_a-zA-Z0-9]+)"""
 const CLASS_REGEX = r"""class="([-_a-zA-Z]*[0-9][-_a-zA-Z0-9]*)"""
 const HTML_ID_REGEX = r"""id=([-_a-zA-Z0-9]+)"""
 
+# The revision of the view in a normalized HTML page (see `ui_revision`), with its line.
+const UI_REVISION_REGEX = r""""uirevision":"[0-9a-f]{16}",?\n?"""
+
 # A Node stub of Plotly's `relayout` for a test's program. It records each update of a figure in the `updates`, without
 # its `_doNotReportToPy` marker. An update without the marker is an error, since Plotly's notebook widget would send it
 # back to Python.
@@ -214,10 +217,17 @@ function test_html(graph::Graph, path::AbstractString; expected::AbstractString 
         return nothing
     end
 
-    actual_result = ResultFile("test/" * actual_path, actual_html)
-
     expected_path = "expected/" * expected
     expected_html = normalize_spaces(read_expected(expected_path))
+
+    # Another test's expected page shows the same figure, but of other data (e.g. flipped), so the revision of the
+    # view differs.
+    if expected != path
+        actual_html = replace(actual_html, UI_REVISION_REGEX => "")
+        expected_html = replace(expected_html, UI_REVISION_REGEX => "")
+    end
+
+    actual_result = ResultFile("test/" * actual_path, actual_html)
     expected_result = ResultFile("test/" * expected_path, expected_html)
 
     @test actual_result == expected_result

@@ -80,6 +80,7 @@ import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
 import ..Utilities.plotly_font
 import ..Utilities.set_layout_pixel_patches!
+import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
 import ..Utilities.used_data_rectangle
 import ..Utilities.vector_length
@@ -1461,6 +1462,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
     end
 
     set_layout_pixel_patches!(final_layout, final_pixel_patches[])
+    set_layout_ui_revision!(final_layout, graph, kind)
     append!(traces, sizes_legends_traces[])
     return plotly_figure(traces, final_layout)
 end
@@ -2229,6 +2231,7 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
         fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
         return layout
     end
+    set_layout_ui_revision!(final_layout, graph, kind)
 
     return plotly_figure(traces, final_layout)
 end
@@ -2840,6 +2843,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
         end
     end
     set_layout_pixel_patches!(final_layout, final_pixel_patches[])
+    set_layout_ui_revision!(final_layout, graph, kind)
 
     return plotly_figure(traces, final_layout)
 end

@@ -60,6 +60,10 @@ using PlotlyBase
 using ..Validations
 using ..Common
 
+import Clustering.Hclust
+import NamedArrays.NamedArray
+import SHA
+
 import .Common.CACHED_COLOR_SCALES
 import .Common.PLOTLY_DEFAULT_HEIGHT
 import .Common.PLOTLY_DEFAULT_WIDTH
@@ -67,7 +71,10 @@ import .Common.SOME_GRAPHS_AXIS_LINES_KEY
 import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
+import .Common.is_graph_part
+import .Common.is_graph_part_type
 import .Common.palette_segment
+import .Common.visit_graph_parts
 import .Validations.Maybe
 
 include("lato_widths.jl")
@@ -2506,6 +2513,197 @@ function plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::
     end
     purge_nulls!(layout.fields)
     return Plot(traces, layout)
+end
+
+# Set the `uirevision` of the final `layout` of the figure of a `graph` (see `ui_revision`), unless it is a
+# `StaticFigure`, which Kaleido draws once.
+function set_layout_ui_revision!(layout::Layout, graph::Graph, kind::FigureKind)::Nothing
+    if kind != StaticFigure
+        layout[:uirevision] = ui_revision(graph, layout)
+    end
+    return nothing
+end
+
+# The revision of the view of the figure of a `graph` with its final `layout`: 16 hexadecimal digits of a hash of the
+# graph's kind, its values orientation, its data, the scale of each of its axes, and the range of each axis of the
+# `layout`. A browser which draws a new figure with the same revision keeps the user's zoom and the traces they hid.
+function ui_revision(graph::Graph, layout::Layout)::String
+    context = SHA.SHA2_256_CTX()
+    hash_content!(context, String(nameof(typeof(graph.data))))
+    hash_content!(context, graph_values_orientation(graph))
+    visit_graph_parts(graph.data, Base.IdSet()) do part
+        Core.invokelatest(hash_graph_part!, context, part)
+        return nothing
+    end
+    visit_graph_parts(graph.configuration, Base.IdSet()) do part
+        if part isa AxisConfiguration
+            hash_content!(context, part.scale)
+        end
+        return nothing
+    end
+    axis_keys = [key for (key, _) in pairs(layout) if occursin(r"^[xy]axis[0-9]*$", String(key))]
+    for key in sort!(axis_keys; by = String)
+        axis = layout[key]
+        hash_content!(context, String(key))
+        hash_content!(context, get(axis, :range, nothing))
+        hash_content!(context, get(axis, :autorange, nothing))
+    end
+    return bytes2hex(SHA.digest!(context))[1:16]
+end
+
+# The orientation of the values of a `graph`, if it has one (e.g. bars). By default, it has none.
+function graph_values_orientation(::Graph)::Maybe{ValuesOrientation}
+    return nothing
+end
+
+# Hash a leaf `part` of the data of a graph (see `visit_graph_parts`) whole. Some data holds a leaf of configuration
+# (e.g. the colors of an annotation).
+function hash_graph_part!(
+    context::SHA.SHA2_256_CTX,
+    part::Union{
+        VectorValuesData,
+        VectorEntitiesData,
+        ArrangementData,
+        MatrixValuesData,
+        MatrixEntitiesData,
+        AxisConfiguration,
+        ScaleConfiguration,
+        ColorsConfiguration,
+        SizesConfiguration,
+        LegendConfiguration,
+    },
+)::Nothing
+    hash_content!(context, part)
+    return nothing
+end
+
+# Hash any other `part` of the data of a graph, except for the parts it holds, which the walk visits on their own.
+function hash_graph_part!(context::SHA.SHA2_256_CTX, part::Any)::Nothing
+    hash_content!(context, String(nameof(typeof(part))))
+    for name in fieldnames(typeof(part))
+        value = getfield(part, name)
+        if !is_graph_part(value) && !(value isa AbstractVector && is_graph_part_type(eltype(value)))
+            Core.invokelatest(hash_content!, context, value)
+        end
+    end
+    return nothing
+end
+
+# Hash the content of a `value` of a graph (see `ui_revision`), starting with a tag of its kind, so that values of
+# different kinds (or arrays of different sizes) don't hash alike.
+function hash_content!(context::SHA.SHA2_256_CTX, ::Nothing)::Nothing
+    SHA.update!(context, (UInt8('n'),))
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, value::Bool)::Nothing
+    SHA.update!(context, (UInt8('b'), UInt8(value)))
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, value::Real)::Nothing
+    SHA.update!(context, (UInt8('r'),))
+    SHA.update!(context, reinterpret(NTuple{8, UInt8}, Float64(value)))
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, value::Enum)::Nothing
+    SHA.update!(context, (UInt8('e'),))
+    hash_content!(context, Integer(value))
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, value::AbstractString)::Nothing
+    text = String(value)
+    SHA.update!(context, (UInt8('s'),))
+    hash_content!(context, ncodeunits(text))
+    SHA.update!(context, codeunits(text))
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, value::Symbol)::Nothing
+    hash_content!(context, String(value))
+    return nothing
+end
+
+# A function (e.g. of a `HoverFormat`) adds only its tag. What it does is hashed by the rest of its struct.
+function hash_content!(context::SHA.SHA2_256_CTX, ::Function)::Nothing
+    SHA.update!(context, (UInt8('f'),))
+    return nothing
+end
+
+# An array of plain bits (e.g. `Float32` values) is hashed by its bytes, with no copy.
+function hash_content!(context::SHA.SHA2_256_CTX, array::AbstractArray)::Nothing
+    SHA.update!(context, (UInt8('a'),))
+    hash_content!(context, ndims(array))
+    for axis_length in size(array)
+        hash_content!(context, axis_length)
+    end
+    if array isa Array && isbitstype(eltype(array))
+        SHA.update!(context, reinterpret(UInt8, vec(array)))
+    else
+        for element in array
+            hash_content!(context, element)
+        end
+    end
+    return nothing
+end
+
+# A named vector (e.g. a categorical palette) is hashed by its values and their names.
+function hash_content!(context::SHA.SHA2_256_CTX, array::NamedArray)::Nothing
+    hash_content!(context, array.array)
+    for dimension in 1:ndims(array)
+        hash_content!(context, names(array, dimension))
+    end
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, value::Tuple)::Nothing
+    SHA.update!(context, (UInt8('t'),))
+    hash_content!(context, length(value))
+    for element in value
+        hash_content!(context, element)
+    end
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, pair::Pair)::Nothing
+    SHA.update!(context, (UInt8('p'),))
+    hash_content!(context, pair.first)
+    hash_content!(context, pair.second)
+    return nothing
+end
+
+# A dictionary (e.g. a categorical palette) is hashed in its order, which is the order of its legend.
+function hash_content!(context::SHA.SHA2_256_CTX, dict::AbstractDict)::Nothing
+    SHA.update!(context, (UInt8('d'),))
+    hash_content!(context, length(dict))
+    for (key, value) in dict
+        hash_content!(context, key)
+        hash_content!(context, value)
+    end
+    return nothing
+end
+
+# Any other value must be a struct of this package (e.g. a `HoverFormat`), which is hashed by its type and its fields.
+function hash_content!(context::SHA.SHA2_256_CTX, value::Any)::Nothing
+    if !is_graph_part(value)
+        error("can't hash a value of the type: $(typeof(value))")
+    end
+    hash_content!(context, String(nameof(typeof(value))))
+    for name in fieldnames(typeof(value))
+        Core.invokelatest(hash_content!, context, getfield(value, name))
+    end
+    return nothing
+end
+
+function hash_content!(context::SHA.SHA2_256_CTX, hclust::Hclust)::Nothing
+    hash_content!(context, "Hclust")
+    hash_content!(context, hclust.merges)
+    hash_content!(context, hclust.heights)
+    hash_content!(context, hclust.order)
+    hash_content!(context, hclust.linkage)
+    return nothing
 end
 
 # Remove the `nothing` values (and the empty ones) from a `dict`, and from the dictionaries nested in it. A Plotly

@@ -2096,7 +2096,8 @@ nested_test("heatmaps") do
                 other_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = graph.placement.columns.order
                 @test other_graph.placement.columns.order == graph.placement.columns.order
-                @test other_graph.json == graph.json
+                # The same figure of other data, so only the revision of the view differs.
+                @test replace(other_graph.json, UI_REVISION_REGEX => "") == replace(graph.json, UI_REVISION_REGEX => "")
                 return nothing
             end
 
@@ -2119,7 +2120,8 @@ nested_test("heatmaps") do
                 other_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = columns_order
                 other_graph.configuration.origin = HeatmapTopLeft
-                @test other_graph.json == graph.json
+                # The same figure of other data, so only the revision of the view differs.
+                @test replace(other_graph.json, UI_REVISION_REGEX => "") == replace(graph.json, UI_REVISION_REGEX => "")
                 return nothing
             end
         end
