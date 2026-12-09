@@ -49,6 +49,14 @@ const RECORD_RELAYOUT_SCRIPT = """
     }
     """
 
+# The names of the entries of the legends of the full figure of a `graph`: of its traces shown in a legend.
+function legend_entries_names(graph::Graph)::Vector{String}
+    return String[
+        String(trace.fields[:name]) for
+        trace in graph_to_figure(graph).data if get(trace.fields, :showlegend, false) === true
+    ]
+end
+
 function normalize_ids(
     text::AbstractString,
     replace_prefix::AbstractString,

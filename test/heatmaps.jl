@@ -1220,6 +1220,28 @@ nested_test("heatmaps") do
             end
         end
 
+        # The legend lists only the categories of the shown rows, in the order of the palette.
+        nested_test("shown") do
+            graph.data.rows.annotations[1].colors.palette =
+                Dict("yes" => "black", "never" => "red", "maybe" => "darkgray", "no" => "lightgray", "nope" => "blue")
+            graph.data.rows.annotations[1].colors.legend.show = true
+
+            # A category of the palette which no row has isn't listed.
+            nested_test("absent") do
+                @test sort(legend_entries_names(graph)) == ["maybe", "no", "yes"]
+                test_html(graph, "heatmap.annotations.shown.absent.html")
+                return nothing
+            end
+
+            # A category which only hidden rows have isn't listed either.
+            nested_test("hidden") do
+                graph.data.rows.entities.mask = [true, false, true]
+                @test sort(legend_entries_names(graph)) == ["no", "yes"]
+                test_html(graph, "heatmap.annotations.shown.hidden.html")
+                return nothing
+            end
+        end
+
         nested_test("log") do
             for (log_name, log_base) in (("log10", Log10Base), ("log2", Log2Base))
                 nested_test(log_name) do

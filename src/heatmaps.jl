@@ -69,7 +69,6 @@ import ..Utilities.add_pixel_patch!
 import ..Utilities.add_pixel_scalar!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.affine_coefficients
-import ..Utilities.categorical_legend_labels
 import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
@@ -1630,7 +1629,7 @@ function heatmap_layout(;
                     legends,
                     (
                         prefer_data(annotation_data.values.title, annotation_data.colors.title),
-                        categorical_legend_labels(annotation_colors),
+                        annotation_colors.legend_labels,
                         annotation_data.colors.legend,
                     ),
                 )

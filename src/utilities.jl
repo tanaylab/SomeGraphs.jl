@@ -4642,11 +4642,13 @@ end
         final_categorical_palette::Maybe{CategoricalColors} = nothing
         scaled_colors_palette::Maybe{AbstractVector{<:Tuple{Real, AbstractString}}}
         show_in_legend::Bool
+        legend_labels::Vector{String} = String[]
         show_scale::Bool
     end
 
 Colors data after applying the configuration. The `final_categorical_palette` is the categorical palette of
-categorical colors, either as configured or (for [`AutomaticColors`](@ref)) as picked automatically.
+categorical colors, either as configured or (for [`AutomaticColors`](@ref)) as picked automatically. The
+`legend_labels` are the entries of the categorical legend of an annotation (see `push_annotation_traces!`).
 """
 @kwdef mutable struct ConfiguredColors
     colors_title::Maybe{String}
@@ -4660,6 +4662,7 @@ categorical colors, either as configured or (for [`AutomaticColors`](@ref)) as p
     final_categorical_palette::Maybe{CategoricalColors} = nothing
     scaled_colors_palette::Maybe{AbstractVector{<:Tuple{Real, AbstractString}}}
     show_in_legend::Bool
+    legend_labels::Vector{String} = String[]
     show_scale::Bool
 end
 
@@ -4877,13 +4880,6 @@ function plotly_default_colors_scale_name(range::Range)::String
     else
         return "Blues"
     end
-end
-
-# The labels of the entries of the categorical legend of some `colors`: their categories, except the empty one.
-function categorical_legend_labels(colors::ConfiguredColors)::Vector{String}
-    palette = colors.final_categorical_palette
-    @assert palette !== nothing
-    return String[String(name) for name in keys(categorical_colors_dict(palette)) if !isempty(name)]
 end
 
 end  # module

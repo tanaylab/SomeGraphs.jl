@@ -524,6 +524,28 @@ nested_test("bars") do
                         test_html(graph, "bars.$(orientation_name).categorical.legend.html")
                         return nothing
                     end
+
+                    # The legend lists only the categories of the shown bars.
+                    nested_test("shown") do
+                        graph.data.annotations[1].colors.palette =
+                            Dict("yes" => "black", "never" => "red", "maybe" => "darkgray", "no" => "lightgray")
+                        graph.data.annotations[1].colors.legend.show = true
+
+                        # A category of the palette which no bar has isn't listed.
+                        nested_test("absent") do
+                            @test sort(legend_entries_names(graph)) == ["maybe", "no", "yes"]
+                            test_html(graph, "bars.$(orientation_name).categorical.shown.absent.html")
+                            return nothing
+                        end
+
+                        # A category which only hidden bars have isn't listed either.
+                        nested_test("hidden") do
+                            graph.data.bars.mask = [true, false, true, true]
+                            @test sort(legend_entries_names(graph)) == ["no", "yes"]
+                            test_html(graph, "bars.$(orientation_name).categorical.shown.hidden.html")
+                            return nothing
+                        end
+                    end
                 end
 
                 nested_test("both") do

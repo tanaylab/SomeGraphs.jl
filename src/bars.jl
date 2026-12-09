@@ -38,7 +38,6 @@ import ..Utilities.add_labels!
 import ..Utilities.add_pixel_patch!
 import ..Utilities.add_pixel_scalar!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
-import ..Utilities.categorical_legend_labels
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
@@ -1497,15 +1496,21 @@ function push_annotation_traces!(;
 
     sub_graph = SubGraph(; index = -annotation_index, n_graphs, graphs_gap, mirrored, n_annotations, annotation_size)
 
-    # Each categorical annotation is a Plotly legend of its own. It is shown only if its palette has a non-empty
-    # category.
+    # Each categorical annotation is a Plotly legend of its own, with an entry per category of the shown entries except
+    # the empty one, in the order of the palette. It is shown only if it has an entry.
     final_categorical_palette = colors.final_categorical_palette
     if colors.show_in_legend && final_categorical_palette !== nothing
-        next_legend_index[1] += 1
-        legend = plotly_legend(next_legend_index[1])
-        has_legend_only_traces[1] = true
-        for (value, color) in categorical_colors_dict(final_categorical_palette)
-            push_annotation_legend_trace!(; traces, color, value, legend)
+        palette_dict = categorical_colors_dict(final_categorical_palette)
+        shown_categories = Core.invokelatest(shown_annotation_categories, annotation_values, mask, order)::Set{String}
+        colors.legend_labels = String[String(name) for name in keys(palette_dict) if name in shown_categories]
+        colors.show_in_legend = !isempty(colors.legend_labels)
+        if colors.show_in_legend
+            next_legend_index[1] += 1
+            legend = plotly_legend(next_legend_index[1])
+            has_legend_only_traces[1] = true
+            for label in colors.legend_labels
+                push_annotation_legend_trace!(; traces, color = palette_dict[label], value = label, legend)
+            end
         end
     end
 
@@ -1539,18 +1544,37 @@ function push_annotation_traces!(;
     return colors
 end
 
-# Push a legend-only trace for a `value` of a categorical annotation, in its `color`. The empty value has no legend
-# entry. This is called for each value of the palette, whose type isn't known, so it is a function barrier for it too.
+# The categories of the shown entries of an annotation, except the empty one: of the entries the `order` selects, or
+# else of those the `mask` marks. The `values` are an abstractly typed field, so this is a function barrier for them.
+function shown_annotation_categories(
+    values::AbstractVector{<:AbstractString},
+    mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
+    order::Maybe{AbstractVector{<:Integer}},
+)::Set{String}
+    categories = Set{String}()
+    if order !== nothing
+        for index in order
+            if !isempty(values[index])
+                push!(categories, String(values[index]))
+            end
+        end
+    else
+        for index in eachindex(values)
+            if (mask === nothing || mask[index]) && !isempty(values[index])
+                push!(categories, String(values[index]))
+            end
+        end
+    end
+    return categories
+end
+
+# Push a legend-only trace for a `value` of a categorical annotation, in its `color`.
 function push_annotation_legend_trace!(;
     traces::Vector{GenericTrace},
     color::AbstractString,
     value::AbstractString,
     legend::AbstractString,
 )::Nothing
-    if isempty(value)
-        return nothing
-    end
-
     push!(
         traces,
         Core.invokelatest(
@@ -1648,7 +1672,7 @@ function bars_layout(;
                 legends,
                 (
                     prefer_data(annotation_data.values.title, annotation_data.colors.title),
-                    categorical_legend_labels(annotation_colors),
+                    annotation_colors.legend_labels,
                     annotation_data.colors.legend,
                 ),
             )

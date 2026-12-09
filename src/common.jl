@@ -590,10 +590,11 @@ function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractSt
     return figure_json(graph_to_figure(graph; kind))
 end
 
-# The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config` (see `config_fields`), its traces (`data`),
-# its (empty) `frames` and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary sorted. Each value is written by a
-# method of `write_json` for its concrete type (see `write_json_value`), so no code over `Any` values is compiled.
-# Packages loaded later invalidate such code, as they do to JSON.jl's writer and to PlotlyBase's lowering.
+# The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config` (see `config_fields`), its traces
+# (`data`), its (empty) `frames` and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary
+# sorted. Each value is written by a method of `write_json` for its concrete type (see `write_json_value`), so no code
+# over `Any` values is compiled. Packages loaded later invalidate such code, as they do to JSON.jl's writer and to
+# PlotlyBase's lowering.
 function figure_json(figure::PlotlyFigure)::String
     @assert isempty(figure.frames)
     io = IOBuffer()
@@ -607,10 +608,10 @@ function figure_json(figure::PlotlyFigure)::String
     return String(take!(io))
 end
 
-# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and `doubleClick: "reset"`, which PlotlyBase's
-# `PlotConfig` has no field for: a double click resets the axes, as the modebar's "Reset axes" button does, rather than
-# alternate with fitting them to the data. Where `SOME_GRAPHS_SCRIPT` runs, both reset the axes to the ranges the shown
-# figure was drawn with.
+# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and `doubleClick: "reset"`, which
+# PlotlyBase's `PlotConfig` has no field for: a double click resets the axes, as the modebar's "Reset axes" button does,
+# rather than alternate with fitting them to the data. Where `SOME_GRAPHS_SCRIPT` runs, both reset the axes to the
+# ranges the shown figure was drawn with.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
     fields = Dict{Symbol, Any}(:doubleClick => "reset")
     for name in fieldnames(PlotConfig)
@@ -2657,9 +2658,8 @@ If the `legend` is shown, categorical colors (cases 7 and 8 above) will be shown
 shown in a color scale. Either takes its place in the side panel (see [`FigureConfiguration`](@ref)). A color scale is
 half the plot's height by default.
 
-A categorical legend has an entry per category, except the empty one. For points, borders and edges, these are the
-categories of the shown entities. For annotations, these are all the categories of the palette. A legend without entries
-isn't shown at all.
+A categorical legend has an entry per category of the shown entities, except the empty one, so it lists only what is
+drawn. For annotations, its entries are in the order of the palette. A legend without entries isn't shown at all.
 
 If `title` is specified, it will be used when showing the legend (whatever it is). However, in some cases the correct
 title depends on the data set, so you can override this in the data.
