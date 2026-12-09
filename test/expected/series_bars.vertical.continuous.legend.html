@@ -352,11 +352,19 @@ return scalar.entries / (scalar.part[0] * length + scalar.part[1] - scalar.gap_p
 }
 
 // Apply the pixel patches of the `graph` (see `add_pixel_patch!`) for the size it is drawn at, in one update, unless
-// none of them changes anything.
+// none of them changes anything. A range the user moved (by a zoom or a pan) is kept: a patch of a range applies only
+// while the range is the one the figure was built with (as first drawn, or reset to by a double click) or the one it
+// was last patched to.
 function some_graphs_apply_pixels(graph, plotly) {
 const pixels = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_PIXELS_KEY];
 if (!pixels || !graph._fullLayout || !graph._fullLayout._size) {
 return;
+}
+// Plotly's zoom writes into the range's array, so the ranges are kept as copies.
+if (graph._some_graphs_pixels_layout !== graph.layout) {
+graph._some_graphs_pixels_layout = graph.layout;
+graph._some_graphs_built_ranges = {};
+graph._some_graphs_patched_ranges = {};
 }
 const scalars = {};
 for (const [name, scalar] of Object.entries(pixels.scalars)) {
@@ -389,7 +397,16 @@ let is_changed = false;
 for (const patch of pixels.patches) {
 const value = patched(patch.base, patch.rate, scalars[patch.scalar]);
 if (patch.trace === undefined) {
-is_changed = is_changed || !is_same(layout_value(patch.path), value);
+const current = layout_value(patch.path);
+if (/^[xy]axis[0-9]*\.range$/.test(patch.path)) {
+graph._some_graphs_built_ranges[patch.path] ??= current?.slice();
+const last = graph._some_graphs_patched_ranges[patch.path];
+if (!is_same(current, graph._some_graphs_built_ranges[patch.path]) && !(last && is_same(current, last))) {
+continue;
+}
+graph._some_graphs_patched_ranges[patch.path] = value.slice();
+}
+is_changed = is_changed || !is_same(current, value);
 layout_update[patch.path] = value;
 } else {
 is_changed = is_changed || !is_same(graph.data[patch.trace][patch.path], value);
