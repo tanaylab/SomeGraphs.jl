@@ -590,8 +590,8 @@ function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractSt
     return figure_json(graph_to_figure(graph; kind))
 end
 
-# The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config`, its traces (`data`), its (empty) `frames`
-# and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary sorted. Each value is written by a
+# The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config` (see `config_fields`), its traces (`data`),
+# its (empty) `frames` and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary sorted. Each value is written by a
 # method of `write_json` for its concrete type (see `write_json_value`), so no code over `Any` values is compiled.
 # Packages loaded later invalidate such code, as they do to JSON.jl's writer and to PlotlyBase's lowering.
 function figure_json(figure::PlotlyFigure)::String
@@ -607,9 +607,12 @@ function figure_json(figure::PlotlyFigure)::String
     return String(take!(io))
 end
 
-# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it.
+# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and `doubleClick: "reset"`, which PlotlyBase's
+# `PlotConfig` has no field for: a double click resets the axes, as the modebar's "Reset axes" button does, rather than
+# alternate with fitting them to the data. Where `SOME_GRAPHS_SCRIPT` runs, both reset the axes to the ranges the shown
+# figure was drawn with.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
-    fields = Dict{Symbol, Any}()
+    fields = Dict{Symbol, Any}(:doubleClick => "reset")
     for name in fieldnames(PlotConfig)
         value = getfield(config, name)
         if value !== nothing

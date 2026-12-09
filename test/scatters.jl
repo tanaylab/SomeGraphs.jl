@@ -1383,6 +1383,73 @@ nested_test("points") do
             return nothing
         end
 
+        # A double click resets the axes to the ranges the shown figure was drawn with. Plotly resets them to the first
+        # figure it drew in the element, so after it draws a new figure there, the script resets them again. A zoom is
+        # kept.
+        nested_test("reset") do
+            graph.configuration.x_axis.scale.minimum = 0
+            graph.configuration.x_axis.scale.maximum = 100
+            graph.configuration.y_axis.scale.minimum = 0
+            graph.configuration.y_axis.scale.maximum = 100
+            figure_json = graph_to_json(graph; kind = ScriptedFigure)
+            @test JSON.parse(figure_json)["config"]["doubleClick"] == "reset"
+            program = """
+                $(SOME_GRAPHS_SCRIPT)
+                const figure = $(figure_json);
+                const handlers = {};
+                const graph = {
+                  data: figure.data,
+                  layout: figure.layout,
+                  on: (event, handler) => (handlers[event] ??= []).push(handler),
+                  _fullLayout: { _size: { w: 800, h: 400 } },
+                };
+                const emit = (event) => (handlers[event] || []).forEach((handler) => handler());
+                const set = (object, path, value) => {
+                  const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
+                  const last = parts.pop();
+                  parts.reduce((each, part) => each[part], object)[last] = value;
+                };
+                const range_updates = [];
+                const plotly = {
+                  relayout: (graph, update) => {
+                    if ("xaxis.range" in update) {
+                      range_updates.push(update);
+                    }
+                    for (const [path, value] of Object.entries(update)) {
+                      if (path !== "_doNotReportToPy") {
+                        set(graph.layout, path, value);
+                      }
+                    }
+                    emit("plotly_relayout");
+                  },
+                  update: () => {},
+                  restyle: () => {},
+                };
+                const set_ranges = (range) => {
+                  graph.layout.xaxis.range = range.slice();
+                  graph.layout.yaxis.range = range.slice();
+                };
+                some_graphs_attach(graph, plotly);
+                graph.layout = JSON.parse(JSON.stringify(graph.layout));
+                set_ranges([0, 50]);
+                emit("plotly_afterplot");
+                emit("plotly_doubleclick");
+                set_ranges([0, 100]);
+                emit("plotly_relayout");
+                const reset_ranges = [graph.layout.xaxis.range, graph.layout.yaxis.range];
+                set_ranges([0, 20]);
+                emit("plotly_relayout");
+                const zoomed_ranges = [graph.layout.xaxis.range, graph.layout.yaxis.range];
+                console.log(JSON.stringify([range_updates.length, reset_ranges, zoomed_ranges]));
+                """
+            n_range_updates, reset_ranges, zoomed_ranges =
+                JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
+            @test n_range_updates == 1
+            @test reset_ranges == [[0, 50], [0, 50]]
+            @test zoomed_ranges == [[0, 20], [0, 20]]
+            return nothing
+        end
+
         # A rounding error never puts a domain outside [0, 1] (a range of 0.7 does at some sizes, unless clamped).
         nested_test("rounding") do
             graph.configuration.x_axis.scale.minimum = 0

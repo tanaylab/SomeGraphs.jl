@@ -186,9 +186,12 @@ end
 
 # Like `test_svg`, for an HTML page.
 function test_html(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
-    # SomeGraphs writes a figure's JSON itself, exactly as `JSON.json` would.
+    # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click it configures (see
+    # `config_fields`).
     for kind in (PlainFigure, ScriptedFigure)
-        @test graph_to_json(graph; kind) == JSON.json(graph_to_figure(graph; kind))
+        expected_figure = JSON.parse(JSON.json(graph_to_figure(graph; kind)))
+        expected_figure["config"]["doubleClick"] = "reset"
+        @test JSON.parse(graph_to_json(graph; kind)) == expected_figure
     end
 
     actual_path = new_actual_path(path)

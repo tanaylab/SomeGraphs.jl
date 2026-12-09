@@ -304,7 +304,8 @@ Plotly.newPlot(
 "Z"],
 "tickvals":[1.0,2.0265956],
 "zeroline":false}},
-{"editable":false,
+{"doubleClick":"reset",
+"editable":false,
 "responsive":true,
 "scrollZoom":true,
 "staticPlot":false},
@@ -316,7 +317,7 @@ Plotly.newPlot(
 </div>
 <script>// Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does five things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does six things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
@@ -339,6 +340,10 @@ Plotly.newPlot(
 // It places the labels of the points again after every render, for the plot area as Plotly draws it, from what the
 // layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'. Each label is
 // shown only while its point's trace is shown.
+//
+// It resets the axes to the ranges the shown figure was drawn with, after a double click or the modebar's "Reset axes"
+// button. Plotly resets them to the ranges of the first figure it drew in the element, so a figure drawn later in its
+// place (by `Plotly.react`) would be reset to an earlier figure's ranges.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
@@ -1407,7 +1412,92 @@ graph.on(event, () => some_graphs_place_labels(graph, plotly));
 some_graphs_place_labels(graph, plotly);
 }
 
+// The ranges of each axis of a `layout` as it is drawn, before any zoom or pan, as `Plotly.relayout` takes them: an
+// explicit `range`, or an `autorange`.
+function some_graphs_own_ranges(layout) {
+const own_ranges = {};
+for (const [key, value] of Object.entries(layout)) {
+if (/^[xy]axis[0-9]*$/.test(key) && value) {
+if (value.autorange) {
+own_ranges[key] = { autorange: value.autorange };
+} else if (Array.isArray(value.range)) {
+own_ranges[key] = { range: value.range.slice() };
+}
+}
+}
+return own_ranges;
+}
+
+// Reset the axes of the `graph` to the ranges its figure was drawn with, if a double click or "Reset axes" asked for it
+// since the last render. A new figure (a new layout) is taken as drawn.
+function some_graphs_reset_own_ranges(graph, plotly) {
+const layout = graph.layout;
+if (!layout) {
+return;
+}
+if (graph._some_graphs_own_ranges_layout !== layout) {
+graph._some_graphs_own_ranges_layout = layout;
+graph._some_graphs_own_ranges = some_graphs_own_ranges(layout);
+graph._some_graphs_is_reset_asked = false;
+}
+if (!graph._some_graphs_is_reset_asked) {
+return;
+}
+graph._some_graphs_is_reset_asked = false;
+const is_close = (current, value) =>
+Math.abs(current - value) <= SOME_GRAPHS_PIXELS_TOLERANCE * Math.max(1, Math.abs(value));
+const update = {};
+for (const [axis, own] of Object.entries(graph._some_graphs_own_ranges)) {
+const current = layout[axis] || {};
+if (own.range) {
+const is_same =
+!current.autorange &&
+Array.isArray(current.range) &&
+own.range.every((value, index) => is_close(current.range[index], value));
+if (!is_same) {
+update[`${axis}.range`] = own.range.slice();
+update[`${axis}.autorange`] = false;
+}
+} else if (current.autorange !== own.autorange) {
+update[`${axis}.autorange`] = own.autorange;
+}
+}
+// Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+if (some_graphs_is_change_due(graph, "own_ranges", marked_update)) {
+plotly.relayout(graph, marked_update);
+}
+}
+
+function some_graphs_keep_own_ranges(graph, plotly = window.Plotly) {
+if (graph._some_graphs_is_keeping_own_ranges) {
+return;
+}
+graph._some_graphs_is_keeping_own_ranges = true;
+const ask_reset = () => {
+graph._some_graphs_is_reset_asked = true;
+};
+graph.on("plotly_doubleclick", ask_reset);
+if (graph.addEventListener) {
+// The "Reset axes" button emits no event of its own, so its click is seen (in the capture phase) before Plotly's.
+graph.addEventListener(
+"click",
+(event) => {
+if (event.target?.closest?.(".modebar-btn[data-attr='zoom'][data-val='reset']")) {
+ask_reset();
+}
+},
+true,
+);
+}
+for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+graph.on(event, () => some_graphs_reset_own_ranges(graph, plotly));
+}
+some_graphs_reset_own_ranges(graph, plotly);
+}
+
 function some_graphs_attach(graph, plotly = window.Plotly) {
+some_graphs_keep_own_ranges(graph, plotly);
 some_graphs_keep_pixels(graph, plotly);
 some_graphs_fit_same_scale(graph, plotly);
 some_graphs_keep_axis_lines(graph, plotly);
