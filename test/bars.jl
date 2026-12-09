@@ -464,6 +464,21 @@ nested_test("bars") do
                         return nothing
                     end
 
+                    # Only the axes of the bars can be zoomed or panned. The axis of the annotation's own length only
+                    # lays out its strip.
+                    nested_test("fixed") do
+                        figure = JSON.parse(graph.json)
+                        function is_fixed(trace::AbstractDict, letter::AbstractString)::Bool
+                            reference = get(trace, "$(letter)axis", letter)
+                            axis = figure["layout"][letter * "axis" * reference[2:end]]
+                            return get(axis, "fixedrange", false) === true
+                        end
+                        bars_trace, annotation_trace = figure["data"]
+                        @test !is_fixed(bars_trace, "x") && !is_fixed(bars_trace, "y")
+                        @test is_fixed(annotation_trace, "x") != is_fixed(annotation_trace, "y")
+                        return nothing
+                    end
+
                     nested_test("ticks_angle") do
                         graph.configuration.value_axis.ticks_angle = 45
                         test_html(graph, "bars.$(orientation_name).continuous.ticks_angle.html")

@@ -1939,6 +1939,7 @@ function bars_layout(;
             range = Range(; minimum = 0, maximum = 1),
             domain = plotly_sub_graph_domain(sub_graph),
             is_tick_axis = false,
+            is_fixed_range = true,
         )
         add_sub_graph_domain_pixel_patch!(
             pixel_patches;
@@ -1994,8 +1995,10 @@ function bars_layout(;
     end
 
     if has_legend_only_traces[1]
-        layout["xaxis99"] = Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false)
-        layout["yaxis99"] = Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false)
+        layout["xaxis99"] =
+            Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false, :fixedrange => true)
+        layout["yaxis99"] =
+            Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false, :fixedrange => true)
     end
 
     place_side_panel!(layout, figure_configuration, side_panel_items; sides_content, pixel_patches)

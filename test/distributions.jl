@@ -289,6 +289,26 @@ nested_test("distribution") do
         return nothing
     end
 
+    # The axis of the values can be zoomed or panned, and so can the density axis of a histogram, which shows ticks. The
+    # density axis of any other style only lays out the width of the distribution.
+    nested_test("fixed") do
+        function fixed_axes()::Vector{String}
+            layout = JSON.parse(graph.json)["layout"]
+            return sort!([
+                key for
+                (key, axis) in layout if occursin(r"^[xy]axis[0-9]*$", key) && get(axis, "fixedrange", false) === true
+            ])
+        end
+        density_axis = graph.configuration.distribution.values_orientation == VerticalValues ? "xaxis" : "yaxis"
+
+        graph.configuration.distribution.style = BoxDistribution
+        @test fixed_axes() == [density_axis]
+
+        graph.configuration.distribution.style = HistogramDistribution
+        @test fixed_axes() == []
+        return nothing
+    end
+
     nested_test("mask") do
         n_values = length(graph.data.distribution.values.vector)
 

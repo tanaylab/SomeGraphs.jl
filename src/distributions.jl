@@ -1462,7 +1462,8 @@ function distribution_layout(;
 end
 
 # Set the Plotly density `axis` of a distribution style which shows no density ticks (anything but a histogram), with
-# its `title` (if any) in the `title_font`, and add the title to the `sides_content`.
+# its `title` (if any) in the `title_font`, and add the title to the `sides_content`. The axis only lays out the width
+# of the distributions, so the user can't zoom or pan it.
 function set_layout_tickless_density_axis!(
     layout::Layout,
     axis::AbstractString;
@@ -1476,8 +1477,13 @@ function set_layout_tickless_density_axis!(
         plotly_axis_title[:standoff] = AXIS_TITLE_STANDOFF
         plotly_axis_title[:font] = plotly_font(title_font)
     end
-    layout[axis] =
-        Dict{Symbol, Any}(:showticklabels => false, :title => plotly_axis_title, :automargin => true, :domain => domain)
+    layout[axis] = Dict{Symbol, Any}(
+        :showticklabels => false,
+        :title => plotly_axis_title,
+        :automargin => true,
+        :domain => domain,
+        :fixedrange => true,
+    )
     add_labels!(
         sides_content;
         widths = Float32[],

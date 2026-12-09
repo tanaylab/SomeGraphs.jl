@@ -1299,6 +1299,18 @@ nested_test("heatmaps") do
                 return nothing
             end
 
+            # Only the axes of the entries can be zoomed or panned. The axes of the strips (`xaxis`, `yaxis`) and of the
+            # dendograms (`xaxis3`, `yaxis3`) only lay them out.
+            nested_test("fixed") do
+                layout = JSON.parse(graph.json)["layout"]
+                fixed_axes = sort!([
+                    key for (key, axis) in layout if
+                    occursin(r"^[xy]axis[0-9]*$", key) && get(axis, "fixedrange", false) === true
+                ])
+                @test fixed_axes == ["xaxis", "xaxis3", "yaxis", "yaxis3"]
+                return nothing
+            end
+
             nested_test("gaps") do
                 graph.data.rows.arrangement.groups.vector = [1, 2, 2]
                 graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]

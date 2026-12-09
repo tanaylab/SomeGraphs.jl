@@ -711,6 +711,7 @@ const AXIS_TITLE_STANDOFF = 10
         is_plotly_log::Bool = false,
         line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
         is_far_side::Bool = false,
+        is_fixed_range::Bool = false,
     )::Nothing
 
 Add a Plotly `axis` in a `layout` using the `axis_configuration`. The `axis` is the name given by [`plotly_axis`](@ref),
@@ -728,6 +729,9 @@ axis' title with its line.
 
 If `is_far_side`, the axis is on the far side of the plot: right of it for a vertical axis, above it for a horizontal
 one (see [`SidesContent`](@ref)).
+
+If `is_fixed_range`, the user can't zoom or pan the axis. This is for an axis which only lays out a part of the graph
+(e.g. the length of the bars of an annotation, or the height of a dendogram).
 
 If `is_plotly_log`, a `Log10Base` axis is a Plotly log axis, which picks its own ticks for the real (not log) values.
 The coordinates on such an axis must be given by [`plotly_axis_values`](@ref). The `range` is still the scaled (log)
@@ -754,6 +758,7 @@ function set_layout_axis!(
     is_plotly_log::Bool = false,
     line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
     is_far_side::Bool = false,
+    is_fixed_range::Bool = false,
 )::Nothing
     @assert axis !== nothing
     show_ticks = is_tick_axis && axis_configuration.show_ticks
@@ -851,6 +856,7 @@ function set_layout_axis!(
         :position => line_place === nothing ? nothing : line_place.fraction,
         :showline => line_place === nothing ? nothing : true,
         :side => is_far_side ? (is_vertical_axis ? "right" : "top") : nothing,
+        :fixedrange => is_fixed_range ? true : nothing,
     )
     return nothing
 end

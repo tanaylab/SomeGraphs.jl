@@ -1887,6 +1887,7 @@ function heatmap_layout(;
                     range = Range(; minimum = 0, maximum = 1),
                     domain = plotly_sub_graph_domain(sub_graph),
                     is_tick_axis = false,
+                    is_fixed_range = true,
                 )
                 add_sub_graph_domain_pixel_patch!(
                     pixel_patches;
@@ -1915,6 +1916,7 @@ function heatmap_layout(;
                 range = Range(0, max_height),
                 domain = plotly_sub_graph_domain(dendogram_sub_graph),
                 is_tick_axis = false,
+                is_fixed_range = true,
             )
             add_sub_graph_domain_pixel_patch!(
                 pixel_patches;
@@ -1977,8 +1979,10 @@ function heatmap_layout(;
     end
 
     if has_legend_only_traces[1]
-        layout["xaxis99"] = Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false)
-        layout["yaxis99"] = Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false)
+        layout["xaxis99"] =
+            Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false, :fixedrange => true)
+        layout["yaxis99"] =
+            Dict(:domain => [0, 0.001], :showgrid => false, :showticklabels => false, :fixedrange => true)
     end
 
     if n_rows_annotations > 0 || n_columns_annotations > 0
