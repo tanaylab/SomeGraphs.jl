@@ -499,7 +499,7 @@ const SOME_GRAPHS_LABELS_KEY = "some_graphs_labels"
 
 # Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
 # trace whose hovers the script builds, it keeps the same scale in the page, or its layout holds what the script keeps
-# (exact pixel sizes, positioned axis lines, or the labels of the points).
+# (exact pixel sizes, positioned axis lines, the labels of the points, or twin axes).
 function is_scripted_page(configuration::AbstractGraphConfiguration, figure::PlotlyFigure)::Bool
     if is_same_scale_fitted_in_page(configuration) || is_scripted_layout(figure.layout)
         return true
@@ -518,14 +518,26 @@ function is_scripted_trace(trace::GenericTrace)::Bool
     return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
 end
 
-# Whether the script keeps the pixel sizes, the axis lines, or the labels of the points of a `layout` in place.
+# Whether the script keeps the pixel sizes, the axis lines, or the labels of the points of a `layout` in place, or keeps
+# its twin axes (see `set_layout_twin_log_axis!`) at the ranges of the axes they overlay.
 function is_scripted_layout(layout::Layout)::Bool
     meta = get(layout, :meta, nothing)
-    return meta isa AbstractDict && (
+    if meta isa AbstractDict && (
         haskey(meta, SOME_GRAPHS_PIXELS_KEY) ||
         haskey(meta, SOME_GRAPHS_AXIS_LINES_KEY) ||
         haskey(meta, SOME_GRAPHS_LABELS_KEY)
     )
+        return true
+    end
+    for (key, axis) in pairs(layout)
+        if occursin(r"^[xy]axis[0-9]*$", String(key)) &&
+           axis isa AbstractDict &&
+           haskey(axis, :overlaying) &&
+           !haskey(axis, :matches)
+            return true
+        end
+    end
+    return false
 end
 
 # Whether the graph of the `configuration` keeps the same scale with explicit ranges on both axes, and the figure's size

@@ -57,6 +57,27 @@ async function load(browser, page_path) {
   if (n_active_inert_strips > 0) {
     errors.push(n_active_inert_strips + " inert drag strips take the pointer");
   }
+  // An active drag handle of one subplot must not lie over one of another subplot, or it would take its drags.
+  const overlaps = await page.evaluate(() => {
+    const name = (node) => node.parentNode.getAttribute("class") + " " + node.getAttribute("class").split(" ")[0];
+    const actives = [...document.querySelectorAll(".draglayer .drag")]
+      .filter((node) => getComputedStyle(node).pointerEvents !== "none")
+      .map((node) => ({ node, box: node.getBoundingClientRect() }));
+    const overlaps = [];
+    for (const [index, first] of actives.entries()) {
+      for (const second of actives.slice(index + 1)) {
+        const width = Math.min(first.box.right, second.box.right) - Math.max(first.box.left, second.box.left);
+        const height = Math.min(first.box.bottom, second.box.bottom) - Math.max(first.box.top, second.box.top);
+        if (first.node.parentNode !== second.node.parentNode && width > 1 && height > 1) {
+          overlaps.push(name(first.node) + " / " + name(second.node));
+        }
+      }
+    }
+    return overlaps;
+  });
+  if (overlaps.length > 0) {
+    errors.push("drag handles of different subplots overlap: " + overlaps.join(", "));
+  }
   const handles = await page.locator(".draglayer .nsewdrag").all();
   const boxes = (await Promise.all(handles.map((handle) => handle.boundingBox()))).filter((box) => box);
   const area = boxes.sort((left, right) => right.width * right.height - left.width * left.height)[0];

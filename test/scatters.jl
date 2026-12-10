@@ -1045,7 +1045,9 @@ nested_test("points") do
 
             # The drag strips which Plotly lays beside an axis line over the plot area take no pointer events, so a
             # zoom, pan or selection may start anywhere in the plot area. Strips beside the plot area are left alone,
-            # and so are the strips Plotly itself disabled (of a fixed axis).
+            # and so are the strips Plotly itself disabled (of a fixed axis). The corners of a subplot which shares an
+            # axis with another take no pointer events, and those of a subplot alone are left alone. The strips of a
+            # twin axis take no pointer events, and the twin follows the range of the axis it overlays, once.
             nested_test("strips") do
                 figure_json = graph_to_json(graph; kind = ScriptedFigure)
                 program = """
@@ -1061,10 +1063,21 @@ nested_test("points") do
                     const edge_strip = element(box(40, 320, 400, 20));
                     const fixed_strip = { ...element(box(0, 20, 40, 300)), onmousedown: null };
                     fixed_strip.style.pointerEvents = "none";
-                    const subplot = {
-                      querySelector: () => plot_area,
-                      querySelectorAll: () => [inner_strip, edge_strip, fixed_strip],
-                    };
+                    const sharing_corner = element(box(20, 0, 20, 20));
+                    const lone_corner = element(box(460, 0, 20, 20));
+                    const twin_strip = element(box(0, 20, 40, 300));
+                    const subplot = (id, area, strips, corners) => ({
+                      getAttribute: () => id,
+                      querySelector: () => area,
+                      querySelectorAll: (selector) => (selector === SOME_GRAPHS_SUBPLOT_CORNERS ? corners : strips),
+                    });
+                    const subplots = [
+                      subplot("xy", plot_area, [inner_strip, edge_strip, fixed_strip], [sharing_corner]),
+                      subplot("xy2", element(box(40, 340, 400, 30)), [], []),
+                      subplot("x2y3", element(box(480, 20, 100, 100)), [], [lone_corner]),
+                      subplot("xy4", null, [twin_strip], []),
+                    ];
+                    const relayouts = [];
                     const graph = {
                       data: figure.data,
                       layout: figure.layout,
@@ -1073,22 +1086,38 @@ nested_test("points") do
                           handlers.push(handler);
                         }
                       },
-                      querySelectorAll: (selector) => (selector === ".draglayer > g" ? [subplot] : []),
+                      querySelectorAll: (selector) => (selector === ".draglayer > g" ? subplots : []),
                       _fullLayout: {
                         xaxis: { range: [0, 100], domain: [0, 1] },
                         yaxis: { range: [-50, 50], domain: [0, 1] },
+                        yaxis4: { range: [0, 1], overlaying: "y" },
                       },
                     };
-                    const plotly = { relayout: () => {}, update: () => {}, restyle: () => {} };
+                    const full = graph._fullLayout;
+                    full._plots = {
+                      xy: { xaxis: full.xaxis, yaxis: full.yaxis },
+                      xy2: { xaxis: full.xaxis, yaxis: { fixedrange: true } },
+                      x2y3: { xaxis: {}, yaxis: {} },
+                      xy4: { xaxis: full.xaxis, yaxis: full.yaxis4, mainplot: "xy" },
+                    };
+                    const plotly = {
+                      relayout: (_graph, update) => relayouts.push(update),
+                      update: () => {},
+                      restyle: () => {},
+                    };
                     some_graphs_attach(graph, plotly);
-                    const attached = [inner_strip, edge_strip, fixed_strip].map((strip) => strip.style.pointerEvents);
+                    const attached = [inner_strip, edge_strip, fixed_strip, sharing_corner, lone_corner, twin_strip]
+                      .map((strip) => strip.style.pointerEvents);
                     inner_strip.rectangle = box(40, 340, 400, 20);
                     handlers.forEach((handler) => handler());
-                    console.log(JSON.stringify({ attached, moved: inner_strip.style.pointerEvents }));
+                    const twin_ranges = relayouts.filter((update) => "yaxis4.range" in update)
+                      .map((update) => update["yaxis4.range"]);
+                    console.log(JSON.stringify({ attached, moved: inner_strip.style.pointerEvents, twin_ranges }));
                     """
                 result = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-                @test result["attached"] == ["none", "", "none"]
+                @test result["attached"] == ["none", "", "none", "none", "", "none"]
                 @test result["moved"] == ""
+                @test result["twin_ranges"] == [[-50, 50]]
                 return nothing
             end
         end

@@ -77,7 +77,7 @@ Plotly.newPlot(
 </div>
 <script>// Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does seven things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does eight things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
@@ -97,7 +97,13 @@ Plotly.newPlot(
 // SomeGraphs records the values in the layout's `meta` (see `axis_line_place`).
 //
 // It disables the drag strips which Plotly lays beside an axis line inside the plot area (e.g. at zero), after every
-// render. Over the data they would turn a zoom, pan or selection which starts on them into a move of that one axis.
+// render. Over the data they would turn a zoom, pan or selection which starts on them into a move of that one axis. It
+// also disables the drag corners of a subplot which shares an axis with another. They would take the drags of a
+// neighbor's strips.
+//
+// It keeps each twin axis (e.g. the log ticks over a hidden linear axis) at the range of the axis it overlays, after
+// every render, and disables its drag strips. Plotly moves the twin with the other axis only by a drag in the plot
+// area.
 //
 // It lets the pointer pass through the outlines of the selections the graph draws, after every render. Over the data
 // they would take every zoom, pan, wheel or double click which happens inside a selection.
@@ -266,15 +272,37 @@ some_graphs_place_axis_lines(graph, plotly);
 // Plotly's drag strips of an axis: the middle and the two ends of a y axis, then of an x axis.
 const SOME_GRAPHS_AXIS_STRIPS = ".nsdrag, .ndrag, .sdrag, .ewdrag, .wdrag, .edrag";
 
+// Plotly's drag corners of a subplot, each of which moves one end of both its axes.
+const SOME_GRAPHS_SUBPLOT_CORNERS = ".nwdrag, .nedrag, .swdrag, .sedrag";
+
 // Disable the drag strips of the axes of the `graph` which lie over the plot area of their own subplot. Plotly lays an
 // axis' strips beside its line, so the strips of an axis line inside the plot area (e.g. at zero) lie over the data.
 // There, a zoom, pan or selection which starts on them would move that one axis instead. Plotly has no option for this,
 // so these strips (Plotly's own elements) take no pointer events. A thin drag in the plot area still zooms one axis.
+//
+// Also disable the corners of each subplot which shares an axis with another (e.g. a dendogram and its heatmap). Such a
+// corner only moves an end of each of its axes, which their own strips do as well. Plotly lays it past the plot area,
+// where it may lie over the strips of the neighbor subplot, take their drags and move the wrong axis.
+//
+// Also disable the strips of a twin axis (see `some_graphs_is_twin_axis`). They lie over the strips of the axis it
+// overlays, and would move the twin alone. A drag then moves the axis it overlays, which the twin follows.
 function some_graphs_disable_inner_axis_strips(graph) {
 if (!graph.querySelectorAll) {
 return;
 }
+const plots = graph._fullLayout?._plots ?? {};
+// Plotly's subplots of an axis which overlays another (`mainplot` names the subplot they overlay) are not neighbors.
+const main_plots = Object.values(plots).filter((plot) => !plot.mainplot);
 for (const subplot of graph.querySelectorAll(".draglayer > g")) {
+const plot = plots[subplot.getAttribute("class")];
+if (plot?.mainplot && (some_graphs_is_twin_axis(plot.xaxis) || some_graphs_is_twin_axis(plot.yaxis))) {
+for (const handle of subplot.querySelectorAll(".drag")) {
+if (handle.onmousedown !== null) {
+handle.style.pointerEvents = "none";
+}
+}
+continue;
+}
 const plot_area = subplot.querySelector(".nsewdrag");
 if (!plot_area) {
 continue;
@@ -290,6 +318,14 @@ const is_inner =
 box.left < area.right - 1 && box.right > area.left + 1 && box.top < area.bottom - 1 && box.bottom > area.top + 1;
 strip.style.pointerEvents = is_inner ? "none" : "";
 }
+const is_sharing_axis = main_plots.some(
+(other) => other !== plot && (other.xaxis === plot?.xaxis || other.yaxis === plot?.yaxis),
+);
+for (const corner of subplot.querySelectorAll(SOME_GRAPHS_SUBPLOT_CORNERS)) {
+if (corner.onmousedown !== null) {
+corner.style.pointerEvents = is_sharing_axis ? "none" : "";
+}
+}
 }
 }
 
@@ -302,6 +338,53 @@ for (const event of SOME_GRAPHS_RENDER_EVENTS) {
 graph.on(event, () => some_graphs_disable_inner_axis_strips(graph));
 }
 some_graphs_disable_inner_axis_strips(graph);
+}
+
+// Whether a Plotly `axis` (of the full layout) is a twin, drawn over another axis with ticks of its own (e.g. a log
+// axis over the hidden linear axis which the traces use, see `set_layout_twin_log_axis!`). An axis which also matches
+// the axis it overlays (e.g. the names of a heatmap's rows) moves with it by itself, so it is no twin.
+function some_graphs_is_twin_axis(axis) {
+return Boolean(axis?.overlaying) && !axis.matches;
+}
+
+// Give each twin axis of the `graph` the range of the axis it overlays. Plotly moves both by a drag in the plot area,
+// but only the overlaid axis by a drag of its strips.
+function some_graphs_follow_twin_axes(graph, plotly) {
+const full = graph._fullLayout;
+if (!full) {
+return;
+}
+const update = {};
+for (const [name, axis] of Object.entries(full)) {
+if (!/^[xy]axis\d*$/.test(name) || !some_graphs_is_twin_axis(axis)) {
+continue;
+}
+// Plotly names the overlaid axis by its id (e.g. `y2` for `yaxis2`).
+const overlaid = full[axis.overlaying.replace(/^([xy])/, "$1axis")];
+if (!overlaid?.range || !axis.range) {
+continue;
+}
+const tolerance = SOME_GRAPHS_SAME_SCALE_TOLERANCE * Math.abs(overlaid.range[1] - overlaid.range[0]);
+if (overlaid.range.some((value, index) => Math.abs(value - axis.range[index]) > tolerance)) {
+update[`${name}.range`] = [...overlaid.range];
+}
+}
+// Plotly's notebook widget doesn't send the change back to Python (as for the axis lines).
+const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+if (some_graphs_is_change_due(graph, "twin_axes", marked_update)) {
+plotly.relayout(graph, marked_update);
+}
+}
+
+function some_graphs_keep_twin_axes(graph, plotly = window.Plotly) {
+if (graph._some_graphs_is_twin_axes_attached) {
+return;
+}
+graph._some_graphs_is_twin_axes_attached = true;
+for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+graph.on(event, () => some_graphs_follow_twin_axes(graph, plotly));
+}
+some_graphs_follow_twin_axes(graph, plotly);
 }
 
 // Let the pointer pass through the selections the `graph` draws. Plotly draws a selection's outline over the plot area,
@@ -1285,6 +1368,7 @@ some_graphs_keep_pixels(graph, plotly);
 some_graphs_fit_same_scale(graph, plotly);
 some_graphs_keep_axis_lines(graph, plotly);
 some_graphs_keep_inner_axis_strips_disabled(graph);
+some_graphs_keep_twin_axes(graph, plotly);
 some_graphs_keep_selections_passing_through(graph);
 some_graphs_build_hovers(graph, plotly);
 some_graphs_keep_point_labels(graph, plotly);
