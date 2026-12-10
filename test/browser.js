@@ -51,6 +51,12 @@ async function load(browser, page_path) {
     });
   });
   await page.waitForTimeout(SETTLE_MILLISECONDS);
+  // A drag strip Plotly made inert (of a fixed axis) must not take the pointer.
+  const n_active_inert_strips = await page.evaluate(() => [...document.querySelectorAll(".draglayer .drag")]
+    .filter((strip) => strip.onmousedown === null && getComputedStyle(strip).pointerEvents !== "none").length);
+  if (n_active_inert_strips > 0) {
+    errors.push(n_active_inert_strips + " inert drag strips take the pointer");
+  }
   const handles = await page.locator(".draglayer .nsewdrag").all();
   const boxes = (await Promise.all(handles.map((handle) => handle.boundingBox()))).filter((box) => box);
   const area = boxes.sort((left, right) => right.width * right.height - left.width * left.height)[0];

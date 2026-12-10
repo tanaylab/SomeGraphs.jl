@@ -308,6 +308,10 @@ continue;
 }
 const area = plot_area.getBoundingClientRect();
 for (const strip of subplot.querySelectorAll(SOME_GRAPHS_AXIS_STRIPS)) {
+// Plotly itself disables the strips of fixed axes (no `onmousedown`, no pointer events), and they stay so.
+if (strip.onmousedown === null) {
+continue;
+}
 const box = strip.getBoundingClientRect();
 const is_inner =
 box.left < area.right - 1 && box.right > area.left + 1 && box.top < area.bottom - 1 && box.bottom > area.top + 1;

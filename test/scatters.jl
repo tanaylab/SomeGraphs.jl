@@ -1044,7 +1044,8 @@ nested_test("points") do
             end
 
             # The drag strips which Plotly lays beside an axis line over the plot area take no pointer events, so a
-            # zoom, pan or selection may start anywhere in the plot area. Strips beside the plot area are left alone.
+            # zoom, pan or selection may start anywhere in the plot area. Strips beside the plot area are left alone,
+            # and so are the strips Plotly itself disabled (of a fixed axis).
             nested_test("strips") do
                 figure_json = graph_to_json(graph; kind = ScriptedFigure)
                 program = """
@@ -1058,9 +1059,11 @@ nested_test("points") do
                     const plot_area = element(box(40, 20, 400, 300));
                     const inner_strip = element(box(60, 160, 380, 20));
                     const edge_strip = element(box(40, 320, 400, 20));
+                    const fixed_strip = { ...element(box(0, 20, 40, 300)), onmousedown: null };
+                    fixed_strip.style.pointerEvents = "none";
                     const subplot = {
                       querySelector: () => plot_area,
-                      querySelectorAll: () => [inner_strip, edge_strip],
+                      querySelectorAll: () => [inner_strip, edge_strip, fixed_strip],
                     };
                     const graph = {
                       data: figure.data,
@@ -1078,13 +1081,13 @@ nested_test("points") do
                     };
                     const plotly = { relayout: () => {}, update: () => {}, restyle: () => {} };
                     some_graphs_attach(graph, plotly);
-                    const attached = [inner_strip.style.pointerEvents, edge_strip.style.pointerEvents];
+                    const attached = [inner_strip, edge_strip, fixed_strip].map((strip) => strip.style.pointerEvents);
                     inner_strip.rectangle = box(40, 340, 400, 20);
                     handlers.forEach((handler) => handler());
                     console.log(JSON.stringify({ attached, moved: inner_strip.style.pointerEvents }));
                     """
                 result = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-                @test result["attached"] == ["none", ""]
+                @test result["attached"] == ["none", "", "none"]
                 @test result["moved"] == ""
                 return nothing
             end
