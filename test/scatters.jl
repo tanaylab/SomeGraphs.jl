@@ -1070,7 +1070,7 @@ nested_test("points") do
                           handlers.push(handler);
                         }
                       },
-                      querySelectorAll: () => [subplot],
+                      querySelectorAll: (selector) => (selector === ".draglayer > g" ? [subplot] : []),
                       _fullLayout: {
                         xaxis: { range: [0, 100], domain: [0, 1] },
                         yaxis: { range: [-50, 50], domain: [0, 1] },

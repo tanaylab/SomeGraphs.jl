@@ -19,7 +19,7 @@ const SETTLE_MILLISECONDS = 500;
 const HOLD_MILLISECONDS = 1000;
 
 // The state of the page's graph the gestures change: the ranges of its main axes, which of its traces are shown, the
-// size of its plot area, the number of selections, and the number of renders so far.
+// size of its plot area, its selections, and the number of renders so far.
 const STATE = () => {
   const graph = document.querySelector(".js-plotly-plot");
   const trace = graph.data[0];
@@ -29,7 +29,7 @@ const STATE = () => {
     ranges: Object.fromEntries(axes.map((axis) => [axis, rounded(graph._fullLayout[axis].range)])),
     visible: graph.data.map((each) => (each.visible === undefined ? true : each.visible)),
     size: [graph._fullLayout._size.w, graph._fullLayout._size.h],
-    n_selections: (graph.layout.selections || []).length,
+    selections: JSON.stringify(graph.layout.selections || []),
     renders: window.some_graphs_renders,
   };
 };
@@ -148,13 +148,14 @@ const GESTURES = {
       await page.mouse.click(box.x + 20, box.y + box.height / 2);
     },
   },
+  // The drag starts in the middle of the plot, inside any selection the page draws there.
   box_select: {
-    part: "n_selections",
+    part: "selections",
     play: async ({ page, at }) => {
       if (!(await click_modebar(page, at, "dragmode", "select"))) {
         return false;
       }
-      await drag(page, at, [0.2, 0.2], [0.8, 0.8]);
+      await drag(page, at, [0.4, 0.4], [0.8, 0.8]);
     },
   },
 };
