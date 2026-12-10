@@ -41,7 +41,7 @@ async function load(browser, page_path) {
   const script = "text/javascript";
   await page.route("https://cdn.plot.ly/**", (route) => route.fulfill({ path: plotly_path, contentType: script }));
   await page.route("https://cdnjs.cloudflare.com/**", (route) => route.fulfill({ body: "", contentType: script }));
-  await page.goto("file://" + page_path);
+  await page.goto("file://" + path.resolve(page_path));
   const is_drawn = () => document.querySelector(".js-plotly-plot")?._fullLayout?._size;
   await page.waitForFunction(is_drawn, null, { timeout: 30000 });
   await page.evaluate(() => {
@@ -120,15 +120,31 @@ const GESTURES = {
     prepare: box_zoom,
     play: async ({ page, at }) => click_modebar(page, at, "zoom", "auto"),
   },
-  resize: { part: "size", play: async ({ page }) => page.setViewportSize({ width: 800, height: 650 }) },
+  // Only a figure whose size isn't given follows the window.
+  resize: {
+    part: "size",
+    play: async ({ page }) => {
+      if (await page.evaluate(() => document.querySelector(".js-plotly-plot").layout.width !== undefined)) {
+        return false;
+      }
+      await page.setViewportSize({ width: 800, height: 650 });
+    },
+  },
+  // Only an entry of a data legend takes clicks (a legend of symbols, e.g. of sizes, has `itemclick` false).
   legend_click: {
     part: "visible",
     play: async ({ page }) => {
-      const items = page.locator("g.traces");
-      if ((await items.count()) === 0) {
+      const index = await page.evaluate(() => {
+        const graph = document.querySelector(".js-plotly-plot");
+        return [...document.querySelectorAll("g.traces")].findIndex((item) => {
+          const legend = item.__data__?.[0]?.trace?.legend || "legend";
+          return graph._fullLayout[legend]?.itemclick !== false;
+        });
+      });
+      if (index < 0) {
         return false;
       }
-      const box = await items.first().boundingBox();
+      const box = await page.locator("g.traces").nth(index).boundingBox();
       await page.mouse.click(box.x + 20, box.y + box.height / 2);
     },
   },
