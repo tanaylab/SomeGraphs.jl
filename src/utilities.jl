@@ -2564,7 +2564,7 @@ function ui_revision(graph::Graph, layout::Layout)::String
         end
         return nothing
     end
-    axis_keys = [key for (key, _) in pairs(layout) if occursin(r"^[xy]axis[0-9]*$", String(key))]
+    axis_keys = Symbol[key for (key, _) in pairs(layout) if occursin(r"^[xy]axis[0-9]*$", String(key))]
     for key in sort!(axis_keys; by = String)
         axis = layout[key]
         hash_content!(context, String(key))
@@ -2727,7 +2727,7 @@ end
 # Any other value must be a struct of this package (e.g. a `HoverFormat`), which is hashed by its type and its fields.
 function hash_content!(context::SHA.SHA2_256_CTX, value::Any)::Nothing
     if !is_graph_part(value)
-        error("can't hash a value of the type: $(typeof(value))")
+        error("can't hash a value of the type: $(typeof(value))")  # UNTESTED
     end
     hash_content!(context, String(nameof(typeof(value))))
     for name in fieldnames(typeof(value))

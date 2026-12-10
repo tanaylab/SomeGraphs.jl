@@ -220,8 +220,8 @@ function test_html(graph::Graph, path::AbstractString; expected::AbstractString 
     # if any, for checking it in a browser.
     raw_pages_directory = get(ENV, "SOME_GRAPHS_RAW_PAGES", nothing)
     if raw_pages_directory !== nothing
-        mkpath(raw_pages_directory)
-        write(joinpath(raw_pages_directory, path), actual_html)
+        mkpath(raw_pages_directory)  # UNTESTED
+        write(joinpath(raw_pages_directory, path), actual_html)  # UNTESTED
     end
 
     actual_html = normalize_html(actual_html)

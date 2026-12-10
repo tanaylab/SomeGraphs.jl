@@ -153,8 +153,8 @@ Plotly.newPlot(
 // shown only while its point's trace is shown.
 //
 // A host which draws a new figure in place of the shown one with another `uirevision` purges the graph and draws it
-// anew (so Plotly's double click resets the axes to the new figure's ranges), then attaches this again. Plotly drops the
-// listeners of a purged graph, so the hooks are attached again, from a fresh start.
+// anew (so Plotly's double click resets the axes to the new figure's ranges), then attaches this again. Plotly drops
+// the listeners of a purged graph, so the hooks are attached again, from a fresh start.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
@@ -352,7 +352,10 @@ continue;
 }
 const box = strip.getBoundingClientRect();
 const is_inner =
-box.left < area.right - 1 && box.right > area.left + 1 && box.top < area.bottom - 1 && box.bottom > area.top + 1;
+box.left < area.right - 1 &&
+box.right > area.left + 1 &&
+box.top < area.bottom - 1 &&
+box.bottom > area.top + 1;
 strip.style.pointerEvents = is_inner ? "none" : "";
 }
 const is_sharing_axis = main_plots.some(
@@ -714,7 +717,8 @@ return 90.0;
 return (Math.atan2(delta_y + 0.0, delta_x + 0.0) * 180) / Math.PI;
 }
 
-// The distance from the center of a box (of `half_width` and `half_height`) to its edge, in a direction (a unit vector).
+// The distance from the center of a box (of `half_width` and `half_height`) to its edge, in a direction (a unit
+// vector).
 function some_graphs_box_edge_distance(direction_x, direction_y, half_width, half_height) {
 if (direction_x === 0) {
 return half_height;
@@ -1263,10 +1267,10 @@ ay_per_label.push(candidates.ay[label_index * n_candidates + place_index]);
 return [ax_per_label, ay_per_label];
 }
 
-// Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and domains,
-// which Plotly may have widened or narrowed), and move their annotations only if any offset changed. The placement is
-// skipped if neither the figure nor its data area changed since the last one. Show each label only while its point's
-// trace is shown (a legend click hides a trace). Hiding a label doesn't move the others.
+// Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and
+// domains, which Plotly may have widened or narrowed), and move their annotations only if any offset changed. The
+// placement is skipped if neither the figure nor its data area changed since the last one. Show each label only while
+// its point's trace is shown (a legend click hides a trace). Hiding a label doesn't move the others.
 function some_graphs_place_labels(graph, plotly) {
 const meta = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_LABELS_KEY];
 const full_layout = graph._fullLayout;

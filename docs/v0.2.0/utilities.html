@@ -307,6 +307,7 @@ validate_colors(
     final_categorical_palette::Maybe{CategoricalColors} = nothing
     scaled_colors_palette::Maybe{AbstractVector{&lt;:Tuple{Real, AbstractString}}}
     show_in_legend::Bool
+    legend_labels::Vector{String} = String[]
     show_scale::Bool
 end
 </code>
@@ -317,7 +318,11 @@ end
 <a href="common.html#SomeGraphs.Common.AutomaticColors">
 <code>AutomaticColors
 </code>
-</a>) as picked automatically.
+</a>) as picked automatically. The 
+<code>legend_labels
+</code> are the entries of the categorical legend of an annotation (see 
+<code>push_annotation_traces!
+</code>).
 </p>
 </div>
 </section>
@@ -1085,7 +1090,12 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">set_layout_legend!(layout::Layout, index::Integer; title::Maybe{AbstractString})::Nothing
+<code class="language-julia hljs">set_layout_legend!(
+    layout::Layout,
+    index::Integer;
+    title::Maybe{AbstractString},
+    is_data_legend::Bool,
+)::Nothing
 </code>
 </pre>
 <p>Set the Plotly legend of an 
@@ -1103,6 +1113,8 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 <code>place_side_panel!
 </code>
 </a>.
+</p>
+<p>The entries of a data legend stand for traces of data (e.g. the points of a category, or a line). A click on an entry hides or shows them, and a double click shows only them. The entries of any other legend are symbols (e.g. of the colors of an annotation, or of sizes), which draw no data, so that legend takes no clicks.
 </p>
 </div>
 </section>
@@ -1330,6 +1342,7 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
     is_plotly_log::Bool = false,
     line_place::Maybe{@NamedTuple{fraction::Float32, least_offset::Float32, value::Float32}} = nothing,
     is_far_side::Bool = false,
+    is_fixed_range::Bool = false,
 )::Nothing
 </code>
 </pre>
@@ -1378,6 +1391,10 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 <code>SidesContent
 </code>
 </a>).
+</p>
+<p>If 
+<code>is_fixed_range
+</code>, the user can&#39;t zoom or pan the axis. This is for an axis which only lays out a part of the graph (e.g. the length of the bars of an annotation, or the height of a dendogram).
 </p>
 <p>If 
 <code>is_plotly_log

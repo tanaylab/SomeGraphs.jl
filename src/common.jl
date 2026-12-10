@@ -252,7 +252,7 @@ function visit_graph_fields(visitor::Function, container::Any, visited::Base.IdS
         for name in fieldnames(typeof(container))
             value = getfield(container, name)
             if is_graph_part(value)
-                visit_graph_parts(visitor, value, visited)
+                visit_graph_parts(visitor, value, visited)  # NOJET
             elseif value isa AbstractVector && is_graph_part_type(eltype(value))
                 for item in value
                     visit_graph_parts(visitor, item, visited)

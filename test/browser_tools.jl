@@ -25,15 +25,17 @@ function playwright_directory()::String
     directory = SomeGraphs.Common.Scratch.get_scratch!(SomeGraphs, "playwright-$(PLAYWRIGHT_VERSION)")
     modules_directory = joinpath(directory, "node_modules")
     if !isdir(joinpath(modules_directory, "playwright-core"))
-        staging_directory = mktempdir(directory)
-        package = "playwright-core@$(PLAYWRIGHT_VERSION)"
-        run(node_command(`$(NodeJS_22_jll.npm) install --no-audit --no-fund --prefix $(staging_directory) $(package)`))
-        try
-            mv(joinpath(staging_directory, "node_modules"), modules_directory)
+        staging_directory = mktempdir(directory)  # UNTESTED
+        package = "playwright-core@$(PLAYWRIGHT_VERSION)"  # UNTESTED
+        run(  # UNTESTED
+            node_command(`$(NodeJS_22_jll.npm) install --no-audit --no-fund --prefix $(staging_directory) $(package)`),
+        )
+        try  # UNTESTED
+            mv(joinpath(staging_directory, "node_modules"), modules_directory)  # UNTESTED
         catch
-            @assert isdir(joinpath(modules_directory, "playwright-core"))
+            @assert isdir(joinpath(modules_directory, "playwright-core"))  # UNTESTED
         end
-        rm(staging_directory; recursive = true)
+        rm(staging_directory; recursive = true)  # UNTESTED
     end
     run(node_command(`$(joinpath(modules_directory, "playwright-core", "cli.js")) install --only-shell chromium`))
     return directory
@@ -44,14 +46,14 @@ end
 function browser_libraries_directory()::Maybe{String}
     conda = get(ENV, "CONDA_EXE", nothing)
     if conda === nothing
-        return nothing
+        return nothing  # UNTESTED
     end
     for prefix in JSON.parse(read(`$(conda) env list --json`, String))["envs"]
         if basename(prefix) == BROWSER_LIBRARIES_ENVIRONMENT
             return joinpath(prefix, "lib")
         end
     end
-    return nothing
+    return nothing  # UNTESTED
 end
 
 # The result of each family of gestures on each of the pages at the `page_paths` in one headless Chromium (see
@@ -65,7 +67,7 @@ function browser_gestures(page_paths::AbstractVector{<:AbstractString})::Vector{
     end
     results = [JSON.parse(line) for line in split(read(command, String), "\n") if !isempty(line)]
     if length(results) == 1 && haskey(results[1], "launch_error")
-        error(
+        error(  # UNTESTED
             "can't launch the browser: $(results[1]["launch_error"])\n" *
             "if it lacks libraries (e.g. libatk-bridge-2.0, libgbm), the conda environment " *
             "$(BROWSER_LIBRARIES_ENVIRONMENT) may provide them",
@@ -81,19 +83,19 @@ function browser_failures(results::AbstractVector{<:AbstractDict})::Vector{Strin
     for result in results
         context = "$(result["page"]): $(result["gesture"])"
         if !isempty(result["errors"])
-            push!(failures, "$(context): page errors: $(join(result["errors"], "; "))")
+            push!(failures, "$(context): page errors: $(join(result["errors"], "; "))")  # UNTESTED
         end
         if !result["held"]
-            push!(failures, "$(context): didn't hold")
+            push!(failures, "$(context): didn't hold")  # UNTESTED
         end
         if result["renders"] > MAX_GESTURE_RENDERS
-            push!(failures, "$(context): $(result["renders"]) renders")
+            push!(failures, "$(context): $(result["renders"]) renders")  # UNTESTED
         end
         if result["is_reset"] && !result["did_reset"]
-            push!(failures, "$(context): didn't reset")
+            push!(failures, "$(context): didn't reset")  # UNTESTED
         end
         if !result["took_effect"]
-            push!(failures, "$(context): took no effect")
+            push!(failures, "$(context): took no effect")  # UNTESTED
         end
     end
     return failures

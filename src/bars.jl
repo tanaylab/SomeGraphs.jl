@@ -1523,7 +1523,8 @@ function push_annotation_traces!(;
     final_categorical_palette = colors.final_categorical_palette
     if colors.show_in_legend && final_categorical_palette !== nothing
         palette_dict = categorical_colors_dict(final_categorical_palette)
-        shown_categories = Core.invokelatest(shown_annotation_categories, annotation_values, mask, order)::Set{String}
+        @assert order !== nothing
+        shown_categories = Core.invokelatest(shown_annotation_categories, annotation_values, order)::Set{String}
         colors.legend_labels = String[String(name) for name in keys(palette_dict) if name in shown_categories]
         colors.show_in_legend = !isempty(colors.legend_labels)
         if colors.show_in_legend
@@ -1573,25 +1574,16 @@ function push_annotation_traces!(;
     return colors
 end
 
-# The categories of the shown entries of an annotation, except the empty one: of the entries the `order` selects, or
-# else of those the `mask` marks. The `values` are an abstractly typed field, so this is a function barrier for them.
+# The categories of the shown entries of an annotation (those the `order` selects), except the empty one. The `values`
+# are an abstractly typed field, so this is a function barrier for them.
 function shown_annotation_categories(
     values::AbstractVector{<:AbstractString},
-    mask::Maybe{Union{BitVector, AbstractVector{Bool}}},
-    order::Maybe{AbstractVector{<:Integer}},
+    order::AbstractVector{<:Integer},
 )::Set{String}
     categories = Set{String}()
-    if order !== nothing
-        for index in order
-            if !isempty(values[index])
-                push!(categories, String(values[index]))
-            end
-        end
-    else
-        for index in eachindex(values)
-            if (mask === nothing || mask[index]) && !isempty(values[index])
-                push!(categories, String(values[index]))
-            end
+    for index in order
+        if !isempty(values[index])
+            push!(categories, String(values[index]))
         end
     end
     return categories

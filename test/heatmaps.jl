@@ -1242,6 +1242,21 @@ nested_test("heatmaps") do
             end
         end
 
+        # A categorical palette may be a named vector, which draws the same as a dictionary.
+        nested_test("named") do
+            graph.data.rows.annotations[1].colors.palette =
+                NamedArray(["black", "darkgray", "lightgray"], (["yes", "maybe", "no"],))
+            test_html(graph, "heatmap.annotations.named.html"; expected = "heatmap.annotations.html")
+            return nothing
+        end
+
+        # A continuous palette may be a vector of pairs.
+        nested_test("pairs") do
+            graph.data.columns.annotations[1].colors.palette = [0 => "blue", 1 => "red"]
+            test_html(graph, "heatmap.annotations.pairs.html")
+            return nothing
+        end
+
         nested_test("log") do
             for (log_name, log_base) in (("log10", Log10Base), ("log2", Log2Base))
                 nested_test(log_name) do

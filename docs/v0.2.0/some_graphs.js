@@ -1,11 +1,12 @@
 // Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does five things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does seven things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
 // the size the graph is drawn at. SomeGraphs lays out the graph for one size, and records in the layout's `meta` how
-// each field which depends on the plot's size follows it (see `PixelPatches`). This applies them after every render.
+// each field which depends on the plot's size follows it (see `PixelPatches`). This applies them after every render,
+// except to a range the user moved (by a zoom or a pan).
 //
 // It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale allows,
 // at the left (and the top), with the side panel (legends, their title labels and color bars) right after it, so the
@@ -13,9 +14,19 @@
 // (`fit_same_scale_domains!`). This does it in the browser, after every render, since the width may change. It is
 // attached once; each render checks the graph anew, so the element may be redrawn with another figure.
 //
-// It keeps each positioned axis line of a graph with the same scale at its value of the other axis, and the titles of
-// the axes at the edges of the plot area. Plotly may widen a range, or shrink a domain, to keep the scale, which moves
-// that value; SomeGraphs records the values in the layout's `meta` (see `axis_line_place`).
+// It keeps each positioned axis line at its value of the other axis, or at the nearest edge of the plot area while
+// that value is out of the shown range, and the titles of the axes at the edges of the plot area. Plotly keeps an axis
+// line at its place on the paper, while a zoom or a pan (or Plotly keeping the same scale) moves the ranges;
+// SomeGraphs records the values in the layout's `meta` (see `axis_line_place`).
+//
+// It disables the drag strips which Plotly lays beside an axis line inside the plot area (e.g. at zero), after every
+// render. Over the data they would turn a zoom, pan or selection which starts on them into a move of that one axis. It
+// also disables the drag corners of a subplot which shares an axis with another. They would take the drags of a
+// neighbor's strips.
+//
+// It keeps each twin axis (e.g. the log ticks over a hidden linear axis) at the range of the axis it overlays, after
+// every render, and disables its drag strips. Plotly moves the twin with the other axis only by a drag in the plot
+// area.
 //
 // It builds the hover text of each cell of a heatmap, which a scripted figure doesn't hold, from what the trace's
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
@@ -23,12 +34,35 @@
 // It places the labels of the points again after every render, for the plot area as Plotly draws it, from what the
 // layout's `meta` holds (see `set_layout_point_labels_meta!`). The placement is the same as SomeGraphs'. Each label is
 // shown only while its point's trace is shown.
+//
+// A host which draws a new figure in place of the shown one with another `uirevision` purges the graph and draws it
+// anew (so Plotly's double click resets the axes to the new figure's ranges), then attaches this again. Plotly drops
+// the listeners of a purged graph, so the hooks are attached again, from a fresh start.
 
 // How close two positions (fractions of the plot area) must be to count as the same.
 const SOME_GRAPHS_SAME_SCALE_TOLERANCE = 1e-4;
 
 // The events after which the graph is checked again. A resize may come as a relayout without a full redraw.
 const SOME_GRAPHS_RENDER_EVENTS = ["plotly_afterplot", "plotly_relayout", "plotly_update"];
+
+// Whether to make the `change` (anything `JSON.stringify` takes) which a render `hook` (its name) found the `graph`
+// needs, or `null` if it needs none: not if it is the same change as the hook's last, with no render since in which it
+// needed none. Plotly may undo such a change (e.g. its scale constraint shrinks the domains the same scale fit sets,
+// after a double click resets the axes), so making it again would only repeat after every render, forever.
+function some_graphs_is_change_due(graph, hook, change) {
+  graph._some_graphs_last_change_per_hook ??= {};
+  const last_change_per_hook = graph._some_graphs_last_change_per_hook;
+  if (change === null) {
+    delete last_change_per_hook[hook];
+    return false;
+  }
+  const change_text = JSON.stringify(change);
+  if (last_change_per_hook[hook] === change_text) {
+    return false;
+  }
+  last_change_per_hook[hook] = change_text;
+  return true;
+}
 
 // The side panel's items of a `graph` which are anchored at the plot area's right `edge`: legends, color bars, and
 // (title) labels, as the keys `Plotly.relayout` takes.
@@ -66,6 +100,7 @@ function some_graphs_fit_same_scale_domains(graph, items, plotly) {
   const y_domain = graph.layout.yaxis.domain || [0, 1];
   if (Math.abs(x_domain[1] - x_fraction) < SOME_GRAPHS_SAME_SCALE_TOLERANCE &&
       Math.abs(y_domain[0] - (1 - y_fraction)) < SOME_GRAPHS_SAME_SCALE_TOLERANCE) {
+    some_graphs_is_change_due(graph, "same_scale", null);
     return;
   }
   // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
@@ -73,7 +108,9 @@ function some_graphs_fit_same_scale_domains(graph, items, plotly) {
   for (const item of items) {
     update[item] = x_fraction;
   }
-  plotly.relayout(graph, update);
+  if (some_graphs_is_change_due(graph, "same_scale", update)) {
+    plotly.relayout(graph, update);
+  }
 }
 
 // Fit the `graph` as it is drawn now, if it keeps the same scale with explicit ranges on both axes.
@@ -119,7 +156,9 @@ function some_graphs_place_axis_lines(graph, plotly) {
     const other = full[axis === "xaxis" ? "yaxis" : "xaxis"];
     const [low, high] = other.range;
     const [start, end] = other.domain;
-    change(`${axis}.position`, graph.layout[axis].position, start + ((value - low) / (high - low)) * (end - start));
+    // A value out of the shown range puts its axis line at the nearest edge of the plot area.
+    const fraction = Math.min(1, Math.max(0, (value - low) / (high - low)));
+    change(`${axis}.position`, graph.layout[axis].position, start + fraction * (end - start));
   }
   const [x_start, x_end] = full.xaxis.domain;
   const [y_start, y_end] = full.yaxis.domain;
@@ -132,9 +171,10 @@ function some_graphs_place_axis_lines(graph, plotly) {
       change(`annotations[${index}].y`, annotation.y, (y_start + y_end) / 2);
     }
   });
-  if (Object.keys(update).length > 0) {
-    // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
-    plotly.relayout(graph, { ...update, _doNotReportToPy: true });
+  // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+  const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+  if (some_graphs_is_change_due(graph, "axis_lines", marked_update)) {
+    plotly.relayout(graph, marked_update);
   }
 }
 
@@ -147,6 +187,127 @@ function some_graphs_keep_axis_lines(graph, plotly = window.Plotly) {
     graph.on(event, () => some_graphs_place_axis_lines(graph, plotly));
   }
   some_graphs_place_axis_lines(graph, plotly);
+}
+
+// Plotly's drag strips of an axis: the middle and the two ends of a y axis, then of an x axis.
+const SOME_GRAPHS_AXIS_STRIPS = ".nsdrag, .ndrag, .sdrag, .ewdrag, .wdrag, .edrag";
+
+// Plotly's drag corners of a subplot, each of which moves one end of both its axes.
+const SOME_GRAPHS_SUBPLOT_CORNERS = ".nwdrag, .nedrag, .swdrag, .sedrag";
+
+// Disable the drag strips of the axes of the `graph` which lie over the plot area of their own subplot. Plotly lays an
+// axis' strips beside its line, so the strips of an axis line inside the plot area (e.g. at zero) lie over the data.
+// There, a zoom, pan or selection which starts on them would move that one axis instead. Plotly has no option for this,
+// so these strips (Plotly's own elements) take no pointer events. A thin drag in the plot area still zooms one axis.
+//
+// Also disable the corners of each subplot which shares an axis with another (e.g. a dendogram and its heatmap). Such a
+// corner only moves an end of each of its axes, which their own strips do as well. Plotly lays it past the plot area,
+// where it may lie over the strips of the neighbor subplot, take their drags and move the wrong axis.
+//
+// Also disable the strips of a twin axis (see `some_graphs_is_twin_axis`). They lie over the strips of the axis it
+// overlays, and would move the twin alone. A drag then moves the axis it overlays, which the twin follows.
+function some_graphs_disable_inner_axis_strips(graph) {
+  if (!graph.querySelectorAll) {
+    return;
+  }
+  const plots = graph._fullLayout?._plots ?? {};
+  // Plotly's subplots of an axis which overlays another (`mainplot` names the subplot they overlay) are not neighbors.
+  const main_plots = Object.values(plots).filter((plot) => !plot.mainplot);
+  for (const subplot of graph.querySelectorAll(".draglayer > g")) {
+    const plot = plots[subplot.getAttribute("class")];
+    if (plot?.mainplot && (some_graphs_is_twin_axis(plot.xaxis) || some_graphs_is_twin_axis(plot.yaxis))) {
+      for (const handle of subplot.querySelectorAll(".drag")) {
+        if (handle.onmousedown !== null) {
+          handle.style.pointerEvents = "none";
+        }
+      }
+      continue;
+    }
+    const plot_area = subplot.querySelector(".nsewdrag");
+    if (!plot_area) {
+      continue;
+    }
+    const area = plot_area.getBoundingClientRect();
+    for (const strip of subplot.querySelectorAll(SOME_GRAPHS_AXIS_STRIPS)) {
+      // Plotly itself disables the strips of fixed axes (no `onmousedown`, no pointer events), and they stay so.
+      if (strip.onmousedown === null) {
+        continue;
+      }
+      const box = strip.getBoundingClientRect();
+      const is_inner =
+        box.left < area.right - 1 &&
+        box.right > area.left + 1 &&
+        box.top < area.bottom - 1 &&
+        box.bottom > area.top + 1;
+      strip.style.pointerEvents = is_inner ? "none" : "";
+    }
+    const is_sharing_axis = main_plots.some(
+      (other) => other !== plot && (other.xaxis === plot?.xaxis || other.yaxis === plot?.yaxis),
+    );
+    for (const corner of subplot.querySelectorAll(SOME_GRAPHS_SUBPLOT_CORNERS)) {
+      if (corner.onmousedown !== null) {
+        corner.style.pointerEvents = is_sharing_axis ? "none" : "";
+      }
+    }
+  }
+}
+
+function some_graphs_keep_inner_axis_strips_disabled(graph) {
+  if (graph._some_graphs_is_inner_axis_strips_attached) {
+    return;
+  }
+  graph._some_graphs_is_inner_axis_strips_attached = true;
+  for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+    graph.on(event, () => some_graphs_disable_inner_axis_strips(graph));
+  }
+  some_graphs_disable_inner_axis_strips(graph);
+}
+
+// Whether a Plotly `axis` (of the full layout) is a twin, drawn over another axis with ticks of its own (e.g. a log
+// axis over the hidden linear axis which the traces use, see `set_layout_twin_log_axis!`). An axis which also matches
+// the axis it overlays (e.g. the names of a heatmap's rows) moves with it by itself, so it is no twin.
+function some_graphs_is_twin_axis(axis) {
+  return Boolean(axis?.overlaying) && !axis.matches;
+}
+
+// Give each twin axis of the `graph` the range of the axis it overlays. Plotly moves both by a drag in the plot area,
+// but only the overlaid axis by a drag of its strips.
+function some_graphs_follow_twin_axes(graph, plotly) {
+  const full = graph._fullLayout;
+  if (!full) {
+    return;
+  }
+  const update = {};
+  for (const [name, axis] of Object.entries(full)) {
+    if (!/^[xy]axis\d*$/.test(name) || !some_graphs_is_twin_axis(axis)) {
+      continue;
+    }
+    // Plotly names the overlaid axis by its id (e.g. `y2` for `yaxis2`).
+    const overlaid = full[axis.overlaying.replace(/^([xy])/, "$1axis")];
+    if (!overlaid?.range || !axis.range) {
+      continue;
+    }
+    const tolerance = SOME_GRAPHS_SAME_SCALE_TOLERANCE * Math.abs(overlaid.range[1] - overlaid.range[0]);
+    if (overlaid.range.some((value, index) => Math.abs(value - axis.range[index]) > tolerance)) {
+      update[`${name}.range`] = [...overlaid.range];
+    }
+  }
+  // Plotly's notebook widget doesn't send the change back to Python (as for the axis lines).
+  const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+  if (some_graphs_is_change_due(graph, "twin_axes", marked_update)) {
+    plotly.relayout(graph, marked_update);
+  }
+}
+
+function some_graphs_keep_twin_axes(graph, plotly = window.Plotly) {
+  if (graph._some_graphs_is_twin_axes_attached) {
+    return;
+  }
+  graph._some_graphs_is_twin_axes_attached = true;
+  for (const event of SOME_GRAPHS_RENDER_EVENTS) {
+    graph.on(event, () => some_graphs_follow_twin_axes(graph, plotly));
+  }
+  some_graphs_follow_twin_axes(graph, plotly);
 }
 
 // The key of the layout's `meta` holding what keeps the graph's pixel sizes exact (see `PixelPatches`).
@@ -166,11 +327,19 @@ function some_graphs_pixel_scalar(scalar, size) {
 }
 
 // Apply the pixel patches of the `graph` (see `add_pixel_patch!`) for the size it is drawn at, in one update, unless
-// none of them changes anything.
+// none of them changes anything. A range the user moved (by a zoom or a pan) is kept: a patch of a range applies only
+// while the range is the one the figure was built with (as first drawn, or reset to by a double click) or the one it
+// was last patched to.
 function some_graphs_apply_pixels(graph, plotly) {
   const pixels = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_PIXELS_KEY];
   if (!pixels || !graph._fullLayout || !graph._fullLayout._size) {
     return;
+  }
+  // Plotly's zoom writes into the range's array, so the ranges are kept as copies.
+  if (graph._some_graphs_pixels_layout !== graph.layout) {
+    graph._some_graphs_pixels_layout = graph.layout;
+    graph._some_graphs_built_ranges = {};
+    graph._some_graphs_patched_ranges = {};
   }
   const scalars = {};
   for (const [name, scalar] of Object.entries(pixels.scalars)) {
@@ -203,7 +372,16 @@ function some_graphs_apply_pixels(graph, plotly) {
   for (const patch of pixels.patches) {
     const value = patched(patch.base, patch.rate, scalars[patch.scalar]);
     if (patch.trace === undefined) {
-      is_changed = is_changed || !is_same(layout_value(patch.path), value);
+      const current = layout_value(patch.path);
+      if (/^[xy]axis[0-9]*\.range$/.test(patch.path)) {
+        graph._some_graphs_built_ranges[patch.path] ??= current?.slice();
+        const last = graph._some_graphs_patched_ranges[patch.path];
+        if (!is_same(current, graph._some_graphs_built_ranges[patch.path]) && !(last && is_same(current, last))) {
+          continue;
+        }
+        graph._some_graphs_patched_ranges[patch.path] = value.slice();
+      }
+      is_changed = is_changed || !is_same(current, value);
       layout_update[patch.path] = value;
     } else {
       is_changed = is_changed || !is_same(graph.data[patch.trace][patch.path], value);
@@ -214,6 +392,7 @@ function some_graphs_apply_pixels(graph, plotly) {
     }
   }
   if (!is_changed) {
+    some_graphs_is_change_due(graph, "pixels", null);
     return;
   }
 
@@ -224,7 +403,9 @@ function some_graphs_apply_pixels(graph, plotly) {
   for (const path of new Set(traces.flatMap((trace) => Object.keys(values_per_trace.get(trace))))) {
     data_update[path] = traces.map((trace) => values_per_trace.get(trace)[path] ?? graph.data[trace][path]);
   }
-  plotly.update(graph, data_update, layout_update, traces);
+  if (some_graphs_is_change_due(graph, "pixels", [data_update, layout_update, traces])) {
+    plotly.update(graph, data_update, layout_update, traces);
+  }
 }
 
 function some_graphs_keep_pixels(graph, plotly = window.Plotly) {
@@ -418,7 +599,8 @@ function some_graphs_label_direction_angle(direction, point_x, point_y, plot_wid
   return (Math.atan2(delta_y + 0.0, delta_x + 0.0) * 180) / Math.PI;
 }
 
-// The distance from the center of a box (of `half_width` and `half_height`) to its edge, in a direction (a unit vector).
+// The distance from the center of a box (of `half_width` and `half_height`) to its edge, in a direction (a unit
+// vector).
 function some_graphs_box_edge_distance(direction_x, direction_y, half_width, half_height) {
   if (direction_x === 0) {
     return half_height;
@@ -965,10 +1147,10 @@ function some_graphs_place_point_labels(inputs) {
   return [ax_per_label, ay_per_label];
 }
 
-// Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and domains,
-// which Plotly may have widened or narrowed), and move their annotations only if any offset changed. The placement is
-// skipped if neither the figure nor its data area changed since the last one. Show each label only while its point's
-// trace is shown (a legend click hides a trace). Hiding a label doesn't move the others.
+// Place the labels of the points of the `graph` again, for its plot area as Plotly draws it now (its ranges and
+// domains, which Plotly may have widened or narrowed), and move their annotations only if any offset changed. The
+// placement is skipped if neither the figure nor its data area changed since the last one. Show each label only while
+// its point's trace is shown (a legend click hides a trace). Hiding a label doesn't move the others.
 function some_graphs_place_labels(graph, plotly) {
   const meta = graph.layout && graph.layout.meta && graph.layout.meta[SOME_GRAPHS_LABELS_KEY];
   const full_layout = graph._fullLayout;
@@ -1043,9 +1225,10 @@ function some_graphs_place_labels(graph, plotly) {
     });
   }
 
-  if (Object.keys(update).length > 0) {
-    // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
-    plotly.relayout(graph, { ...update, _doNotReportToPy: true });
+  // Plotly's notebook widget doesn't send the change back to Python (as for hovers).
+  const marked_update = Object.keys(update).length > 0 ? { ...update, _doNotReportToPy: true } : null;
+  if (some_graphs_is_change_due(graph, "point_labels", marked_update)) {
+    plotly.relayout(graph, marked_update);
   }
 }
 
@@ -1060,10 +1243,29 @@ function some_graphs_keep_point_labels(graph, plotly = window.Plotly) {
   some_graphs_place_labels(graph, plotly);
 }
 
+// Forget what the hooks keep on a `graph` element: whether each is attached, and what each last did.
+function some_graphs_forget(graph) {
+  for (const key of Object.keys(graph)) {
+    if (key.startsWith("_some_graphs_")) {
+      delete graph[key];
+    }
+  }
+}
+
 function some_graphs_attach(graph, plotly = window.Plotly) {
+  // A purged graph has no `on`. Drawn anew, it has another `on`, without the hooks' listeners.
+  if (!graph.on) {
+    return;
+  }
+  if (graph._some_graphs_attached_on !== graph.on) {
+    some_graphs_forget(graph);
+    graph._some_graphs_attached_on = graph.on;
+  }
   some_graphs_keep_pixels(graph, plotly);
   some_graphs_fit_same_scale(graph, plotly);
   some_graphs_keep_axis_lines(graph, plotly);
+  some_graphs_keep_inner_axis_strips_disabled(graph);
+  some_graphs_keep_twin_axes(graph, plotly);
   some_graphs_build_hovers(graph, plotly);
   some_graphs_keep_point_labels(graph, plotly);
 }

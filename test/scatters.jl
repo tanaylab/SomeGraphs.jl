@@ -1116,7 +1116,7 @@ nested_test("points") do
                     """
                 result = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
                 @test result["attached"] == ["none", "", "none", "none", "", "none"]
-                @test result["moved"] == ""
+                @test isempty(result["moved"])
                 @test result["twin_ranges"] == [[-50, 50]]
                 return nothing
             end
