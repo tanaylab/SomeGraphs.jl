@@ -206,7 +206,7 @@ Plotly.newPlot(
 </div>
 <script>// Complete a scripted SomeGraphs figure once a browser draws it. `some_graphs_attach(graph, plotly)` applies this to a
 // Plotly `graph` element. A page may hold several copies of Plotly, and a graph must be changed by the copy which drew
-// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does eight things, each only to a graph
+// it, so this takes that copy as `plotly` (by default the global `Plotly`). It does seven things, each only to a graph
 // which needs it.
 //
 // It keeps the sizes which SomeGraphs gives in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever
@@ -233,9 +233,6 @@ Plotly.newPlot(
 // It keeps each twin axis (e.g. the log ticks over a hidden linear axis) at the range of the axis it overlays, after
 // every render, and disables its drag strips. Plotly moves the twin with the other axis only by a drag in the plot
 // area.
-//
-// It lets the pointer pass through the outlines of the selections the graph draws, after every render. Over the data
-// they would take every zoom, pan, wheel or double click which happens inside a selection.
 //
 // It builds the hover text of each cell of a heatmap, which a scripted figure doesn't hold, from what the trace's
 // `meta` holds (see `heatmap_scripted_hovers`). The text is the same as a full figure's.
@@ -514,29 +511,6 @@ for (const event of SOME_GRAPHS_RENDER_EVENTS) {
 graph.on(event, () => some_graphs_follow_twin_axes(graph, plotly));
 }
 some_graphs_follow_twin_axes(graph, plotly);
-}
-
-// Let the pointer pass through the selections the `graph` draws. Plotly draws a selection's outline over the plot area,
-// where it would take the pointer from a zoom, a pan, the wheel or a double click inside the selection. Plotly offers
-// no control on the outline (a drag inside it neither moves it nor starts another selection).
-function some_graphs_pass_through_selections(graph) {
-if (!graph.querySelectorAll) {
-return;
-}
-for (const path of graph.querySelectorAll(".selectionlayer path")) {
-path.style.pointerEvents = "none";
-}
-}
-
-function some_graphs_keep_selections_passing_through(graph) {
-if (graph._some_graphs_is_selections_attached) {
-return;
-}
-graph._some_graphs_is_selections_attached = true;
-for (const event of SOME_GRAPHS_RENDER_EVENTS) {
-graph.on(event, () => some_graphs_pass_through_selections(graph));
-}
-some_graphs_pass_through_selections(graph);
 }
 
 // The key of the layout's `meta` holding what keeps the graph's pixel sizes exact (see `PixelPatches`).
@@ -1498,7 +1472,6 @@ some_graphs_fit_same_scale(graph, plotly);
 some_graphs_keep_axis_lines(graph, plotly);
 some_graphs_keep_inner_axis_strips_disabled(graph);
 some_graphs_keep_twin_axes(graph, plotly);
-some_graphs_keep_selections_passing_through(graph);
 some_graphs_build_hovers(graph, plotly);
 some_graphs_keep_point_labels(graph, plotly);
 }

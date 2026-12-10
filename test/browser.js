@@ -175,14 +175,13 @@ const GESTURES = {
       await page.mouse.click(box.x + 20, box.y + box.height / 2);
     },
   },
-  // The drag starts in the middle of the plot, inside any selection the page draws there.
   box_select: {
     part: "selections",
     play: async ({ page, at }) => {
       if (!(await click_modebar(page, at, "dragmode", "select"))) {
         return false;
       }
-      await drag(page, at, [0.4, 0.4], [0.8, 0.8]);
+      await drag(page, at, [0.2, 0.2], [0.8, 0.8]);
     },
   },
 };

@@ -298,8 +298,7 @@ function test_gestures(graph::Graph; has_legend::Bool)::Nothing
     return nothing
 end
 
-# Same scale points with labels, categorical colors in a legend, axis lines at zero, and a box selection over the middle
-# of the plot (where the gestures in a browser happen).
+# Same scale points with labels, categorical colors in a legend, and axis lines at zero.
 function interactions_points_graph()::PointsGraph
     graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
     graph.configuration.same_scale = true
@@ -322,7 +321,6 @@ function interactions_points_graph()::PointsGraph
     graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
     graph.configuration.points.colors.legend.show = true
     graph.data.points.colors.vector = ["Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo"]
-    graph.data.selection.box = (20, 80, 20, 80)
     return graph
 end
 
