@@ -298,98 +298,114 @@ function test_gestures(graph::Graph; has_legend::Bool)::Nothing
     return nothing
 end
 
-nested_test("interactions") do
-    # Same scale points with labels, categorical colors in a legend, and axis lines at zero.
-    nested_test("points") do
-        graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
-        graph.configuration.same_scale = true
-        graph.configuration.x_axis.position = ZeroPosition
-        graph.configuration.y_axis.position = ZeroPosition
-        graph.data.points.entities.names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
-        graph.data.points.label_directions = [
-            UpDirection,
-            nothing,
-            AwayFromRisingDiagonalDirection,
-            nothing,
-            nothing,
-            DownRightDirection,
-            nothing,
-            nothing,
-            nothing,
-            nothing,
-            AwayFromRisingDiagonalDirection,
-        ]
-        graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
-        graph.configuration.points.colors.legend.show = true
-        graph.data.points.colors.vector = ["Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo"]
-        test_gestures(graph; has_legend = true)
-        return nothing
-    end
+# Same scale points with labels, categorical colors in a legend, and axis lines at zero.
+function interactions_points_graph()::PointsGraph
+    graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
+    graph.configuration.same_scale = true
+    graph.configuration.x_axis.position = ZeroPosition
+    graph.configuration.y_axis.position = ZeroPosition
+    graph.data.points.entities.names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
+    graph.data.points.label_directions = [
+        UpDirection,
+        nothing,
+        AwayFromRisingDiagonalDirection,
+        nothing,
+        nothing,
+        DownRightDirection,
+        nothing,
+        nothing,
+        nothing,
+        nothing,
+        AwayFromRisingDiagonalDirection,
+    ]
+    graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
+    graph.configuration.points.colors.legend.show = true
+    graph.data.points.colors.vector = ["Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo"]
+    return graph
+end
 
-    # Two lines in a legend.
-    nested_test("lines") do
-        graph = lines_graph(;
-            lines = [
-                LineData(;
-                    x = VectorValuesData(collect(0:10) .* 10),
-                    y = VectorValuesData(collect(0:10) .^ 2),
-                    name = "one",
-                ),
-                LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0]), name = "two"),
-            ],
-        )
-        graph.configuration.legend.show = true
-        test_gestures(graph; has_legend = true)
-        return nothing
-    end
-
-    # A heatmap with groups (gaps), annotation strips and dendograms on both sides.
-    nested_test("heatmap") do
-        graph = heatmap_graph(; entries = MatrixValuesData([
-            0 1 2 3;
-            7 6 5 4;
-            8 9 10 11;
-        ]))
-        graph.data.rows.annotations = [
-            AnnotationData(;
-                values = VectorValuesData(["yes", "maybe", "no"], "is"),
-                colors = ColorsConfiguration(;
-                    palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
-                ),
+# Two lines in a legend.
+function interactions_lines_graph()::LinesGraph
+    graph = lines_graph(;
+        lines = [
+            LineData(;
+                x = VectorValuesData(collect(0:10) .* 10),
+                y = VectorValuesData(collect(0:10) .^ 2),
+                name = "one",
             ),
-        ]
-        graph.data.columns.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
-        graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
-        graph.configuration.rows.dendogram_size = 80
-        graph.configuration.columns.dendogram_size = 80
-        graph.data.rows.arrangement.groups.vector = [1, 2, 2]
-        graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
-        graph.data.rows.entities.names = ["X", "Y", "Z"]
-        graph.data.columns.entities.names = ["A", "B", "C", "D"]
-        test_gestures(graph; has_legend = false)
+            LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0]), name = "two"),
+        ],
+    )
+    graph.configuration.legend.show = true
+    return graph
+end
+
+# A heatmap with groups (gaps), annotation strips and dendograms on both sides.
+function interactions_heatmap_graph()::HeatmapGraph
+    graph = heatmap_graph(; entries = MatrixValuesData([
+        0 1 2 3;
+        7 6 5 4;
+        8 9 10 11;
+    ]))
+    graph.data.rows.annotations = [
+        AnnotationData(;
+            values = VectorValuesData(["yes", "maybe", "no"], "is"),
+            colors = ColorsConfiguration(;
+                palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
+            ),
+        ),
+    ]
+    graph.data.columns.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+    graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
+    graph.configuration.rows.dendogram_size = 80
+    graph.configuration.columns.dendogram_size = 80
+    graph.data.rows.arrangement.groups.vector = [1, 2, 2]
+    graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
+    graph.data.rows.entities.names = ["X", "Y", "Z"]
+    graph.data.columns.entities.names = ["A", "B", "C", "D"]
+    return graph
+end
+
+# Bars with an annotation strip.
+function interactions_bars_graph()::BarsGraph
+    graph = bars_graph(; values = VectorValuesData(collect(0:3) .- 1))
+    graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+    return graph
+end
+
+# Two distributions side by side (a separate distribution has no legend).
+function interactions_distributions_graph()::DistributionsGraph
+    return distributions_graph(;
+        distributions = [
+            DistributionData(; values = VectorValuesData([0.75, 5.25, 5.5, 6, 6.2, 6.6, 7.5, 10, 16]), name = "one"),
+            DistributionData(; values = VectorValuesData([4, 5, 5, 6, 7, 7, 7, 8, 12]), name = "two"),
+        ],
+    )
+end
+
+nested_test("interactions") do
+    nested_test("points") do
+        test_gestures(interactions_points_graph(); has_legend = true)
         return nothing
     end
 
-    # Bars with an annotation strip.
+    nested_test("lines") do
+        test_gestures(interactions_lines_graph(); has_legend = true)
+        return nothing
+    end
+
+    nested_test("heatmap") do
+        test_gestures(interactions_heatmap_graph(); has_legend = false)
+        return nothing
+    end
+
     nested_test("bars") do
-        graph = bars_graph(; values = VectorValuesData(collect(0:3) .- 1))
-        graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
-        test_gestures(graph; has_legend = false)
+        test_gestures(interactions_bars_graph(); has_legend = false)
         return nothing
     end
 
-    # Two distributions side by side (a separate distribution has no legend).
     nested_test("distributions") do
-        graph = distributions_graph(;
-            distributions = [
-                DistributionData(;
-                    values = VectorValuesData([0.75, 5.25, 5.5, 6, 6.2, 6.6, 7.5, 10, 16]),
-                    name = "one",
-                ),
-                DistributionData(; values = VectorValuesData([4, 5, 5, 6, 7, 7, 7, 8, 12]), name = "two"),
-            ],
-        )
-        test_gestures(graph; has_legend = false)
+        test_gestures(interactions_distributions_graph(); has_legend = false)
         return nothing
     end
 end

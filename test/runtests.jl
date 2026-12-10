@@ -369,5 +369,6 @@ include("bars.jl")
 include("heatmaps.jl")
 include("workloads.jl")
 include("interactions.jl")
+include("browser.jl")
 
 run_nested_tests()
