@@ -113,13 +113,13 @@ Validate the `value` which was accessed via the `context`, possibly using some `
 `ArgumentError` if the value isn't valid.
 """
 function validate(context::ValidationContext, value::Validated)::Nothing  # NOLINT
-    @assert false "not implemented"
+    @assert false "not implemented"  # NOT COMPILED
 end
 function validate(context::ValidationContext, value::Validated, extra::Any)::Nothing  # NOLINT
-    @assert false "not implemented"
+    @assert false "not implemented"  # NOT COMPILED
 end
 function validate(context::ValidationContext, value::Validated, extra::Any, another::Any)::Nothing  # NOLINT
-    @assert false "not implemented"
+    @assert false "not implemented"  # NOT COMPILED
 end
 
 """
@@ -161,7 +161,7 @@ function validate_field(context::ValidationContext, field::AbstractString, value
     end
 end
 
-function validate_field(  # UNTESTED
+function validate_field(  # NOT COMPILED
     context::ValidationContext,
     field::AbstractString,
     value::Validated,
