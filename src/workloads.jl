@@ -21,12 +21,12 @@ import ..Validations.Maybe
 # Convert the `graph` into each format a user shows it in: plain and scripted JSON (an interactive figure), a small and
 # a standalone HTML page, and SVG and PNG images. Then read all its fields (see `read_graph_fields`).
 function show_graph(graph::Graph)::Nothing
-    graph_to_json(graph)
-    graph_to_json(graph; kind = ScriptedFigure)
-    graph_to_html(graph)
-    graph_to_html(graph; standalone = true)
-    graph_to_image(graph, "svg")
-    graph_to_image(graph, "png")
+    Core.invokelatest(graph_to_json, graph)
+    Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure)
+    Core.invokelatest(graph_to_html, graph)
+    Core.invokelatest(graph_to_html, graph; standalone = true)
+    Core.invokelatest(graph_to_image, graph, "svg")
+    Core.invokelatest(graph_to_image, graph, "png")
     read_graph_fields(graph)
     return nothing
 end
@@ -35,41 +35,61 @@ end
 # them. Inside this package `getproperty` is always inlined, so without this only its inferred code is cached, and a
 # package above this one can't add native code to it. Then a session would compile it again at Python's first read.
 function read_graph_fields(graph::Graph)::Nothing
-    visit_graph_parts(graph, Base.IdSet()) do part
-        for name in fieldnames(typeof(part))
-            Core.invokelatest(getproperty, part, name)
-        end
-        return nothing
+    Core.invokelatest(visit_graph_parts, read_part_fields, graph, Base.IdSet())
+    return nothing
+end
+
+# Read each field of one `part` of a graph (see `read_graph_fields`).
+function read_part_fields(part::Any)::Nothing
+    for name in fieldnames(typeof(part))
+        Core.invokelatest(getproperty, part, name)
     end
     return nothing
 end
 
 # Build a small graph of each kind, with the data and configuration graphs typically have, and show it in each format
-# (see `show_graph`). This runs when the package is precompiled.
+# (see `show_graph`). This runs when the package is precompiled. Each function of this package is called through
+# `Core.invokelatest`, since Python calls them dynamically, and a small function called directly is inlined, so its own
+# compiled code isn't cached.
 function run_workload()::Nothing
     names = ["a", "b", "c"]
     values = Float32[1, 2, 3]
 
-    # The calls of the data views and the annotations go through `Core.invokelatest`, since Python calls them
-    # dynamically, and a small function called directly is inlined, so its own compiled code isn't cached.
-    points = points_graph(; x = VectorValuesData(values), y = VectorValuesData(values .* 2))
-    put_vector_data!(Core.invokelatest(points_colors_vector_fields, points), Float32[0.1, 0.5, 0.9]; title = "colors")
-    put_vector_data!(Core.invokelatest(points_sizes_vector_fields, points), values; title = "sizes")
-    put_vector_names_data!(Core.invokelatest(points_entities, points), names)
-    show_graph(points)  # NOJET
+    points = Core.invokelatest(
+        points_graph;
+        x = Core.invokelatest(VectorValuesData, values),
+        y = Core.invokelatest(VectorValuesData, values .* 2),
+    )::PointsGraph
+    Core.invokelatest(
+        put_vector_data!,
+        Core.invokelatest(points_colors_vector_fields, points),
+        Float32[0.1, 0.5, 0.9];
+        title = "colors",
+    )
+    Core.invokelatest(put_vector_data!, Core.invokelatest(points_sizes_vector_fields, points), values; title = "sizes")
+    Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, points), names)
+    show_graph(points)
 
     # A graph given the size of its data area derives its figure's size from it, which lays it out differently. Its
     # first layout differs from later ones, which already know the sizes of an earlier one.
-    sized_points = points_graph(; x = VectorValuesData(values), y = VectorValuesData(values .* 2))
-    sized_points.configuration.figure.data_size = MaybePixelSize(; width = 300, height = 300)
-    graph_to_json(sized_points)
-    graph_to_json(sized_points)
+    sized_points = Core.invokelatest(
+        points_graph;
+        x = Core.invokelatest(VectorValuesData, values),
+        y = Core.invokelatest(VectorValuesData, values .* 2),
+    )::PointsGraph
+    sized_points.configuration.figure.data_size = Core.invokelatest(MaybePixelSize; width = 300, height = 300)
+    Core.invokelatest(graph_to_json, sized_points)
+    Core.invokelatest(graph_to_json, sized_points)
 
     # Categorical points with labels and diagonal bands, as a differential expression graph has. The palette has no
     # title, and the axes show percents on a log scale, with the same scale.
-    labeled_points = points_graph(; x = VectorValuesData(values ./ 1000), y = VectorValuesData(values ./ 500))
-    put_vector_data!(Core.invokelatest(points_colors_vector_fields, labeled_points), ["a", "b", "a"])
-    put_vector_names_data!(Core.invokelatest(points_entities, labeled_points), names)
+    labeled_points = Core.invokelatest(
+        points_graph;
+        x = Core.invokelatest(VectorValuesData, values ./ 1000),
+        y = Core.invokelatest(VectorValuesData, values ./ 500),
+    )::PointsGraph
+    Core.invokelatest(put_vector_data!, Core.invokelatest(points_colors_vector_fields, labeled_points), ["a", "b", "a"])
+    Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, labeled_points), names)
     labeled_points.data.points.label_directions =
         Maybe{LabelDirection}[AwayFromRisingDiagonalDirection, nothing, AwayFromRisingDiagonalDirection]
     configuration = labeled_points.configuration
@@ -90,11 +110,15 @@ function run_workload()::Nothing
     configuration.diagonal_bands.high.offset = 8
     show_graph(labeled_points)
 
-    heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
+    heatmap = Core.invokelatest(
+        heatmap_graph;
+        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
+    )::HeatmapGraph
     heatmap.configuration.rows.order_source = GruvaeusWainerTreeReorder
     heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
-    put_matrix_names_data!(entries_matrix_fields(heatmap), names, names)
-    put_vector_data!(
+    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), names, names)
+    Core.invokelatest(
+        put_vector_data!,
         Core.invokelatest(
             rows_annotations_colors_vector_fields,
             heatmap,
@@ -103,7 +127,8 @@ function run_workload()::Nothing
         values;
         title = "rows",
     )
-    put_vector_data!(
+    Core.invokelatest(
+        put_vector_data!,
         Core.invokelatest(
             columns_annotations_colors_vector_fields,
             heatmap,
@@ -117,7 +142,7 @@ function run_workload()::Nothing
     # and the rows' when only the columns are clustered differently.
     restyled_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
     reclustered_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
-    show_graph(heatmap)  # NOJET
+    show_graph(heatmap)
     restyled_heatmap.configuration.columns.ticks_angle = 45
     reclustered_heatmap.configuration.columns.linkage = AverageLinkage
     for copied_heatmap in (restyled_heatmap, reclustered_heatmap)
@@ -136,35 +161,64 @@ function run_workload()::Nothing
     end
 
     # A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold.
-    # Python fills the entities of each side (e.g. their hovers), so these views are called dynamically too.
-    masked_heatmap = heatmap_graph(; entries = MatrixValuesData(Float32[1 2 3; 4 5 6; 7 8 10]))
-    put_matrix_names_data!(entries_matrix_fields(masked_heatmap), names, names)
-    put_vector_mask_data!(Core.invokelatest(rows_entities, masked_heatmap), values .> 1)
-    put_vector_data!(Core.invokelatest(columns_entities, masked_heatmap), values; title = "hovers")
-    graph_to_json(masked_heatmap)
-    graph_to_json(masked_heatmap; kind = ScriptedFigure)
+    masked_heatmap = Core.invokelatest(
+        heatmap_graph;
+        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
+    )::HeatmapGraph
+    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, masked_heatmap), names, names)
+    Core.invokelatest(put_vector_mask_data!, Core.invokelatest(rows_entities, masked_heatmap), values .> 1)
+    Core.invokelatest(put_vector_data!, Core.invokelatest(columns_entities, masked_heatmap), values; title = "hovers")
+    Core.invokelatest(graph_to_json, masked_heatmap)
+    Core.invokelatest(graph_to_json, masked_heatmap; kind = ScriptedFigure)
 
-    show_graph(bars_graph(; values = VectorValuesData(values)))
+    show_graph(Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData, values)))
     show_graph(
-        series_bars_graph(;
-            series = [SeriesData(; values = VectorValuesData(values)), SeriesData(; values = VectorValuesData(values))],
-        ),
-    )
-
-    show_graph(line_graph(; x = VectorValuesData(values), y = VectorValuesData(values)))
-    show_graph(lines_graph(; lines = [LineData(; x = VectorValuesData(values), y = VectorValuesData(values))]))
-
-    samples = Float32.(collect(1:20))
-    show_graph(distribution_graph(; distribution = DistributionData(; values = VectorValuesData(samples))))
-    show_graph(
-        distributions_graph(;
-            distributions = [
-                DistributionData(; values = VectorValuesData(samples)),
-                DistributionData(; values = VectorValuesData(samples .* 2)),
+        Core.invokelatest(
+            series_bars_graph;
+            series = [
+                Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, values)),
+                Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, values)),
             ],
         ),
     )
-    stop_kaleido()
+
+    show_graph(
+        Core.invokelatest(
+            line_graph;
+            x = Core.invokelatest(VectorValuesData, values),
+            y = Core.invokelatest(VectorValuesData, values),
+        ),
+    )
+    show_graph(
+        Core.invokelatest(
+            lines_graph;
+            lines = [
+                Core.invokelatest(
+                    LineData;
+                    x = Core.invokelatest(VectorValuesData, values),
+                    y = Core.invokelatest(VectorValuesData, values),
+                ),
+            ],
+        ),
+    )
+
+    samples = Float32.(collect(1:20))
+    show_graph(
+        Core.invokelatest(
+            distribution_graph;
+            distribution = Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, samples)),
+        ),
+    )
+    show_graph(
+        Core.invokelatest(
+            distributions_graph;
+            distributions = [
+                Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, samples)),
+                Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, samples .* 2)),
+            ],
+        ),
+    )
+    Core.invokelatest(stop_kaleido)
     return nothing
 end
 
