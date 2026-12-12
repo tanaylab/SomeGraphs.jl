@@ -31,6 +31,8 @@ using ..Validations
 
 import ..Common.is_categorical_axis
 import ..Common.is_default_axis
+import ..Common.is_default_axis_title
+import ..Common.is_title_only_axis
 import ..Common.sub_graphs_gap
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
@@ -191,8 +193,10 @@ end
     end
 
 Configure a graph for showing a single distribution. The `density_axis` configures the inner density axis (the bin
-counts for a `HistogramDistribution`, the cumulative scale for a `CumulativeDistribution`); it must be left at its
-default for the other styles, which have no meaningful density scale. The `density_axis` can't have a `log_base`, and
+counts for a `HistogramDistribution`, the cumulative scale for a `CumulativeDistribution`). The other styles have no
+meaningful density scale, so their density axis has no ticks, and only its `title` and `title_font` may be specified.
+The density axis is titled by the distribution's `name`, or else by the `density_axis.title`. It can't have a
+`log_base`, and
 its `percent` requires the `distribution.normalize`. The `cumulative_bands` are only used if the
 `distribution.style` is `CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of
 the `distribution.normalize` and `density_axis.scale.percent` settings.
@@ -236,11 +240,11 @@ function Validations.validate(
     validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
     validate_unpositioned_axis(context, "density_axis", configuration.density_axis)
 
-    if configuration.distribution.style ∉ (HistogramDistribution, CumulativeDistribution) &&
-       !is_default_axis(configuration.density_axis)
+    if !(configuration.distribution.style in (HistogramDistribution, CumulativeDistribution)) &&
+       !is_title_only_axis(configuration.density_axis)
         throw(
             ArgumentError(
-                "specified $(location(context)).density_axis\n" *
+                "specified non-title fields of $(location(context)).density_axis\n" *
                 "for $(location(context)).distribution.style: $(configuration.distribution.style)",
             ),
         )
@@ -285,9 +289,10 @@ end
 Configure a graph for showing multiple distributions.
 
 This is similar to [`DistributionGraphConfiguration`](@ref), with additions to deal with having multiple distributions.
-The `density_axis` configures the inner density axis as in the single-distribution graph, except for its `title`. The
-inner density axis is titled by the `density_axis_title` of the data. With separate sub-graphs, the `density_axis.title`
-is a fallback title of the cross-series names axis instead, so it can't be combined with a `series_axis.title`.
+The `density_axis` configures the inner density axis as in the single-distribution graph, except for its title. If the
+distributions are overlaid, the inner density axis is titled by the `density_axis_title` of the data, or else by the
+`density_axis.title`. With separate sub-graphs, the inner density axes have no title, so the `density_axis.title` and
+`title_font` must be left at their defaults.
 
 By default, the distributions are plotted next to each other, each in its own sub-graph (see
 [`SubGraphsConfiguration`](@ref)). If `sub_graphs.separate` is false, overlay the distributions on top of each other;
@@ -350,12 +355,21 @@ function Validations.validate(
     validate_unpositioned_axis(context, "density_axis", configuration.density_axis)
     validate_unpositioned_axis(context, "series_axis", configuration.series_axis)
 
-    if configuration.distribution.style ∉ (HistogramDistribution, CumulativeDistribution) &&
-       !is_default_axis(configuration.density_axis)
+    if !(configuration.distribution.style in (HistogramDistribution, CumulativeDistribution)) &&
+       !is_title_only_axis(configuration.density_axis)
         throw(
             ArgumentError(
-                "specified $(location(context)).density_axis\n" *
+                "specified non-title fields of $(location(context)).density_axis\n" *
                 "for $(location(context)).distribution.style: $(configuration.distribution.style)",
+            ),
+        )
+    end
+
+    if configuration.sub_graphs.separate && !is_default_axis_title(configuration.density_axis)
+        throw(
+            ArgumentError(
+                "specified $(location(context)).density_axis.title or title_font\n" *
+                "with $(location(context)).sub_graphs.separate",
             ),
         )
     end
@@ -385,15 +399,6 @@ function Validations.validate(
             ArgumentError(
                 "specified $(location(context)).series_axis\n" *
                 "for overlay (no $(location(context)).sub_graphs.separate)",
-            ),
-        )
-    end
-
-    if configuration.density_axis.title !== nothing && configuration.series_axis.title !== nothing
-        throw(
-            ArgumentError(
-                "can't specify both $(location(context)).density_axis.title\n" *
-                "and $(location(context)).series_axis.title",
             ),
         )
     end
@@ -1317,7 +1322,11 @@ function distribution_layout(;
                     axis,
                     density_axis;
                     sides_content,
-                    title = distributions_gap === nothing ? graph.data.density_axis_title : nothing,
+                    title = if distributions_gap === nothing
+                        prefer_data(graph.data.density_axis_title, density_axis.title)
+                    else
+                        nothing
+                    end,
                     range = cumulative_range,
                     domain = plotly_sub_graph_domain(sub_graph),
                 )
@@ -1359,7 +1368,7 @@ function distribution_layout(;
                 set_layout_tickless_density_axis!(
                     layout,
                     "$(density_axis_letter)axis";
-                    title = graph.data.distribution.name,
+                    title = prefer_data(graph.data.distribution.name, graph.configuration.density_axis.title),
                     graph.configuration.density_axis.title_font,
                     sides_content,
                 )
@@ -1395,7 +1404,7 @@ function distribution_layout(;
                         "$(density_axis_letter)axis",
                         density_axis;
                         sides_content,
-                        title = graph.data.density_axis_title,
+                        title = prefer_data(graph.data.density_axis_title, density_axis.title),
                         range = density_range,
                         labels_range,
                     )
@@ -1403,7 +1412,7 @@ function distribution_layout(;
                     set_layout_tickless_density_axis!(
                         layout,
                         "$(density_axis_letter)axis";
-                        title = graph.data.density_axis_title,
+                        title = prefer_data(graph.data.density_axis_title, density_axis.title),
                         density_axis.title_font,
                         sides_content,
                     )
@@ -1611,10 +1620,8 @@ function push_series_annotations!(
         end
     end
 
-    series_title = prefer_data(
-        graph.data.series_axis_title,
-        prefer_data(graph.data.density_axis_title, prefer_data(series_axis.title, configuration.density_axis.title)),
-    )
+    series_title =
+        prefer_data(graph.data.series_axis_title, prefer_data(graph.data.density_axis_title, series_axis.title))
     names_widths = Float32[]
     names_positions = Float32[]
     if series_axis.show_ticks

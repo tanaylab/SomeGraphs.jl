@@ -375,9 +375,9 @@ nested_test("distribution") do
         end
 
         nested_test("~density_axis") do
-            graph.configuration.density_axis.show_ticks = false
+            graph.configuration.density_axis.ticks_font.size = 20
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis
+                               ArgumentError: specified non-title fields of graph.configuration.density_axis
                                for graph.configuration.distribution.style: CurveDistribution
                                """) graph.fig
         end
@@ -481,6 +481,14 @@ nested_test("distribution") do
     nested_test("name") do
         graph.data.distribution.name = "Foo"
         test_html(graph, "distribution.name.html")
+        return nothing
+    end
+
+    # Without a name, the density axis is titled by the `density_axis.title`, in its `title_font`, even with no ticks.
+    nested_test("density_axis_title") do
+        graph.configuration.density_axis.title = "Density"
+        graph.configuration.density_axis.title_font.size = 20
+        test_html(graph, "distribution.density_axis_title.html")
         return nothing
     end
 
@@ -690,6 +698,15 @@ nested_test("distributions") do
         end
     end
 
+    # Overlaid, the inner density axis is titled by the `density_axis.title` when the data gives it no title.
+    nested_test("density_axis_title") do
+        graph.configuration.sub_graphs.separate = false
+        graph.configuration.distribution.style = HistogramDistribution
+        graph.configuration.density_axis.title = "Density"
+        test_html(graph, "distributions.density_axis_title.html")
+        return nothing
+    end
+
     nested_test("!shown") do
         graph.data.distributions[1].name = "Foo"
         graph.data.distributions[2].name = "Bar"
@@ -700,9 +717,9 @@ nested_test("distributions") do
 
     nested_test("invalid") do
         nested_test("~density_axis") do
-            graph.configuration.density_axis.show_ticks = false
+            graph.configuration.density_axis.ticks_font.size = 20
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis
+                               ArgumentError: specified non-title fields of graph.configuration.density_axis
                                for graph.configuration.distribution.style: CurveDistribution
                                """) graph.fig
         end
@@ -823,13 +840,12 @@ nested_test("distributions") do
             return nothing
         end
 
-        nested_test("~both_axis_titles") do
+        nested_test("~density_axis_title") do
             graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.title = "Density"
-            graph.configuration.series_axis.title = "Series"
+            graph.configuration.density_axis.title_font.size = 20
             @test_throws chomp("""
-                               ArgumentError: can't specify both graph.configuration.density_axis.title
-                               and graph.configuration.series_axis.title
+                               ArgumentError: specified graph.configuration.density_axis.title or title_font
+                               with graph.configuration.sub_graphs.separate
                                """) graph.fig
         end
 

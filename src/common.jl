@@ -2406,23 +2406,33 @@ function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
 end
 
 # Whether an axis configuration only uses the fields that apply to a categorical (cross-series names) axis, namely
-# `show_ticks`, `ticks_angle`, `ticks_font`, `title` and `title_font`; the `scale`, `show_grid` and `grid_color` must
-# be left at their defaults.
+# `show_ticks`, `ticks_angle`, `ticks_font`, `title` and `title_font`; the `scale` (with its `ticks_digits`),
+# `show_grid` and `grid_color` must be left at their defaults.
 function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
     return is_default_scale(axis_configuration.scale) &&
+           axis_configuration.scale.ticks_digits === nothing &&
            axis_configuration.show_grid &&
            axis_configuration.grid_color == "lightgrey"
 end
 
-# Whether an axis configuration is left at its defaults (other than its `position`, which is validated on its own).
-function is_default_axis(axis_configuration::AxisConfiguration)::Bool
-    default_axis_configuration = AxisConfiguration()
+# Whether an axis configuration only uses the fields of its title, namely `title` and `title_font`; the rest must be
+# left at their defaults (other than its `position`, which is validated on its own).
+function is_title_only_axis(axis_configuration::AxisConfiguration)::Bool
     return is_categorical_axis(axis_configuration) &&
            axis_configuration.show_ticks &&
            axis_configuration.ticks_angle === nothing &&
-           is_default_font(axis_configuration.ticks_font, default_axis_configuration.ticks_font) &&
-           axis_configuration.title === nothing &&
-           is_default_font(axis_configuration.title_font, default_axis_configuration.title_font)
+           is_default_font(axis_configuration.ticks_font, AxisConfiguration().ticks_font)
+end
+
+# Whether the title of an axis configuration (its `title` and `title_font`) is left at its defaults.
+function is_default_axis_title(axis_configuration::AxisConfiguration)::Bool
+    return axis_configuration.title === nothing &&
+           is_default_font(axis_configuration.title_font, AxisConfiguration().title_font)
+end
+
+# Whether an axis configuration is left at its defaults (other than its `position`, which is validated on its own).
+function is_default_axis(axis_configuration::AxisConfiguration)::Bool
+    return is_title_only_axis(axis_configuration) && is_default_axis_title(axis_configuration)
 end
 
 # Validate that the `axis_configuration` of a `field` of a graph whose axes aren't positioned is left at `EdgePosition`.
