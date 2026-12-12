@@ -2671,15 +2671,18 @@ function hash_content!(context::SHA.SHA2_256_CTX, ::Function)::Nothing
     return nothing
 end
 
-# An array of plain bits (e.g. `Float32` values) is hashed by its bytes, with no copy.
+# An array of plain bits (e.g. `Float32` values) is hashed by its bytes, whatever the type of the array (e.g. a
+# `PyArray`). It is copied only if it isn't an `Array`. Strings are hashed by their text, even if they are plain bits.
 function hash_content!(context::SHA.SHA2_256_CTX, array::AbstractArray)::Nothing
     SHA.update!(context, (UInt8('a'),))
     hash_content!(context, ndims(array))
     for axis_length in size(array)
         hash_content!(context, axis_length)
     end
-    if array isa Array && isbitstype(eltype(array))
-        SHA.update!(context, reinterpret(UInt8, vec(array)))
+    element_type = eltype(array)
+    if isbitstype(element_type) && !(element_type <: AbstractString)
+        bits_array = array isa Array ? array : collect(array)
+        SHA.update!(context, reinterpret(UInt8, vec(bits_array)))
     else
         for element in array
             hash_content!(context, element)

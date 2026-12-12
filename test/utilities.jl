@@ -12,6 +12,24 @@ function test_same_values(
     end
 end
 
+# A string of 3 ASCII characters held as plain bits, like the strings which Python passes (`PythonCall`'s
+# `StaticString`).
+struct BitsString <: AbstractString
+    code_units::NTuple{3, UInt8}
+end
+
+function BitsString(text::String)::BitsString
+    return BitsString(Tuple(codeunits(text)))
+end
+
+function Base.iterate(text::BitsString, index::Integer = 1)::Maybe{Tuple{Char, Int}}
+    if index > 3
+        return nothing
+    else
+        return (Char(text.code_units[index]), index + 1)
+    end
+end
+
 nested_test("utilities") do
     nested_test("plotly_figure") do
         figure = plotly_figure(SomeGraphs.Utilities.scatter(; x = [1, 2]), SomeGraphs.Utilities.Layout())
@@ -54,6 +72,17 @@ nested_test("utilities") do
             graph = points()
             @test graph_to_figure(graph; kind = ScriptedFigure).layout[:uirevision] == revision(graph)
             @test get(graph_to_figure(graph; kind = StaticFigure).layout, :uirevision, nothing) === nothing
+        end
+
+        # The revision doesn't depend on the type of the array which holds the values (e.g. a `PyArray` or a view).
+        nested_test("types") do
+            @test revision(points(; xs = view(Float32[0, 1, 2, 3], 2:4))) == revision(points())
+
+            names = bars_graph(; values = VectorValuesData(Float32[1, 2]))
+            names.data.bars.names = ["Foo", "Bar"]
+            bits_names = bars_graph(; values = VectorValuesData(Float32[1, 2]))
+            bits_names.data.bars.names = [BitsString("Foo"), BitsString("Bar")]
+            @test revision(bits_names) == revision(names)
         end
 
         nested_test("bars") do
