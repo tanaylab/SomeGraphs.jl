@@ -3007,6 +3007,13 @@ nested_test("lines") do
             test_html(graph, "lines.hovers.both.html")
             return nothing
         end
+
+        nested_test("repeated") do
+            graph.data.lines[1].points.hover_lines = [[index == 1 ? "Foo" : "A: $(index)" for index in 1:11]]
+            graph.data.lines[1].hover = "Foo"
+            test_html(graph, "lines.hovers.repeated.html")
+            return nothing
+        end
     end
 
     nested_test("mask") do
