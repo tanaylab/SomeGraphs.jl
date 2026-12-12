@@ -75,6 +75,7 @@ import ..Utilities.dict_value
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
 import ..Utilities.layout_meta
+import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_item
 import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
@@ -286,8 +287,10 @@ keeps it by widening the range of an axis without an explicit range (only its co
 else by shrinking the plot area along an axis with an explicit range (wasting space to the left, or at the bottom). If
 both axes have explicit ranges and the figure's `size` gives both a width and a height, the plot area is laid out at its
 final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. An HTML page
-of the graph (see [`graph_to_html`](@ref)) does the same whatever its width. Like `diagonal_bands`, this requires both
-axes to have the same `log_base` and `percent`.
+of the graph (see [`graph_to_html`](@ref)) does the same whatever its width. With explicit ranges on both axes, the
+part of the plot area which the data is drawn in must be at least the `minimal_net_data_size` (see
+[`FigureConfiguration`](@ref)). Like `diagonal_bands`, `same_scale` requires both axes to have the same `log_base` and
+`percent`.
 
 A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
 place.
@@ -3361,6 +3364,36 @@ function used_data_rectangle(
         top = data.top + round(Int, (1 - y_domain[2]) * data.height),
         width = round(Int, (x_domain[2] - x_domain[1]) * data.width),
         height = round(Int, (y_domain[2] - y_domain[1]) * data.height),
+    )
+end
+
+# The least net data area of a scatter graph. With the `same_scale` and explicit ranges on both axes, the data is drawn
+# in the part of the data area whose sides have the ratio of the axes' spans (see `fit_same_scale_domains!`). Then one
+# side of the configured `minimal_net_data_size` grows, so that both sides of this part are at least as large.
+function least_net_data_size(graph::Union{PointsGraph, LineGraph, LinesGraph})::PixelSize
+    configuration = graph.configuration
+    minimal_net_data_size = configuration.figure.minimal_net_data_size
+    x_scale = configuration.x_axis.scale
+    y_scale = configuration.y_axis.scale
+    x_minimum = x_scale.minimum
+    x_maximum = x_scale.maximum
+    y_minimum = y_scale.minimum
+    y_maximum = y_scale.maximum
+    if !configuration.same_scale ||
+       x_minimum === nothing ||
+       x_maximum === nothing ||
+       y_minimum === nothing ||
+       y_maximum === nothing
+        return minimal_net_data_size
+    end
+
+    x_span =
+        abs(scale_axis_value(x_scale, x_maximum; clamp = false) - scale_axis_value(x_scale, x_minimum; clamp = false))
+    y_span =
+        abs(scale_axis_value(y_scale, y_maximum; clamp = false) - scale_axis_value(y_scale, y_minimum; clamp = false))
+    return PixelSize(
+        max(minimal_net_data_size.width, ceil(Int, minimal_net_data_size.height * x_span / y_span)),
+        max(minimal_net_data_size.height, ceil(Int, minimal_net_data_size.width * y_span / x_span)),
     )
 end
 

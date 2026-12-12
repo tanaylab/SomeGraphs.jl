@@ -1090,7 +1090,8 @@ margins, the plot's area they leave, and within it the data area, beside the ann
     [`graph_to_image`](@ref) and [`graph_to_html`](@ref)).
   - `net_data` is the size of the net data area, which is the data area less these gaps.
   - `minimal` is the size of the smallest figure whose net data area is large enough (see the `minimal_net_data_size`
-    of [`FigureConfiguration`](@ref), and the `max_entries_per_pixel` of the sides of a heatmap).
+    of [`FigureConfiguration`](@ref), the `max_entries_per_pixel` of the sides of a heatmap, and the `same_scale` of a
+    scatter graph).
 
 Access it through the graph's `sizes`. Every figure of the graph refreshes it, and asking for it first makes the figure.
 """
@@ -1189,8 +1190,10 @@ legends follow the plot's height when an interactive graph is resized. When the 
 are computed for Plotly's default height (450 pixels).
 
 A size too small for the graph's content is an error. The net data area (see [`GraphSizes`](@ref)) must be at least
-the `minimal_net_data_size`, and a side of a heatmap must not have more than its `max_entries_per_pixel`. A size which
-isn't specified is Plotly's default size (700 by 450 pixels), grown if needed to fit.
+the `minimal_net_data_size`, and a side of a heatmap must not have more than its `max_entries_per_pixel`. A scatter
+graph with the `same_scale` and explicit ranges on both axes draws its data in a part of the net data area, whose
+sides have the ratio of the axes' spans. This part must also be at least the `minimal_net_data_size`. A size
+which isn't specified is Plotly's default size (700 by 450 pixels), grown if needed to fit.
 
 The `final_sizes` holds the sizes of the graph's last figure (see [`GraphSizes`](@ref)). Every figure refreshes it;
 access it through the graph's `sizes`.

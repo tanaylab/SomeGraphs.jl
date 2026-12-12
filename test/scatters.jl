@@ -1428,6 +1428,30 @@ nested_test("points") do
             return nothing
         end
 
+        # The part of the data area which the data is drawn in is at least the `minimal_net_data_size`. With a span of
+        # X ten times that of Y, the data area must be at least 1000 by 100 pixels.
+        nested_test("minimal") do
+            graph.configuration.x_axis.scale.minimum = 0
+            graph.configuration.x_axis.scale.maximum = 100
+            graph.configuration.y_axis.scale.minimum = 0
+            graph.configuration.y_axis.scale.maximum = 10
+
+            nested_test("()") do
+                graph_to_figure(graph; kind = StaticFigure)
+                sizes = graph.sizes
+                @test sizes.used_data.width >= 1000
+                @test sizes.used_data.height >= 100
+                @test sizes.minimal.width >= 1000
+                return nothing
+            end
+
+            nested_test("~sized") do
+                graph.configuration.figure.size.width = 900
+                @test_throws "ArgumentError: too low graph.configuration.figure.size.width: 900" graph_to_figure(graph)
+                return nothing
+            end
+        end
+
         # The titles of positioned axes follow the plot area laid out at its final size.
         nested_test("titles") do
             graph.configuration.x_axis.scale.minimum = 0
