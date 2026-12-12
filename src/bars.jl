@@ -20,13 +20,14 @@ using ..Validations
 
 using PlotlyBase
 
+import ..Common.AxisFacts
+import ..Common.NOT_POSITIONED_REASON
 import ..Common.categorical_colors_dict
-import ..Common.is_categorical_axis
 import ..Common.sub_graphs_gap
+import ..Common.validate_axis_fields
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
-import ..Common.validate_unpositioned_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -38,6 +39,7 @@ import ..Utilities.add_labels!
 import ..Utilities.add_pixel_patch!
 import ..Utilities.add_pixel_scalar!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
+import ..Utilities.annotation_stack_position
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
@@ -105,14 +107,15 @@ automatically by Plotly), in combination with the data bar colors (if any). A ba
 `legend` can only be shown for continuous colors (in a color scale). The `annotations` are the sizes of the
 annotations shown next to the bars, and the `annotations_font` is the font of their titles.
 
-The `bar_axis` shows the names of the bars. Only its `show_ticks`, `ticks_angle`, `title` and `position` apply, as the
-rest have no meaning for an axis of names. The names are always at the plot's edge. Its `position` (see
-[`AxisPosition`](@ref)) draws a line across the bars: by default (`ZeroPosition`) at the zero of the values, which is
-where a bar is measured from. Then the `value_axis` always shows zero, however far from it the values are, so the bars
-show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or `maximum`) overrides
-this. A log scale never reaches zero, so there a bar is measured from the smallest value shown, and the line is drawn
-there. A `MinimumPosition` draws the line at the plot's edge, under the bars, and an `EdgePosition` draws none. A
-`ValuePosition` isn't supported. The `value_axis` isn't positioned, so it must keep its default `EdgePosition`.
+The `bar_axis` shows the names of the bars. It isn't numeric, so its `scale`, `show_grid` and `grid_color` have no
+effect, and specifying them is an error (see [`is_relevant_field`](@ref)). The names are always at the plot's edge. Its
+`position` (see [`AxisPosition`](@ref)) draws a line across the bars: by default (`ZeroPosition`) at the zero of the
+values, which is where a bar is measured from. Then the `value_axis` always shows zero, however far from it the values
+are, so the bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or
+`maximum`) overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown, and
+the line is drawn there. A `MinimumPosition` draws the line at the plot's edge, under the bars, and an `EdgePosition`
+draws none. A `ValuePosition` isn't supported. The `value_axis` isn't positioned, so its `position` and `position_value`
+have no effect.
 """
 @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -131,30 +134,38 @@ function Common.visit_graph_parts(visitor::Function, part::BarsGraphConfiguratio
     return nothing
 end
 
-# The bar axis shows the names of the bars, so only the fields that apply to an axis of names may be specified.
-function validate_bar_axis(context::ValidationContext, bar_axis::AxisConfiguration)::Nothing
-    validate_field(context, "bar_axis", bar_axis)
+function Common.axis_facts(::BarsGraphConfiguration, axis_field::Symbol)::AxisFacts
+    return bars_axis_facts(axis_field)
+end
 
-    if !is_categorical_axis(bar_axis)
-        throw(
-            ArgumentError(
-                "specified numeric or grid fields of $(location(context)).bar_axis\n" *
-                "(only show_ticks, ticks_angle, title and position apply to the names of the bars)",
-            ),
-        )
+# The facts of an axis of a bars graph: the value axis isn't positioned, and the bar axis shows the names of the bars.
+function bars_axis_facts(axis_field::Symbol)::AxisFacts
+    if axis_field == :value_axis
+        return AxisFacts(; not_positioned_reason = NOT_POSITIONED_REASON)
+    else
+        @assert axis_field == :bar_axis
+        return AxisFacts(; not_numeric_reason = "for the names of the bars")
     end
-    if bar_axis.position == ValuePosition
+end
+
+# Validate the axes of a bars graph's `configuration` (a `BarsGraphConfiguration` or a `SeriesBarsGraphConfiguration`).
+# The bar axis shows the names of the bars, so it can't be at a value.
+function validate_bars_axes(context::ValidationContext, configuration::AbstractGraphConfiguration)::Nothing
+    validate_field(context, "value_axis", configuration.value_axis)
+    validate_axis_fields(context, configuration, "value_axis")
+
+    validate_field(context, "bar_axis", configuration.bar_axis)
+    if configuration.bar_axis.position == ValuePosition
         throw(ArgumentError("unsupported $(location(context)).bar_axis.position: ValuePosition"))
     end
+    validate_axis_fields(context, configuration, "bar_axis")
 
     return nothing
 end
 
 function Validations.validate(context::ValidationContext, configuration::BarsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
-    validate_field(context, "value_axis", configuration.value_axis)
-    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
-    validate_bar_axis(context, configuration.bar_axis)
+    validate_bars_axes(context, configuration)
     validate_field(context, "value_bands", configuration.value_bands)
     validate_field(context, "colors", configuration.colors)
     validate_field(context, "bars", configuration.bars)
@@ -493,11 +504,13 @@ function Common.visit_graph_parts(visitor::Function, part::SeriesBarsGraphConfig
     return nothing
 end
 
+function Common.axis_facts(::SeriesBarsGraphConfiguration, axis_field::Symbol)::AxisFacts
+    return bars_axis_facts(axis_field)
+end
+
 function Validations.validate(context::ValidationContext, configuration::SeriesBarsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
-    validate_field(context, "value_axis", configuration.value_axis)
-    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
-    validate_bar_axis(context, configuration.bar_axis)
+    validate_bars_axes(context, configuration)
     validate_field(context, "bars", configuration.bars)
     validate_field(context, "annotations", configuration.annotations)
     validate_field(context, "annotations_font", configuration.annotations_font)
@@ -1004,8 +1017,10 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
         if title !== nothing
             width = text_width(title, annotations_font)
             # This is how far the data starts from the middle of the annotation's strip, before any extra gap.
+            stack_position =
+                annotation_stack_position(; annotation_index, n_annotations, is_vertical = is_vertical_axis)
             distance =
-                (n_annotations - annotation_index + 1) * (annotation_size.size + annotation_size.gap) -
+                (n_annotations - stack_position + 1) * (annotation_size.size + annotation_size.gap) -
                 annotation_size.size / 2
             if is_straight
                 extent = rotated_label_extent(; width, height = font_size, screen_angle, is_vertical_axis)

@@ -58,8 +58,8 @@ nested_test("bars") do
         nested_test("~bar_axis") do
             graph.configuration.bar_axis.scale.percent = true
             @test_throws chomp("""
-                               ArgumentError: specified numeric or grid fields of graph.configuration.bar_axis
-                               (only show_ticks, ticks_angle, title and position apply to the names of the bars)
+                               ArgumentError: no effect for specified graph.configuration.bar_axis.scale.percent
+                               for the names of the bars
                                """) validate(ValidationContext(["graph"]), graph)
         end
 
@@ -75,7 +75,7 @@ nested_test("bars") do
         nested_test("~value_axis_position") do
             graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.position
+                               ArgumentError: no effect for specified graph.configuration.value_axis.position
                                for an axis which isn't positioned
                                """) validate(ValidationContext(["graph"]), graph)
         end
@@ -591,6 +591,16 @@ nested_test("bars") do
                         test_html(graph, "bars.$(orientation_name).both.is_shown.html")
                         return nothing
                     end
+
+                    # The data is moved away from the annotations far enough for the long title of the first one, which
+                    # runs along the value axis, to clear the tick labels. Along a vertical axis this annotation is next
+                    # to the data, and along a horizontal one it is the farthest from it.
+                    nested_test("long_title") do
+                        graph.configuration.value_axis.ticks_angle = 0
+                        graph.data.annotations[1].values.title = "a much longer score"
+                        test_html(graph, "bars.$(orientation_name).both.long_title.html")
+                        return nothing
+                    end
                 end
             end
         end
@@ -770,7 +780,7 @@ nested_test("series_bars") do
         nested_test("~value_axis_position") do
             graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.position
+                               ArgumentError: no effect for specified graph.configuration.value_axis.position
                                for an axis which isn't positioned
                                """) validate(ValidationContext(["graph"]), graph)
         end

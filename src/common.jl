@@ -81,6 +81,8 @@ export graph_to_figure
 export graph_to_html
 export graph_to_image
 export graph_to_json
+export is_relevant_field
+export is_specified_field
 export log_hover_format
 export number_format
 export percent_format
@@ -1440,8 +1442,10 @@ points at the ends of the range aren't clipped: they extend past the plot's bord
 The `position` is where the line of the axis is drawn, with its ticks and their labels, across the other axis (see
 [`AxisPosition`](@ref)); the `position_value` is given only with `ValuePosition`, in the other axis' values. The title
 of a positioned axis stays at the edge of the plot. Only the axes of points, line and lines graphs are positioned, at
-the minimum of the other axis by default, and the bar axis of bars graphs, at zero by default. The position of every
-other axis must be left at its default of `EdgePosition`. Each graph configuration says whether its axes are positioned.
+the minimum of the other axis by default, and the bar axis of bars graphs, at zero by default. Each graph configuration
+says whether its axes are positioned. A field of an axis which the graph doesn't draw (e.g., the `position` of an axis
+which isn't positioned, or the `ticks_font` if the `show_ticks` isn't set) has no effect, and specifying it is an error
+(see [`is_relevant_field`](@ref)).
 
 The `show_ticks` and the `show_grid` (the lines across the plot at the ticks) can be disabled, for a cleaner (though
 less informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the
@@ -2405,44 +2409,140 @@ function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
            !scale_configuration.percent
 end
 
-# Whether an axis configuration only uses the fields that apply to a categorical (cross-series names) axis, namely
-# `show_ticks`, `ticks_angle`, `ticks_font`, `title` and `title_font`; the `scale` (with its `ticks_digits`),
-# `show_grid` and `grid_color` must be left at their defaults.
-function is_categorical_axis(axis_configuration::AxisConfiguration)::Bool
-    return is_default_scale(axis_configuration.scale) &&
-           axis_configuration.scale.ticks_digits === nothing &&
-           axis_configuration.show_grid &&
-           axis_configuration.grid_color == "lightgrey"
+# What a graph draws of one of its axes. Each fact holds unless the reason it doesn't is given: whether the axis has a
+# title, whether it has ticks, whether it is numeric (has a scale and a grid), and whether it is positioned.
+@kwdef struct AxisFacts
+    no_title_reason::Maybe{String} = nothing
+    no_ticks_reason::Maybe{String} = nothing
+    not_numeric_reason::Maybe{String} = nothing
+    not_positioned_reason::Maybe{String} = nothing
 end
 
-# Whether an axis configuration only uses the fields of its title, namely `title` and `title_font`; the rest must be
-# left at their defaults (other than its `position`, which is validated on its own).
-function is_title_only_axis(axis_configuration::AxisConfiguration)::Bool
-    return is_categorical_axis(axis_configuration) &&
-           axis_configuration.show_ticks &&
-           axis_configuration.ticks_angle === nothing &&
-           is_default_font(axis_configuration.ticks_font, AxisConfiguration().ticks_font)
+const NOT_POSITIONED_REASON = "for an axis which isn't positioned"
+
+# The facts of the axis at the `axis_field` of a graph's `configuration`. Every fact holds unless the kind of graph says
+# otherwise.
+function axis_facts(::AbstractGraphConfiguration, ::Symbol)::AxisFacts
+    return AxisFacts()
 end
 
-# Whether the title of an axis configuration (its `title` and `title_font`) is left at its defaults.
-function is_default_axis_title(axis_configuration::AxisConfiguration)::Bool
-    return axis_configuration.title === nothing &&
-           is_default_font(axis_configuration.title_font, AxisConfiguration().title_font)
+# The paths of the leaf fields of a type, in declaration order. The fields of a field of a validated type are leaves
+# under its path. This only runs when the package is precompiled, to compute `AXIS_FIELD_PATHS`.
+function leaf_field_paths(type::Type)::Vector{String}  # NOT COMPILED
+    paths = String[]
+    for (field, field_type) in zip(fieldnames(type), fieldtypes(type))
+        if field_type <: Validated
+            append!(paths, String["$(field).$(path)" for path in leaf_field_paths(field_type)])
+        else
+            push!(paths, String(field))
+        end
+    end
+    return paths
 end
 
-# Whether an axis configuration is left at its defaults (other than its `position`, which is validated on its own).
-function is_default_axis(axis_configuration::AxisConfiguration)::Bool
-    return is_title_only_axis(axis_configuration) && is_default_axis_title(axis_configuration)
+const AXIS_FIELD_PATHS = leaf_field_paths(AxisConfiguration)
+
+# The value of the field at the dotted `path` in a `value`.
+function field_value(value::Any, path::AbstractString)::Any
+    for field in split(path, ".")
+        value = getfield(value, Symbol(field))
+    end
+    return value
 end
 
-# Validate that the `axis_configuration` of a `field` of a graph whose axes aren't positioned is left at `EdgePosition`.
-function validate_unpositioned_axis(
+# The first of the `reasons` which is given (not `nothing`).
+function first_reason(reasons::Maybe{String}...)::Maybe{String}
+    for reason in reasons
+        if reason !== nothing
+            return reason
+        end
+    end
+    return nothing
+end
+
+"""
+    is_specified_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+
+Whether the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of a graph's `configuration` is specified.
+That is, whether it differs from the same field of the default configuration of the same kind of graph.
+"""
+function is_specified_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+    return !isequal(field_value(configuration, path), field_value(typeof(configuration)(), path))
+end
+
+"""
+    is_relevant_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+
+Whether the graph draws the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of its `configuration`.
+Specifying a field which isn't relevant is an error. Only the leaf fields of the axes are checked; any other field is
+relevant.
+
+Each kind of graph says, for each of its axes, whether it has a title, whether it has ticks, whether it is numeric, and
+whether it is positioned. The `scale` fields are relevant for a numeric axis. So are its `show_grid`, and its
+`grid_color` if the `show_grid` is set. The `show_ticks` is relevant for an axis with ticks. If it is set, so are the
+`ticks_angle` and the `ticks_font`, and the `scale.ticks_digits` of a numeric axis. The `position` and `position_value`
+are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a title.
+"""
+function is_relevant_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+    return irrelevant_field_reason(configuration, path) === nothing
+end
+
+# Why the graph doesn't draw the field at the `path` of its `configuration` (see `is_relevant_field`), or `nothing` if
+# it does.
+function irrelevant_field_reason(configuration::AbstractGraphConfiguration, path::AbstractString)::Maybe{String}
+    parts = split(path, "."; limit = 2)
+    axis_field = Symbol(parts[1])
+    if length(parts) < 2 ||
+       !hasfield(typeof(configuration), axis_field) ||
+       fieldtype(typeof(configuration), axis_field) != AxisConfiguration
+        return nothing
+    end
+    axis_path = parts[2]
+    axis_configuration = getfield(configuration, axis_field)::AxisConfiguration
+
+    facts = axis_facts(configuration, axis_field)
+    hidden_ticks_reason =
+        axis_configuration.show_ticks ? nothing : "for graph.configuration.$(axis_field).show_ticks: false"
+    hidden_grid_reason =
+        axis_configuration.show_grid ? nothing : "for graph.configuration.$(axis_field).show_grid: false"
+
+    if axis_path == "scale.ticks_digits"
+        return first_reason(facts.no_ticks_reason, hidden_ticks_reason, facts.not_numeric_reason)
+    elseif startswith(axis_path, "scale.")
+        return facts.not_numeric_reason
+    elseif axis_path in ("position", "position_value")
+        return facts.not_positioned_reason
+    elseif axis_path == "show_ticks"
+        return facts.no_ticks_reason
+    elseif axis_path == "ticks_angle" || startswith(axis_path, "ticks_font.")
+        return first_reason(facts.no_ticks_reason, hidden_ticks_reason)
+    elseif axis_path == "show_grid"
+        return facts.not_numeric_reason
+    elseif axis_path == "grid_color"
+        return first_reason(facts.not_numeric_reason, hidden_grid_reason)
+    elseif axis_path == "title" || startswith(axis_path, "title_font.")
+        return facts.no_title_reason
+    else
+        throw(ArgumentError("not a leaf field of an axis: $(path)"))
+    end
+end
+
+# Validate that each specified field of the axis at the `axis_field` of a graph's `configuration` is relevant (see
+# `is_relevant_field`), in the order of the fields. This is done after the rules of the axis's values.
+function validate_axis_fields(
     context::ValidationContext,
-    field::AbstractString,
-    axis_configuration::AxisConfiguration,
+    configuration::AbstractGraphConfiguration,
+    axis_field::AbstractString,
 )::Nothing
-    if axis_configuration.position != EdgePosition
-        throw(ArgumentError("specified $(location(context)).$(field).position\nfor an axis which isn't positioned"))
+    default_configuration = typeof(configuration)()
+    for axis_path in AXIS_FIELD_PATHS
+        path = "$(axis_field).$(axis_path)"
+        if !isequal(field_value(configuration, path), field_value(default_configuration, path))
+            reason = irrelevant_field_reason(configuration, path)
+            if reason !== nothing
+                throw(ArgumentError("no effect for specified $(location(context)).$(path)\n$(reason)"))
+            end
+        end
     end
     return nothing
 end

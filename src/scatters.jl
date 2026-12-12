@@ -59,6 +59,7 @@ import ..Common.SOME_GRAPHS_AXIS_LINES_KEY
 import ..Common.SOME_GRAPHS_LABELS_KEY
 import ..Common.categorical_colors_dict
 import ..Common.ensure_cached_scale
+import ..Common.validate_axis_fields
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
@@ -336,7 +337,9 @@ end
 function Validations.validate(context::ValidationContext, configuration::PointsGraphConfiguration)::Nothing
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "x_axis", configuration.x_axis)
+    validate_axis_fields(context, configuration, "x_axis")
     validate_field(context, "y_axis", configuration.y_axis)
+    validate_axis_fields(context, configuration, "y_axis")
     validate_field(context, "points", configuration.points)
     validate_field(context, "labels", configuration.labels)
     validate_field(context, "borders", configuration.borders)
@@ -2304,7 +2307,9 @@ function Validations.validate(
 )::Nothing
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "x_axis", configuration.x_axis)
+    validate_axis_fields(context, configuration, "x_axis")
     validate_field(context, "y_axis", configuration.y_axis)
+    validate_axis_fields(context, configuration, "y_axis")
     validate_field(context, "line", configuration.line)
     if configuration isa LinesGraphConfiguration
         validate_field(context, "legend", configuration.legend)

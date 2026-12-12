@@ -377,7 +377,7 @@ nested_test("distribution") do
         nested_test("~density_axis") do
             graph.configuration.density_axis.ticks_font.size = 20
             @test_throws chomp("""
-                               ArgumentError: specified non-title fields of graph.configuration.density_axis
+                               ArgumentError: no effect for specified graph.configuration.density_axis.ticks_font.size
                                for graph.configuration.distribution.style: CurveDistribution
                                """) graph.fig
         end
@@ -385,7 +385,7 @@ nested_test("distribution") do
         nested_test("~value_axis_position") do
             graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.position
+                               ArgumentError: no effect for specified graph.configuration.value_axis.position
                                for an axis which isn't positioned
                                """) graph.fig
         end
@@ -394,7 +394,7 @@ nested_test("distribution") do
             graph.configuration.distribution.style = CumulativeDistribution
             graph.configuration.density_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.position
+                               ArgumentError: no effect for specified graph.configuration.density_axis.position
                                for an axis which isn't positioned
                                """) graph.fig
         end
@@ -707,6 +707,34 @@ nested_test("distributions") do
         return nothing
     end
 
+    # Which fields of the configuration are specified (differ from their defaults), and which have an effect.
+    nested_test("relevant_fields") do
+        configuration = graph.configuration
+        configuration.distribution.style = CurveDistribution
+
+        @test !is_specified_field(configuration, "series_axis.ticks_angle")
+        configuration.series_axis.ticks_angle = 45
+        @test is_specified_field(configuration, "series_axis.ticks_angle")
+
+        @test is_relevant_field(configuration, "series_axis.ticks_angle")
+        @test !is_relevant_field(configuration, "series_axis.scale.percent")
+        @test is_relevant_field(configuration, "value_axis.show_grid")
+        @test !is_relevant_field(configuration, "value_axis.position")
+        @test !is_relevant_field(configuration, "density_axis.scale.ticks_digits")
+        @test !is_relevant_field(configuration, "density_axis.title")
+        @test is_relevant_field(configuration, "figure.margins.left")
+
+        configuration.sub_graphs.separate = false
+        @test !is_relevant_field(configuration, "series_axis.ticks_angle")
+        @test is_relevant_field(configuration, "density_axis.title")
+
+        @test_throws "ArgumentError: not a leaf field of an axis: density_axis.ticks_font" is_relevant_field(
+            configuration,
+            "density_axis.ticks_font",
+        )
+        return nothing
+    end
+
     nested_test("!shown") do
         graph.data.distributions[1].name = "Foo"
         graph.data.distributions[2].name = "Bar"
@@ -719,7 +747,7 @@ nested_test("distributions") do
         nested_test("~density_axis") do
             graph.configuration.density_axis.ticks_font.size = 20
             @test_throws chomp("""
-                               ArgumentError: specified non-title fields of graph.configuration.density_axis
+                               ArgumentError: no effect for specified graph.configuration.density_axis.ticks_font.size
                                for graph.configuration.distribution.style: CurveDistribution
                                """) graph.fig
         end
@@ -727,7 +755,7 @@ nested_test("distributions") do
         nested_test("~value_axis_position") do
             graph.configuration.value_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.value_axis.position
+                               ArgumentError: no effect for specified graph.configuration.value_axis.position
                                for an axis which isn't positioned
                                """) graph.fig
         end
@@ -736,7 +764,7 @@ nested_test("distributions") do
             graph.configuration.distribution.style = CumulativeDistribution
             graph.configuration.density_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.position
+                               ArgumentError: no effect for specified graph.configuration.density_axis.position
                                for an axis which isn't positioned
                                """) graph.fig
         end
@@ -744,7 +772,7 @@ nested_test("distributions") do
         nested_test("~series_axis_position") do
             graph.configuration.series_axis.position = MinimumPosition
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.series_axis.position
+                               ArgumentError: no effect for specified graph.configuration.series_axis.position
                                for an axis which isn't positioned
                                """) graph.fig
         end
@@ -806,16 +834,16 @@ nested_test("distributions") do
         nested_test("~series_axis_numeric") do
             graph.configuration.series_axis.scale.percent = true
             @test_throws chomp("""
-                               ArgumentError: specified numeric or grid fields of graph.configuration.series_axis
-                               (only show_ticks, ticks_angle and title apply to the cross-series names)
+                               ArgumentError: no effect for specified graph.configuration.series_axis.scale.percent
+                               for the cross-series names
                                """) graph.fig
         end
 
         nested_test("~series_axis_grid") do
             graph.configuration.series_axis.show_grid = false
             @test_throws chomp("""
-                               ArgumentError: specified numeric or grid fields of graph.configuration.series_axis
-                               (only show_ticks, ticks_angle and title apply to the cross-series names)
+                               ArgumentError: no effect for specified graph.configuration.series_axis.show_grid
+                               for the cross-series names
                                """) graph.fig
         end
 
@@ -823,7 +851,7 @@ nested_test("distributions") do
             graph.configuration.sub_graphs.separate = false
             graph.configuration.series_axis.ticks_angle = 45
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.series_axis
+                               ArgumentError: no effect for specified graph.configuration.series_axis.ticks_angle
                                for overlay (no graph.configuration.sub_graphs.separate)
                                """) graph.fig
         end
@@ -844,7 +872,7 @@ nested_test("distributions") do
             graph.configuration.distribution.style = HistogramDistribution
             graph.configuration.density_axis.title_font.size = 20
             @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.title or title_font
+                               ArgumentError: no effect for specified graph.configuration.density_axis.title_font.size
                                with graph.configuration.sub_graphs.separate
                                """) graph.fig
         end

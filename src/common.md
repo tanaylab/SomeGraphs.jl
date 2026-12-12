@@ -106,6 +106,8 @@ to_documenter(graph.fig)
 SomeGraphs.Common.AxisConfiguration
 SomeGraphs.Common.AxisPosition
 SomeGraphs.Common.ScaleConfiguration
+SomeGraphs.Common.is_specified_field
+SomeGraphs.Common.is_relevant_field
 ```
 
 **Examples:**

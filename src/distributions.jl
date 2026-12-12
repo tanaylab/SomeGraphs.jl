@@ -29,15 +29,13 @@ using ..Common
 using ..Utilities
 using ..Validations
 
-import ..Common.is_categorical_axis
-import ..Common.is_default_axis
-import ..Common.is_default_axis_title
-import ..Common.is_title_only_axis
+import ..Common.AxisFacts
+import ..Common.NOT_POSITIONED_REASON
 import ..Common.sub_graphs_gap
+import ..Common.validate_axis_fields
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
-import ..Common.validate_unpositioned_axis
 import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
@@ -194,13 +192,14 @@ end
 
 Configure a graph for showing a single distribution. The `density_axis` configures the inner density axis (the bin
 counts for a `HistogramDistribution`, the cumulative scale for a `CumulativeDistribution`). The other styles have no
-meaningful density scale, so their density axis has no ticks, and only its `title` and `title_font` may be specified.
-The density axis is titled by the distribution's `name`, or else by the `density_axis.title`. It can't have a
-`log_base`, and its `percent` requires the `distribution.normalize`. The `cumulative_bands` are only used if the
-`distribution.style` is `CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of
-the `distribution.normalize` and `density_axis.scale.percent` settings.
+meaningful density scale, so their density axis has no ticks and isn't numeric. Then only its `title` and `title_font`
+have an effect, and specifying any other field is an error (see [`is_relevant_field`](@ref)). The density axis is titled
+by the distribution's `name`, or else by the `density_axis.title`. It can't have a `log_base`, and its `percent`
+requires the `distribution.normalize`. The `cumulative_bands` are only used if the `distribution.style` is
+`CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of the
+`distribution.normalize` and `density_axis.scale.percent` settings.
 
-Neither axis is positioned (see [`AxisConfiguration`](@ref)), so both must keep their default `EdgePosition`.
+Neither axis is positioned (see [`AxisConfiguration`](@ref)), so their `position` and `position_value` have no effect.
 """
 @kwdef mutable struct DistributionGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -216,17 +215,48 @@ function Common.visit_graph_parts(visitor::Function, part::DistributionGraphConf
     return nothing
 end
 
-function Validations.validate(
-    context::ValidationContext,
-    configuration::DistributionGraphConfiguration,
-)::Maybe{AbstractString}
-    validate_field(context, "figure", configuration.figure)
-    validate_field(context, "distribution", configuration.distribution)
-    validate_field(context, "value_axis", configuration.value_axis)
-    validate_field(context, "value_bands", configuration.value_bands, configuration.value_axis)
-    validate_field(context, "density_axis", configuration.density_axis)
-    validate_field(context, "cumulative_bands", configuration.cumulative_bands)
+function Common.axis_facts(configuration::DistributionGraphConfiguration, axis_field::Symbol)::AxisFacts
+    return distributions_axis_facts(configuration.distribution, axis_field; is_separate = false)
+end
 
+# The facts of an axis of a distribution(s) graph (other than the series axis), of the `distribution_configuration`.
+# No axis is positioned. The density axis of a style other than a histogram or a cumulative one has no ticks and no
+# scale. If `is_separate` (sub-graphs), it has no title either.
+function distributions_axis_facts(
+    distribution_configuration::DistributionConfiguration,
+    axis_field::Symbol;
+    is_separate::Bool,
+)::AxisFacts
+    if axis_field == :value_axis
+        return AxisFacts(; not_positioned_reason = NOT_POSITIONED_REASON)
+    end
+
+    @assert axis_field == :density_axis
+    if is_separate
+        no_title_reason = "with graph.configuration.sub_graphs.separate"
+    else
+        no_title_reason = nothing
+    end
+    if distribution_configuration.style in (HistogramDistribution, CumulativeDistribution)
+        no_scale_reason = nothing
+    else
+        no_scale_reason = "for graph.configuration.distribution.style: $(distribution_configuration.style)"
+    end
+    return AxisFacts(;
+        no_title_reason,
+        no_ticks_reason = no_scale_reason,
+        not_numeric_reason = no_scale_reason,
+        not_positioned_reason = NOT_POSITIONED_REASON,
+    )
+end
+
+# Validate the value and density axes of a distribution(s) graph's `configuration`. The density axis can't be on a log
+# scale.
+function validate_distributions_axes(context::ValidationContext, configuration::AbstractGraphConfiguration)::Nothing
+    validate_field(context, "value_axis", configuration.value_axis)
+    validate_axis_fields(context, configuration, "value_axis")
+
+    validate_field(context, "density_axis", configuration.density_axis)
     if configuration.density_axis.scale.log_base !== nothing
         throw(
             ArgumentError(
@@ -235,19 +265,20 @@ function Validations.validate(
             ),
         )
     end
+    validate_axis_fields(context, configuration, "density_axis")
 
-    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
-    validate_unpositioned_axis(context, "density_axis", configuration.density_axis)
+    return nothing
+end
 
-    if !(configuration.distribution.style in (HistogramDistribution, CumulativeDistribution)) &&
-       !is_title_only_axis(configuration.density_axis)
-        throw(
-            ArgumentError(
-                "specified non-title fields of $(location(context)).density_axis\n" *
-                "for $(location(context)).distribution.style: $(configuration.distribution.style)",
-            ),
-        )
-    end
+function Validations.validate(
+    context::ValidationContext,
+    configuration::DistributionGraphConfiguration,
+)::Maybe{AbstractString}
+    validate_field(context, "figure", configuration.figure)
+    validate_field(context, "distribution", configuration.distribution)
+    validate_distributions_axes(context, configuration)
+    validate_field(context, "value_bands", configuration.value_bands, configuration.value_axis)
+    validate_field(context, "cumulative_bands", configuration.cumulative_bands)
 
     if configuration.density_axis.scale.percent && !configuration.distribution.normalize
         throw(
@@ -291,19 +322,19 @@ This is similar to [`DistributionGraphConfiguration`](@ref), with additions to d
 The `density_axis` configures the inner density axis as in the single-distribution graph, except for its title. If the
 distributions are overlaid, the inner density axis is titled by the `density_axis_title` of the data, or else by the
 `density_axis.title`. With separate sub-graphs, the inner density axes have no title, so the `density_axis.title` and
-`title_font` must be left at their defaults.
+`title_font` have no effect.
 
 By default, the distributions are plotted next to each other, each in its own sub-graph (see
 [`SubGraphsConfiguration`](@ref)). If `sub_graphs.separate` is false, overlay the distributions on top of each other;
 this can't be done for the box styles. Overlaid histograms are half-transparent, so the ones below show through.
 
 With separate sub-graphs, the `series_axis` configures the cross-series names axis (the per-series names shown next to
-the sub-graphs). Only its `show_ticks` (whether to show the names), `ticks_angle` (by default the names are shown
-parallel to the axis, as if they were its title) and `title` are used; the numeric and grid fields are not applicable.
-Otherwise, the `series_axis` must be left at its default.
+the sub-graphs). It isn't numeric, so its `scale`, `show_grid` and `grid_color` have no effect. The `show_ticks` says
+whether to show the names. By default (no `ticks_angle`) the names are shown parallel to the axis, as if they were its
+title. With overlaid distributions, the `series_axis` isn't drawn, so none of its fields has an effect.
 
-No axis is positioned, as in the single-distribution graph (see [`AxisConfiguration`](@ref)), so all three must keep
-their default `EdgePosition`.
+No axis is positioned, as in the single-distribution graph (see [`AxisConfiguration`](@ref)), so their `position` and
+`position_value` have no effect. Specifying a field which has no effect is an error (see [`is_relevant_field`](@ref)).
 """
 @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
@@ -330,10 +361,6 @@ function Validations.validate(
 )::Maybe{AbstractString}
     validate_field(context, "figure", configuration.figure)
     validate_field(context, "distribution", configuration.distribution)
-    validate_field(context, "value_axis", configuration.value_axis)
-    validate_field(context, "value_bands", configuration.value_bands, configuration.value_axis)
-    validate_field(context, "density_axis", configuration.density_axis)
-
     validate_field(context, "sub_graphs", configuration.sub_graphs)
 
     if !configuration.sub_graphs.separate && configuration.distribution.style in
@@ -341,37 +368,8 @@ function Validations.validate(
         throw(ArgumentError("overlay (no $(location(context)).sub_graphs.separate) for box distributions"))
     end
 
-    if configuration.density_axis.scale.log_base !== nothing
-        throw(
-            ArgumentError(
-                "unsupported $(location(context)).density_axis.scale.log_base: " *
-                "$(configuration.density_axis.scale.log_base)",
-            ),
-        )
-    end
-
-    validate_unpositioned_axis(context, "value_axis", configuration.value_axis)
-    validate_unpositioned_axis(context, "density_axis", configuration.density_axis)
-    validate_unpositioned_axis(context, "series_axis", configuration.series_axis)
-
-    if !(configuration.distribution.style in (HistogramDistribution, CumulativeDistribution)) &&
-       !is_title_only_axis(configuration.density_axis)
-        throw(
-            ArgumentError(
-                "specified non-title fields of $(location(context)).density_axis\n" *
-                "for $(location(context)).distribution.style: $(configuration.distribution.style)",
-            ),
-        )
-    end
-
-    if configuration.sub_graphs.separate && !is_default_axis_title(configuration.density_axis)
-        throw(
-            ArgumentError(
-                "specified $(location(context)).density_axis.title or title_font\n" *
-                "with $(location(context)).sub_graphs.separate",
-            ),
-        )
-    end
+    validate_distributions_axes(context, configuration)
+    validate_field(context, "value_bands", configuration.value_bands, configuration.value_axis)
 
     if configuration.density_axis.scale.percent && !configuration.distribution.normalize
         throw(
@@ -383,26 +381,33 @@ function Validations.validate(
     end
 
     validate_field(context, "series_axis", configuration.series_axis)
-
-    if !is_categorical_axis(configuration.series_axis)
-        throw(
-            ArgumentError(
-                "specified numeric or grid fields of $(location(context)).series_axis\n" *
-                "(only show_ticks, ticks_angle and title apply to the cross-series names)",
-            ),
-        )
-    end
-
-    if !configuration.sub_graphs.separate && !is_default_axis(configuration.series_axis)
-        throw(
-            ArgumentError(
-                "specified $(location(context)).series_axis\n" *
-                "for overlay (no $(location(context)).sub_graphs.separate)",
-            ),
-        )
-    end
+    validate_axis_fields(context, configuration, "series_axis")
 
     return nothing
+end
+
+# The series axis shows the names of the series, and only if they are in separate sub-graphs.
+function Common.axis_facts(configuration::DistributionsGraphConfiguration, axis_field::Symbol)::AxisFacts
+    if axis_field != :series_axis
+        return distributions_axis_facts(
+            configuration.distribution,
+            axis_field;
+            is_separate = configuration.sub_graphs.separate,
+        )
+    elseif configuration.sub_graphs.separate
+        return AxisFacts(;
+            not_numeric_reason = "for the cross-series names",
+            not_positioned_reason = NOT_POSITIONED_REASON,
+        )
+    else
+        overlay_reason = "for overlay (no graph.configuration.sub_graphs.separate)"
+        return AxisFacts(;
+            no_title_reason = overlay_reason,
+            no_ticks_reason = overlay_reason,
+            not_numeric_reason = overlay_reason,
+            not_positioned_reason = NOT_POSITIONED_REASON,
+        )
+    end
 end
 
 """

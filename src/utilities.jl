@@ -4696,6 +4696,17 @@ function sub_graphs_gaps(;
     return ["$(n_gaps) gaps between graphs of $(graphs_gap)" => n_gaps * graphs_gap]
 end
 
+# The position (from 1 at the start of the axis) of the strip of the annotation at the `annotation_index` out of the
+# `n_annotations`. The annotations are in reading order. A Plotly axis grows upward, so a vertical axis stacks them from
+# its far end.
+function annotation_stack_position(; annotation_index::Integer, n_annotations::Integer, is_vertical::Bool)::Int
+    if is_vertical
+        return n_annotations - annotation_index + 1
+    else
+        return annotation_index
+    end
+end
+
 """
     plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:AbstractFloat}}
 
@@ -4765,12 +4776,8 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
         else
             start_graph_offset = 0.0
         end
-        # A Plotly domain grows upward, so a vertical axis stacks the annotations from its far end.
-        if sub_graph.is_vertical
-            stack_position = sub_graph.n_annotations - axis_index + 1
-        else
-            stack_position = axis_index
-        end
+        stack_position =
+            annotation_stack_position(; annotation_index = axis_index, sub_graph.n_annotations, sub_graph.is_vertical)
         start_graph_offset += (stack_position - 1) * (annotation_gap + annotation_size)
         end_graph_offset = start_graph_offset + annotation_size
 

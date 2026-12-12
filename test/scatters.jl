@@ -641,6 +641,24 @@ nested_test("points") do
             @test_throws "ArgumentError: all entries hidden by graph.data.points.entities.mask" validate(context, graph)
         end
 
+        nested_test("~ticks_font") do
+            graph.configuration.x_axis.show_ticks = false
+            graph.configuration.x_axis.ticks_font.size = 20
+            @test_throws chomp("""
+                               ArgumentError: no effect for specified graph.configuration.x_axis.ticks_font.size
+                               for graph.configuration.x_axis.show_ticks: false
+                               """) validate(context, graph)
+        end
+
+        nested_test("~grid_color") do
+            graph.configuration.y_axis.show_grid = false
+            graph.configuration.y_axis.grid_color = "red"
+            @test_throws chomp("""
+                               ArgumentError: no effect for specified graph.configuration.y_axis.grid_color
+                               for graph.configuration.y_axis.show_grid: false
+                               """) validate(context, graph)
+        end
+
         nested_test("labels") do
             nested_test("!names") do
                 graph.data.points.label_directions = vcat([UpDirection], fill(nothing, 10))
