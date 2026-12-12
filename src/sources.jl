@@ -139,8 +139,7 @@ import ..Validations.Maybe
 
 Add a line to the hover of each of the `entities`: the `hovers` entry of the entity (a vector for
 [`VectorEntitiesData`](@ref), a matrix for [`MatrixEntitiesData`](@ref)), prefixed by the `title` (if any) as
-`title: hover`. The lines of several calls are joined by `<br>`, in the order of the calls. A line which the hover of an
-entity already has is not added again (e.g. when the same property both annotates and groups the entities). All the
+`title: hover`. How the lines become the hover of an entity is described in [`VectorEntitiesData`](@ref). All the
 `hovers` given to the same entities must be of the same size.
 """
 function add_hovers!(
@@ -1666,7 +1665,6 @@ end
 # Forget the cached placement of the graph of a heatmap `side`.
 function reset_side_placement! end
 
-# The hover text of a floating point value when no `hover_format` is given.
 # The `sinks` as a collection: a single sink (or a whole graph) on its own. A collection is asserted rather than typed,
 # because a literal vector of several kinds of sink is a `Vector{Any}`.
 function sinks_collection(sinks::Union{Tuple, AbstractVector})::Union{Tuple, AbstractVector}
