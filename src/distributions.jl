@@ -196,8 +196,7 @@ Configure a graph for showing a single distribution. The `density_axis` configur
 counts for a `HistogramDistribution`, the cumulative scale for a `CumulativeDistribution`). The other styles have no
 meaningful density scale, so their density axis has no ticks, and only its `title` and `title_font` may be specified.
 The density axis is titled by the distribution's `name`, or else by the `density_axis.title`. It can't have a
-`log_base`, and
-its `percent` requires the `distribution.normalize`. The `cumulative_bands` are only used if the
+`log_base`, and its `percent` requires the `distribution.normalize`. The `cumulative_bands` are only used if the
 `distribution.style` is `CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of
 the `distribution.normalize` and `density_axis.scale.percent` settings.
 
