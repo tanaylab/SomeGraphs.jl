@@ -4590,6 +4590,7 @@ end
         mirrored::Bool = false
         n_annotations::Int = 0
         annotation_size::Maybe{AnnotationSize} = nothing
+        is_vertical::Bool = false
         extra_data_gap::Int = 0
         dendogram_size::Maybe{Float32} = nothing
         pixel_length::Maybe{Float32} = nothing
@@ -4605,7 +4606,8 @@ placed between the pairs; the two sub-graphs of a pair are adjacent, meeting at 
 must then be even.
 
 This also supports `n_annotations` (of the other axis) with `annotation_size` (along this axis). If the index is
-negative, it is the (negated) index of an annotation (of the other axis). The `extra_data_gap` widens the gap between
+negative, it is the (negated) index of an annotation (of the other axis). The annotations are in reading order: left to
+right along a horizontal axis, and top to bottom if `is_vertical`. The `extra_data_gap` widens the gap between
 the annotations and the data beyond the annotations' own gap (e.g. so a tick label of the data's axis doesn't reach the
 annotations).
 
@@ -4622,6 +4624,7 @@ compute the sub-graph's domain.
     mirrored::Bool = false
     n_annotations::Int = 0
     annotation_size::Maybe{AnnotationSize} = nothing
+    is_vertical::Bool = false
     extra_data_gap::Int = 0
     dendogram_size::Maybe{Float32} = nothing
     pixel_length::Maybe{Float32} = nothing
@@ -4762,7 +4765,13 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
         else
             start_graph_offset = 0.0
         end
-        start_graph_offset += (axis_index - 1) * (annotation_gap + annotation_size)
+        # A Plotly domain grows upward, so a vertical axis stacks the annotations from its far end.
+        if sub_graph.is_vertical
+            stack_position = sub_graph.n_annotations - axis_index + 1
+        else
+            stack_position = axis_index
+        end
+        start_graph_offset += (stack_position - 1) * (annotation_gap + annotation_size)
         end_graph_offset = start_graph_offset + annotation_size
 
     else

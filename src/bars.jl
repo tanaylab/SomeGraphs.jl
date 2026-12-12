@@ -189,7 +189,8 @@ The data for a graph of a single series of bars.
 The `values` are required and numeric, one per bar; their title is the value axis title. The `bars` hold the names,
 hovers, mask and order of the bars; their names are shown as the bar axis ticks, masked bars are left out of the graph,
 and the order (if any) is the order of the bars along the bar axis. The `colors` are optional (typically all bars have
-the same color); their title is the title of the color scale. You can even add annotations to the bars.
+the same color); their title is the title of the color scale. You can even add annotations to the bars. They are shown
+in reading order: left to right, or top to bottom.
 
 If `annotations_order` is specified, the annotations are shown in that order. It describes all the annotations,
 including the ones that are not `is_shown`.
@@ -1516,7 +1517,15 @@ function push_annotation_traces!(;
         mask,
     )
 
-    sub_graph = SubGraph(; index = -annotation_index, n_graphs, graphs_gap, mirrored, n_annotations, annotation_size)
+    sub_graph = SubGraph(;
+        index = -annotation_index,
+        n_graphs,
+        graphs_gap,
+        mirrored,
+        n_annotations,
+        annotation_size,
+        is_vertical = values_orientation == VerticalValues,
+    )
 
     # Each categorical annotation is a Plotly legend of its own, with an entry per category of the shown entries except
     # the empty one, in the order of the palette. It is shown only if it has an entry.
@@ -1912,6 +1921,7 @@ function bars_layout(;
             mirrored,
             n_annotations,
             annotation_size,
+            is_vertical = graph.configuration.values_orientation == VerticalValues,
             pixel_length,
         )
         push_plotly_annotation!(;

@@ -500,7 +500,8 @@ end
 The data of one side (the rows or the columns) of a [`HeatmapGraphData`](@ref). The `entities` hold the names, hovers,
 mask and order of the entries; their names are shown as the tick labels, titled by the `title` of the side
 configuration. The `arrangement` holds what else the entries are arranged by. The `annotations` are shown next to the
-entries. If `annotations_order` is specified, they are shown in that order; it describes all the annotations,
+entries, in reading order: the rows' annotations left to right, and the columns' annotations top to bottom. If
+`annotations_order` is specified, they are shown in that order; it describes all the annotations,
 including the ones that are not `is_shown`.
 
 Hidden entries (see the mask of [`VectorEntitiesData`](@ref)) are not drawn, but they are still part of the data: the
@@ -1867,6 +1868,7 @@ function heatmap_layout(;
                     graphs_gap = nothing,
                     n_annotations,
                     annotation_size,
+                    is_vertical = values_orientation == VerticalValues,
                     dendogram_size,
                     pixel_length,
                 )
