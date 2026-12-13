@@ -69,6 +69,7 @@ import ..Utilities.add_pixel_patch!
 import ..Utilities.add_pixel_scalar!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.affine_coefficients
+import ..Utilities.annotations_names_anchor
 import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
@@ -1768,6 +1769,14 @@ function heatmap_layout(;
         axis = plotly_axis("x", xaxis_index),
         sub_graph = columns_axis_sub_graph,
     )
+    # The columns' annotations are stacked vertically, so their names are anchored beyond the last one.
+    columns_names_anchor =
+        annotations_names_anchor(; axis_letter = "y", n_annotations = n_columns_annotations, is_vertical = true)
+    if columns_names_anchor !== nothing
+        columns_names_axis = plotly_axis("x", xaxis_index)
+        @assert columns_names_axis !== nothing
+        layout[columns_names_axis][:anchor] = columns_names_anchor
+    end
     if graph.configuration.columns.alternate_names && shown_columns_names !== nothing
         names_index, anchor_index = far_names_axes(;
             n_names_annotations = n_rows_annotations,

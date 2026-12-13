@@ -40,6 +40,7 @@ import ..Utilities.add_pixel_patch!
 import ..Utilities.add_pixel_scalar!
 import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.annotation_stack_position
+import ..Utilities.annotations_names_anchor
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
@@ -1872,13 +1873,16 @@ function bars_layout(;
     end
     is_edge_line = bar_axis.position == MinimumPosition || (bar_axis.position == ZeroPosition && !is_zero_shown)
 
-    # The bar axis is drawn against the 1st axis of the other direction, which is the 1st annotation when there is one.
-    # That is where the names belong for any other graph - outside everything - but a mirrored pair puts its
-    # annotations in the spine, so there the names are anchored to the 1st of the two sides instead.
+    # The names of the bars belong outside everything, beyond the annotations (see `annotations_names_anchor`). A
+    # mirrored pair puts its annotations in the spine, so there the names are anchored to the 1st of the two sides.
     if mirrored && n_graphs == 2 && n_annotations > 0
         bar_axis_anchor = plotly_axis(value_axis_letter, 1 + n_annotations; short = true, force = true)
     else
-        bar_axis_anchor = nothing
+        bar_axis_anchor = annotations_names_anchor(;
+            axis_letter = value_axis_letter,
+            n_annotations,
+            is_vertical = value_axis_letter == "y",
+        )
     end
 
     show_tick_names = has_tick_names && bar_axis.show_ticks

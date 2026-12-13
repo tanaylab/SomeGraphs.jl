@@ -4707,6 +4707,22 @@ function annotation_stack_position(; annotation_index::Integer, n_annotations::I
     end
 end
 
+# The anchor of a names axis drawn across a stack of `n_annotations` strips, whose axes have the `axis_letter`. The
+# names belong outside everything, so this is the axis of the strip at the start of the axis (see
+# `annotation_stack_position`). This is `nothing` when that strip is the 1st annotation, since Plotly anchors an axis
+# to the 1st axis of the other direction by default.
+function annotations_names_anchor(;
+    axis_letter::AbstractString,
+    n_annotations::Integer,
+    is_vertical::Bool,
+)::Maybe{AbstractString}
+    if is_vertical && n_annotations > 1
+        return plotly_axis(axis_letter, n_annotations; short = true)
+    else
+        return nothing
+    end
+end
+
 """
     plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:AbstractFloat}}
 
