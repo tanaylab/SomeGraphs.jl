@@ -77,7 +77,7 @@ import ..Utilities.far_range
 import ..Utilities.finalize_layout
 import ..Utilities.layout_meta
 import ..Utilities.least_net_data_size
-import ..Utilities.legend_side_panel_item
+import ..Utilities.legend_side_panel_items
 import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
 import ..Utilities.plotly_font
@@ -1338,9 +1338,9 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             if configured.legend !== nothing
                 legend_index += 1
                 set_layout_legend!(layout, legend_index; title = configured.colors.colors_title, is_data_legend = true)
-                push!(
+                append!(
                     side_panel_items,
-                    legend_side_panel_item(;
+                    legend_side_panel_items(;
                         legend = configured.legend,
                         labels = configured.legend_labels,
                         title = configured.colors.colors_title,
@@ -1387,9 +1387,9 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
                     reference_pixel_size,
                     legend_index,
                 )
-                push!(
+                append!(
                     side_panel_items,
-                    legend_side_panel_item(;
+                    legend_side_panel_items(;
                         legend = plotly_legend(legend_index),
                         labels = String[entry.label for entry in entries],
                         title = configured.sizes_title,
@@ -2837,7 +2837,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
 
             if graph.configuration.legend.show
                 set_layout_legend!(layout, 1; title = nothing, is_data_legend = true)
-                item = legend_side_panel_item(;
+                items = legend_side_panel_items(;
                     legend = plotly_legend(1),
                     labels = String[
                         line.name::String for line in graph.data.lines if line.is_shown && line.name !== nothing
@@ -2850,7 +2850,7 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 place_side_panel!(
                     layout,
                     graph.configuration.figure,
-                    [item];
+                    items;
                     sides_content,
                     pixel_patches = final_pixel_patches[],
                 )

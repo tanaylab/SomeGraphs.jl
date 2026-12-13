@@ -493,7 +493,9 @@ nested_test("utilities") do
         SidePanelPart = SomeGraphs.Utilities.SidePanelPart
         pack_side_panel_parts = SomeGraphs.Utilities.pack_side_panel_parts
         columns_of(places) = [place.column for place in places]
-        part(; width, height, column = nothing, order = 1) = SidePanelPart(; width, height, column, order)
+        function part(; width, height, column = nothing, order = 1, is_continuation = false)
+            return SidePanelPart(; width, height, column, order, is_continuation)
+        end
 
         nested_test("empty") do
             places, width = pack_side_panel_parts(SidePanelPart[]; horizontal_gap = 10, vertical_gap = 0.05)
@@ -569,6 +571,42 @@ nested_test("utilities") do
             @test columns_of(places) == [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5]
             @test width == 50
         end
+
+        # A part which continues a legend is at the top of its column, and its column comes right after the previous
+        # column of the legend, even if another part of its column has a smaller order.
+        nested_test("continuation") do
+            parts = [
+                part(; width = 50, height = 1),
+                part(; width = 50, height = 0.4, is_continuation = true),
+                part(; width = 50, height = 0.4, order = 0),
+            ]
+            places, width = pack_side_panel_parts(parts; horizontal_gap = 10, vertical_gap = 0.05)
+            @test columns_of(places) == [1, 2, 2]
+            @test isapprox([place.y_top for place in places], [1, 1, 0.55])
+            @test width == 120
+        end
+
+        # Two parts which continue legends are never in the same column.
+        nested_test("continuations") do
+            parts = [
+                part(; width = 50, height = 1),
+                part(; width = 50, height = 0.3, is_continuation = true),
+                part(; width = 50, height = 1),
+                part(; width = 50, height = 0.3, is_continuation = true),
+            ]
+            places, width = pack_side_panel_parts(parts; horizontal_gap = 10, vertical_gap = 0.05)
+            @test columns_of(places) == [1, 2, 3, 4]
+            @test width == 240
+        end
+    end
+
+    # A legend taller than the plot is split into columns, and only the first has the title.
+    nested_test("legend_n_entries_per_column") do
+        legend_n_entries_per_column = SomeGraphs.Utilities.legend_n_entries_per_column
+        legend_configuration = LegendConfiguration()
+        @test legend_n_entries_per_column(4; title = nothing, legend_configuration, plot_height = 100) == [4]
+        @test legend_n_entries_per_column(10; title = "Title", legend_configuration, plot_height = 100) == [3, 4, 3]
+        @test legend_n_entries_per_column(3; title = nothing, legend_configuration, plot_height = 10) == [1, 1, 1]
     end
 
     # The estimated sizes of legends and color bars cover the boxes Kaleido drew for them, and not by much.

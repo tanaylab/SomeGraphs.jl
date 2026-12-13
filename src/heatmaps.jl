@@ -78,7 +78,7 @@ import ..Utilities.dict_value
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.least_plot_pixel_size
-import ..Utilities.legend_side_panel_item
+import ..Utilities.legend_side_panel_items
 import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.sub_graphs_overheads
@@ -1941,9 +1941,9 @@ function heatmap_layout(;
     for (legend_index, (legend_title, legend_labels, legend_configuration)) in enumerate(legends)
         # An annotation is a strip of colors, so its legend entries are symbols.
         set_layout_legend!(layout, legend_index; title = legend_title, is_data_legend = false)
-        push!(
+        append!(
             side_panel_items,
-            legend_side_panel_item(;
+            legend_side_panel_items(;
                 legend = plotly_legend(legend_index),
                 labels = legend_labels,
                 title = legend_title,

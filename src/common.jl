@@ -1192,6 +1192,11 @@ the legends of a column from each other. Widths are in pixels, but heights are f
 legends follow the plot's height when an interactive graph is resized. When the height isn't specified, the fractions
 are computed for Plotly's default height (450 pixels).
 
+A legend taller than the plot is split into adjacent columns, from left to right. Each column but the last is as tall
+as the plot, and only the first column has the legend's title. Other legends and color scales may be placed below the
+last column. The split is computed for the graph's height, so an interactive graph shown shorter scrolls the entries
+of each column.
+
 A size too small for the graph's content is an error. The net data area (see [`GraphSizes`](@ref)) must be at least
 the `minimal_net_data_size`, and a side of a heatmap must not have more than its `max_entries_per_pixel`. A scatter
 graph with the `same_scale` and explicit ranges on both axes draws its data in a part of the net data area, whose
@@ -2564,8 +2569,10 @@ control its place in the side panel to the right of the graph and its text, and 
 their defaults) if `show` is set.
 
 The `width` is in pixels. By default it is computed from the legend's content. The `height` is a fraction of the
-plot's height. The `column` is the index of the side panel's column the legend is placed in, where 1 is the column next
-to the plot. By default the legends are packed into columns automatically.
+plot's height. A legend with a specified `height` isn't split into columns (see [`FigureConfiguration`](@ref)), so
+Plotly scrolls the entries that don't fit. The `column` is the index of the side panel's column the legend is placed
+in, where 1 is the column next to the plot. A legend split into columns takes this column and the ones after it. By
+default the legends are packed into columns automatically.
 
 The legends of a column are placed from the top by their `order`. By default this is 1 for a categorical legend, 2 for
 a color scale and 3 for a legend of sizes, and legends of the same `order` keep the order of the graph's parts. For

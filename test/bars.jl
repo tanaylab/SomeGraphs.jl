@@ -772,6 +772,19 @@ nested_test("series_bars") do
                 test_html(graph, "series_bars.stacked.is_shown.html")
                 return nothing
             end
+
+            # Plotly shows the legend of stacked bars in reverse order, so the first column holds the last series.
+            nested_test("legend_columns") do
+                for index in 3:12
+                    push!(graph.data.series, SeriesData(; values = VectorValuesData(collect(0:10) .+ index)))
+                end
+                for (index, series) in enumerate(graph.data.series)
+                    series.name = "Series $(index)"
+                end
+                graph.configuration.figure.size.height = 250
+                test_html(graph, "series_bars.stacked.legend_columns.html")
+                return nothing
+            end
         end
     end
 

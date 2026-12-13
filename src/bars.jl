@@ -47,7 +47,7 @@ import ..Utilities.data_overheads
 import ..Utilities.finalize_layout
 import ..Utilities.graph_values_orientation
 import ..Utilities.least_net_data_size
-import ..Utilities.legend_side_panel_item
+import ..Utilities.legend_side_panel_items
 import ..Utilities.plotly_font
 import ..Utilities.rotated_label_extent
 import ..Utilities.scaled_zero
@@ -1976,9 +1976,9 @@ function bars_layout(;
     side_panel_items = SidePanelItem[]
     for (legend_index, (legend_title, legend_labels, legend_configuration, is_data_legend)) in enumerate(legends)
         set_layout_legend!(layout, legend_index; title = legend_title, is_data_legend)
-        push!(
+        append!(
             side_panel_items,
-            legend_side_panel_item(;
+            legend_side_panel_items(;
                 legend = plotly_legend(legend_index),
                 labels = legend_labels,
                 title = legend_title,

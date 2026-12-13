@@ -2177,6 +2177,38 @@ nested_test("points") do
                 test_html(graph, "points.categorical.legend.none.html")
                 return nothing
             end
+
+            # A legend taller than the plot is split into columns, and only the first has the title.
+            nested_test("columns") do
+                categories = ["C$(index)" for index in 1:11]
+                colors =
+                    ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta", "brown", "grey", "black"]
+                graph.configuration.points.colors.palette = OrderedDict(zip(categories, colors))
+                graph.data.points.colors.vector = categories
+                graph.data.points.colors.title = "Categories"
+                graph.configuration.figure.size.height = 250
+
+                nested_test("()") do
+                    test_html(graph, "points.categorical.legend.columns.html")
+                    return nothing
+                end
+
+                # A color scale may be placed below the last column.
+                nested_test("scale") do
+                    graph.data.borders.colors.vector = collect(0:10)
+                    graph.configuration.borders.colors.legend.show = true
+                    graph.data.borders.colors.title = "Borders"
+                    test_html(graph, "points.categorical.legend.columns.scale.html")
+                    return nothing
+                end
+
+                # A legend with a configured height isn't split.
+                nested_test("height") do
+                    graph.configuration.points.colors.legend.height = 1.0
+                    test_html(graph, "points.categorical.legend.columns.height.html")
+                    return nothing
+                end
+            end
         end
 
         nested_test("ordered") do

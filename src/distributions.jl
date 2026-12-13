@@ -48,7 +48,7 @@ import ..Utilities.data_gaps
 import ..Utilities.finalize_layout
 import ..Utilities.graph_values_orientation
 import ..Utilities.least_net_data_size
-import ..Utilities.legend_side_panel_item
+import ..Utilities.legend_side_panel_items
 import ..Utilities.plotly_font
 import ..Utilities.rotated_label_extent
 import ..Utilities.set_layout_pixel_patches!
@@ -1460,14 +1460,14 @@ function distribution_layout(;
 
     if has_legend
         set_layout_legend!(layout, 1; title = nothing, is_data_legend = true)
-        item = legend_side_panel_item(;
+        items = legend_side_panel_items(;
             legend = plotly_legend(1),
             labels = legend_labels,
             title = nothing,
             default_order = CATEGORICAL_LEGEND_ORDER,
             sides_content,
         )
-        place_side_panel!(layout, graph.configuration.figure, [item]; sides_content, pixel_patches)
+        place_side_panel!(layout, graph.configuration.figure, items; sides_content, pixel_patches)
     end
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
 

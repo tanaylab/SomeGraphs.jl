@@ -1127,6 +1127,23 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # A legend taller than the plot is split into columns, and only the first has the title.
+        nested_test("columns") do
+            graph.data.columns.annotations = [
+                AnnotationData(;
+                    values = VectorValuesData(["A", "B", "C", "D"], "letter"),
+                    colors = ColorsConfiguration(;
+                        palette = OrderedDict("A" => "red", "B" => "green", "C" => "blue", "D" => "black"),
+                    ),
+                ),
+            ]
+            graph.data.columns.annotations[1].colors.legend.show = true
+            graph.data.columns.annotations[1].colors.legend.font.size = 30
+            graph.configuration.figure.size.height = 150
+            test_html(graph, "heatmap.annotations.columns.html")
+            return nothing
+        end
+
         nested_test("automatic") do
             graph.data.rows.annotations[1].colors.palette = AutomaticColors()
             graph.data.rows.annotations[1].colors.legend.show = true

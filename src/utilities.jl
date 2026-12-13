@@ -1089,18 +1089,22 @@ end
 # A part of the side panel (a legend or a color bar), before it is placed: its `width` in pixels, its `height` as a
 # fraction of the plot's height, the (1-based) `column` it is pinned to (if any), and its `order` in its column (from
 # the top; ties keep the order of the parts). The `pixel_height` (if any) is the pixels of a legend whose `height` is
-# that of its entries, which Plotly draws at this many pixels whatever the plot's height.
+# that of its entries, which Plotly draws at this many pixels whatever the plot's height. A part which
+# `is_continuation` holds the entries of a legend which continue from the previous column. It is at the top of its
+# column, and its column comes right after the previous one.
 @kwdef struct SidePanelPart
     width::Float32
     height::Float32
     pixel_height::Maybe{Float32} = nothing
     column::Maybe{Int} = nothing
     order::Float32
+    is_continuation::Bool = false
 end
 
 # Something to place in the side panel: the Plotly `legend` of this name, or the color bar of the Plotly `color_axis`
 # of this name, with its `title` (if any), and its `part` for packing it. A legend's entries are in the `font` and its
-# title is in the `title_font` (a color bar's fonts are set with it).
+# title is in the `title_font` (a color bar's fonts are set with it). A legend's item has the `labels` of all its
+# entries. A legend split into columns has an item per column, each with the `n_entries` of its column.
 @kwdef struct SidePanelItem
     part::SidePanelPart
     legend::Maybe{String} = nothing
@@ -1108,6 +1112,8 @@ end
     title::Maybe{String}
     font::FontConfiguration = FontConfiguration(; size = 12)
     title_font::FontConfiguration = FontConfiguration(; size = 14)
+    labels::Vector{String} = String[]
+    n_entries::Int = 0
 end
 
 """
@@ -1340,7 +1346,9 @@ const SIDE_PANEL_EPSILON = 1e-9
 # of the whole panel in pixels. Each non-empty column takes the `horizontal_gap` (pixels) and the width of its widest
 # part; an empty column (left by the pins) takes no space. The parts of a column, with the `vertical_gap` (a fraction of
 # the plot's height) between them, fit in its height (unless pinned there). They are placed from the top, by their
-# `order`. The columns without pinned parts are placed from the left by the smallest `order` of their parts. The split
+# `order`. The columns without pinned parts are placed from the left by the smallest `order` of their parts. A part
+# which continues a legend is at the top of its column, and its column comes right after the previous column of the
+# legend. A column holds at most one such part. The split
 # into columns has the least total wasted area (the narrowest panel), then the least sum of squared waste per column
 # (the most even), then the fewest columns. It is found by searching every split, unless there are too many parts, and
 # then by placing the tallest parts first, each in the first column with room.
@@ -1364,7 +1372,8 @@ function pack_side_panel_parts(
 end
 
 # Order the columns which hold no pinned part from left to right by the smallest `order` of their parts (ties by their
-# first part). They take the places of these columns between the pinned ones.
+# first part). A column holding a part which continues a legend is ordered by that part instead, so it comes right
+# after the previous column of the legend. They take the places of these columns between the pinned ones.
 function order_side_panel_columns!(
     column_per_part::AbstractVector{C},
     parts::AbstractVector{SidePanelPart},
@@ -1372,15 +1381,27 @@ function order_side_panel_columns!(
     pinned_columns = Set{Int}(part.column::Int for part in parts if part.column !== nothing)
     free_columns = sort(C[column for column in unique(column_per_part) if !(column in pinned_columns)])
     keys_of_free_columns = Tuple{Float32, Int}[
-        (
-            minimum(part.order for (part, part_column) in zip(parts, column_per_part) if part_column == column),
-            findfirst(==(column), column_per_part)::Int,
-        ) for column in free_columns
+        side_panel_column_key(parts, findall(==(column), column_per_part)) for column in free_columns
     ]
     ordered_free_columns = free_columns[sortperm(keys_of_free_columns)]
     new_column_per_old_column = Dict(zip(ordered_free_columns, free_columns))
     column_per_part .= C[get(new_column_per_old_column, column, column) for column in column_per_part]
     return nothing
+end
+
+# The key ordering a column holding the parts of these `part_indices` (in increasing order): the `order` and index of
+# its part which continues a legend (if any), or else the smallest `order` of its parts and the index of its first one.
+function side_panel_column_key(
+    parts::AbstractVector{SidePanelPart},
+    part_indices::AbstractVector{<:Integer},
+)::Tuple{Float32, Int}
+    continuation_position = findfirst(index -> parts[index].is_continuation, part_indices)
+    if continuation_position === nothing
+        return (minimum(parts[index].order for index in part_indices), part_indices[1])
+    else
+        part_index = part_indices[continuation_position]
+        return (parts[part_index].order, part_index)
+    end
 end
 
 # The columns of the pinned parts (and zero for the others), and how many columns they take.
@@ -1489,9 +1510,7 @@ function search_side_panel_columns!(search::SidePanelSearch, next_unpinned::Inte
 
     part_index = search.unpinned_indices[next_unpinned]
     for column in 1:(n_columns + 1)
-        heights = Float32[parts[index].height for index in eachindex(parts) if column_per_part[index] == column]
-        push!(heights, parts[part_index].height)
-        if side_panel_column_height(heights, search.vertical_gap) <= 1 + SIDE_PANEL_EPSILON
+        if has_side_panel_room(parts, column_per_part, column, part_index, search.vertical_gap)
             column_per_part[part_index] = column
             search_side_panel_columns!(search, next_unpinned + 1, max(n_columns, column))
             column_per_part[part_index] = 0
@@ -1507,9 +1526,7 @@ function first_fit_side_panel_columns(parts::AbstractVector{SidePanelPart}, vert
     sort!(unpinned_indices; by = index -> -parts[index].height, alg = MergeSort)
     for part_index in unpinned_indices
         for column in 1:(n_columns + 1)
-            heights = Float32[parts[index].height for index in eachindex(parts) if column_per_part[index] == column]
-            push!(heights, parts[part_index].height)
-            if side_panel_column_height(heights, vertical_gap) <= 1 + SIDE_PANEL_EPSILON
+            if has_side_panel_room(parts, column_per_part, column, part_index, vertical_gap)
                 column_per_part[part_index] = column
                 n_columns = max(n_columns, column)
                 break
@@ -1517,6 +1534,25 @@ function first_fit_side_panel_columns(parts::AbstractVector{SidePanelPart}, vert
         end
     end
     return column_per_part
+end
+
+# Whether the `column` has room for the part of the `part_index`, given the `column_per_part` so far. The parts of the
+# column and this one, with the `vertical_gap` between them, must fit in its height, and at most one of them may
+# continue a legend from the previous column.
+function has_side_panel_room(
+    parts::AbstractVector{SidePanelPart},
+    column_per_part::AbstractVector{<:Integer},
+    column::Integer,
+    part_index::Integer,
+    vertical_gap::Real,
+)::Bool
+    column_indices = findall(==(column), column_per_part)
+    if parts[part_index].is_continuation && any(index -> parts[index].is_continuation, column_indices)
+        return false
+    end
+    heights = Float32[parts[index].height for index in column_indices]
+    push!(heights, parts[part_index].height)
+    return side_panel_column_height(heights, vertical_gap) <= 1 + SIDE_PANEL_EPSILON
 end
 
 # The place of each part given its column, and the width of the whole panel.
@@ -1535,12 +1571,17 @@ function side_panel_places(
             maximum(part.width for (part, part_column) in zip(parts, column_per_part) if part_column == column)
     end
 
-    # The parts of each column are stacked from the top by their `order` (the sort is stable, so ties keep their order).
+    # The parts of each column are stacked from the top by their `order` (the sort is stable, so ties keep their order),
+    # after the part which continues a legend (if any).
     y_top_per_column = Dict{Int, Float32}(column => 1 for column in keys(x_offset_per_column))
     n_parts_per_column = Dict{Int, Int}(column => 0 for column in keys(x_offset_per_column))
     pixels_per_column = Dict{Int, Float32}(column => 0 for column in keys(x_offset_per_column))
     places = Vector{SidePanelPlace}(undef, length(parts))
-    for part_index in sort(collect(eachindex(parts)); by = index -> parts[index].order, alg = MergeSort)
+    for part_index in sort(
+        collect(eachindex(parts));
+        by = index -> (!parts[index].is_continuation, parts[index].order),
+        alg = MergeSort,
+    )
         column = column_per_part[part_index]
         places[part_index] = SidePanelPlace(;
             column,
@@ -2015,30 +2056,104 @@ function colors_scale_n_ticks(colors_configuration::ColorsConfiguration, sides_c
     return clamp(pixel_length / PLOTLY_VERTICAL_PIXELS_PER_TICK, 4, 9) + 1
 end
 
-# The side panel item of a Plotly `legend` of entries with these `labels` and the `title` (if any), configured by the
-# `legend_configuration` (if any), whose order in its column is the `default_order` unless configured otherwise.
-function legend_side_panel_item(;
+# The side panel items of a Plotly `legend` of entries with these `labels` and the `title` (if any), configured by the
+# `legend_configuration` (if any), whose order in its column is the `default_order` unless configured otherwise. A
+# legend taller than the plot is split into columns (unless its height is configured), with an item per column (see
+# `legend_n_entries_per_column`). Each column but the last is as tall as the plot. Only the first column has the title.
+# Every column is as wide as the widest label, since the entries of each column are known only when the figure is made
+# (see `move_legend_entries!`).
+function legend_side_panel_items(;
     legend::AbstractString,
     labels::AbstractVector{<:AbstractString},
     title::Maybe{AbstractString},
     legend_configuration::Maybe{LegendConfiguration} = nothing,
     default_order::Real,
     sides_content::SidesContent,
-)::SidePanelItem
+)::Vector{SidePanelItem}
     configuration = something(legend_configuration, LegendConfiguration())
-    natural_pixel_height =
-        legend_pixel_height(length(labels); title, legend_configuration = configuration) + LEGEND_HEIGHT_SLACK
-    natural_height = natural_pixel_height / sides_content.plot_size.height
-    # Unless its height is configured, or capped at the plot's height, the legend is as tall as its entries.
-    is_natural_height = configuration.height === nothing && natural_height < 1
-    part = SidePanelPart(;
-        width = something(configuration.width, legend_pixel_width(labels; title, legend_configuration = configuration)),
-        height = something(configuration.height, min(natural_height, 1.0)),
-        pixel_height = is_natural_height ? natural_pixel_height : nothing,
-        column = configuration.column,
-        order = something(configuration.order, default_order),
-    )
-    return SidePanelItem(; part, legend, title, font = configuration.font, title_font = configuration.title_font)
+    plot_height = sides_content.plot_size.height
+    if configuration.height === nothing
+        n_entries_per_column =
+            legend_n_entries_per_column(length(labels); title, legend_configuration = configuration, plot_height)
+    else
+        n_entries_per_column = [length(labels)]
+    end
+    n_columns = length(n_entries_per_column)
+    legend_labels = String[String(label) for label in labels]
+    first_column = configuration.column
+
+    items = SidePanelItem[]
+    for (column_index, n_entries) in enumerate(n_entries_per_column)
+        column_title = column_index == 1 ? title : nothing
+        if column_index < n_columns
+            height = 1.0
+            pixel_height = nothing
+        else
+            natural_pixel_height =
+                legend_pixel_height(n_entries; title = column_title, legend_configuration = configuration) +
+                LEGEND_HEIGHT_SLACK
+            natural_height = natural_pixel_height / plot_height
+            # Unless its height is configured, or capped at the plot's height, the legend is as tall as its entries.
+            is_natural_height = configuration.height === nothing && natural_height < 1
+            height = something(configuration.height, min(natural_height, 1.0))
+            pixel_height = is_natural_height ? natural_pixel_height : nothing
+        end
+        part = SidePanelPart(;
+            width = something(
+                configuration.width,
+                legend_pixel_width(labels; title = column_title, legend_configuration = configuration),
+            ),
+            height,
+            pixel_height,
+            column = first_column === nothing ? nothing : first_column + column_index - 1,
+            order = something(configuration.order, default_order),
+            is_continuation = column_index > 1,
+        )
+        push!(
+            items,
+            SidePanelItem(;
+                part,
+                legend,
+                title = column_title,
+                font = configuration.font,
+                title_font = configuration.title_font,
+                labels = legend_labels,
+                n_entries,
+            ),
+        )
+    end
+    return items
+end
+
+# The number of entries in each column of a Plotly legend of `n_entries` and the `title` (if any), with the font sizes
+# of the `legend_configuration`, in a plot of `plot_height` pixels. A legend which fits in this height has one column.
+# Otherwise each column but the last holds as many entries as fit (at least one), and only the first column has the
+# title.
+function legend_n_entries_per_column(
+    n_entries::Integer;
+    title::Maybe{AbstractString},
+    legend_configuration::LegendConfiguration,
+    plot_height::Real,
+)::Vector{Int}
+    function does_fit(n_column_entries::Integer, column_title::Maybe{AbstractString})::Bool
+        return legend_pixel_height(n_column_entries; title = column_title, legend_configuration) +
+               LEGEND_HEIGHT_SLACK <= plot_height
+    end
+
+    n_entries_per_column = Int[]
+    n_left_entries = Int(n_entries)
+    column_title = title
+    while n_left_entries > 1 && !does_fit(n_left_entries, column_title)
+        n_column_entries = 1
+        while does_fit(n_column_entries + 1, column_title)
+            n_column_entries += 1
+        end
+        push!(n_entries_per_column, n_column_entries)
+        n_left_entries -= n_column_entries
+        column_title = nothing
+    end
+    push!(n_entries_per_column, n_left_entries)
+    return n_entries_per_column
 end
 
 # The side panel item of the color bar of the Plotly `color_axis` of a `colors_configuration`, whose (scaled) values are
@@ -2085,6 +2200,9 @@ everything else was added to the `layout`, and before [`set_layout_margins!`](@r
 Plotly can't place a legend at a pixel offset, so a legend is anchored at the plot's right edge, with its entries
 indented to its column, and a transparent background. Plotly doesn't indent the legend's title, so this is drawn as
 a text label above the legend's (transparent) title. A color bar is placed at its column by its padding.
+
+A legend taller than the plot has an item per column. Each column after the first is a Plotly legend of its own, and
+[`plotly_figure`](@ref) moves the entries of each column to its legend.
 
 The gaps between the parts of a column are pixels. The `pixel_patches` (if any) record how to keep them exact when the
 plot is drawn at another height.
@@ -2133,13 +2251,14 @@ function place_side_panel!(
         return nothing
     end
 
-    for (item, place) in zip(items, places)
-        if item.legend !== nothing
-            legend = layout[item.legend]
+    legend_per_item = add_legends_columns!(layout, items)
+    for (item, legend_name, place) in zip(items, legend_per_item, places)
+        if legend_name !== nothing
+            legend = layout[legend_name]
             legend[:x] = 1
             legend[:xanchor] = "left"
             legend[:y] = place.y_top
-            add_y_top_pixel_patch!("$(item.legend).y", place)
+            add_y_top_pixel_patch!("$(legend_name).y", place)
             legend[:yanchor] = "top"
             legend[:indentation] = panel_offset + place.x_offset
             legend[:bgcolor] = NO_COLOR
@@ -2150,7 +2269,7 @@ function place_side_panel!(
                 add_pixel_scalar!(pixel_patches, "height"; axis = "y")
                 add_pixel_patch!(
                     pixel_patches;
-                    path = "$(item.legend).maxheight",
+                    path = "$(legend_name).maxheight",
                     scalar = "height",
                     base = 0,
                     rate = pixel_height,
@@ -2197,6 +2316,116 @@ function place_side_panel!(
     end
 
     return nothing
+end
+
+# The key of a layout's `meta` holding the `SplitLegend` of each Plotly legend split into columns, from
+# `add_legends_columns!` to `move_legend_entries!`, which removes it.
+const SPLIT_LEGENDS_KEY = "some_graphs_split_legends"
+
+# A legend split into columns: the `labels` of its entries, and the Plotly legend and number of entries of each of its
+# `columns`.
+struct SplitLegend
+    labels::Set{String}
+    columns::Vector{Tuple{String, Int}}
+end
+
+# Add a Plotly legend to the `layout` for each column of a legend after its first, numbered after the legends of the
+# layout. It has the settings of the legend's first column, without the title. Record the `SplitLegend` of each split
+# legend in the layout's `meta`, for `move_legend_entries!`. Return the Plotly legend of each of the `items` (`nothing`
+# for a color bar).
+function add_legends_columns!(layout::Layout, items::AbstractVector{SidePanelItem})::Vector{Maybe{String}}
+    n_legends = n_layout_legends(layout)
+    legend_per_item = Maybe{String}[]
+    split_legends = Dict{String, SplitLegend}()
+    for item in items
+        legend = item.legend
+        if legend === nothing
+            push!(legend_per_item, nothing)
+        else
+            if item.part.is_continuation
+                n_legends += 1
+                column_legend = plotly_legend(n_legends)
+                column_settings = copy(layout[legend])
+                delete!(column_settings, :title)
+                layout[column_legend] = column_settings
+            else
+                column_legend = legend
+                split_legends[legend] = SplitLegend(Set(item.labels), Tuple{String, Int}[])
+            end
+            push!(split_legends[legend].columns, (column_legend, item.n_entries))
+            push!(legend_per_item, column_legend)
+        end
+    end
+
+    filter!(((_, split_legend),) -> length(split_legend.columns) > 1, split_legends)
+    if !isempty(split_legends)
+        layout_meta(layout)[SPLIT_LEGENDS_KEY] = split_legends
+    end
+    return legend_per_item
+end
+
+# The number of the Plotly legends in a `layout`, which are numbered from 1 (see `plotly_legend`).
+function n_layout_legends(layout::Layout)::Int
+    n_legends = 0
+    for key in keys(layout.fields)
+        matched = match(r"^legend([0-9]*)$", String(key))
+        if matched !== nothing
+            legend_digits = matched[1]::AbstractString
+            n_legends = max(n_legends, isempty(legend_digits) ? 1 : parse(Int, legend_digits))
+        end
+    end
+    return n_legends
+end
+
+# Move the entries of each legend of the `layout` which is split into columns (see `add_legends_columns!`) from the
+# `traces` to the Plotly legends of their columns, in the order Plotly shows them, and remove the record of the split.
+# An entry is a trace of the legend which is shown in it, and whose name is one of the legend's labels.
+function move_legend_entries!(traces::AbstractVector{<:GenericTrace}, layout::Layout)::Nothing
+    meta = get(layout.fields, :meta, nothing)
+    if meta === nothing || !haskey(meta, SPLIT_LEGENDS_KEY)
+        return nothing
+    end
+
+    split_legends = pop!(meta, SPLIT_LEGENDS_KEY)::Dict{String, SplitLegend}
+    if isempty(meta)
+        delete!(layout.fields, :meta)
+    end
+
+    for (legend, split_legend) in split_legends
+        legend_traces = GenericTrace[trace for trace in traces if get(trace.fields, :legend, "legend") == legend]
+        entry_traces = GenericTrace[
+            trace for trace in legend_traces if get(trace.fields, :showlegend, true) !== false &&
+                get(trace.fields, :name, nothing) in split_legend.labels
+        ]
+        if is_plotly_reversed_legend(legend_traces, layout)
+            reverse!(entry_traces)
+        end
+        columns = split_legend.columns
+        @assert length(entry_traces) == sum(n_entries for (_, n_entries) in columns)
+        n_moved_entries = 0
+        for (column_legend, n_entries) in columns
+            for trace in entry_traces[(n_moved_entries + 1):(n_moved_entries + n_entries)]
+                trace[:legend] = column_legend
+            end
+            n_moved_entries += n_entries
+        end
+    end
+
+    return nothing
+end
+
+# Whether Plotly shows the entries of a legend of these `traces` (all the traces whose legend it is) in reverse order.
+# This is the default `traceorder` of Plotly, which reverses a legend holding a stacked bar, or a line filled to the
+# previous one, so its entries are in the order of the stack.
+function is_plotly_reversed_legend(traces::AbstractVector{<:GenericTrace}, layout::Layout)::Bool
+    is_stacked_bars = get(layout.fields, :barmode, nothing) == "stack"
+    for trace in traces
+        if (is_stacked_bars && get(trace.fields, :type, nothing) == "bar") ||
+           get(trace.fields, :fill, nothing) in ("tonextx", "tonexty")
+            return true
+        end
+    end
+    return false
 end
 
 """
@@ -2580,11 +2809,13 @@ end
     plotly_figure(trace::GenericTrace, layout::Layout)::PlotlyFigure
     plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::PlotlyFigure
 
-Wrap a `trace` or a set of `traces` with the accompanying `layout` in a `PlotlyFigure`.
+Wrap a `trace` or a set of `traces` with the accompanying `layout` in a `PlotlyFigure`. The entries of a legend split
+into columns (by [`place_side_panel!`](@ref)) are moved to the Plotly legends of their columns.
 """
 function plotly_figure(trace::GenericTrace, layout::Layout)::PlotlyFigure
     purge_nulls!(trace.fields)
     purge_nulls!(layout.fields)
+    move_legend_entries!([trace], layout)
     return Plot(trace, layout)
 end
 
@@ -2593,6 +2824,7 @@ function plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::
         purge_nulls!(trace.fields)
     end
     purge_nulls!(layout.fields)
+    move_legend_entries!(traces, layout)
     return Plot(traces, layout)
 end
 

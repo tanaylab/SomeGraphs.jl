@@ -203,7 +203,11 @@ plotly_figure(traces::AbstractVector{&lt;:GenericTrace}, layout::Layout)::Plotly
 <code>layout
 </code> in a 
 <code>PlotlyFigure
-</code>.
+</code>. The entries of a legend split into columns (by 
+<a href="utilities.html#SomeGraphs.Utilities.place_side_panel!">
+<code>place_side_panel!
+</code>
+</a>) are moved to the Plotly legends of their columns.
 </p>
 </div>
 </section>
@@ -1174,6 +1178,12 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 </a>.
 </p>
 <p>Plotly can&#39;t place a legend at a pixel offset, so a legend is anchored at the plot&#39;s right edge, with its entries indented to its column, and a transparent background. Plotly doesn&#39;t indent the legend&#39;s title, so this is drawn as a text label above the legend&#39;s (transparent) title. A color bar is placed at its column by its padding.
+</p>
+<p>A legend taller than the plot has an item per column. Each column after the first is a Plotly legend of its own, and 
+<a href="utilities.html#SomeGraphs.Utilities.plotly_figure">
+<code>plotly_figure
+</code>
+</a> moves the entries of each column to its legend.
 </p>
 <p>The gaps between the parts of a column are pixels. The 
 <code>pixel_patches
