@@ -1800,8 +1800,8 @@ function heatmap_layout(;
         )
     end
 
-    # The gaps between columns run across the plot's height, beside the columns' strips; those between rows, across its
-    # width.
+    # The gaps between columns run across the plot's height, through the columns' annotations. The gaps between rows run
+    # across its width.
     gaps = vcat(
         gaps_shapes(;
             gap_per_entry = columns_gap_per_entry,
@@ -1939,7 +1939,7 @@ function heatmap_layout(;
 
     side_panel_items = SidePanelItem[]
     for (legend_index, (legend_title, legend_labels, legend_configuration)) in enumerate(legends)
-        # An annotation is a strip of colors, so its legend entries are symbols.
+        # An annotation is a row or a column of colors, so its legend entries are symbols.
         set_layout_legend!(layout, legend_index; title = legend_title, is_data_legend = false)
         append!(
             side_panel_items,
@@ -3258,7 +3258,7 @@ function entries_centers(gap_per_entry::AbstractVector{<:Real})::Vector{Float32}
 end
 
 # The length in pixels of the heatmap's own part of an axis whose plot is `plot_pixel_length` long: what the
-# `n_annotations` annotation strips of the `annotation_size` and the dendogram of the `dendogram_size` leave of it.
+# `n_annotations` annotations of the `annotation_size` and the dendogram of the `dendogram_size` leave of it.
 function entries_pixel_length(;
     plot_pixel_length::Real,
     n_annotations::Integer,
@@ -3284,10 +3284,10 @@ function entries_pixel_length(;
 end
 
 # The rectangles which cover the gaps of a side (of its `gap_per_entry`), in the `color` of the plot's background. Each
-# spans the heatmap and the side's annotation strips, but not its dendogram, whose lines cross the gaps. Plotly may draw
-# the heatmap at a coarser resolution than the strips, so a gap could otherwise be narrower in one than in the other,
-# or vanish from the heatmap. The `axis_index` is of the axis along the side, and the strips are of the `n_annotations`
-# of the `annotation_size`, beside the `dendogram_size`, along the `pixel_length` of the other axis.
+# spans the heatmap and the side's annotations, but not its dendogram, whose lines cross the gaps. Plotly may draw the
+# heatmap at a coarser resolution than the annotations, so a gap could otherwise be narrower in one than in the other,
+# or vanish from the heatmap. The `axis_index` is of the axis along the side. The side has `n_annotations` of the
+# `annotation_size`, beside the `dendogram_size`, along the `pixel_length` of the other axis.
 function gaps_shapes(;
     gap_per_entry::Maybe{AbstractVector{<:Real}},
     is_rows::Bool,

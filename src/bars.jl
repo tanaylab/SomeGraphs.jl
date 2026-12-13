@@ -984,8 +984,8 @@ const TICK_LABEL_CLEARANCE = 2
 # The pixels the annotations of a `graph` keep from its data, beyond their own gaps. They keep each annotation's label
 # at least `TICK_LABEL_CLEARANCE` from the tick labels of the value axis. A straight label (horizontal or vertical)
 # reaches toward the data. The tick labels reach back past the start of the data (see
-# `tick_labels_reach_before_start`). Both reaches and the clearance must fit between the label's strip and the data. A
-# slanted label is parallel to the tick labels, so it may also sit beside them (see
+# `tick_labels_reach_before_start`). Both reaches and the clearance must fit between the label's annotation and the
+# data. A slanted label is parallel to the tick labels, so it may also sit beside them (see
 # `slanted_tick_labels_overlap_shifts`). This is 0 without annotations, or when the graph is mirrored.
 function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
@@ -1017,7 +1017,7 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
         title = prefer_data(annotation_data.values.title, annotation_data.colors.title)
         if title !== nothing
             width = text_size(title, annotations_font).width
-            # This is how far the data starts from the middle of the annotation's strip, before any extra gap.
+            # This is how far the data starts from the middle of the annotation, before any extra gap.
             stack_position =
                 annotation_stack_position(; annotation_index, n_annotations, is_vertical = is_vertical_axis)
             distance =
@@ -1058,8 +1058,8 @@ end
 
 # The screen angle of the label of an annotation. The label lines up with the tick labels of the value axis, which is
 # vertical if `is_vertical_axis`. The label is rotated like these tick labels. If their `ticks_angle` isn't set, a label
-# beside a vertical axis is horizontal. A label below a horizontal axis then stands up, so the labels of narrow strips
-# side by side don't overlap.
+# beside a vertical axis is horizontal. A label below a horizontal axis then stands up, so the labels of narrow
+# annotations side by side don't overlap.
 function annotation_label_screen_angle(ticks_angle::Maybe{Real}, is_vertical_axis::Bool)::Real
     if ticks_angle === nothing
         return is_vertical_axis ? 0 : -90
@@ -1711,7 +1711,7 @@ function bars_layout(;
     figure_configuration = graph.configuration.figure
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
     # Each legend is its title, its labels, its configuration, and whether its entries are traces of data (the series)
-    # rather than symbols (the colors of an annotation's strip).
+    # rather than symbols (the colors of an annotation).
     legends = Tuple{Maybe{AbstractString}, Vector{String}, Maybe{LegendConfiguration}, Bool}[]
     if !isempty(series_legend_labels)
         push!(legends, (nothing, collect(series_legend_labels), nothing, true))
@@ -2043,8 +2043,8 @@ function push_plotly_annotation!(;
 )::Nothing
     if title !== nothing
         xaxis_index, _, yaxis_index, _ = plotly_sub_graph_axes(; values_sub_graph, basis_sub_graph, values_orientation)
-        # The label lines up with the tick labels of the vertical axis (left of a horizontal strip) or of the horizontal
-        # axis (below a vertical strip), so it is rotated and anchored like them.
+        # The label lines up with the tick labels of the vertical axis (left of a horizontal annotation) or of the
+        # horizontal axis (below a vertical annotation), so it is rotated and anchored like them.
         is_vertical_axis = values_orientation == VerticalValues
         screen_angle = annotation_label_screen_angle(ticks_angle, is_vertical_axis)
         textangle = screen_angle != 0 ? screen_angle : nothing

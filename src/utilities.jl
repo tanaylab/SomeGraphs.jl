@@ -4987,7 +4987,7 @@ function sub_graphs_gaps(;
     return ["$(n_gaps) gaps between graphs of $(graphs_gap)" => n_gaps * graphs_gap]
 end
 
-# The position (from 1 at the start of the axis) of the strip of the annotation at the `annotation_index` out of the
+# The position (from 1 at the start of the axis) of the annotation at the `annotation_index` out of the
 # `n_annotations`. The annotations are in reading order. A Plotly axis grows upward, so a vertical axis stacks them from
 # its far end.
 function annotation_stack_position(; annotation_index::Integer, n_annotations::Integer, is_vertical::Bool)::Int
@@ -4998,9 +4998,9 @@ function annotation_stack_position(; annotation_index::Integer, n_annotations::I
     end
 end
 
-# The anchor of a names axis drawn across a stack of `n_annotations` strips, whose axes have the `axis_letter`. The
-# names belong outside everything, so this is the axis of the strip at the start of the axis (see
-# `annotation_stack_position`). This is `nothing` when that strip is the 1st annotation, since Plotly anchors an axis
+# The anchor of a names axis drawn across a stack of `n_annotations` annotations, whose axes have the `axis_letter`.
+# The names belong outside everything, so this is the axis of the annotation at the start of the axis (see
+# `annotation_stack_position`). This is `nothing` when that annotation is the 1st one, since Plotly anchors an axis
 # to the 1st axis of the other direction by default.
 function annotations_names_anchor(;
     axis_letter::AbstractString,

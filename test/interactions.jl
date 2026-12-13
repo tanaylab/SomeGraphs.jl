@@ -340,7 +340,7 @@ function interactions_lines_graph()::LinesGraph
     return graph
 end
 
-# A heatmap with groups (gaps), annotation strips and dendograms on both sides.
+# A heatmap with groups (gaps), annotations and dendograms on both sides.
 function interactions_heatmap_graph()::HeatmapGraph
     graph = heatmap_graph(; entries = MatrixValuesData([
         0 1 2 3;
@@ -366,7 +366,7 @@ function interactions_heatmap_graph()::HeatmapGraph
     return graph
 end
 
-# Bars with an annotation strip.
+# Bars with an annotation.
 function interactions_bars_graph()::BarsGraph
     graph = bars_graph(; values = VectorValuesData(collect(0:3) .- 1))
     graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]

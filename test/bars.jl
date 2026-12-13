@@ -444,26 +444,27 @@ nested_test("bars") do
                         return nothing
                     end
 
-                    # The annotation strip, and its extra gap from the tick labels, are beside the data area: left of it
-                    # if the values are horizontal, else below it.
+                    # The annotation, and its extra gap from the tick labels, are beside the data area: left of it if
+                    # the values are horizontal, else below it.
                     nested_test("sizes") do
                         sizes = graph.sizes
-                        strip =
+                        annotation_pixels =
                             graph.configuration.annotations.size +
                             graph.configuration.annotations.gap +
                             SomeGraphs.Bars.annotations_extra_gap(graph)
                         if graph.configuration.values_orientation == HorizontalValues
                             @test (sizes.data.left, sizes.data.width) ==
-                                  (sizes.plot.left + strip, sizes.plot.width - strip)
+                                  (sizes.plot.left + annotation_pixels, sizes.plot.width - annotation_pixels)
                             @test (sizes.data.top, sizes.data.height) == (sizes.plot.top, sizes.plot.height)
                         else
                             @test (sizes.data.left, sizes.data.width) == (sizes.plot.left, sizes.plot.width)
-                            @test (sizes.data.top, sizes.data.height) == (sizes.plot.top, sizes.plot.height - strip)
+                            @test (sizes.data.top, sizes.data.height) ==
+                                  (sizes.plot.top, sizes.plot.height - annotation_pixels)
                         end
                         return nothing
                     end
 
-                    # The browser script keeps the annotation strip exact when the plot is drawn at another size.
+                    # The browser script keeps the annotation exact when the plot is drawn at another size.
                     nested_test("pixels") do
                         mismatches, n_patches =
                             pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
@@ -473,7 +474,7 @@ nested_test("bars") do
                     end
 
                     # Only the axes of the bars can be zoomed or panned. The axis of the annotation's own length only
-                    # lays out its strip.
+                    # lays out the annotation.
                     nested_test("fixed") do
                         figure = JSON.parse(graph.json)
                         function is_fixed(trace::AbstractDict, letter::AbstractString)::Bool
@@ -1052,12 +1053,12 @@ nested_test("series_bars") do
                         ),
                     ]
                     sizes = graph.sizes
-                    strip = graph.configuration.annotations.size + graph.configuration.annotations.gap
+                    annotation_pixels = graph.configuration.annotations.size + graph.configuration.annotations.gap
                     @test sizes.data == sizes.plot
                     if graph.configuration.values_orientation == HorizontalValues
-                        @test sizes.net_data.width == sizes.data.width - strip
+                        @test sizes.net_data.width == sizes.data.width - annotation_pixels
                     else
-                        @test sizes.net_data.height == sizes.data.height - strip
+                        @test sizes.net_data.height == sizes.data.height - annotation_pixels
                     end
                     return nothing
                 end
@@ -1106,8 +1107,8 @@ nested_test("series_bars") do
                             return nothing
                         end
 
-                        # The browser script keeps the gaps between the pairs and the annotation strips exact when the
-                        # plot is drawn at another size.
+                        # The browser script keeps the gaps between the pairs and the annotations exact when the plot is
+                        # drawn at another size.
                         nested_test("pixels") do
                             graph.data.annotations = [
                                 AnnotationData(;

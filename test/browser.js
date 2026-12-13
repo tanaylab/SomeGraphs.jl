@@ -51,13 +51,14 @@ async function load(browser, page_path) {
     });
   });
   await page.waitForTimeout(SETTLE_MILLISECONDS);
-  // A drag strip Plotly made inert (of a fixed axis) must not take the pointer.
-  const n_active_inert_strips = await page.evaluate(() => [...document.querySelectorAll(".draglayer .drag")]
-    .filter((strip) => strip.onmousedown === null && getComputedStyle(strip).pointerEvents !== "none").length);
-  if (n_active_inert_strips > 0) {
-    errors.push(n_active_inert_strips + " inert drag strips take the pointer");
+  // A drag box Plotly made inert (of a fixed axis) must not take the pointer.
+  const n_active_inert_drag_boxes = await page.evaluate(() => [...document.querySelectorAll(".draglayer .drag")]
+    .filter((drag_box) => drag_box.onmousedown === null && getComputedStyle(drag_box).pointerEvents !== "none")
+    .length);
+  if (n_active_inert_drag_boxes > 0) {
+    errors.push(n_active_inert_drag_boxes + " inert drag boxes take the pointer");
   }
-  // An active drag handle of one subplot must not lie over one of another subplot, or it would take its drags.
+  // An active drag box of one subplot must not lie over one of another subplot, or it would take its drags.
   const overlaps = await page.evaluate(() => {
     const name = (node) => node.parentNode.getAttribute("class") + " " + node.getAttribute("class").split(" ")[0];
     const actives = [...document.querySelectorAll(".draglayer .drag")]
@@ -76,10 +77,10 @@ async function load(browser, page_path) {
     return overlaps;
   });
   if (overlaps.length > 0) {
-    errors.push("drag handles of different subplots overlap: " + overlaps.join(", "));
+    errors.push("drag boxes of different subplots overlap: " + overlaps.join(", "));
   }
-  const handles = await page.locator(".draglayer .nsewdrag").all();
-  const boxes = (await Promise.all(handles.map((handle) => handle.boundingBox()))).filter((box) => box);
+  const plot_areas = await page.locator(".draglayer .nsewdrag").all();
+  const boxes = (await Promise.all(plot_areas.map((plot_area) => plot_area.boundingBox()))).filter((box) => box);
   const area = boxes.sort((left, right) => right.width * right.height - left.width * left.height)[0];
   const at = (x, y) => [area.x + area.width * x, area.y + area.height * y];
   return { page, errors, at };

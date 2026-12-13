@@ -1340,8 +1340,8 @@ nested_test("heatmaps") do
                 return nothing
             end
 
-            # Only the axes of the entries can be zoomed or panned. The axes of the strips (`xaxis`, `yaxis`) and of the
-            # dendograms (`xaxis3`, `yaxis3`) only lay them out.
+            # Only the axes of the entries can be zoomed or panned. The axes of the annotations (`xaxis`, `yaxis`) and
+            # of the dendograms (`xaxis3`, `yaxis3`) only lay them out.
             nested_test("fixed") do
                 layout = JSON.parse(graph.json)["layout"]
                 fixed_axes = sort!([
@@ -1363,7 +1363,7 @@ nested_test("heatmaps") do
 
             # The browser script moves a figure laid out at one size to where the layout at another size puts things:
             # the positions, the boundaries, the dendogram lines, the ticks, the ranges, the gap shapes, and the domains
-            # of the heatmap, its strips and its dendograms.
+            # of the heatmap, its annotations and its dendograms.
             nested_test("pixels") do
                 graph.data.rows.arrangement.groups.vector = [1, 2, 2]
                 graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]

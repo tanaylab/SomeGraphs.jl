@@ -1061,12 +1061,12 @@ nested_test("points") do
                 return nothing
             end
 
-            # The drag strips which Plotly lays beside an axis line over the plot area take no pointer events, so a
-            # zoom, pan or selection may start anywhere in the plot area. Strips beside the plot area are left alone,
-            # and so are the strips Plotly itself disabled (of a fixed axis). The corners of a subplot which shares an
-            # axis with another take no pointer events, and those of a subplot alone are left alone. The strips of a
-            # twin axis take no pointer events, and the twin follows the range of the axis it overlays, once.
-            nested_test("strips") do
+            # The drag boxes which Plotly lays beside an axis line over the plot area take no pointer events, so a
+            # zoom, pan or selection may start anywhere in the plot area. Drag boxes beside the plot area are left
+            # alone, and so are the drag boxes Plotly itself disabled (of a fixed axis). The corners of a subplot which
+            # shares an axis with another take no pointer events, and those of a subplot alone are left alone. The drag
+            # boxes of a twin axis take no pointer events, and the twin follows the range of the axis it overlays, once.
+            nested_test("drag_boxes") do
                 figure_json = graph_to_json(graph; kind = ScriptedFigure)
                 program = """
                     $(SOME_GRAPHS_SCRIPT)
@@ -1077,23 +1077,23 @@ nested_test("points") do
                     const element = (rectangle) =>
                       ({ style: {}, rectangle, getBoundingClientRect() { return this.rectangle; } });
                     const plot_area = element(box(40, 20, 400, 300));
-                    const inner_strip = element(box(60, 160, 380, 20));
-                    const edge_strip = element(box(40, 320, 400, 20));
-                    const fixed_strip = { ...element(box(0, 20, 40, 300)), onmousedown: null };
-                    fixed_strip.style.pointerEvents = "none";
+                    const inner_drag_box = element(box(60, 160, 380, 20));
+                    const edge_drag_box = element(box(40, 320, 400, 20));
+                    const fixed_drag_box = { ...element(box(0, 20, 40, 300)), onmousedown: null };
+                    fixed_drag_box.style.pointerEvents = "none";
                     const sharing_corner = element(box(20, 0, 20, 20));
                     const lone_corner = element(box(460, 0, 20, 20));
-                    const twin_strip = element(box(0, 20, 40, 300));
-                    const subplot = (id, area, strips, corners) => ({
+                    const twin_drag_box = element(box(0, 20, 40, 300));
+                    const subplot = (id, area, drag_boxes, corners) => ({
                       getAttribute: () => id,
                       querySelector: () => area,
-                      querySelectorAll: (selector) => (selector === SOME_GRAPHS_SUBPLOT_CORNERS ? corners : strips),
+                      querySelectorAll: (selector) => (selector === SOME_GRAPHS_SUBPLOT_CORNERS ? corners : drag_boxes),
                     });
                     const subplots = [
-                      subplot("xy", plot_area, [inner_strip, edge_strip, fixed_strip], [sharing_corner]),
+                      subplot("xy", plot_area, [inner_drag_box, edge_drag_box, fixed_drag_box], [sharing_corner]),
                       subplot("xy2", element(box(40, 340, 400, 30)), [], []),
                       subplot("x2y3", element(box(480, 20, 100, 100)), [], [lone_corner]),
-                      subplot("xy4", null, [twin_strip], []),
+                      subplot("xy4", null, [twin_drag_box], []),
                     ];
                     const relayouts = [];
                     const graph = {
@@ -1124,13 +1124,14 @@ nested_test("points") do
                       restyle: () => {},
                     };
                     some_graphs_attach(graph, plotly);
-                    const attached = [inner_strip, edge_strip, fixed_strip, sharing_corner, lone_corner, twin_strip]
-                      .map((strip) => strip.style.pointerEvents);
-                    inner_strip.rectangle = box(40, 340, 400, 20);
+                    const attached =
+                      [inner_drag_box, edge_drag_box, fixed_drag_box, sharing_corner, lone_corner, twin_drag_box]
+                        .map((drag_box) => drag_box.style.pointerEvents);
+                    inner_drag_box.rectangle = box(40, 340, 400, 20);
                     handlers.forEach((handler) => handler());
                     const twin_ranges = relayouts.filter((update) => "yaxis4.range" in update)
                       .map((update) => update["yaxis4.range"]);
-                    console.log(JSON.stringify({ attached, moved: inner_strip.style.pointerEvents, twin_ranges }));
+                    console.log(JSON.stringify({ attached, moved: inner_drag_box.style.pointerEvents, twin_ranges }));
                     """
                 result = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
                 @test result["attached"] == ["none", "", "none", "none", "", "none"]
@@ -2056,7 +2057,7 @@ nested_test("points") do
                             return nothing
                         end
 
-                        # A strip for the log colors, followed by a color bar for the linear borders colors.
+                        # A color bar for the log colors, followed by a color bar for the linear borders colors.
                         nested_test("borders") do
                             graph.data.borders.colors.vector = collect(0:10)
                             graph.configuration.borders.colors.legend.show = true
@@ -2065,7 +2066,7 @@ nested_test("points") do
                             return nothing
                         end
 
-                        # A legend for the categorical borders colors, followed by a strip for the log colors.
+                        # A legend for the categorical borders colors, followed by a color bar for the log colors.
                         nested_test("categorical") do
                             graph.data.borders.colors.vector =
                                 ["Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo", "Bar", "Foo"]
