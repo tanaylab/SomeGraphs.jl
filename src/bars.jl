@@ -602,7 +602,7 @@ the series; their names are shown as the bar axis ticks, masked bars are left ou
 any) is the order of the bars along the bar axis. The bars of each series may add hovers and a mask of their own, but
 not an order, as they line up with the shared bars. When stacking, a series can't have a mask of its own, and with
 `StackFractions` the (scaled) values must not be negative. At least one series must be `is_shown`. You can even add
-annotations to the bars.
+annotations to the bars. They are shown in reading order: left to right, or top to bottom.
 
 If `order` is specified, we draw the series in that order. Stacked, this is the order of the stack from its base; with
 separate sub-graphs, this is the order of the series' own axes. The `order` describes all the series, including the ones
