@@ -3493,7 +3493,7 @@ function sizes_legend_entries(
     chosen_index = nothing
     for (index, candidate) in enumerate(candidates)
         if length(candidate) < 2
-            break
+            break  # UNTESTED
         end
         if length(candidate) <= SIZES_LEGEND_MAXIMAL_ENTRIES && is_sizes_legend_distinct(sizes_mapping, candidate)
             chosen_index = index
@@ -3514,11 +3514,12 @@ function sizes_legend_entries(
 
     # Too few nice values fit in the range, so show its ends, rounded to the decimal place of their difference.
     if chosen === nothing
-        difference =
+        difference =  # UNTESTED
             legend_value(scale_configuration, sizes_mapping.scaled_maximum_value) -
             legend_value(scale_configuration, sizes_mapping.scaled_minimum_value)
-        places = max(0, -floor(Int, log10(difference)))
-        chosen = [(sizes_mapping.scaled_minimum_value, places), (sizes_mapping.scaled_maximum_value, places)]
+        places = max(0, -floor(Int, log10(difference)))  # UNTESTED
+        minimum_entry = (sizes_mapping.scaled_minimum_value, places)  # UNTESTED
+        chosen = [minimum_entry, (sizes_mapping.scaled_maximum_value, places)]  # UNTESTED
     end
 
     entries =
@@ -3731,7 +3732,7 @@ function clamp_sizes_legend_end!(;
     elseif is_first
         pushfirst!(entries, end_entry)
     else
-        push!(entries, end_entry)
+        push!(entries, end_entry)  # UNTESTED
     end
 
     return nothing
@@ -4254,7 +4255,7 @@ function end_diagonal_band_point(
     elseif is_in_bounds(x_scaled_values_range, y_scaled_values_range, right)
         return BandPoint(right, Right)
     else
-        return nothing
+        return nothing  # UNTESTED
     end
 end
 

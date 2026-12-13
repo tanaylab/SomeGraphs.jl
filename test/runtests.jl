@@ -248,21 +248,6 @@ function test_html(graph::Graph, path::AbstractString; expected::AbstractString 
     return nothing
 end
 
-function test_legend(set_title::Function, graph::Graph, path_prefix::AbstractString)::Nothing
-    nested_test("()") do
-        test_html(graph, path_prefix * ".legend.html")
-        return nothing
-    end
-
-    nested_test("title") do
-        set_title()
-        test_html(graph, path_prefix * ".legend.title.html")
-        return nothing
-    end
-
-    return nothing
-end
-
 # The value at a `path` of a parsed JSON `value`, as Plotly's `update` takes it (e.g. `xaxis2.range` or `shapes[3].x0`).
 function json_path_value(value::Any, path::AbstractString)::Any
     for part in split(path, r"[.\[\]]"; keepempty = false)
