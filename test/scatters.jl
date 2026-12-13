@@ -2540,6 +2540,29 @@ nested_test("points") do
             test_html(graph, "points.offsets.two-colors.html")
             return nothing
         end
+
+        # The margins and the side panel hold every line of the figure's, the axes', the legends' and the color bar's
+        # titles.
+        nested_test("lines") do
+            graph.data.figure_title = "Figure<br>Title"
+            graph.data.x.title = "X<br>Axis"
+            graph.data.y.title = "Y<br>Axis<br>Title"
+
+            graph.data.points.colors.title = "Points<br>Color<br>Bar"
+            graph.configuration.points.colors.palette = [0 => "red", 10 => "blue"]
+            graph.data.points.colors.vector = collect(0:10)
+
+            graph.data.borders.colors.title = "Borders<br>Legend"
+            graph.configuration.borders.colors.palette = Dict("Foo-B" => "red", "Bar-B" => "green", "Baz-B" => "blue")
+            graph.data.borders.colors.vector =
+                ["Foo-B", "Bar-B", "Baz-B", "Bar-B", "Foo-B", "Bar-B", "Baz-B", "Bar-B", "Foo-B", "Bar-B", "Baz-B"]
+
+            graph.configuration.edges.colors.palette = Dict("Foo-E" => "red", "Bar-E" => "green", "Baz-E" => "blue")
+            graph.data.edges.colors.vector = ["Foo-E", "Bar-E", "Baz-E", "Bar-E", "Foo-E"]
+
+            test_html(graph, "points.offsets.lines.html")
+            return nothing
+        end
     end
 
     nested_test("density") do

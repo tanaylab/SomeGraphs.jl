@@ -24,7 +24,7 @@ import SomeGraphs.Utilities.plotly_layout
 import SomeGraphs.Utilities.scale_axis_values
 import SomeGraphs.Utilities.scale_size_values
 import SomeGraphs.Utilities.sizes_legend_entries
-import SomeGraphs.Utilities.text_width
+import SomeGraphs.Utilities.text_size
 import SomeGraphs.Utilities.validate_colors
 import SomeGraphs.Utilities.validate_values
 

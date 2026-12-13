@@ -48,7 +48,7 @@ export SidesContent
 export sizes_legend_entries
 export SizesLegendEntry
 export SubGraph
-export text_width
+export text_size
 export validate_colors
 export validate_graph_bands
 export validate_numeric_values
@@ -112,20 +112,68 @@ function lato_face(; is_bold::Bool, is_italic::Bool)::LatoFace
     end
 end
 
-"""
-    text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = false, is_italic::Bool = false)::Float64
+# Plotly breaks a text into lines at each match of this (its `BR_TAG_ALL`). So `<br>` breaks a line but `<br/>` doesn't.
+const PLOTLY_LINE_BREAK = r"<br(\s+.*)?>"i
 
-The width in pixels of a `text` written in Lato (the default font) of `font_size` pixels, in bold and/or italic. This
-adds the advance width of each character and the kerning of each pair of adjacent characters, from the Lato face which
-Kaleido bundles. A character which is not in the face's table counts as its widest one. Plotly's own measure of a
-regular text (in Kaleido) may be up to 0.6 pixels wider. A bold or italic text's box may be a pixel wider than this
-width rounded up.
+# The number of lines Plotly draws of a `text`.
+function n_text_lines(text::AbstractString)::Int
+    if !any(==('<'), text)
+        return 1
+    else
+        return count(PLOTLY_LINE_BREAK, text) + 1
+    end
+end
+
 """
-function text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = false, is_italic::Bool = false)::Float64
+    text_size(
+        text::AbstractString;
+        font_size::Real = 12,
+        is_bold::Bool = false,
+        is_italic::Bool = false,
+    )::GenericSize{Float64}
+
+The size in pixels of a `text` written in Lato (the default font) of `font_size` pixels, in bold and/or italic. The text
+may have several lines, joined by `<br>`.
+
+The width is that of the widest line. This adds the advance width of each character and the kerning of each pair of
+adjacent characters, from the Lato face which Kaleido bundles. A character which is not in the face's table counts as
+its widest one. Plotly's own measure of a regular text (in Kaleido) may be up to 0.6 pixels wider. A bold or italic
+text's box may be a pixel wider than this width rounded up.
+
+The height of a line is the `font_size`. Each other line adds 1.3 times that, which is Plotly's line spacing.
+"""
+function text_size(
+    text::AbstractString;
+    font_size::Real = 12,
+    is_bold::Bool = false,
+    is_italic::Bool = false,
+)::GenericSize{Float64}
     face = lato_face(; is_bold, is_italic)
+    n_lines = n_text_lines(text)
+    if n_lines == 1
+        width = line_width(text, face, font_size)
+    else
+        width = maximum(line_width(line, face, font_size) for line in split(text, PLOTLY_LINE_BREAK))
+    end
+    height = font_size * (1 + (n_lines - 1) * PLOTLY_LINE_HEIGHT)
+    return GenericSize{Float64}(; width, height)
+end
+
+# The size in pixels of a `text` written in the `font_configuration`.
+function text_size(text::AbstractString, font_configuration::FontConfiguration)::GenericSize{Float64}
+    return text_size(
+        text;
+        font_size = font_configuration.size,
+        is_bold = font_configuration.is_bold,
+        is_italic = font_configuration.is_italic,
+    )
+end
+
+# The width in pixels of one `line` of text written in the Lato `face` of `font_size` pixels.
+function line_width(line::AbstractString, face::LatoFace, font_size::Real)::Float64
     font_units = 0
     previous_character = nothing
-    for character in text
+    for character in line
         font_units += get(face.advance_per_character, character, face.widest_advance)
         if previous_character !== nothing
             font_units += get(face.kerning_per_pair, (previous_character, character), 0)
@@ -133,16 +181,6 @@ function text_width(text::AbstractString; font_size::Real = 12, is_bold::Bool = 
         previous_character = character
     end
     return font_units * font_size / LATO_UNITS_PER_EM
-end
-
-# The width in pixels of a `text` written in the `font_configuration`.
-function text_width(text::AbstractString, font_configuration::FontConfiguration)::Float64
-    return text_width(
-        text;
-        font_size = font_configuration.size,
-        is_bold = font_configuration.is_bold,
-        is_italic = font_configuration.is_italic,
-    )
 end
 
 # The Plotly font of a `font_configuration`. Its weight and style are always given, as its size is.
@@ -540,8 +578,13 @@ function SidesContent(graph::Graph; plot_size::GenericSize{Float32})::SidesConte
     )
 end
 
-# The pixels between the figure's title and the plot's area. The title's box is as tall as its font size.
+# The pixels between the figure's title and the plot's area.
 const FIGURE_TITLE_GAP = 10
+
+# How far Plotly moves the baseline of a top-anchored title down from its top, as a fraction of its font size (its
+# `CAP_SHIFT`). Plotly does this only for a title of one line. Each line of a longer title gets its own position, which
+# drops the shift, so the first line would reach above the title's top.
+const PLOTLY_CAP_SHIFT = 0.7
 
 """
     plotly_layout(
@@ -556,8 +599,8 @@ const FIGURE_TITLE_GAP = 10
 Create a Plotly `Layout` object. If `has_legend`, the legends are shown; each is set by [`set_layout_legend!`](@ref).
 
 The `title` (if any) is drawn below the top of the figure, separated from it by the top margin (see
-[`MarginsConfiguration`](@ref)). It is added to the `sides_content`. The margins themselves are set by
-[`set_layout_margins!`](@ref).
+[`MarginsConfiguration`](@ref)). It may have several lines, joined by `<br>`. It is added to the `sides_content`. The
+margins themselves are set by [`set_layout_margins!`](@ref).
 """
 function plotly_layout(
     figure_configuration::FigureConfiguration;
@@ -572,9 +615,16 @@ function plotly_layout(
         plotly_figure_title[:yref] = "container"
         plotly_figure_title[:y] = 1
         plotly_figure_title[:yanchor] = "top"
-        plotly_figure_title[:pad] = Dict(:t => figure_configuration.margins.top)
-        plotly_figure_title[:font] = plotly_font(figure_configuration.title_font)
-        sides_content.title_band = figure_configuration.title_font.size + FIGURE_TITLE_GAP
+        title_font = figure_configuration.title_font
+        if n_text_lines(title::AbstractString) == 1
+            plotly_figure_title[:pad] = Dict(:t => figure_configuration.margins.top)
+        else
+            # Shift the title down the way Plotly shifts a title of one line (see `PLOTLY_CAP_SHIFT`).
+            plotly_figure_title[:pad] =
+                Dict(:t => figure_configuration.margins.top + PLOTLY_CAP_SHIFT * title_font.size)
+        end
+        plotly_figure_title[:font] = plotly_font(title_font)
+        sides_content.title_band = text_size(title::AbstractString, title_font).height + FIGURE_TITLE_GAP
     end
 
     layout = Core.invokelatest(
@@ -771,7 +821,7 @@ function set_layout_axis!(
         if ticks_labels !== nothing
             # Plotly shows the labels only at their values, and the range places these.
             @assert ticks_values !== nothing && labels_range !== nothing && labels_range.maximum > labels_range.minimum
-            labels_widths = Float32[text_width(label, ticks_font) for label in ticks_labels]
+            labels_widths = Float32[text_size(label, ticks_font).width for label in ticks_labels]
             labels_positions =
                 Float32.((ticks_values .- labels_range.minimum) ./ (labels_range.maximum - labels_range.minimum))
         else
@@ -799,7 +849,7 @@ function set_layout_axis!(
         screen_angle = screen_ticks_angle,
         is_vertical_axis,
         gap = labels_gap,
-        title_height = title === nothing ? 0 : axis_configuration.title_font.size,
+        title_height = title === nothing ? 0 : text_size(title, axis_configuration.title_font).height,
         standoff = AXIS_TITLE_STANDOFF,
         line_offset,
         is_far_side,
@@ -1257,14 +1307,14 @@ end
 function tick_label_pixel_width(label::AbstractString; font::FontConfiguration)::Float64
     if is_minor_log_tick_label(label)
         digit = chop(label; tail = length(MINOR_LOG_TICK_SUFFIX))[end:end]
-        return text_width(
+        return text_size(
             digit;
             font_size = minor_log_tick_font_size(font.size),
             is_bold = font.is_bold,
             is_italic = font.is_italic,
-        )
+        ).width
     else
-        return text_width(label, font)
+        return text_size(label, font).width
     end
 end
 
@@ -1532,22 +1582,27 @@ function legend_pixel_width(
     legend_configuration::LegendConfiguration,
 )::Float64
     width =
-        maximum(text_width(label, legend_configuration.font) for label in labels; init = 0.0) +
+        maximum(text_size(label, legend_configuration.font).width for label in labels; init = 0.0) +
         PLOTLY_LEGEND_LABEL_EXTRA_WIDTH
     if title !== nothing
-        width = max(width, text_width(title, legend_configuration.title_font) + PLOTLY_LEGEND_TITLE_EXTRA_WIDTH)
+        width = max(width, text_size(title, legend_configuration.title_font).width + PLOTLY_LEGEND_TITLE_EXTRA_WIDTH)
     end
     # Plotly rounds the legend's box up to whole pixels.
     return ceil(width)
 end
 
-# The natural height in pixels of a Plotly legend of `n_entries` (with a title row if it `has_title`), with the font
-# sizes of the `legend_configuration`.
-function legend_pixel_height(n_entries::Int; has_title::Bool, legend_configuration::LegendConfiguration)::Float64
+# The natural height in pixels of a Plotly legend of `n_entries` and the `title` (if any), with the font sizes of the
+# `legend_configuration`. Each line of the title is a row of its own.
+function legend_pixel_height(
+    n_entries::Int;
+    title::Maybe{AbstractString},
+    legend_configuration::LegendConfiguration,
+)::Float64
     row_height =
         max(PLOTLY_LINE_HEIGHT * legend_configuration.font.size, PLOTLY_LEGEND_LEAST_ROW_TEXT_HEIGHT) +
         PLOTLY_LEGEND_ROW_EXTRA_HEIGHT
-    title_height = has_title ? PLOTLY_LINE_HEIGHT * legend_configuration.title_font.size : 0.0
+    title_height =
+        title === nothing ? 0.0 : n_text_lines(title) * PLOTLY_LINE_HEIGHT * legend_configuration.title_font.size
     return ceil(row_height * n_entries + title_height + PLOTLY_LEGEND_EXTRA_HEIGHT)
 end
 
@@ -1564,7 +1619,10 @@ function colors_scale_pixel_width(
         PLOTLY_COLORS_SCALE_TICKS_EXTRA_WIDTH
     if title !== nothing
         title_font = legend_configuration.title_font
-        width = max(width, text_width(title, title_font) + PLOTLY_COLORS_SCALE_TITLE_EXTRA_WIDTH * title_font.size / 14)
+        width = max(
+            width,
+            text_size(title, title_font).width + PLOTLY_COLORS_SCALE_TITLE_EXTRA_WIDTH * title_font.size / 14,
+        )
     end
     return width
 end
@@ -1631,7 +1689,7 @@ function plotly_ticks(
             else
                 si = plain
             end
-            label = text_width(si, font) > text_width(plain, font) ? si : plain
+            label = text_size(si, font).width > text_size(plain, font).width ? si : plain
         else
             label = decimal_text(value, ticks_digits)
         end
@@ -1969,8 +2027,7 @@ function legend_side_panel_item(;
 )::SidePanelItem
     configuration = something(legend_configuration, LegendConfiguration())
     natural_pixel_height =
-        legend_pixel_height(length(labels); has_title = title !== nothing, legend_configuration = configuration) +
-        LEGEND_HEIGHT_SLACK
+        legend_pixel_height(length(labels); title, legend_configuration = configuration) + LEGEND_HEIGHT_SLACK
     natural_height = natural_pixel_height / sides_content.plot_size.height
     # Unless its height is configured, or capped at the plot's height, the legend is as tall as its entries.
     is_natural_height = configuration.height === nothing && natural_height < 1
@@ -2118,6 +2175,7 @@ function place_side_panel!(
                         :yanchor => "top",
                         :yshift => LEGEND_TITLE_Y_SHIFT,
                         :font => plotly_font(item.title_font),
+                        :align => "left",
                     ),
                 )
                 add_y_top_pixel_patch!("annotations[$(length(annotations) - 1)].y", place)

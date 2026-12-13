@@ -1505,7 +1505,7 @@ function set_layout_tickless_density_axis!(
         screen_angle = 0,
         is_vertical_axis = startswith(axis, "y"),
         gap = 0,
-        title_height = title === nothing ? 0 : title_font.size,
+        title_height = title === nothing ? 0 : text_size(title, title_font).height,
         standoff = AXIS_TITLE_STANDOFF,
     )
     return nothing
@@ -1643,7 +1643,7 @@ function push_series_annotations!(
                     ),
                     [0, 1],
                 )
-                push!(names_widths, text_width(name, ticks_font))
+                push!(names_widths, text_size(name, ticks_font).width)
                 push!(names_positions, (domain[1] + domain[2]) / 2)
             end
         end
@@ -1661,6 +1661,7 @@ function push_series_annotations!(
             screen_angle,
             is_vertical_axis = !is_vertical_values,
         ).depth
+    series_title_height = series_title === nothing ? 0 : text_size(series_title, series_axis.title_font).height
     add_labels!(
         sides_content;
         widths = names_widths,
@@ -1669,13 +1670,13 @@ function push_series_annotations!(
         screen_angle,
         is_vertical_axis = !is_vertical_values,
         gap = density_labels_depth + names_gap,
-        title_height = series_title === nothing ? 0 : series_axis.title_font.size,
+        title_height = series_title_height,
         standoff = AXIS_TITLE_STANDOFF,
     )
 
     if series_title !== nothing
         # The title is a text label, placed past the names.
-        names_clearance = density_labels_depth + names_depth + AXIS_TITLE_STANDOFF + series_axis.title_font.size
+        names_clearance = density_labels_depth + names_depth + AXIS_TITLE_STANDOFF + series_title_height
         if is_vertical_values
             push!(
                 plotly_annotations,

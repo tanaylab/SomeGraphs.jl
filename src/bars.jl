@@ -1016,7 +1016,7 @@ function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
     for (annotation_index, annotation_data) in enumerate(annotations_data)
         title = prefer_data(annotation_data.values.title, annotation_data.colors.title)
         if title !== nothing
-            width = text_width(title, annotations_font)
+            width = text_size(title, annotations_font).width
             # This is how far the data starts from the middle of the annotation's strip, before any extra gap.
             stack_position =
                 annotation_stack_position(; annotation_index, n_annotations, is_vertical = is_vertical_axis)
@@ -1910,7 +1910,7 @@ function bars_layout(;
     if show_tick_names && bars_names !== nothing
         n_bars = length(bars_names)
         font_size = bar_axis.ticks_font.size
-        widest = maximum(text_width(name, bar_axis.ticks_font) for name in bars_names; init = 0.0)
+        widest = maximum(text_size(name, bar_axis.ticks_font).width for name in bars_names; init = 0.0)
         labels_widths = fill(Float32(widest), n_bars)
         labels_positions = Float32.(((1:n_bars) .- 0.5) ./ n_bars)
         labels_height = font_size
@@ -1927,7 +1927,11 @@ function bars_layout(;
         screen_angle = bar_axis_screen_ticks_angle,
         is_vertical_axis = is_vertical_bar_axis,
         gap = labels_gap,
-        title_height = bar_axis.title === nothing ? 0 : bar_axis.title_font.size,
+        title_height = if bar_axis.title === nothing
+            0
+        else
+            text_size(bar_axis.title::AbstractString, bar_axis.title_font).height
+        end,
         standoff = AXIS_TITLE_STANDOFF,
     )
 
@@ -2048,7 +2052,7 @@ function push_plotly_annotation!(;
         domain = something(values_sub_graph === nothing ? nothing : plotly_sub_graph_domain(values_sub_graph), [0, 1])
         add_labels!(
             sides_content;
-            widths = [text_width(title, font)],
+            widths = [text_size(title, font).width],
             positions = [(domain[1] + domain[2]) / 2],
             height = font.size,
             screen_angle,

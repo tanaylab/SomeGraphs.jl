@@ -4124,7 +4124,8 @@ function label_box_size(
     borderwidth::Real,
 )::Tuple{Float64, Float64}
     frame = 2 * (borderpad + borderwidth)
-    return (ceil(text_width(text, font)) + frame, font.size + frame)
+    size = text_size(text, font)
+    return (ceil(size.width) + frame, size.height + frame)
 end
 
 # The pixels of the part of an axis `pixels` long which its `domain` (a pair of fractions, or `nothing` for all of it)

@@ -918,6 +918,15 @@ nested_test("heatmaps") do
                 return nothing
             end
 
+            # The margins hold every line of the figure's and the axes' titles.
+            nested_test("lines") do
+                graph.data.figure_title = "Fonts<br>Of<BR>Lines<br/>Unbroken"
+                graph.configuration.rows.title = "Rows<br>Title"
+                graph.configuration.columns.title = "Columns<br>Title"
+                test_html(graph, "heatmap.names.fonts.lines.html")
+                return nothing
+            end
+
             nested_test("!ticks_font_size") do
                 graph.configuration.rows.ticks_font.size = 0
                 @test_throws chomp("""

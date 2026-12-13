@@ -1182,7 +1182,8 @@ error.
 You can also manually change the `background_color` (inside the graph's area) and `paper_color` (outside the graph's
 area, that is, the margins).
 
-The `title_font` is the font of the figure's title (if the graph's data has one).
+The `title_font` is the font of the figure's title (if the graph's data has one). The title may have several lines,
+joined by `<br>`, and the top margin grows to hold them.
 
 The legends and color scales of a graph (see [`LegendConfiguration`](@ref)) are in a side panel to the right of the
 plot. The panel is placed in columns, each as wide as its widest legend, and the right margin is the panel's width plus

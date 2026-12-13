@@ -492,6 +492,13 @@ nested_test("distribution") do
         return nothing
     end
 
+    # The margin holds every line of the density axis's title.
+    nested_test("density_axis_title_lines") do
+        graph.configuration.density_axis.title = "Density<br>Axis<br>Title"
+        test_html(graph, "distribution.density_axis_title_lines.html")
+        return nothing
+    end
+
     nested_test("cumulative") do
         for name in ("fractions", "percents", "counts")
             test_distributions(graph, "distribution", "cumulative.$(name)", name) do
@@ -960,6 +967,13 @@ nested_test("distributions") do
                 nested_test("title") do
                     graph.data.series_axis_title = "Series"
                     test_html(graph, "distributions.series_axis.$(name).title.html")
+                    return nothing
+                end
+
+                # The margin holds every line of the title, beyond the names.
+                nested_test("lines") do
+                    graph.data.series_axis_title = "Series<br>Axis<br>Title"
+                    test_html(graph, "distributions.series_axis.$(name).lines.html")
                     return nothing
                 end
 

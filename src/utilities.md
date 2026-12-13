@@ -22,7 +22,7 @@ SomeGraphs.Utilities.plotly_axis_values
 SomeGraphs.Utilities.scale_size_values
 SomeGraphs.Utilities.SizesLegendEntry
 SomeGraphs.Utilities.sizes_legend_entries
-SomeGraphs.Utilities.text_width
+SomeGraphs.Utilities.text_size
 SomeGraphs.Utilities.SidesContent
 SomeGraphs.Utilities.plotly_layout
 SomeGraphs.Utilities.plotly_legend

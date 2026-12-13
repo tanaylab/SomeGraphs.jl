@@ -217,6 +217,14 @@ nested_test("bars") do
                     test_html(graph, "bars.$(orientation_name).names.fonts.html")
                     return nothing
                 end
+
+                # The margins hold every line of the axes' titles.
+                nested_test("lines") do
+                    graph.configuration.bar_axis.title = "Bars<br>Axis<br>Title"
+                    graph.data.values.title = "Values<br>Title"
+                    test_html(graph, "bars.$(orientation_name).names.lines.html")
+                    return nothing
+                end
             end
 
             nested_test("hovers") do

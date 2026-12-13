@@ -594,24 +594,24 @@ nested_test("utilities") do
         end
 
         nested_test("legend_height") do
-            @test legend_pixel_height(2; has_title = false, legend_configuration = legend) == 48
-            @test legend_pixel_height(1; has_title = true, legend_configuration = legend) == 48
+            @test legend_pixel_height(2; title = nothing, legend_configuration = legend) == 48
+            @test legend_pixel_height(1; title = "Title", legend_configuration = legend) == 48
         end
 
         # Kaleido drew a legend of 24 pixels 294 pixels wide, and one of 3 entries 113 pixels tall (82 at 16 pixels).
         nested_test("legend_font_size") do
             large = LegendConfiguration(; show = true, font = FontConfiguration(; size = 24))
             @test 294 <= legend_pixel_width(["WWWWWWWWWW"]; title = nothing, legend_configuration = large) <= 295
-            @test legend_pixel_height(3; has_title = false, legend_configuration = large) == 113
+            @test legend_pixel_height(3; title = nothing, legend_configuration = large) == 113
             medium = LegendConfiguration(; show = true, font = FontConfiguration(; size = 16))
-            @test legend_pixel_height(3; has_title = false, legend_configuration = medium) == 82
+            @test legend_pixel_height(3; title = nothing, legend_configuration = medium) == 82
         end
 
         # A bold legend is as wide as its bold entries.
         nested_test("legend_bold") do
             bold = LegendConfiguration(; show = true, font = FontConfiguration(; is_bold = true))
             @test legend_pixel_width(["Population of cells"]; title = nothing, legend_configuration = bold) ==
-                  ceil(text_width("Population of cells"; is_bold = true) + 46)
+                  ceil(text_size("Population of cells"; is_bold = true).width + 46)
         end
 
         # Kaleido drew a legend of 2 entries of 12 pixels with a title of 24 pixels 266 by 80 pixels.
@@ -620,7 +620,7 @@ nested_test("utilities") do
             @test 266 <=
                   legend_pixel_width(["i", "B"]; title = "A rather long legend title", legend_configuration = large) <=
                   267
-            @test legend_pixel_height(2; has_title = true, legend_configuration = large) == 80
+            @test legend_pixel_height(2; title = "A rather long legend title", legend_configuration = large) == 80
         end
 
         nested_test("colors_scale_unit") do
@@ -702,7 +702,7 @@ nested_test("utilities") do
         # An axis may get any count of ticks, so its candidate labels are those of all of them, each at its position.
         nested_test("axis_ticks") do
             axis_ticks_candidates = SomeGraphs.Utilities.axis_ticks_candidates
-            widest(labels; font_size = 12) = Float32(maximum(text_width.(labels; font_size)))
+            widest(labels; font_size = 12) = Float32(maximum(text_size(label; font_size).width for label in labels))
 
             nested_test("counts") do
                 scaled_range = Range(; minimum = 0, maximum = 2.5)
@@ -872,45 +872,66 @@ nested_test("utilities") do
         end
     end
 
-    # The widths of texts drawn by Kaleido, with their kerning.
-    nested_test("text_width") do
+    # The sizes of texts drawn by Kaleido, with their kerning.
+    nested_test("text_size") do
         nested_test("empty") do
-            @test text_width("") == 0
+            @test text_size("").width == 0
+            @test text_size("").height == 12
         end
 
         nested_test("kerned") do
-            @test isapprox(text_width("Population of cells"), 96.126; atol = 0.001)
+            @test isapprox(text_size("Population of cells").width, 96.126; atol = 0.001)
         end
 
         nested_test("wide") do
-            @test isapprox(text_width("WWWWWWWWWW"), 124.260; atol = 0.001)
+            @test isapprox(text_size("WWWWWWWWWW").width, 124.260; atol = 0.001)
         end
 
         nested_test("font_size") do
-            @test isapprox(text_width("A long color bar title"; font_size = 14), 123.914; atol = 0.001)
+            size = text_size("A long color bar title"; font_size = 14)
+            @test isapprox(size.width, 123.914; atol = 0.001)
+            @test size.height == 14
         end
 
         nested_test("bold") do
-            @test isapprox(text_width("Population of cells"; is_bold = true), 97.758; atol = 0.001)
+            @test isapprox(text_size("Population of cells"; is_bold = true).width, 97.758; atol = 0.001)
         end
 
         nested_test("italic") do
-            @test isapprox(text_width("Population of cells"; is_italic = true), 90.528; atol = 0.001)
+            @test isapprox(text_size("Population of cells"; is_italic = true).width, 90.528; atol = 0.001)
         end
 
         nested_test("bold_italic") do
-            @test isapprox(text_width("Population of cells"; is_bold = true, is_italic = true), 92.106; atol = 0.001)
+            @test isapprox(
+                text_size("Population of cells"; is_bold = true, is_italic = true).width,
+                92.106;
+                atol = 0.001,
+            )
         end
 
         nested_test("missing") do
             nested_test("regular") do
-                @test text_width("\u4e2d") == SomeGraphs.Utilities.LATO_REGULAR_FACE.widest_advance * 12 / 2000
+                @test text_size("\u4e2d").width == SomeGraphs.Utilities.LATO_REGULAR_FACE.widest_advance * 12 / 2000
             end
 
             nested_test("bold") do
-                @test text_width("\u4e2d"; is_bold = true) ==
+                @test text_size("\u4e2d"; is_bold = true).width ==
                       SomeGraphs.Utilities.LATO_BOLD_FACE.widest_advance * 12 / 2000
             end
+        end
+
+        # The width is that of the widest line, and each line after the first adds Plotly's line spacing.
+        nested_test("lines") do
+            size = text_size("Population of cells<br>WWWWWWWWWW<BR>W")
+            @test isapprox(size.width, 124.260; atol = 0.001)
+            @test isapprox(size.height, 12 * (1 + 2 * 1.3); atol = 0.001)
+        end
+
+        # Plotly doesn't break a line at `<br/>`.
+        nested_test("unbroken") do
+            size = text_size("W<br/>W")
+            @test size.width > text_size("WW").width
+            @test size.height == 12
         end
     end
 
