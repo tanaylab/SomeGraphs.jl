@@ -8,10 +8,12 @@ export BandedAntiRobinsonTreeReorder
 export ClusteredTree
 export CompleteLinkage
 export EntriesConfiguration
+export EntriesTicks
 export EntryOrder
 export GivenOrder
 export GivenTree
 export GivenTreeOrder
+export GroupsTicks
 export GruvaeusWainerTreeReorder
 export heatmap_cell_size
 export heatmap_data_size
@@ -39,6 +41,8 @@ export SameTree
 export SingleLinkage
 export SlantedOrder
 export SlantedPreSquaredOrder
+export SubgroupsTicks
+export TicksSource
 export TreeSource
 export WardLinkage
 export WardPreSquaredLinkage
@@ -86,6 +90,20 @@ import ..Utilities.sub_graphs_overheads
 import ..Utilities.trace_uid
 import ..Utilities.with_field
 import ..Validations.Maybe
+
+"""
+Specify what the tick labels of a heatmap side show.
+
+  - `EntriesTicks` shows the names of the entries, if they have any.
+  - `GroupsTicks` shows the groups of the entries. This requires the groups.
+  - `SubgroupsTicks` shows the subgroups of the entries. This requires the subgroups.
+
+A group (or a subgroup) gets one label for each run of its adjacent shown entries. The label is in the middle of the
+run, between the centers of its first and last entries. A run of a subgroup also ends where the run of its group ends,
+since a subgroup of one group is unrelated to the same subgroup of another. A numbered group is labelled by its
+number, so a whole number has no decimal point.
+"""
+@enum TicksSource EntriesTicks GroupsTicks SubgroupsTicks
 
 """
 Specify where the tree of a heatmap side comes from.
@@ -177,6 +195,7 @@ end
         ticks_angle::Maybe{Float32} = nothing
         ticks_font::FontConfiguration = FontConfiguration(; size = 12)
         alternate_names::Bool = false
+        ticks_source::TicksSource = EntriesTicks
         annotations::AnnotationSize = AnnotationSize()
         annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
         tree_source::Maybe{TreeSource} = nothing
@@ -210,6 +229,10 @@ If `alternate_names` is set, every other label is on the opposite side of the he
 ... are on the usual side (left of the rows, below the columns), and the 2nd, 4th, ... on the opposite side (right of
 the rows, above the columns), outside the dendogram. Each label stays next to its entry, so labels have twice the room
 of an entry. This requires `show_ticks`.
+
+The `ticks_source` may label the groups or the subgroups of the entries instead of their names (see
+[`TicksSource`](@ref)). The names are still the first line of each hover. The `show_ticks`, `ticks_angle`, `ticks_font`
+and `alternate_names` apply to these labels too. Labelling the groups or the subgroups requires `show_ticks`.
 
 The layout of the side is an order, and optionally a tree for the dendogram. The `tree_source` says where the tree comes
 from (see [`TreeSource`](@ref)) and the `order_source` says where the order comes from (see [`OrderSource`](@ref)). A
@@ -321,7 +344,8 @@ contiguous, and within it each subgroup is contiguous. Their `subgroups_gap` wor
 because the usual reason to specify subgroups is to constrain the clustering rather than to show gaps. A positive
 `subgroups_gap` requires subgroups.
 
-Groups (or subgroups) which have no effect are rejected: if the side is not clustered, they must be shown with a gap.
+Groups (or subgroups) which have no effect are rejected. If the side is not clustered, they must be shown with a gap, or
+by the tick labels. The labels of the subgroups also show the groups.
 Likewise, an `arrange_by` matrix (in the [`HeatmapSideData`](@ref)) must have an effect.
 
 The gaps are exact when the figure's size is set. Otherwise they are converted using Plotly's default size, and then
@@ -345,6 +369,7 @@ If a dendogram tree is shown, the `dendogram_line` can be used to control it. Th
     ticks_angle::Maybe{Float32} = nothing
     ticks_font::FontConfiguration = FontConfiguration(; size = 12)
     alternate_names::Bool = false
+    ticks_source::TicksSource = EntriesTicks
     annotations::AnnotationSize = AnnotationSize()
     annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
     tree_source::Maybe{TreeSource} = nothing
@@ -380,6 +405,14 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
 
     if configuration.alternate_names && !configuration.show_ticks
         throw(ArgumentError("can't specify $(location(context)).alternate_names w/o $(location(context)).show_ticks"))
+    end
+    if configuration.ticks_source != EntriesTicks && !configuration.show_ticks
+        throw(
+            ArgumentError(
+                "can't specify $(location(context)).ticks_source: $(configuration.ticks_source) " *
+                "w/o $(location(context)).show_ticks",
+            ),
+        )
     end
 
     validate_field(context, "title_font", configuration.title_font)
@@ -507,11 +540,11 @@ end
     end
 
 The data of one side (the rows or the columns) of a [`HeatmapGraphData`](@ref). The `entities` hold the names, hovers,
-mask and order of the entries; their names are shown as the tick labels, titled by the `title` of the side
-configuration. The `arrangement` holds what else the entries are arranged by. The `annotations` are shown next to the
-entries, in reading order: the rows' annotations left to right, and the columns' annotations top to bottom. If
-`annotations_order` is specified, they are shown in that order; it describes all the annotations,
-including the ones that are not `is_shown`.
+mask and order of the entries; their names are shown as the tick labels (unless the `ticks_source` of the side
+configuration says otherwise), titled by the `title` of the side configuration. The `arrangement` holds what else the
+entries are arranged by. The `annotations` are shown next to the entries, in reading order: the rows' annotations left
+to right, and the columns' annotations top to bottom. If `annotations_order` is specified, they are shown in that order;
+it describes all the annotations, including the ones that are not `is_shown`.
 
 Hidden entries (see the mask of [`VectorEntitiesData`](@ref)) are not drawn, but they are still part of the data: the
 clustering sees them (unless the `include_hidden` of the side configuration is `false`), and the order (a permutation or
@@ -1077,19 +1110,40 @@ function validate_side_sources(
     end
 
     is_clustered = tree_source == ClusteredTree
-    if !is_clustered && side_configuration.groups_gap == 0 && side_data.arrangement.groups.vector !== nothing
+    ticks_source = side_configuration.ticks_source
+    if !is_clustered &&
+       side_configuration.groups_gap == 0 &&
+       ticks_source == EntriesTicks &&
+       side_data.arrangement.groups.vector !== nothing
         throw(ArgumentError("no effect for specified graph.data.$(name).arrangement.groups.vector"))
     end
 
-    ## Unlike the groups, the subgroups have their own gap, so they are of use if either the side is clustered (they
-    ## constrain the clustering) or they are gapped.
-    if !is_clustered && side_configuration.subgroups_gap == 0 && side_data.arrangement.subgroups.vector !== nothing
+    ## Unlike the groups, the subgroups have their own gap. They are of use if the side is clustered (they constrain the
+    ## clustering), if they are gapped, or if the tick labels show them.
+    if !is_clustered &&
+       side_configuration.subgroups_gap == 0 &&
+       ticks_source != SubgroupsTicks &&
+       side_data.arrangement.subgroups.vector !== nothing
         throw(ArgumentError("no effect for specified graph.data.$(name).arrangement.subgroups.vector"))
     end
 
     if side_configuration.subgroups_gap > 0 && side_data.arrangement.subgroups.vector === nothing
         throw(ArgumentError(chomp("""
                                   can't specify heatmap graph.configuration.$(name).subgroups_gap
+                                  without graph.data.$(name).arrangement.subgroups.vector
+                                  """)))
+    end
+
+    if ticks_source == GroupsTicks && side_data.arrangement.groups.vector === nothing
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.configuration.$(name).ticks_source: GroupsTicks
+                                  without graph.data.$(name).arrangement.groups.vector
+                                  """)))
+    end
+
+    if ticks_source == SubgroupsTicks && side_data.arrangement.subgroups.vector === nothing
+        throw(ArgumentError(chomp("""
+                                  can't specify heatmap graph.configuration.$(name).ticks_source: SubgroupsTicks
                                   without graph.data.$(name).arrangement.subgroups.vector
                                   """)))
     end
@@ -1126,6 +1180,8 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         columns_mask,
         graph.configuration.origin in (HeatmapBottomRight, HeatmapTopRight),
     )
+    rows_ticks = side_ticks(graph.data.rows, graph.configuration.rows.ticks_source, rows_order)
+    columns_ticks = side_ticks(graph.data.columns, graph.configuration.columns.ticks_source, columns_order)
 
     rows_annotations_data = side_annotations(graph.data.rows)
     columns_annotations_data = side_annotations(graph.data.columns)
@@ -1365,11 +1421,9 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     end
 
     # Plotly draws an axis only where a trace uses it, so each axis of the names on a far side gets an empty trace.
-    for (side_configuration, names, is_rows) in (
-        (graph.configuration.rows, graph.data.rows.entities.names, true),
-        (graph.configuration.columns, graph.data.columns.entities.names, false),
-    )
-        if side_configuration.alternate_names && names !== nothing
+    for (side_configuration, ticks, is_rows) in
+        ((graph.configuration.rows, rows_ticks, true), (graph.configuration.columns, columns_ticks, false))
+        if has_far_names(side_configuration, ticks)
             names_index, anchor_index = far_names_axes(;
                 n_names_annotations = is_rows ? n_columns_annotations : n_rows_annotations,
                 n_anchor_annotations = is_rows ? n_rows_annotations : n_columns_annotations,
@@ -1411,6 +1465,8 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 colors,
                 rows_order,
                 columns_order,
+                rows_ticks,
+                columns_ticks,
                 rows_gap_per_entry = final_rows_gap_per_entry[],
                 columns_gap_per_entry = final_columns_gap_per_entry[],
                 xaxis_index,
@@ -1578,10 +1634,91 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     return plotly_figure(traces, layout)
 end
 
-# The `entries` (names or positions, in the shown order) labelled on the main axis of a side with a
+# The `entries` (tick labels or their positions, in the shown order) on the main axis of a side with a
 # `side_configuration`: all of them, or with `alternate_names` the 1st, 3rd, ... (the rest are on the far side).
 function main_names_entries(side_configuration::HeatmapSideConfiguration, entries::AbstractVector)::AbstractVector
     return side_configuration.alternate_names ? entries[1:2:end] : entries
+end
+
+# The tick labels of a side of a heatmap, in the shown order. Each label is of a run of the shown entries, given as the
+# range of their (1-based) positions in the shown order. The `runs` are `nothing` for the names of the entries, where
+# each label is of its own entry.
+struct SideTicks
+    labels::Vector{String}
+    runs::Maybe{Vector{UnitRange{Int}}}
+end
+
+# The tick labels of a side of a heatmap by its `ticks_source` (see `TicksSource`), given the `side_data` and the
+# `order` of the shown entries. This is `nothing` if the side shows the names of its entries and they have none.
+function side_ticks(
+    side_data::HeatmapSideData,
+    ticks_source::TicksSource,
+    order::AbstractVector{<:Integer},
+)::Maybe{SideTicks}
+    if ticks_source == EntriesTicks
+        names = side_data.entities.names
+        if names === nothing
+            return nothing
+        end
+        return SideTicks(String[String(name) for name in masked_values(names, nothing, order)], nothing)
+    end
+
+    groups = side_data.arrangement.groups.vector
+    @assert groups !== nothing
+    if ticks_source == GroupsTicks
+        return runs_ticks(groups, nothing, order)
+    end
+    subgroups = side_data.arrangement.subgroups.vector
+    @assert subgroups !== nothing
+    return runs_ticks(groups, subgroups, order)
+end
+
+# The tick labels of the runs of the `groups`, or of the `subgroups` if they are given, along the `order` of the shown
+# entries. A run of a subgroup also ends where the run of its group ends.
+function runs_ticks(
+    groups::AbstractVector,
+    subgroups::Maybe{AbstractVector},
+    order::AbstractVector{<:Integer},
+)::SideTicks
+    labelled = subgroups === nothing ? groups : subgroups
+    labels = String[]
+    runs = UnitRange{Int}[]
+    for (position, entry_index) in enumerate(order)
+        if position > 1 &&
+           groups[entry_index] == groups[order[position - 1]] &&
+           (subgroups === nothing || subgroups[entry_index] == subgroups[order[position - 1]])
+            runs[end] = first(runs[end]):position
+        else
+            push!(labels, group_label(labelled[entry_index]))
+            push!(runs, position:position)
+        end
+    end
+    return SideTicks(labels, runs)
+end
+
+# The tick label of a group (or a subgroup): its name, or its number (without a decimal point if it is whole).
+function group_label(group::AbstractString)::String
+    return String(group)
+end
+
+function group_label(group::Real)::String
+    return isinteger(group) ? string(Int(group)) : string(group)
+end
+
+# The position of each of the `ticks` along the axis of its side, given the `positions` of the shown entries. A label
+# of a run is in the middle of the positions of its first and last entries.
+function ticks_positions(ticks::SideTicks, positions::AbstractVector{<:Real})::AbstractVector{<:Real}
+    runs = ticks.runs
+    if runs === nothing
+        return positions
+    end
+    return Float32[(positions[first(run)] + positions[last(run)]) / 2 for run in runs]
+end
+
+# Whether a side of a heatmap with a `side_configuration` and `ticks` has an axis of names on its far side. This needs
+# `alternate_names`, and more than one tick label. Plotly would give a far axis without labels ticks of its own.
+function has_far_names(side_configuration::HeatmapSideConfiguration, ticks::Maybe{SideTicks})::Bool
+    return side_configuration.alternate_names && ticks !== nothing && length(ticks.labels) > 1
 end
 
 # The indices of the axes of the names on the far side of a side of a heatmap. The names are on an axis of their side's
@@ -1641,6 +1778,8 @@ function heatmap_layout(;
     colors::ConfiguredColors,
     rows_order::AbstractVector{<:Integer},
     columns_order::AbstractVector{<:Integer},
+    rows_ticks::Maybe{SideTicks},
+    columns_ticks::Maybe{SideTicks},
     rows_gap_per_entry::Maybe{AbstractVector{<:Real}},
     columns_gap_per_entry::Maybe{AbstractVector{<:Real}},
     xaxis_index::Maybe{Integer},
@@ -1691,10 +1830,9 @@ function heatmap_layout(;
         has_hovers,
     )
 
-    rows_names = graph.data.rows.entities.names
-    shown_rows_names = rows_names === nothing ? nothing : masked_values(rows_names, nothing, rows_order)
     rows_position_per_entry = entries_centers(rows_gap_per_entry)
     rows_positions = rows_position_per_entry === nothing ? collect(1:length(rows_order)) : rows_position_per_entry
+    rows_ticks_positions = rows_ticks === nothing ? nothing : ticks_positions(rows_ticks, rows_positions)
     rows_axis_sub_graph = SubGraph(;
         index = 1,
         n_graphs = 1,
@@ -1709,22 +1847,22 @@ function heatmap_layout(;
         plotly_axis("y", yaxis_index),
         AxisConfiguration(;
             show_grid = false,
-            show_ticks = rows_names !== nothing && graph.configuration.rows.show_ticks,
+            show_ticks = rows_ticks !== nothing && graph.configuration.rows.show_ticks,
             ticks_angle = graph.configuration.rows.ticks_angle,
             ticks_font = graph.configuration.rows.ticks_font,
             title_font = graph.configuration.rows.title_font,
         );
         sides_content,
         title = graph.configuration.rows.title,
-        ticks_values = if shown_rows_names === nothing
+        ticks_values = if rows_ticks_positions === nothing
             nothing
         else
-            main_names_entries(graph.configuration.rows, rows_positions)
+            main_names_entries(graph.configuration.rows, rows_ticks_positions)
         end,
-        ticks_labels = if shown_rows_names === nothing
+        ticks_labels = if rows_ticks === nothing
             nothing
         else
-            main_names_entries(graph.configuration.rows, shown_rows_names)
+            main_names_entries(graph.configuration.rows, rows_ticks.labels)
         end,
         range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
         domain = plotly_sub_graph_domain(rows_axis_sub_graph),
@@ -1734,7 +1872,8 @@ function heatmap_layout(;
         axis = plotly_axis("y", yaxis_index),
         sub_graph = rows_axis_sub_graph,
     )
-    if graph.configuration.rows.alternate_names && shown_rows_names !== nothing
+    if has_far_names(graph.configuration.rows, rows_ticks)
+        @assert rows_ticks !== nothing && rows_ticks_positions !== nothing
         names_index, anchor_index = far_names_axes(;
             n_names_annotations = n_columns_annotations,
             n_anchor_annotations = n_rows_annotations,
@@ -1746,8 +1885,8 @@ function heatmap_layout(;
             index = names_index,
             main_index = n_columns_annotations + 1,
             anchor_index,
-            names = shown_rows_names,
-            positions = rows_positions,
+            names = rows_ticks.labels,
+            positions = rows_ticks_positions,
             ticks_angle = graph.configuration.rows.ticks_angle,
             ticks_font = graph.configuration.rows.ticks_font,
             range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
@@ -1757,11 +1896,10 @@ function heatmap_layout(;
         )
     end
 
-    columns_names = graph.data.columns.entities.names
-    shown_columns_names = columns_names === nothing ? nothing : masked_values(columns_names, nothing, columns_order)
     columns_position_per_entry = entries_centers(columns_gap_per_entry)
     columns_positions =
         columns_position_per_entry === nothing ? collect(1:length(columns_order)) : columns_position_per_entry
+    columns_ticks_positions = columns_ticks === nothing ? nothing : ticks_positions(columns_ticks, columns_positions)
     columns_axis_sub_graph = SubGraph(;
         index = 1,
         n_graphs = 1,
@@ -1776,22 +1914,22 @@ function heatmap_layout(;
         plotly_axis("x", xaxis_index),
         AxisConfiguration(;
             show_grid = false,
-            show_ticks = columns_names !== nothing && graph.configuration.columns.show_ticks,
+            show_ticks = columns_ticks !== nothing && graph.configuration.columns.show_ticks,
             ticks_angle = graph.configuration.columns.ticks_angle,
             ticks_font = graph.configuration.columns.ticks_font,
             title_font = graph.configuration.columns.title_font,
         );
         sides_content,
         title = graph.configuration.columns.title,
-        ticks_values = if shown_columns_names === nothing
+        ticks_values = if columns_ticks_positions === nothing
             nothing
         else
-            main_names_entries(graph.configuration.columns, columns_positions)
+            main_names_entries(graph.configuration.columns, columns_ticks_positions)
         end,
-        ticks_labels = if shown_columns_names === nothing
+        ticks_labels = if columns_ticks === nothing
             nothing
         else
-            main_names_entries(graph.configuration.columns, shown_columns_names)
+            main_names_entries(graph.configuration.columns, columns_ticks.labels)
         end,
         range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
         domain = plotly_sub_graph_domain(columns_axis_sub_graph),
@@ -1809,7 +1947,8 @@ function heatmap_layout(;
         @assert columns_names_axis !== nothing
         layout[columns_names_axis][:anchor] = columns_names_anchor
     end
-    if graph.configuration.columns.alternate_names && shown_columns_names !== nothing
+    if has_far_names(graph.configuration.columns, columns_ticks)
+        @assert columns_ticks !== nothing && columns_ticks_positions !== nothing
         names_index, anchor_index = far_names_axes(;
             n_names_annotations = n_rows_annotations,
             n_anchor_annotations = n_columns_annotations,
@@ -1821,8 +1960,8 @@ function heatmap_layout(;
             index = names_index,
             main_index = n_rows_annotations + 1,
             anchor_index,
-            names = shown_columns_names,
-            positions = columns_positions,
+            names = columns_ticks.labels,
+            positions = columns_ticks_positions,
             ticks_angle = graph.configuration.columns.ticks_angle,
             ticks_font = graph.configuration.columns.ticks_font,
             range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),

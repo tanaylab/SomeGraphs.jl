@@ -16,6 +16,7 @@ SomeGraphs.Heatmaps.HeatmapSideData
 SomeGraphs.Heatmaps.HeatmapGraphConfiguration
 SomeGraphs.Heatmaps.EntriesConfiguration
 SomeGraphs.Heatmaps.HeatmapSideConfiguration
+SomeGraphs.Heatmaps.TicksSource
 SomeGraphs.Heatmaps.TreeSource
 SomeGraphs.Heatmaps.OrderSource
 SomeGraphs.Heatmaps.HeatmapGraphPlacement
@@ -209,6 +210,28 @@ graph = heatmap_graph(;
 )
 graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 graph.configuration.columns.subgroups_gap = 1
+using PlotlyDocumenter
+to_documenter(graph.fig)
+```
+
+Label the groups of the columns instead of their names. The names are still shown in the hovers:
+
+```@example
+using SomeGraphs
+graph = heatmap_graph(;
+    entries = MatrixValuesData([
+        4 1 5 2 4 1;
+        3 2 4 3 3 2;
+        2 3 3 4 2 3;
+        1 4 2 5 1 4;
+    ]),
+    rows = HeatmapSideData(; entities = VectorEntitiesData(; names = ["A", "B", "C", "D"])),
+    columns = HeatmapSideData(;
+        entities = VectorEntitiesData(; names = ["U", "V", "W", "X", "Y", "Z"]),
+        arrangement = ArrangementData(; groups = VectorValuesData(["L", "L", "L", "M", "M", "N"])),
+    ),
+)
+graph.configuration.columns.ticks_source = GroupsTicks
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```

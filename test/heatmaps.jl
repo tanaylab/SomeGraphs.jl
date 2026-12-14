@@ -906,6 +906,92 @@ nested_test("heatmaps") do
             end
         end
 
+        # The tick labels show the groups of the columns instead of their names.
+        nested_test("groups") do
+            graph.data.columns.entities.names = ["A", "B", "C", "D"]
+            graph.data.columns.arrangement.groups.vector = ["P", "P", "Q", "Q"]
+            graph.configuration.columns.ticks_source = GroupsTicks
+
+            nested_test("()") do
+                test_html(graph, "heatmap.names.groups.html")
+                return nothing
+            end
+
+            # Labelled groups have an effect, so they need no gap. A whole number has no decimal point.
+            nested_test("numbered") do
+                graph.data.columns.arrangement.groups.vector = Float32[1.5, 1.5, 2, 2]
+                graph.configuration.columns.groups_gap = 0
+                test_html(graph, "heatmap.names.groups.numbered.html")
+                return nothing
+            end
+
+            # A group gets a label for each run of its shown entries, and none if all its entries are hidden.
+            nested_test("runs") do
+                graph.data.columns.arrangement.groups.vector = ["P", "Q", "P", "R"]
+                graph.data.columns.entities.mask = [true, true, true, false]
+                test_html(graph, "heatmap.names.groups.runs.html")
+                return nothing
+            end
+
+            nested_test("alternate") do
+                graph.data.columns.arrangement.groups.vector = ["P", "Q", "Q", "R"]
+                graph.configuration.columns.alternate_names = true
+                test_html(graph, "heatmap.names.groups.alternate.html")
+                return nothing
+            end
+
+            # A single label has none on the far side, so the side has no far axis.
+            nested_test("single") do
+                graph.data.columns.arrangement.groups.vector = ["P", "P", "P", "P"]
+                graph.configuration.columns.alternate_names = true
+                test_html(graph, "heatmap.names.groups.single.html")
+                return nothing
+            end
+
+            nested_test("~ticks") do
+                graph.configuration.columns.show_ticks = false
+                columns = "graph.configuration.columns"
+                message = "can't specify $(columns).ticks_source: GroupsTicks w/o $(columns).show_ticks"
+                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
+            end
+
+            nested_test("!groups") do
+                graph.data.columns.arrangement.groups.vector = nothing
+                message =
+                    "can't specify heatmap graph.configuration.columns.ticks_source: GroupsTicks\n" *
+                    "without graph.data.columns.arrangement.groups.vector"
+                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
+            end
+
+            # The labels of the groups don't show the subgroups.
+            nested_test("subgroups") do
+                graph.data.columns.arrangement.subgroups.vector = ["S", "T", "T", "T"]
+                message = "no effect for specified graph.data.columns.arrangement.subgroups.vector"
+                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
+            end
+        end
+
+        # A run of a subgroup also ends where the run of its group ends.
+        nested_test("subgroups") do
+            graph.data.columns.entities.names = ["A", "B", "C", "D"]
+            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
+            graph.data.columns.arrangement.subgroups.vector = ["S", "S", "S", "T"]
+            graph.configuration.columns.ticks_source = SubgroupsTicks
+
+            nested_test("()") do
+                test_html(graph, "heatmap.names.subgroups.html")
+                return nothing
+            end
+
+            nested_test("!subgroups") do
+                graph.data.columns.arrangement.subgroups.vector = nothing
+                message =
+                    "can't specify heatmap graph.configuration.columns.ticks_source: SubgroupsTicks\n" *
+                    "without graph.data.columns.arrangement.subgroups.vector"
+                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
+            end
+        end
+
         # Each side's names and title have their own sizes, and the margins follow them.
         nested_test("fonts") do
             graph.data.figure_title = "Fonts"

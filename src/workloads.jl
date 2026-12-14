@@ -184,19 +184,21 @@ end
 
 # Each way of ordering a heatmap's sides calls Slanter differently, so each has a heatmap of its own below.
 
-# A heatmap whose columns are clustered by named groups and numbered subgroups.
+# A heatmap whose columns are clustered by named groups and numbered subgroups, and labelled by the subgroups.
 function build_named_groups_heatmap()::HeatmapGraph
     named_groups_heatmap = small_heatmap()
     named_groups_heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
+    named_groups_heatmap.configuration.columns.ticks_source = SubgroupsTicks
     named_groups_heatmap.data.columns.arrangement.groups.vector = ["a", "a", "b"]
     named_groups_heatmap.data.columns.arrangement.subgroups.vector = [1, 2, 1]
     return named_groups_heatmap
 end
 
-# A heatmap whose columns are clustered by numbered groups.
+# A heatmap whose columns are clustered by numbered groups, and labelled by the groups.
 function build_numbered_groups_heatmap()::HeatmapGraph
     numbered_groups_heatmap = small_heatmap()
     numbered_groups_heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
+    numbered_groups_heatmap.configuration.columns.ticks_source = GroupsTicks
     numbered_groups_heatmap.data.columns.arrangement.groups.vector = [1, 1, 2]
     return numbered_groups_heatmap
 end
