@@ -1,4 +1,5 @@
 # Compile the common uses of the graphs when the package is precompiled, so that their first use in a session is fast.
+# The uses are workload cases, which the compile test also runs, to check that a session compiles none of them.
 module Workloads
 
 using OrderedCollections
@@ -18,18 +19,21 @@ import ..Common.stop_kaleido
 import ..Common.visit_graph_parts
 import ..Validations.Maybe
 
-# Convert the `graph` into each format a user shows it in: plain and scripted JSON (an interactive figure), a small and
-# a standalone HTML page, and SVG and PNG images. Then read all its fields (see `read_graph_fields`).
-function show_graph(graph::Graph)::Nothing
-    Core.invokelatest(graph_to_json, graph)
-    Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure)
-    Core.invokelatest(graph_to_html, graph)
-    Core.invokelatest(graph_to_html, graph; standalone = true)
-    Core.invokelatest(graph_to_image, graph, "svg")
-    Core.invokelatest(graph_to_image, graph, "png")
-    read_graph_fields(graph)
-    return nothing
+# A case of the workload: its `name`, the `graph` it uses (a key of `GRAPHS`), and the `call` to make on that graph.
+struct WorkloadCase
+    name::String
+    graph::String
+    call::Function
 end
+
+# Each builder and each case calls the API through `Core.invokelatest`, since Python calls it dynamically. A small API
+# function called directly is inlined into its caller. Then its own compiled code isn't cached, so a user's first call
+# compiles it.
+
+# The data of the graphs. Their sizes don't matter, but their types do.
+const NAMES = ["a", "b", "c"]
+const VALUES = Float32[1, 2, 3]
+const SAMPLES = Float32.(collect(1:20))
 
 # Read each field of each part of the `graph` (its data and its configuration) through a dynamic call, as Python reads
 # them. Inside this package `getproperty` is always inlined, so without this only its inferred code is cached, and a
@@ -47,28 +51,12 @@ function read_part_fields(part::Any)::Nothing
     return nothing
 end
 
-# A small heatmap with named rows and columns.
-function small_heatmap(names::AbstractVector{<:AbstractString})::HeatmapGraph
-    heatmap = Core.invokelatest(
-        heatmap_graph;
-        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
-    )::HeatmapGraph
-    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), names, names)
-    return heatmap
-end
-
-# Build a small graph of each kind, with the data and configuration graphs typically have, and show it in each format
-# (see `show_graph`). This runs when the package is precompiled. Each function of this package is called through
-# `Core.invokelatest`, since Python calls them dynamically, and a small function called directly is inlined, so its own
-# compiled code isn't cached.
-function run_workload()::Nothing
-    names = ["a", "b", "c"]
-    values = Float32[1, 2, 3]
-
+# Points with colors, sizes and names.
+function build_points()::PointsGraph
     points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData, values),
-        y = Core.invokelatest(VectorValuesData, values .* 2),
+        x = Core.invokelatest(VectorValuesData, VALUES),
+        y = Core.invokelatest(VectorValuesData, VALUES .* 2),
     )::PointsGraph
     Core.invokelatest(
         put_vector_data!,
@@ -76,30 +64,32 @@ function run_workload()::Nothing
         Float32[0.1, 0.5, 0.9];
         title = "colors",
     )
-    Core.invokelatest(put_vector_data!, Core.invokelatest(points_sizes_vector_fields, points), values; title = "sizes")
-    Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, points), names)
-    show_graph(points)
+    Core.invokelatest(put_vector_data!, Core.invokelatest(points_sizes_vector_fields, points), VALUES; title = "sizes")
+    Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, points), NAMES)
+    return points
+end
 
-    # A graph given the size of its data area derives its figure's size from it, which lays it out differently. Its
-    # first layout differs from later ones, which already know the sizes of an earlier one.
+# Points given the size of their data area. Their figure's size is derived from it, which lays them out differently.
+function build_sized_points()::PointsGraph
     sized_points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData, values),
-        y = Core.invokelatest(VectorValuesData, values .* 2),
+        x = Core.invokelatest(VectorValuesData, VALUES),
+        y = Core.invokelatest(VectorValuesData, VALUES .* 2),
     )::PointsGraph
     sized_points.configuration.figure.data_size = Core.invokelatest(MaybePixelSize; width = 300, height = 300)
-    Core.invokelatest(graph_to_json, sized_points)
-    Core.invokelatest(graph_to_json, sized_points)
+    return sized_points
+end
 
-    # Categorical points with labels and diagonal bands, as a differential expression graph has. The palette has no
-    # title, and the axes show percents on a log scale, with the same scale.
+# Categorical points with labels and diagonal bands, as a differential expression graph has. The palette has no title,
+# and the axes show percents on a log scale, with the same scale.
+function build_labeled_points()::PointsGraph
     labeled_points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData, values ./ 1000),
-        y = Core.invokelatest(VectorValuesData, values ./ 500),
+        x = Core.invokelatest(VectorValuesData, VALUES ./ 1000),
+        y = Core.invokelatest(VectorValuesData, VALUES ./ 500),
     )::PointsGraph
     Core.invokelatest(put_vector_data!, Core.invokelatest(points_colors_vector_fields, labeled_points), ["a", "b", "a"])
-    Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, labeled_points), names)
+    Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, labeled_points), NAMES)
     labeled_points.data.points.label_directions =
         Maybe{LabelDirection}[AwayFromRisingDiagonalDirection, nothing, AwayFromRisingDiagonalDirection]
     configuration = labeled_points.configuration
@@ -118,9 +108,22 @@ function run_workload()::Nothing
     configuration.diagonal_bands.low.line.style = DashLine
     configuration.diagonal_bands.middle.offset = 1
     configuration.diagonal_bands.high.offset = 8
-    show_graph(labeled_points)
+    return labeled_points
+end
 
-    heatmap = small_heatmap(names)
+# A small heatmap with named rows and columns.
+function small_heatmap()::HeatmapGraph
+    heatmap = Core.invokelatest(
+        heatmap_graph;
+        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
+    )::HeatmapGraph
+    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), NAMES, NAMES)
+    return heatmap
+end
+
+# A small heatmap whose rows and columns are clustered and reordered, with an annotation on each side.
+function build_heatmap()::HeatmapGraph
+    heatmap = small_heatmap()
     heatmap.configuration.rows.order_source = GruvaeusWainerTreeReorder
     heatmap.configuration.columns.order_source = BandedAntiRobinsonTreeReorder
     Core.invokelatest(
@@ -130,7 +133,7 @@ function run_workload()::Nothing
             heatmap,
             Core.invokelatest(add_rows_annotation!, heatmap),
         ),
-        values;
+        VALUES;
         title = "rows",
     )
     Core.invokelatest(
@@ -140,24 +143,27 @@ function run_workload()::Nothing
             heatmap,
             Core.invokelatest(add_columns_annotation!, heatmap),
         ),
-        values;
+        VALUES;
         title = "columns",
     )
+    return heatmap
+end
 
-    # An editor changes a copy of a heatmap, which reuses its placement where it can: whole when only the look changes,
-    # and the rows' when only the columns are clustered differently.
-    restyled_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
-    reclustered_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
-    show_graph(heatmap)
-    restyled_heatmap.configuration.columns.ticks_angle = 45
-    reclustered_heatmap.configuration.columns.linkage = AverageLinkage
-    for copied_heatmap in (restyled_heatmap, reclustered_heatmap)
-        Core.invokelatest(reuse_placement!, copied_heatmap, heatmap)
-        show_graph(copied_heatmap)
-    end
+# A copy of the heatmap of `build_heatmap`, changed by an editor (with `edit!`), which reuses the placement of the
+# original where it can: whole when only the look changes, and the rows' when only the columns are clustered
+# differently.
+function build_edited_heatmap(edit!::Function)::HeatmapGraph
+    heatmap = build_heatmap()
+    edited_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
+    Core.invokelatest(graph_to_json, heatmap)
+    edit!(edited_heatmap.configuration)
+    Core.invokelatest(reuse_placement!, edited_heatmap, heatmap)
+    return edited_heatmap
+end
 
-    # An editor converts between the sizes of a heatmap's data area and of its cells. Python makes the sizes it passes
-    # with the constructors, from its own numbers, or none for a dimension which isn't given.
+# An editor converts between the sizes of the data area of the laid out `heatmap` and of its cells. Python makes the
+# sizes it passes with the constructors, from its own numbers, or none for a dimension which isn't given.
+function convert_heatmap_sizes(heatmap::HeatmapGraph)::Nothing
     data_size = Core.invokelatest(PixelSize, heatmap.sizes.data.width, heatmap.sizes.data.height)
     cell_size = Core.invokelatest(heatmap_cell_size, heatmap; data_size)
     Core.invokelatest(heatmap_data_size, heatmap; cell_size)
@@ -165,97 +171,215 @@ function run_workload()::Nothing
         maybe_cell_size = Core.invokelatest(GenericSize{Union{Nothing, Float32}}, width, height)
         Core.invokelatest(heatmap_data_size, heatmap; cell_size = maybe_cell_size)
     end
+    return nothing
+end
 
-    # A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold.
-    masked_heatmap = small_heatmap(names)
-    Core.invokelatest(put_vector_mask_data!, Core.invokelatest(rows_entities, masked_heatmap), values .> 1)
-    Core.invokelatest(put_vector_data!, Core.invokelatest(columns_entities, masked_heatmap), values; title = "hovers")
-    Core.invokelatest(graph_to_json, masked_heatmap)
-    Core.invokelatest(graph_to_json, masked_heatmap; kind = ScriptedFigure)
+# A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold.
+function build_masked_heatmap()::HeatmapGraph
+    masked_heatmap = small_heatmap()
+    Core.invokelatest(put_vector_mask_data!, Core.invokelatest(rows_entities, masked_heatmap), VALUES .> 1)
+    Core.invokelatest(put_vector_data!, Core.invokelatest(columns_entities, masked_heatmap), VALUES; title = "hovers")
+    return masked_heatmap
+end
 
-    # Each way of ordering a heatmap's sides calls Slanter differently: clustering by named groups and numbered
-    # subgroups or by numbered groups, a clustered tree reordered to a given order, a tree built around a given order, a
-    # given tree reordered to a given order, and slanting both sides or only one of them.
-    named_groups_heatmap = small_heatmap(names)
+# Each way of ordering a heatmap's sides calls Slanter differently, so each has a heatmap of its own below.
+
+# A heatmap whose columns are clustered by named groups and numbered subgroups.
+function build_named_groups_heatmap()::HeatmapGraph
+    named_groups_heatmap = small_heatmap()
     named_groups_heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
     named_groups_heatmap.data.columns.arrangement.groups.vector = ["a", "a", "b"]
     named_groups_heatmap.data.columns.arrangement.subgroups.vector = [1, 2, 1]
-    numbered_groups_heatmap = small_heatmap(names)
+    return named_groups_heatmap
+end
+
+# A heatmap whose columns are clustered by numbered groups.
+function build_numbered_groups_heatmap()::HeatmapGraph
+    numbered_groups_heatmap = small_heatmap()
     numbered_groups_heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
     numbered_groups_heatmap.data.columns.arrangement.groups.vector = [1, 1, 2]
-    clustered_order_heatmap = small_heatmap(names)
+    return numbered_groups_heatmap
+end
+
+# A heatmap whose columns' clustered tree is reordered to a given order.
+function build_clustered_order_heatmap()::HeatmapGraph
+    clustered_order_heatmap = small_heatmap()
     clustered_order_heatmap.configuration.columns.tree_source = ClusteredTree
     clustered_order_heatmap.data.columns.entities.order = [3, 2, 1]
-    tree_order_heatmap = small_heatmap(names)
+    return clustered_order_heatmap
+end
+
+# A heatmap whose columns' tree is built around a given order.
+function build_tree_order_heatmap()::HeatmapGraph
+    tree_order_heatmap = small_heatmap()
     tree_order_heatmap.configuration.columns.tree_source = OrderTree
     tree_order_heatmap.data.columns.entities.order = [3, 2, 1]
-    given_tree_heatmap = small_heatmap(names)
+    return tree_order_heatmap
+end
+
+# A heatmap whose columns' given tree is reordered to a given order. The tree is the columns' tree of the laid out
+# heatmap of `build_heatmap`.
+function build_given_tree_heatmap()::HeatmapGraph
+    heatmap = build_heatmap()
+    Core.invokelatest(graph_to_json, heatmap)
+    given_tree_heatmap = small_heatmap()
     given_tree_heatmap.data.columns.arrangement.hclust = heatmap.placement.columns.hclust
     given_tree_heatmap.data.columns.entities.order = [3, 2, 1]
-    slanted_heatmap = small_heatmap(names)
+    return given_tree_heatmap
+end
+
+# A heatmap whose rows and columns are both slanted.
+function build_slanted_heatmap()::HeatmapGraph
+    slanted_heatmap = small_heatmap()
     slanted_heatmap.configuration.rows.order_source = SlantedOrder
     slanted_heatmap.configuration.columns.order_source = SlantedOrder
-    slanted_rows_heatmap = small_heatmap(names)
+    return slanted_heatmap
+end
+
+# A heatmap whose rows only are slanted, pre-squared.
+function build_slanted_rows_heatmap()::HeatmapGraph
+    slanted_rows_heatmap = small_heatmap()
     slanted_rows_heatmap.configuration.rows.order_source = SlantedPreSquaredOrder
-    for ordered_heatmap in (
-        named_groups_heatmap,
-        numbered_groups_heatmap,
-        clustered_order_heatmap,
-        tree_order_heatmap,
-        given_tree_heatmap,
-        slanted_heatmap,
-        slanted_rows_heatmap,
-    )
-        Core.invokelatest(graph_to_json, ordered_heatmap)
-    end
+    return slanted_rows_heatmap
+end
 
-    show_graph(Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData, values)))
-    show_graph(
-        Core.invokelatest(
-            series_bars_graph;
-            series = [
-                Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, values)),
-                Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, values)),
-            ],
-        ),
+# Bars of two series.
+function build_series_bars()::SeriesBarsGraph
+    return Core.invokelatest(
+        series_bars_graph;
+        series = [
+            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, VALUES)),
+            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, VALUES)),
+        ],
     )
+end
 
-    show_graph(
-        Core.invokelatest(
+# Lines with a single line.
+function build_lines()::LinesGraph
+    return Core.invokelatest(
+        lines_graph;
+        lines = [
+            Core.invokelatest(
+                LineData;
+                x = Core.invokelatest(VectorValuesData, VALUES),
+                y = Core.invokelatest(VectorValuesData, VALUES),
+            ),
+        ],
+    )
+end
+
+# Two distributions.
+function build_distributions()::DistributionsGraph
+    return Core.invokelatest(
+        distributions_graph;
+        distributions = [
+            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, SAMPLES)),
+            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, SAMPLES .* 2)),
+        ],
+    )
+end
+
+# The graphs, by name, each with how to build it, with the data and configuration graphs typically have.
+const GRAPHS = Dict{String, Function}(
+    "points" => build_points,
+    "sized_points" => build_sized_points,
+    "labeled_points" => build_labeled_points,
+    "heatmap" => build_heatmap,
+    "restyled_heatmap" =>
+        () -> build_edited_heatmap(configuration -> (configuration.columns.ticks_angle = 45; return nothing)),
+    "reclustered_heatmap" =>
+        () ->
+            build_edited_heatmap(configuration -> (configuration.columns.linkage = AverageLinkage; return nothing)),
+    "masked_heatmap" => build_masked_heatmap,
+    "named_groups_heatmap" => build_named_groups_heatmap,
+    "numbered_groups_heatmap" => build_numbered_groups_heatmap,
+    "clustered_order_heatmap" => build_clustered_order_heatmap,
+    "tree_order_heatmap" => build_tree_order_heatmap,
+    "given_tree_heatmap" => build_given_tree_heatmap,
+    "slanted_heatmap" => build_slanted_heatmap,
+    "slanted_rows_heatmap" => build_slanted_rows_heatmap,
+    "bars" => () -> Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData, VALUES)),
+    "series_bars" => build_series_bars,
+    "line" =>
+        () -> Core.invokelatest(
             line_graph;
-            x = Core.invokelatest(VectorValuesData, values),
-            y = Core.invokelatest(VectorValuesData, values),
+            x = Core.invokelatest(VectorValuesData, VALUES),
+            y = Core.invokelatest(VectorValuesData, VALUES),
         ),
-    )
-    show_graph(
-        Core.invokelatest(
-            lines_graph;
-            lines = [
-                Core.invokelatest(
-                    LineData;
-                    x = Core.invokelatest(VectorValuesData, values),
-                    y = Core.invokelatest(VectorValuesData, values),
-                ),
-            ],
-        ),
-    )
-
-    samples = Float32.(collect(1:20))
-    show_graph(
-        Core.invokelatest(
+    "lines" => build_lines,
+    "distribution" =>
+        () -> Core.invokelatest(
             distribution_graph;
-            distribution = Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, samples)),
+            distribution = Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, SAMPLES)),
         ),
-    )
-    show_graph(
-        Core.invokelatest(
-            distributions_graph;
-            distributions = [
-                Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, samples)),
-                Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, samples .* 2)),
-            ],
-        ),
-    )
+    "distributions" => build_distributions,
+)
+
+# The formats a user shows a graph in, by name: plain and scripted JSON (an interactive figure), a small and a
+# standalone HTML page, SVG and PNG images, and its fields as Python reads them (see `read_graph_fields`).
+const FORMATS = Pair{String, Function}[
+    "json" => graph -> Core.invokelatest(graph_to_json, graph),
+    "scripted_json" => graph -> Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure),
+    "html" => graph -> Core.invokelatest(graph_to_html, graph),
+    "standalone_html" => graph -> Core.invokelatest(graph_to_html, graph; standalone = true),
+    "svg" => graph -> Core.invokelatest(graph_to_image, graph, "svg"),
+    "png" => graph -> Core.invokelatest(graph_to_image, graph, "png"),
+    "fields" => read_graph_fields,
+]
+
+# The cases which show the graph named `graph_name` in each of the formats named `format_names` (by default, all).
+function shown_cases(  # NOT COMPILED
+    graph_name::AbstractString,
+    format_names::AbstractVector{<:AbstractString} = first.(FORMATS),
+)::Vector{WorkloadCase}
+    call_per_format_name = Dict(FORMATS)
+    return WorkloadCase[
+        WorkloadCase("$(graph_name).$(format_name)", graph_name, call_per_format_name[format_name]) for
+        format_name in format_names
+    ]
+end
+
+# The cases the workload covers, in the order they run. To cover a new case (e.g. one a user's compile report shows),
+# add a graph to `GRAPHS` and its cases here.
+const WORKLOAD_CASES = vcat(
+    shown_cases("points"),
+    shown_cases("sized_points", ["json"]),
+    # The first layout of a sized graph differs from later ones, which already know the sizes of an earlier one.
+    [WorkloadCase("sized_points.second_json", "sized_points", graph -> Core.invokelatest(graph_to_json, graph))],
+    shown_cases("labeled_points"),
+    shown_cases("heatmap"),
+    [WorkloadCase("heatmap.cell_sizes", "heatmap", convert_heatmap_sizes)],
+    shown_cases("restyled_heatmap"),
+    shown_cases("reclustered_heatmap"),
+    shown_cases("masked_heatmap", ["json", "scripted_json"]),
+    shown_cases("named_groups_heatmap", ["json"]),
+    shown_cases("numbered_groups_heatmap", ["json"]),
+    shown_cases("clustered_order_heatmap", ["json"]),
+    shown_cases("tree_order_heatmap", ["json"]),
+    shown_cases("given_tree_heatmap", ["json"]),
+    shown_cases("slanted_heatmap", ["json"]),
+    shown_cases("slanted_rows_heatmap", ["json"]),
+    shown_cases("bars"),
+    shown_cases("series_bars"),
+    shown_cases("line"),
+    shown_cases("lines"),
+    shown_cases("distribution"),
+    shown_cases("distributions"),
+)
+
+# Run every workload case, each on its graph, which is built when its first case runs. This runs when the package is
+# precompiled.
+function run_workload()::Nothing
+    graph_per_name = Dict{String, Graph}()
+    for workload_case in WORKLOAD_CASES
+        graph = get(graph_per_name, workload_case.graph, nothing)
+        if graph === nothing
+            # A builder called directly may be inlined into its caller, and then its own compiled code isn't cached.
+            graph = Core.invokelatest(GRAPHS[workload_case.graph])::Graph
+            graph_per_name[workload_case.graph] = graph
+        end
+        workload_case.call(graph)
+    end
     Core.invokelatest(stop_kaleido)
     return nothing
 end

@@ -2857,11 +2857,13 @@ function ui_revision(graph::Graph, layout::Layout)::String
         return nothing
     end
     axis_keys = Symbol[key for (key, _) in pairs(layout) if occursin(r"^[xy]axis[0-9]*$", String(key))]
-    for key in sort!(axis_keys; by = String)
+    # The keys are compared by a function of this package rather than with `by = String`. Julia's system image holds the
+    # ordering of two `String` values only inferred, so a package's cache can't add its native code (see `dict_value`).
+    for key in sort!(axis_keys; lt = (left, right) -> String(left) < String(right))
         axis = layout[key]
         hash_content!(context, String(key))
-        hash_content!(context, get(axis, :range, nothing))
-        hash_content!(context, get(axis, :autorange, nothing))
+        hash_content!(context, dict_value(axis, :range))
+        hash_content!(context, dict_value(axis, :autorange))
     end
     return bytes2hex(SHA.digest!(context))[1:16]
 end
@@ -3505,19 +3507,26 @@ The hover of each entity whose hover is made of several `parts` (e.g. the hover 
 joined by `<br>` in the order given. A part which is `nothing` is skipped. A line which an earlier part already has is
 not repeated. This is `nothing` if all the parts are.
 """
-function joined_hovers(parts::Maybe{AbstractVector{<:AbstractString}}...)::Maybe{AbstractVector{<:AbstractString}}
+Base.@nospecializeinfer function joined_hovers(
+    @nospecialize(parts::Maybe{AbstractVector{<:AbstractString}}...),
+)::Maybe{AbstractVector{<:AbstractString}}
     joined = nothing
     for part in parts
         if part !== nothing
-            if joined === nothing
-                joined = part
-            else
-                @assert length(part) == length(joined)
-                joined = String[joined_hover(joined[index], part[index]) for index in eachindex(part)]
-            end
+            joined = joined === nothing ? part : joined_hovers_pair(joined, part)
         end
     end
     return joined
+end
+
+# The hovers of the `joined` parts, each joined with the hover of the next `part` (see `joined_hovers`). A function
+# barrier for their types.
+function joined_hovers_pair(
+    joined::AbstractVector{<:AbstractString},
+    part::AbstractVector{<:AbstractString},
+)::Vector{String}
+    @assert length(part) == length(joined)
+    return String[joined_hover(joined[index], part[index]) for index in eachindex(part)]
 end
 
 # The `first_hover` followed by the (non-empty) lines of the `second_hover` which it doesn't already have.

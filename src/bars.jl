@@ -59,6 +59,7 @@ import ..Utilities.sub_graphs_overheads
 import ..Utilities.tick_labels_gap
 import ..Utilities.tick_labels_reach_before_start
 import ..Utilities.trace_uid
+import ..Utilities.vector_length
 import ..Validations.Maybe
 
 """
@@ -228,7 +229,7 @@ function Validations.validate(context::ValidationContext, data::BarsGraphData)::
     values = data.values.vector
     @assert values !== nothing
     validate_vector_is_not_empty(context, "values.vector", values)
-    n_bars = length(values)
+    n_bars = vector_length(values)
 
     validate_vector_length(context, "bars.names", data.bars.names, "values.vector", n_bars)
     validate_hover_lines_length(context, "bars", data.bars.hover_lines, "values.vector", n_bars)
@@ -345,7 +346,9 @@ end
 # The number of positions of the bars of a `graph` along the bar axis: one per shown bar.
 function n_bar_positions(graph::BarsGraph)::Int
     mask = graph.data.bars.mask
-    return mask === nothing ? length(graph.data.values.vector) : count(mask)
+    values = graph.data.values.vector
+    @assert values !== nothing
+    return mask === nothing ? vector_length(values) : count(mask)
 end
 
 # The ranges of the scaled values of the value axes of a `graph`, before an explicit range of the axis applies: the
@@ -375,7 +378,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
 
     values = numeric_values(graph.data.values)
     @assert values !== nothing
-    n_bars = length(values)
+    n_bars = vector_length(values)
     mask = graph.data.bars.mask
     order = graph.data.bars.order
 
@@ -572,7 +575,7 @@ function Validations.validate(context::ValidationContext, series::SeriesData)::N
     values = series.values.vector
     @assert values !== nothing
     validate_vector_is_not_empty(context, "values.vector", values)
-    n_bars = length(values)
+    n_bars = vector_length(values)
 
     validate_hover_lines_length(context, "bars", series.bars.hover_lines, "values.vector", n_bars)
     validate_vector_length(context, "bars.mask", series.bars.mask, "values.vector", n_bars)
@@ -636,7 +639,7 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
 
     first_values = data.series[1].values.vector
     @assert first_values !== nothing
-    n_bars = length(first_values)
+    n_bars = vector_length(first_values)
     for (series_index, series) in enumerate(data.series)
         validate_vector_length(
             context,
@@ -871,7 +874,9 @@ end
 
 # The number of positions of the bars of a `graph` along the bar axis: one per entry shown in at least one series.
 function n_bar_positions(graph::SeriesBarsGraph)::Int
-    n_entries = length(graph.data.series[1].values.vector)
+    first_values = graph.data.series[1].values.vector
+    @assert first_values !== nothing
+    n_entries = vector_length(first_values)
     is_shown_per_entry = fill(false, n_entries)
     for series in graph.data.series
         series_mask = combined_mask(graph.data.bars.mask, series.bars.mask)
@@ -1218,7 +1223,7 @@ function Common.graph_to_figure(graph::SeriesBarsGraph; kind::FigureKind = Plain
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
     first_values = numeric_values(graph.data.series[1].values)
     @assert first_values !== nothing
-    n_bars = length(first_values)
+    n_bars = vector_length(first_values)
 
     shared_mask = graph.data.bars.mask
     shared_order = graph.data.bars.order

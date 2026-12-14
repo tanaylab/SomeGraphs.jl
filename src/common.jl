@@ -531,11 +531,13 @@ function is_scripted_layout(layout::Layout)::Bool
     )
         return true
     end
+    # The axes are looked up with `get` and a `missing` default rather than with `haskey`, so the compiled code is
+    # cached (see `dict_value`).
     for (key, axis) in pairs(layout)
         if occursin(r"^[xy]axis[0-9]*$", String(key)) &&
            axis isa AbstractDict &&
-           haskey(axis, :overlaying) &&
-           !haskey(axis, :matches)
+           get(axis, :overlaying, missing) !== missing &&
+           get(axis, :matches, missing) === missing
             return true
         end
     end
@@ -2456,6 +2458,13 @@ function field_value(value::Any, path::AbstractString)::Any
     return value
 end
 
+# Whether the `left` and `right` values of a field are equal. A function barrier for their types. Julia's system image
+# holds `isequal` of two `Bool` or two `Int` values only inferred. A package's cache can't add native code to it, so a
+# dynamic call of it would compile it in each session (see `dict_value`).
+function are_equal_field_values(left::Any, right::Any)::Bool
+    return isequal(left, right)
+end
+
 # The first of the `reasons` which is given (not `nothing`).
 function first_reason(reasons::Maybe{String}...)::Maybe{String}
     for reason in reasons
@@ -2473,7 +2482,7 @@ Whether the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of a gr
 That is, whether it differs from the same field of the default configuration of the same kind of graph.
 """
 function is_specified_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
-    return !isequal(field_value(configuration, path), field_value(typeof(configuration)(), path))
+    return !are_equal_field_values(field_value(configuration, path), field_value(typeof(configuration)(), path))
 end
 
 """
@@ -2543,7 +2552,7 @@ function validate_axis_fields(
     default_configuration = typeof(configuration)()
     for axis_path in AXIS_FIELD_PATHS
         path = "$(axis_field).$(axis_path)"
-        if !isequal(field_value(configuration, path), field_value(default_configuration, path))
+        if !are_equal_field_values(field_value(configuration, path), field_value(default_configuration, path))
             reason = irrelevant_field_reason(configuration, path)
             if reason !== nothing
                 throw(ArgumentError("no effect for specified $(location(context)).$(path)\n$(reason)"))

@@ -56,6 +56,7 @@ import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
 import ..Utilities.sub_graphs_gaps
 import ..Utilities.trace_uid
+import ..Utilities.vector_length
 import ..Validations.Maybe
 
 """
@@ -449,7 +450,7 @@ function Validations.validate(context::ValidationContext, distribution::Distribu
     values = distribution.values.vector
     @assert values !== nothing
     validate_vector_is_not_empty(context, "values.vector", values)
-    n_values = length(values)
+    n_values = vector_length(values)
 
     validate_hover_lines_length(context, "points", distribution.points.hover_lines, "values.vector", n_values)
     validate_vector_length(context, "points.mask", distribution.points.mask, "values.vector", n_values)
@@ -760,8 +761,11 @@ function Common.graph_to_figure(graph::DistributionGraph; kind::FigureKind = Pla
 
     distribution = graph.data.distribution
     values = displayed_values(distribution)
-    hovers =
-        displayed_hovers(distribution, length(values); points_title = graph.configuration.distribution.points_title)
+    hovers = displayed_hovers(
+        distribution,
+        vector_length(values);
+        points_title = graph.configuration.distribution.points_title,
+    )
 
     push!(
         traces,
@@ -821,8 +825,11 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
     for (position, index) in enumerate(distributions_indices)
         distribution = graph.data.distributions[index]
         values = displayed_values(distribution)
-        hovers =
-            displayed_hovers(distribution, length(values); points_title = graph.configuration.distribution.points_title)
+        hovers = displayed_hovers(
+            distribution,
+            vector_length(values);
+            points_title = graph.configuration.distribution.points_title,
+        )
         has_hovers |= hovers !== nothing
         name = distribution.name
         if !graph.configuration.sub_graphs.separate && name !== nothing
@@ -1397,7 +1404,7 @@ function distribution_layout(;
                 density_range,
                 histogram_density_labels_range(
                     graph.configuration,
-                    maximum(length(displayed_values(distribution)) for distribution in distributions; init = 0),
+                    maximum(vector_length(displayed_values(distribution)) for distribution in distributions; init = 0),
                 ),
             )
 

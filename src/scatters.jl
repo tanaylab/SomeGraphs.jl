@@ -1252,8 +1252,8 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
     # The color and the trace of each point are needed only for its label.
     label_directions = points.label_directions
     has_labels = label_directions !== nothing && any(direction -> direction !== nothing, label_directions)
-    color_per_point = has_labels ? Vector{Maybe{String}}(nothing, length(points_xs)) : nothing
-    trace_per_point = has_labels ? fill(Int32(-1), length(points_xs)) : nothing
+    color_per_point = has_labels ? Vector{Maybe{String}}(nothing, vector_length(points_xs)) : nothing
+    trace_per_point = has_labels ? fill(Int32(-1), vector_length(points_xs)) : nothing
     push_points_traces!(;
         traces,
         scaled_points_xs,
@@ -3304,8 +3304,8 @@ function fit_same_scale_domains!(
 
     plot_width = plot_size.width
     plot_height = plot_size.height
-    x_range = layout[:xaxis][:range]::Vector{Float32}
-    y_range = layout[:yaxis][:range]::Vector{Float32}
+    x_range = dict_value(layout[:xaxis], :range)::Vector{Float32}
+    y_range = dict_value(layout[:yaxis], :range)::Vector{Float32}
     x_span = abs(x_range[2] - x_range[1])
     y_span = abs(y_range[2] - y_range[1])
     pixels_per_unit = min(plot_width / x_span, plot_height / y_span)

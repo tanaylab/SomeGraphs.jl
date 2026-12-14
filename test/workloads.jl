@@ -1,3 +1,47 @@
+# The workload cases which still compile, until the workload covers them; it shrinks to empty. A compile shows under the
+# first case which needs it, so covering one may move a gap to a later case. The test fails if a case here stops
+# compiling, so it must then be removed.
+#
+# Each of these compiles methods which Julia's system image holds only inferred, so no package's cache can hold their
+# native code. They are called from packages which aren't ours.
+const KNOWN_COMPILE_GAPS = Set{String}([
+    # PlotlyBase loads its default template from a JSON file when a session makes its first layout.
+    "points.json",
+    # PlotlyKaleido starts Kaleido through Kaleido_jll. This also compiles Kaleido_jll's own wrapper, in no measurable
+    # time.
+    "points.svg",
+    # PlotlyKaleido reads Kaleido's image through Base64.
+    "points.png",
+    # Base64 writes the encoded matrix of a heatmap to an `IO` whose type it doesn't know.
+    "heatmap.json",
+])
+
 nested_test("workloads") do
-    @test SomeGraphs.Workloads.run_workload() === nothing
+    nested_test("run_workload") do
+        @test SomeGraphs.Workloads.run_workload() === nothing
+    end
+
+    # Only the canary compiles in a fresh process, which loads the package as a user does (and the known gaps, until
+    # the workload covers them).
+    nested_test("compiles") do
+        mktempdir() do directory
+            trace = joinpath(directory, "trace.jl")
+            julia = Base.julia_cmd().exec[1]
+            package = dirname(@__DIR__)
+            executor = joinpath(@__DIR__, "compile_executor.jl")
+            # Debug logging compiles code a user's session doesn't, so it is off, as for a user.
+            flags = `--project=$(package) --startup-file=no --threads=4 --trace-compile=$(trace)`
+            output = read(addenv(`$(julia) $(flags) $(executor) $(trace)`, "JULIA_DEBUG" => ""), String)
+            raised = Set{String}(split(line)[2] for line in split(output, "\n") if startswith(line, "RAISED "))
+            new_gaps = sort!(collect(setdiff(raised, KNOWN_COMPILE_GAPS, ["canary"])))
+            covered_gaps = sort!(collect(setdiff(KNOWN_COMPILE_GAPS, raised)))
+            if !("canary" in raised) || !isempty(new_gaps)
+                print(output)
+            end
+            @test "canary" in raised
+            @test new_gaps == String[]
+            @test covered_gaps == String[]
+            return nothing
+        end
+    end
 end
