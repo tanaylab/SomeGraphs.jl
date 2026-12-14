@@ -754,7 +754,7 @@ function series_arrangement(graph::SeriesBarsGraph)::SeriesArrangement
         n_axes = is_separate ? length(series_indices) : 1
     else
         n_pairs = 0
-        for pair_position in 1:(length(ordered_indices) ÷ 2)
+        for pair_position in 1:div(length(ordered_indices), 2)
             sides_indices = (ordered_indices[2 * pair_position - 1], ordered_indices[2 * pair_position])
             if !any(series[side_index].is_shown for side_index in sides_indices)
                 continue

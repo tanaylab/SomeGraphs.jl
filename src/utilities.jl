@@ -703,8 +703,8 @@ end
     axis_screen_ticks_angle(ticks_angle::Nothing, is_vertical_axis::Bool)::Real
     axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 
-Convert the axis-relative `ticks_angle` (0 = parallel to the axis, ±90 = perpendicular) to the screen angle used by
-Plotly's `tickangle` (0 = horizontal). A vertical axis is parallel when standing the text up (bottom-to-top, -90). A
+Convert the axis-relative `ticks_angle` (0 = parallel to the axis, 90 or -90 = perpendicular) to the screen angle used
+by Plotly's `tickangle` (0 = horizontal). A vertical axis is parallel when standing the text up (bottom-to-top, -90). A
 `nothing` angle keeps the labels horizontal, the readable orientation for numbers regardless of the axis direction.
 
 The screen angle is always between -90 and 90, so the text is never upside down. A label of a vertical axis at a
@@ -1736,7 +1736,7 @@ function plotly_ticks(
         else
             label = decimal_text(value, ticks_digits)
         end
-        push!(labels, prefix * replace(label, "-" => "−") * suffix)
+        push!(labels, prefix * replace(label, "-" => "\u2212") * suffix)
     end
     return (Float64.(values), labels)
 end
@@ -3772,9 +3772,9 @@ gives fewer than 3 entries, it uses the next finer step instead, if its entries 
 most 8 entries). If fewer than 2 such values fit in the range, the entries are the ends of the range. If all the values
 are the same, there is a single entry.
 
-If a value was clamped to the `minimum` (or `maximum`) of the scale, the end of the legend is at that value, with a "≤ "
-(or "≥ ") prefix. It replaces the nearest entry if that is less than 1 pixel away, and is added to the entries
-otherwise.
+If a value was clamped to the `minimum` (or `maximum`) of the scale, the end of the legend is at that value, with a
+"\u2264 " (or "\u2265 ") prefix. It replaces the nearest entry if that is less than 1 pixel away, and is added to the
+entries otherwise.
 """
 function sizes_legend_entries(
     sizes_configuration::SizesConfiguration,
@@ -3832,7 +3832,7 @@ function sizes_legend_entries(
             sizes_mapping,
             scaled_value = sizes_mapping.scaled_minimum_value,
             places = chosen[1][2],
-            prefix = "≤ ",
+            prefix = "\u2264 ",
             is_first = true,
         )
     end
@@ -3842,7 +3842,7 @@ function sizes_legend_entries(
             sizes_mapping,
             scaled_value = sizes_mapping.scaled_maximum_value,
             places = chosen[end][2],
-            prefix = "≥ ",
+            prefix = "\u2265 ",
             is_first = false,
         )
     end

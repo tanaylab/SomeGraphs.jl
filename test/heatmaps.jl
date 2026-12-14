@@ -2957,7 +2957,7 @@ nested_test("heatmaps") do
         # Two columns in each of six subgroups, three subgroups in each of two groups, numbered in the opposite order
         # of their groups. The columns of the different subgroups are almost identical, so clustering them without the
         # groups interleaves the subgroups completely.
-        values = reshape([Float64(1 + (index - 1) % 2) + 0.01 * ((index - 1) ÷ 2) for index in 1:12], 1, :)
+        values = reshape([Float64(1 + (index - 1) % 2) + 0.01 * div(index - 1, 2) for index in 1:12], 1, :)
         subgroups = repeat(1:6; inner = 2)
         groups = [subgroup <= 3 ? 2 : 1 for subgroup in subgroups]
 

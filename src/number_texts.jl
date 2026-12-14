@@ -28,7 +28,7 @@ text in a browser (e.g., a graph's hovers) includes this source.
 const NUMBER_TEXTS_JAVASCRIPT = read(joinpath(@__DIR__, "number_texts.js"), String)
 
 # The separator of the groups of digits: a narrow no-break space, the SI digit group separator.
-const DIGITS_SEPARATOR = " "
+const DIGITS_SEPARATOR = "\u202f"
 
 """
     number_text(

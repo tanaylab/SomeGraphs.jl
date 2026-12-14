@@ -161,11 +161,11 @@ nested_test("utilities") do
     # A log offset is a fold, which a percent scale doesn't change. A linear offset is scaled to percents.
     nested_test("scale_axis_offset") do
         scale_axis_offset = SomeGraphs.Utilities.scale_axis_offset
-        @test scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log10Base), 10.0) ≈ 1.0
-        @test scale_axis_offset(ScaleConfiguration(; log_base = Log10Base), 10.0) ≈ 1.0
-        @test scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log2Base), 8.0) ≈ 3.0
-        @test scale_axis_offset(ScaleConfiguration(; percent = true), 0.25) ≈ 25.0
-        @test scale_axis_offset(ScaleConfiguration(), 0.25) ≈ 0.25
+        @test isapprox(scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log10Base), 10.0), 1.0)
+        @test isapprox(scale_axis_offset(ScaleConfiguration(; log_base = Log10Base), 10.0), 1.0)
+        @test isapprox(scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log2Base), 8.0), 3.0)
+        @test isapprox(scale_axis_offset(ScaleConfiguration(; percent = true), 0.25), 25.0)
+        @test isapprox(scale_axis_offset(ScaleConfiguration(), 0.25), 0.25)
     end
 
     nested_test("scale_axis_values") do
@@ -352,7 +352,7 @@ nested_test("utilities") do
 
             nested_test("minimum") do
                 sizes_configuration.scale.minimum = 20
-                return test_entries(collect(0:100), ["≤ 20", "40", "60", "80", "100"], [6, 9, 12, 15, 18])
+                return test_entries(collect(0:100), ["\u2264 20", "40", "60", "80", "100"], [6, 9, 12, 15, 18])
             end
 
             # Nothing is below the minimum, so it is not marked as clamped.
@@ -416,7 +416,7 @@ nested_test("utilities") do
                 sizes_configuration.scale.maximum = 5
                 return test_entries(
                     [1, 10],
-                    ["1", "2", "3", "4", "≥ 5"],
+                    ["1", "2", "3", "4", "\u2265 5"],
                     6 .+ 12 .* log10.([1, 2, 3, 4, 5]) ./ log10(5),
                 )
             end
@@ -462,7 +462,7 @@ nested_test("utilities") do
 
         nested_test("125") do
             values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 3), 9.75; font_size = 12)
-            @test values ≈ log10.([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000])
+            @test isapprox(values, log10.([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]))
             small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1", small(2), small(5), "10", small(2), small(5), "100", small(2), small(5), "1k"]
             @test small(2) == "<span style=\"font-size:9px\">2</span>"
@@ -476,14 +476,14 @@ nested_test("utilities") do
 
         nested_test("digits") do
             values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 1.5), 5; font_size = 12)
-            @test values ≈ log10.([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30])
+            @test isapprox(values, log10.([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30]))
             small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1", [small(digit) for digit in 2:9]..., "10", small(2), small(3)]
         end
 
         nested_test("linear") do
             values, labels = log10_plotly_ticks(Range(; minimum = 0, maximum = 0.5), 9.75; font_size = 12)
-            @test values ≈ log10.(collect(1.0:0.2:3.0))
+            @test isapprox(values, log10.(collect(1.0:0.2:3.0)))
             @test labels == ["1.0", "1.2", "1.4", "1.6", "1.8", "2.0", "2.2", "2.4", "2.6", "2.8", "3.0"]
         end
     end
@@ -517,7 +517,7 @@ nested_test("utilities") do
             parts = [part(; width = 60, height = 0.45), part(; width = 60, height = 0.45)]
             places, width = pack_side_panel_parts(parts; horizontal_gap = 10, vertical_gap = 0.05)
             @test columns_of(places) == [1, 1]
-            @test [place.y_top for place in places] ≈ [1, 0.5]
+            @test isapprox([place.y_top for place in places], [1, 0.5])
             @test width == 70
         end
 
@@ -526,7 +526,7 @@ nested_test("utilities") do
             parts = [part(; width = 60, height = 0.45, order = 2), part(; width = 60, height = 0.45, order = 1)]
             places, _ = pack_side_panel_parts(parts; horizontal_gap = 10, vertical_gap = 0.05)
             @test columns_of(places) == [1, 1]
-            @test [place.y_top for place in places] ≈ [0.5, 1]
+            @test isapprox([place.y_top for place in places], [0.5, 1])
         end
 
         # The columns without pins are ordered by the smallest order of their parts.
@@ -679,7 +679,7 @@ nested_test("utilities") do
                 9.25;
                 font = FontConfiguration(),
             )
-            @test labels == ["−3", "−2", "−1", "0", "1", "2", "3"]
+            @test labels == ["\u22123", "\u22122", "\u22121", "0", "1", "2", "3"]
             @test 45 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 47
         end
 
@@ -797,8 +797,8 @@ nested_test("utilities") do
             end
         end
 
-        # A label of 111 by 10 pixels, which Kaleido drew 111 by 10 at 0 (centered on its tick), 10 by 111 at ±90, and
-        # 83 by 81 at ±45 (ending or starting at its tick, though its ink reaches up to 3 pixels past it).
+        # A label of 111 by 10 pixels, which Kaleido drew 111 by 10 at 0 (centered on its tick), 10 by 111 at 90 or
+        # -90, and 83 by 81 at 45 or -45 (it ends or starts at its tick, and its ink reaches up to 3 pixels past).
         nested_test("rotated_label_extent") do
             rotated_label_extent = SomeGraphs.Utilities.rotated_label_extent
             function extent(screen_angle, is_vertical_axis)
@@ -810,20 +810,20 @@ nested_test("utilities") do
                 @test extent(0, false) == SomeGraphs.Utilities.LabelExtent(; depth = 10, before = 55.5, after = 55.5)
                 @test extent(-90, false) == SomeGraphs.Utilities.LabelExtent(; depth = 111, before = 5, after = 5)
                 rising = extent(-45, false)
-                @test rising.depth ≈ slanted
-                @test rising.before ≈ slanted
+                @test isapprox(rising.depth, slanted)
+                @test isapprox(rising.before, slanted)
                 @test rising.after == 0
-                @test extent(45, false).after ≈ slanted
+                @test isapprox(extent(45, false).after, slanted)
             end
 
             nested_test("y") do
                 @test extent(0, true) == SomeGraphs.Utilities.LabelExtent(; depth = 111, before = 5, after = 5)
                 @test extent(90, true) == SomeGraphs.Utilities.LabelExtent(; depth = 10, before = 55.5, after = 55.5)
                 rising = extent(-45, true)
-                @test rising.depth ≈ slanted
+                @test isapprox(rising.depth, slanted)
                 @test rising.before == 0
-                @test rising.after ≈ slanted
-                @test extent(45, true).before ≈ slanted
+                @test isapprox(rising.after, slanted)
+                @test isapprox(extent(45, true).before, slanted)
             end
         end
 
@@ -857,8 +857,8 @@ nested_test("utilities") do
             end
             overlap = shifts((0, 0))
             @test overlap !== nothing
-            @test overlap[1] ≈ -10 / sqrt(0.5)
-            @test overlap[2] ≈ 10 / sqrt(0.5)
+            @test isapprox(overlap[1], -10 / sqrt(0.5))
+            @test isapprox(overlap[2], 10 / sqrt(0.5))
             @test shifts((0, 100)) === nothing
         end
 

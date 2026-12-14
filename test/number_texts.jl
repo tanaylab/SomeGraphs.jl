@@ -8,7 +8,7 @@ nested_test("number_texts") do
             @test number_text(-0.001; digits = 2) == "0.00"
             @test number_text(-0.0; digits = 2) == "0.00"
             @test number_text(1e21; digits = 2, separated = false) == "1000000000000000000000.00"
-            @test number_text(12345.6789; digits = 4) == "12 345.678 9"
+            @test number_text(12345.6789; digits = 4) == "12\u202f345.678\u202f9"
             return nothing
         end
 
@@ -17,7 +17,7 @@ nested_test("number_texts") do
             @test number_text(1234; sigdigits = 3, separated = false) == "1230"
             @test number_text(25; sigdigits = 3) == "25.0"
             @test number_text(0.0; sigdigits = 3) == "0.00"
-            @test number_text(0.000123; sigdigits = 3) == "0.000 123"
+            @test number_text(0.000123; sigdigits = 3) == "0.000\u202f123"
             @test number_text(-1e-10; sigdigits = 2, separated = false) == "-0.00000000010"
             # Its floating `log10` rounds up to exactly 3, so the estimated decimal point is corrected.
             @test number_text(prevfloat(1000.0); sigdigits = 17, separated = false) == "999.99999999999989"

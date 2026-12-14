@@ -637,7 +637,7 @@ nested_test("distributions") do
         # The entities are offered as `entities` whatever the part calls them.
         @test part.entities === graph.data.distributions[2].points
         @test part.points === graph.data.distributions[2].points
-        @test (:graph, :data, :index, :entities) ⊆ propertynames(part)
+        @test issubset((:graph, :data, :index, :entities), propertynames(part))
         @test !(:points in propertynames(part))
 
         # A distribution has only a values role.

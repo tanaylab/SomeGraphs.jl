@@ -3623,7 +3623,7 @@ function add_heatmap_side_pixel_patches!(
             rate = positions_rate,
         )
     end
-    @assert axis_fields[:range] ≈ [0.5, last(position_per_entry) + 0.5]  # NOJET
+    @assert isapprox(axis_fields[:range], [0.5, last(position_per_entry) + 0.5])  # NOJET
     add_pixel_patch!(
         pixel_patches;
         path = "$(axis).range",

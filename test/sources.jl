@@ -284,7 +284,7 @@ nested_test("sources") do
         nested_test("default") do
             put_vector_data!(points_entities(points), [0.1 + 0.2, 1.0e-5, NaN, 12345.678]; title = "F")
             @test hover_lines_texts(points.data.points.entities.hover_lines) ==
-                  ["F: 0.300", "F: 0.000 010 0", "F: NaN", "F: 12 300"]
+                  ["F: 0.300", "F: 0.000\u202f010\u202f0", "F: NaN", "F: 12\u202f300"]
             put_vector_data!(points_entities(points), [1, 2, 3, 4]; title = "I")
             @test hover_lines_texts(points.data.points.entities.hover_lines)[1] == "F: 0.300<br>I: 1"
             return nothing

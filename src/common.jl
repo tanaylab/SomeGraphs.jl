@@ -1457,11 +1457,11 @@ which isn't positioned, or the `ticks_font` if the `show_ticks` isn't set) has n
 
 The `show_ticks` and the `show_grid` (the lines across the plot at the ticks) can be disabled, for a cleaner (though
 less informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the
-tick labels and is measured relative to the axis (between -90 and 90): 0 keeps the text parallel to the axis and ±90
-stands it perpendicular, positive being clockwise. By default (`nothing`) the labels are horizontal, which is the
-readable orientation for numbers regardless of the axis direction. The titles of the annotations next to the tick labels
-(in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles of
-neighbouring annotations don't overlap.
+tick labels and is measured relative to the axis (between -90 and 90): 0 keeps the text parallel to the axis and 90
+or -90 stands it perpendicular, positive being clockwise. By default (`nothing`) the labels are horizontal, which is
+the readable orientation for numbers regardless of the axis direction. The titles of the annotations next to the tick
+labels (in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles
+of neighbouring annotations don't overlap.
 
 The `ticks_font` is the font of the tick labels. A small digit between the powers of 10 of a log scale is 3/4 of its
 size.
@@ -3113,11 +3113,11 @@ end
 """
     log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
 
-A [`HoverFormat`](@ref) showing each value by the `format`, followed by its exponent in the
-`log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (₂2.00)` for `4`, with a `Log2Base`). This matches
-an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as
-for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't
-positive has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `HoverFormat`.
+A [`HoverFormat`](@ref) showing each value by the `format`, followed by its exponent in the `log_base`, marked as the
+ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a `Log2Base`). This matches an axis or a
+color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as for an
+axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't positive
+has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `HoverFormat`.
 
 Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
 """

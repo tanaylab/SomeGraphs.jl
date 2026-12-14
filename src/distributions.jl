@@ -160,7 +160,7 @@ function Validations.validate(
     end
 
     if distribution_configuration.normalize &&
-       distribution_configuration.style ∉ (HistogramDistribution, CumulativeDistribution)
+       !(distribution_configuration.style in (HistogramDistribution, CumulativeDistribution))
         throw(
             ArgumentError(
                 "specified $(location(context)).normalize\n" *
