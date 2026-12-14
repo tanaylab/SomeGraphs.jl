@@ -113,14 +113,17 @@ function lato_face(; is_bold::Bool, is_italic::Bool)::LatoFace
 end
 
 # Plotly breaks a text into lines at each match of this (its `BR_TAG_ALL`). So `<br>` breaks a line but `<br/>` doesn't.
-const PLOTLY_LINE_BREAK = r"<br(\s+.*)?>"i
+const TEXT_LINE_BREAK = r"<br(\s+.*)?>"i
+
+# Plotly places the lines of a text this many times its font size apart.
+const TEXT_LINE_HEIGHT = 1.3
 
 # The number of lines Plotly draws of a `text`.
 function n_text_lines(text::AbstractString)::Int
     if !any(==('<'), text)
         return 1
     else
-        return count(PLOTLY_LINE_BREAK, text) + 1
+        return count(TEXT_LINE_BREAK, text) + 1
     end
 end
 
@@ -153,9 +156,9 @@ function text_size(
     if n_lines == 1
         width = line_width(text, face, font_size)
     else
-        width = maximum(line_width(line, face, font_size) for line in split(text, PLOTLY_LINE_BREAK))
+        width = maximum(line_width(line, face, font_size) for line in split(text, TEXT_LINE_BREAK))
     end
-    height = font_size * (1 + (n_lines - 1) * PLOTLY_LINE_HEIGHT)
+    height = font_size * (1 + (n_lines - 1) * TEXT_LINE_HEIGHT)
     return GenericSize{Float64}(; width, height)
 end
 
@@ -1600,14 +1603,13 @@ end
 
 # The sizes of a Plotly legend, in pixels, as measured in Kaleido's renders (with fonts of 8 to 24 pixels): the width
 # before a label (the symbol) and after it (the padding, rounded up), the width beyond a wider title, the least height
-# of a row's text, the height of a row beyond its text, and the height of the padding. A row's text (and the title's) is
-# 1.3 times as tall as its font size.
+# of a row's text, the height of a row beyond its text, and the height of the padding. A row's text (and each line of
+# the title) is `TEXT_LINE_HEIGHT` times as tall as its font size.
 const PLOTLY_LEGEND_LABEL_EXTRA_WIDTH = 46
 const PLOTLY_LEGEND_TITLE_EXTRA_WIDTH = 6
 const PLOTLY_LEGEND_LEAST_ROW_TEXT_HEIGHT = 16
 const PLOTLY_LEGEND_ROW_EXTRA_HEIGHT = 3
 const PLOTLY_LEGEND_EXTRA_HEIGHT = 10
-const PLOTLY_LINE_HEIGHT = 1.3
 
 # The sizes of a Plotly color bar, in pixels: its thickness, the width beyond its widest tick label, and the width
 # beyond a wider title of 14 pixels (which grows with the title's font size).
@@ -1640,10 +1642,10 @@ function legend_pixel_height(
     legend_configuration::LegendConfiguration,
 )::Float64
     row_height =
-        max(PLOTLY_LINE_HEIGHT * legend_configuration.font.size, PLOTLY_LEGEND_LEAST_ROW_TEXT_HEIGHT) +
+        max(TEXT_LINE_HEIGHT * legend_configuration.font.size, PLOTLY_LEGEND_LEAST_ROW_TEXT_HEIGHT) +
         PLOTLY_LEGEND_ROW_EXTRA_HEIGHT
     title_height =
-        title === nothing ? 0.0 : n_text_lines(title) * PLOTLY_LINE_HEIGHT * legend_configuration.title_font.size
+        title === nothing ? 0.0 : n_text_lines(title) * TEXT_LINE_HEIGHT * legend_configuration.title_font.size
     return ceil(row_height * n_entries + title_height + PLOTLY_LEGEND_EXTRA_HEIGHT)
 end
 
