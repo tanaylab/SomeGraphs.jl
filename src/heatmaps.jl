@@ -115,7 +115,8 @@ Specify where the order of a heatmap side comes from.
     slants the entries on its own slants them against the final order of the other side. If the other side has
     `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`.
     `SlantedOrder` squares the data, so a negative value weighs as much as its absolute value. The data of
-    `SlantedPreSquaredOrder` can't be negative.
+    `SlantedPreSquaredOrder` can't be negative. With a log color scale, the data are the logs of the values (see
+    [`ArrangementData`](@ref)).
   - `SameOrder` uses the order of the other side. This can only be applied to square matrices and can't be specified for
     both sides.
 
@@ -283,6 +284,10 @@ The placement of a side (its order, and its tree if it has one) is computed from
 | the other side's final order, and final tree if any    | when it copies them (`SameOrder`, `SameTree`), or slants against the other's final order  |
 | the other side's tree as built, before its order       | when it copies it (`SameTree`), and the other side slants against this side's final order |
 | the other side's sources                               | when they decide how the sides are tied: by a `SameOrder` or a `SameTree`, or by slanting |
+
+The `matrix` is read as its colors show it (see [`ArrangementData`](@ref)). With a `log_base` in the colors `scale`, a
+side reads the log of each value plus the `log_regularization`. So reading the `matrix` also reads the `log_base` and
+the `log_regularization` of the colors `scale`.
 
 Both sides slant the entries together when both are slanted the same way (`SlantedOrder` or `SlantedPreSquaredOrder`)
 by the same values: both by the `matrix`, or both by the same `arrange_by`. Otherwise a slanted side with no
@@ -721,6 +726,20 @@ function entries_values(graph::HeatmapGraph)::AbstractMatrix{<:Real}
     return values
 end
 
+# The values a side without an `arrange_by` is clustered and slanted by: the entries values as their colors show them.
+# With a `log_base`, these are the logs of the values plus the `log_regularization`.
+function arranging_values(graph::HeatmapGraph)::AbstractMatrix{<:Real}
+    values = entries_values(graph)
+    scale = graph.configuration.entries.colors.scale
+    if scale.log_base === Log2Base
+        return log2.(values .+ scale.log_regularization)
+    elseif scale.log_base === Log10Base
+        return log10.(values .+ scale.log_regularization)
+    else
+        return values
+    end
+end
+
 # The resolved sources of the layout of a side. The tree source is `nothing` when no tree is needed.
 struct SideSources
     tree_source::Maybe{TreeSource}
@@ -858,8 +877,8 @@ function Common.validate_graph(graph::HeatmapGraph)::Nothing
     validate_slant("rows", graph.data.rows, rows_sources, "columns", graph.data.columns, columns_sources)
     validate_slant("columns", graph.data.columns, columns_sources, "rows", graph.data.rows, rows_sources)
 
-    validate_pre_squared_slant("rows", graph.data.rows, rows_sources, values)
-    validate_pre_squared_slant("columns", graph.data.columns, columns_sources, values)
+    validate_pre_squared_slant("rows", graph, graph.data.rows, rows_sources)
+    validate_pre_squared_slant("columns", graph, graph.data.columns, columns_sources)
 
     return nothing
 end
@@ -912,27 +931,37 @@ function validate_slant(
     return nothing
 end
 
-# Validate that the data of a pre-squared slant of a side is not negative.
+# Validate that the data of a pre-squared slant of a side is not negative. Without an `arrange_by`, this is the data as
+# the colors show it (see `arranging_values`).
 function validate_pre_squared_slant(
     name::AbstractString,
+    graph::HeatmapGraph,
     side_data::HeatmapSideData,
     sources::SideSources,
-    values::AbstractMatrix{<:Real},
 )::Nothing
     if sources.order_source == SlantedPreSquaredOrder
         arrange_by = side_data.arrangement.arrange_by
         if arrange_by === nothing
-            data_name = "graph.data.entries.matrix"
-            data = values
+            data = arranging_values(graph)
         else
-            data_name = "graph.data.$(name).arrangement.arrange_by"
             data = arrange_by
         end
         negative_index = findfirst(<(0), data)
         if negative_index !== nothing
             row_index, column_index = Tuple(negative_index)
+            log_base = graph.configuration.entries.colors.scale.log_base
+            if arrange_by !== nothing
+                entry_name = "graph.data.$(name).arrangement.arrange_by[$(row_index), $(column_index)]"
+            elseif log_base === nothing
+                entry_name = "graph.data.entries.matrix[$(row_index), $(column_index)]"
+            else
+                log_name = log_base === Log2Base ? "log2" : "log10"
+                entry_name =
+                    "$(log_name)(graph.data.entries.matrix[$(row_index), $(column_index)] +\n" *
+                    "graph.configuration.entries.colors.scale.log_regularization)"
+            end
             throw(ArgumentError(chomp("""
-                                      too low $(data_name)[$(row_index), $(column_index)]: $(data[negative_index])
+                                      too low $(entry_name): $(data[negative_index])
                                       is not at least: 0
                                       when using graph.configuration.$(name).order_source: SlantedPreSquaredOrder
                                       """)))
@@ -2257,8 +2286,9 @@ function compute_clustered_placement(
     reused_rows::Maybe{SidePlacement} = nothing,
     reused_columns::Maybe{SidePlacement} = nothing,
 )::HeatmapGraphPlacement
-    data_rows_arrange_by = prefer_data(graph.data.rows.arrangement.arrange_by, entries_values(graph))
-    data_columns_arrange_by = prefer_data(graph.data.columns.arrangement.arrange_by, entries_values(graph))
+    values = arranging_values(graph)
+    data_rows_arrange_by = prefer_data(graph.data.rows.arrangement.arrange_by, values)
+    data_columns_arrange_by = prefer_data(graph.data.columns.arrangement.arrange_by, values)
     @assert data_rows_arrange_by !== nothing
     @assert data_columns_arrange_by !== nothing
 
@@ -2334,11 +2364,8 @@ function compute_clustered_placement(
             unordered_rows_hclust,
             reused_columns,
         )
-        slant_rows_order, _ = slanted_orders(
-            entries_values(graph)[:, columns_order];
-            order_cols = false,
-            squared_order = !slant_rows_is_pre_squared,
-        )
+        slant_rows_order, _ =
+            slanted_orders(values[:, columns_order]; order_cols = false, squared_order = !slant_rows_is_pre_squared)
         rows_order, rows_hclust = finalize_order(
             graph.data.rows,
             graph.configuration.rows,
@@ -2369,11 +2396,8 @@ function compute_clustered_placement(
             unordered_columns_hclust,
             reused_rows,
         )
-        _, slant_columns_order = slanted_orders(
-            entries_values(graph)[rows_order, :];
-            order_rows = false,
-            squared_order = !slant_columns_is_pre_squared,
-        )
+        _, slant_columns_order =
+            slanted_orders(values[rows_order, :]; order_rows = false, squared_order = !slant_columns_is_pre_squared)
         columns_order, columns_hclust = finalize_order(
             graph.data.columns,
             graph.configuration.columns,
@@ -2534,6 +2558,8 @@ struct SidePlacementInputs
     other_sources::SideSources
     other_mask::Maybe{Union{AbstractVector{Bool}, BitVector}}
     matrix::AbstractMatrix{<:Real}
+    log_base::Maybe{LogBase}
+    log_regularization::Float32
 end
 
 # The placement inputs of the rows and of the columns of a graph.
@@ -2543,6 +2569,7 @@ function sides_placement_inputs(graph::HeatmapGraph)::Tuple{SidePlacementInputs,
     rows_sources = side_sources(graph.data.rows, graph.configuration.rows)
     columns_sources = side_sources(graph.data.columns, graph.configuration.columns)
     rows_mask, columns_mask = placement_masks(graph)
+    scale = graph.configuration.entries.colors.scale
     rows_inputs = SidePlacementInputs(
         graph.data.rows,
         graph.configuration.rows,
@@ -2553,6 +2580,8 @@ function sides_placement_inputs(graph::HeatmapGraph)::Tuple{SidePlacementInputs,
         columns_sources,
         columns_mask,
         matrix,
+        scale.log_base,
+        scale.log_regularization,
     )
     columns_inputs = SidePlacementInputs(
         graph.data.columns,
@@ -2564,6 +2593,8 @@ function sides_placement_inputs(graph::HeatmapGraph)::Tuple{SidePlacementInputs,
         rows_sources,
         rows_mask,
         matrix,
+        scale.log_base,
+        scale.log_regularization,
     )
     return (rows_inputs, columns_inputs)
 end
@@ -2623,7 +2654,12 @@ function is_side_placement_unchanged(previous_inputs::SidePlacementInputs, input
     is_matrix_read =
         arrangement.arrange_by === nothing &&
         (sources.tree_source == ClusteredTree || sources.tree_source == OrderTree || is_slanted)
-    if is_matrix_read && (previous_inputs.matrix !== inputs.matrix || previous_inputs.other_mask !== inputs.other_mask)
+    if is_matrix_read && (
+        previous_inputs.matrix !== inputs.matrix ||
+        previous_inputs.other_mask !== inputs.other_mask ||
+        previous_inputs.log_base != inputs.log_base ||
+        previous_inputs.log_regularization != inputs.log_regularization
+    )
         return false
     end
 

@@ -445,6 +445,22 @@ nested_test("heatmaps") do
                                        """) validate(ValidationContext(["graph"]), graph)
                 end
 
+                # With a log color scale, the logs of the entries must not be negative.
+                nested_test("log") do
+                    graph = heatmap_graph(; entries = MatrixValuesData([
+                        1 2 4;
+                        8 0.5 2;
+                    ]))
+                    graph.configuration.entries.colors.scale.log_base = Log2Base
+                    graph.configuration.rows.order_source = SlantedPreSquaredOrder
+                    @test_throws chomp("""
+                                       too low log2(graph.data.entries.matrix[2, 2] +
+                                       graph.configuration.entries.colors.scale.log_regularization): -1.0
+                                       is not at least: 0
+                                       when using graph.configuration.rows.order_source: SlantedPreSquaredOrder
+                                       """) validate(ValidationContext(["graph"]), graph)
+                end
+
                 nested_test("arrange_by") do
                     graph.data.rows.arrangement.arrange_by = [1 2; 3 -4; 5 6]
                     graph.configuration.rows.order_source = SlantedPreSquaredOrder
@@ -2305,6 +2321,31 @@ nested_test("heatmaps") do
             end
         end
 
+        # The matrix is clustered as its colors show it. By the values, column 2 is nearer to column 1 than to column 3.
+        # By their logs, it is nearer to column 3.
+        nested_test("log") do
+            graph.data.entries.matrix = Float32[1 4 9; 1 4 9; 1 4 9]
+            graph.configuration.columns.tree_source = ClusteredTree
+
+            nested_test("linear") do
+                @test Set(graph.placement.columns.hclust.merges[1, :]) == Set([-1, -2])
+                return nothing
+            end
+
+            nested_test("log2") do
+                graph.configuration.entries.colors.scale.log_base = Log2Base
+                @test Set(graph.placement.columns.hclust.merges[1, :]) == Set([-2, -3])
+                return nothing
+            end
+
+            nested_test("arrange_by") do
+                graph.configuration.entries.colors.scale.log_base = Log2Base
+                graph.data.columns.arrangement.arrange_by = graph.data.entries.matrix
+                @test Set(graph.placement.columns.hclust.merges[1, :]) == Set([-1, -2])
+                return nothing
+            end
+        end
+
         # Whether the placement of each side of the graph can be reused for a changed graph, by what the side reads (see
         # the table in `HeatmapSideConfiguration`). Data is compared by identity, so both graphs share their data.
         nested_test("reuse") do
@@ -2405,6 +2446,27 @@ nested_test("heatmaps") do
                     new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
                     @test reusable_sides(graph, new_graph) == (true, false)
                     return nothing
+                end
+
+                # The matrix is read as its colors show it.
+                nested_test("log") do
+                    graph.configuration.entries.colors.scale.log_regularization = 1
+                    new_graph.configuration.entries.colors.scale.log_regularization = 1
+
+                    nested_test("base") do
+                        graph.configuration.entries.colors.scale.log_base = Log10Base
+                        new_graph.configuration.entries.colors.scale.log_base = Log2Base
+                        @test reusable_sides(graph, new_graph) == (true, false)
+                        return nothing
+                    end
+
+                    nested_test("regularization") do
+                        graph.configuration.entries.colors.scale.log_base = Log2Base
+                        new_graph.configuration.entries.colors.scale.log_base = Log2Base
+                        new_graph.configuration.entries.colors.scale.log_regularization = 2
+                        @test reusable_sides(graph, new_graph) == (true, false)
+                        return nothing
+                    end
                 end
 
                 nested_test("arrange_by") do

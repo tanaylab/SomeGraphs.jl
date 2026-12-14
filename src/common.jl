@@ -3390,11 +3390,15 @@ end
 The inputs to arranging the entries of one axis of a heatmap, other than the `order` of its entities: a clustering
 tree, the groups of the entries, the values to order them by, and the matrix to cluster them by.
 
-By default, if reordering the entries, this is based on the `entries.matrix` of the graph. You can override this by
-specifying an `arrange_by` matrix. Only the reordered dimension needs to match the `entries.matrix` (the rows
-`arrange_by` must have the same number of rows, and the columns `arrange_by` the same number of columns); the other
-dimension holds whatever features you want to cluster by, and need not match. For efficiency the rows `arrange_by`
-matrix should be in row-major layout, but that's not critical.
+By default, if reordering the entries, this is based on the `entries.matrix` of the graph, as its colors show it. If
+the colors `scale` has a `log_base`, the entries are reordered by the log (in that base) of each value plus the
+`log_regularization`. This way, entries which look alike are placed near each other.
+
+You can override this by specifying an `arrange_by` matrix, which is used as is. Only the reordered dimension needs to
+match the `entries.matrix` (the rows `arrange_by` must have the same number of rows, and the columns `arrange_by` the
+same number of columns); the other dimension holds whatever features you want to cluster by, and need not match. For
+efficiency the rows `arrange_by` matrix should be in row-major layout, but that's not critical. For example, to reorder
+the entries of a log-scaled matrix by its linear values, specify the `entries.matrix` itself as the `arrange_by`.
 
 Alternatively you can give the tree of the entries as an `hclust`, and/or the `order` of the entities; see
 `HeatmapSideConfiguration` for how they take part in the layout.
