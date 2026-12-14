@@ -2303,7 +2303,7 @@ function place_side_panel!(
             end
         else
             @assert item.color_axis !== nothing
-            colorbar = layout[item.color_axis][:colorbar]
+            colorbar = dict_value(layout[item.color_axis], :colorbar)
             colorbar[:x] = 1
             colorbar[:xanchor] = "left"
             colorbar[:xpad] = panel_offset + place.x_offset
