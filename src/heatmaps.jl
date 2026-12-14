@@ -4,6 +4,7 @@ Graphs for showing a 2D matrix.
 module Heatmaps
 
 export AverageLinkage
+export BandedAntiRobinsonTreeReorder
 export ClusteredTree
 export CompleteLinkage
 export EntriesConfiguration
@@ -105,9 +106,10 @@ A tree is needed when any field depends on one: the dendogram is shown, a `tree_
 Specify where the order of a heatmap side comes from.
 
   - `GivenTreeOrder` uses the leaves of the given tree, as they are.
-  - `GruvaeusWainerTreeReorder` and `RCompatibleTreeReorder` are tree-reorders. They reorder the branches of the tree
-    (using the (better) Gruvaeus and Wainer method, or in the same (bad) way that `R`'s `hclust` does) and use its
-    leaves.
+  - `BandedAntiRobinsonTreeReorder`, `GruvaeusWainerTreeReorder` and `RCompatibleTreeReorder` are tree-reorders. They
+    reorder the branches of the tree and use its leaves. `GruvaeusWainerTreeReorder` uses the Gruvaeus and Wainer
+    method. `BandedAntiRobinsonTreeReorder` improves on it by the (slower) banded anti-Robinson method (see
+    `ehclust`). `RCompatibleTreeReorder` reorders them the same (bad) way that `R`'s `hclust` does.
   - `GivenOrder` uses the `order` of the entities.
   - `EntryOrder` uses the entries as they are.
   - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
@@ -128,6 +130,7 @@ the final order is the target.
 """
 @enum OrderSource begin
     GivenTreeOrder
+    BandedAntiRobinsonTreeReorder
     GruvaeusWainerTreeReorder
     RCompatibleTreeReorder
     GivenOrder
@@ -748,7 +751,7 @@ end
 
 # Whether an order source is a tree-reorder: the leaves of the tree after its branches are reordered.
 function is_tree_reorder(order_source::OrderSource)::Bool
-    return order_source in (GruvaeusWainerTreeReorder, RCompatibleTreeReorder)
+    return order_source in (BandedAntiRobinsonTreeReorder, GruvaeusWainerTreeReorder, RCompatibleTreeReorder)
 end
 
 # Whether an order source is the leaves of the tree, so it needs a tree.
@@ -3044,6 +3047,8 @@ function hclust_branchorder(order_source::OrderSource)::Symbol
         return :r
     elseif order_source == GruvaeusWainerTreeReorder
         return :optimal
+    elseif order_source == BandedAntiRobinsonTreeReorder
+        return :banded_anti_robinson
     else
         @assert false
     end

@@ -280,6 +280,7 @@ nested_test("heatmaps") do
         @test hclust_linkage(WardPreSquaredLinkage) == :ward_presquared
         @test SomeGraphs.Heatmaps.hclust_branchorder(RCompatibleTreeReorder) == :r
         @test SomeGraphs.Heatmaps.hclust_branchorder(GruvaeusWainerTreeReorder) == :optimal
+        @test SomeGraphs.Heatmaps.hclust_branchorder(BandedAntiRobinsonTreeReorder) == :banded_anti_robinson
 
         for (side, data, configuration, placement) in (
             (rows_side(graph), graph.data.rows, graph.configuration.rows, graph.placement.rows),

@@ -115,7 +115,7 @@ function run_workload()::Nothing
         entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
     )::HeatmapGraph
     heatmap.configuration.rows.order_source = GruvaeusWainerTreeReorder
-    heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
+    heatmap.configuration.columns.order_source = BandedAntiRobinsonTreeReorder
     Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), names, names)
     Core.invokelatest(
         put_vector_data!,
