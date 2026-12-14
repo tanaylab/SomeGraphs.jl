@@ -1640,11 +1640,13 @@ function main_names_entries(side_configuration::HeatmapSideConfiguration, entrie
     return side_configuration.alternate_names ? entries[1:2:end] : entries
 end
 
-# The tick labels of a side of a heatmap, in the shown order. Each label is of a run of the shown entries, given as the
-# range of their (1-based) positions in the shown order. The `runs` are `nothing` for the names of the entries, where
-# each label is of its own entry.
+# The `n_labels` tick labels of a side of a heatmap, in the shown order. Each label is of a run of the shown entries,
+# given as the range of their (1-based) positions in the shown order. The `runs` are `nothing` for the names of the
+# entries, where each label is of its own entry. The names are kept as given rather than copied. Copying iterates them,
+# and a session compiles that for a type our cache doesn't know (e.g. the strings of a Python list).
 struct SideTicks
-    labels::Vector{String}
+    labels::AbstractVector{<:AbstractString}
+    n_labels::Int
     runs::Maybe{Vector{UnitRange{Int}}}
 end
 
@@ -1660,7 +1662,7 @@ function side_ticks(
         if names === nothing
             return nothing
         end
-        return SideTicks(String[String(name) for name in masked_values(names, nothing, order)], nothing)
+        return SideTicks(masked_values(names, nothing, order), length(order), nothing)
     end
 
     groups = side_data.arrangement.groups.vector
@@ -1693,7 +1695,7 @@ function runs_ticks(
             push!(runs, position:position)
         end
     end
-    return SideTicks(labels, runs)
+    return SideTicks(labels, length(labels), runs)
 end
 
 # The tick label of a group (or a subgroup): its name, or its number (without a decimal point if it is whole).
@@ -1718,7 +1720,7 @@ end
 # Whether a side of a heatmap with a `side_configuration` and `ticks` has an axis of names on its far side. This needs
 # `alternate_names`, and more than one tick label. Plotly would give a far axis without labels ticks of its own.
 function has_far_names(side_configuration::HeatmapSideConfiguration, ticks::Maybe{SideTicks})::Bool
-    return side_configuration.alternate_names && ticks !== nothing && length(ticks.labels) > 1
+    return side_configuration.alternate_names && ticks !== nothing && ticks.n_labels > 1
 end
 
 # The indices of the axes of the names on the far side of a side of a heatmap. The names are on an axis of their side's
