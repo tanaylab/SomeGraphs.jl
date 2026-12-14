@@ -47,6 +47,16 @@ function read_part_fields(part::Any)::Nothing
     return nothing
 end
 
+# A small heatmap with named rows and columns.
+function small_heatmap(names::AbstractVector{<:AbstractString})::HeatmapGraph
+    heatmap = Core.invokelatest(
+        heatmap_graph;
+        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
+    )::HeatmapGraph
+    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), names, names)
+    return heatmap
+end
+
 # Build a small graph of each kind, with the data and configuration graphs typically have, and show it in each format
 # (see `show_graph`). This runs when the package is precompiled. Each function of this package is called through
 # `Core.invokelatest`, since Python calls them dynamically, and a small function called directly is inlined, so its own
@@ -110,13 +120,9 @@ function run_workload()::Nothing
     configuration.diagonal_bands.high.offset = 8
     show_graph(labeled_points)
 
-    heatmap = Core.invokelatest(
-        heatmap_graph;
-        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
-    )::HeatmapGraph
+    heatmap = small_heatmap(names)
     heatmap.configuration.rows.order_source = GruvaeusWainerTreeReorder
     heatmap.configuration.columns.order_source = BandedAntiRobinsonTreeReorder
-    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), names, names)
     Core.invokelatest(
         put_vector_data!,
         Core.invokelatest(
@@ -161,15 +167,47 @@ function run_workload()::Nothing
     end
 
     # A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold.
-    masked_heatmap = Core.invokelatest(
-        heatmap_graph;
-        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
-    )::HeatmapGraph
-    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, masked_heatmap), names, names)
+    masked_heatmap = small_heatmap(names)
     Core.invokelatest(put_vector_mask_data!, Core.invokelatest(rows_entities, masked_heatmap), values .> 1)
     Core.invokelatest(put_vector_data!, Core.invokelatest(columns_entities, masked_heatmap), values; title = "hovers")
     Core.invokelatest(graph_to_json, masked_heatmap)
     Core.invokelatest(graph_to_json, masked_heatmap; kind = ScriptedFigure)
+
+    # Each way of ordering a heatmap's sides calls Slanter differently: clustering by named groups and numbered
+    # subgroups or by numbered groups, a clustered tree reordered to a given order, a tree built around a given order, a
+    # given tree reordered to a given order, and slanting both sides or only one of them.
+    named_groups_heatmap = small_heatmap(names)
+    named_groups_heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
+    named_groups_heatmap.data.columns.arrangement.groups.vector = ["a", "a", "b"]
+    named_groups_heatmap.data.columns.arrangement.subgroups.vector = [1, 2, 1]
+    numbered_groups_heatmap = small_heatmap(names)
+    numbered_groups_heatmap.configuration.columns.order_source = GruvaeusWainerTreeReorder
+    numbered_groups_heatmap.data.columns.arrangement.groups.vector = [1, 1, 2]
+    clustered_order_heatmap = small_heatmap(names)
+    clustered_order_heatmap.configuration.columns.tree_source = ClusteredTree
+    clustered_order_heatmap.data.columns.entities.order = [3, 2, 1]
+    tree_order_heatmap = small_heatmap(names)
+    tree_order_heatmap.configuration.columns.tree_source = OrderTree
+    tree_order_heatmap.data.columns.entities.order = [3, 2, 1]
+    given_tree_heatmap = small_heatmap(names)
+    given_tree_heatmap.data.columns.arrangement.hclust = heatmap.placement.columns.hclust
+    given_tree_heatmap.data.columns.entities.order = [3, 2, 1]
+    slanted_heatmap = small_heatmap(names)
+    slanted_heatmap.configuration.rows.order_source = SlantedOrder
+    slanted_heatmap.configuration.columns.order_source = SlantedOrder
+    slanted_rows_heatmap = small_heatmap(names)
+    slanted_rows_heatmap.configuration.rows.order_source = SlantedPreSquaredOrder
+    for ordered_heatmap in (
+        named_groups_heatmap,
+        numbered_groups_heatmap,
+        clustered_order_heatmap,
+        tree_order_heatmap,
+        given_tree_heatmap,
+        slanted_heatmap,
+        slanted_rows_heatmap,
+    )
+        Core.invokelatest(graph_to_json, ordered_heatmap)
+    end
 
     show_graph(Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData, values)))
     show_graph(
