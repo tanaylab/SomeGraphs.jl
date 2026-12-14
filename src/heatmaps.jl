@@ -3187,7 +3187,7 @@ function hclust_branchorder(order_source::OrderSource)::Symbol
     if order_source == RCompatibleTreeReorder
         return :r
     elseif order_source == GruvaeusWainerTreeReorder
-        return :optimal
+        return :gruvaeus_wainer
     elseif order_source == BandedAntiRobinsonTreeReorder
         return :banded_anti_robinson
     else
