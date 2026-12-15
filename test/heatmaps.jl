@@ -933,11 +933,32 @@ nested_test("heatmaps") do
                 return nothing
             end
 
+            # The ticks of the groups move with the gaps between them.
+            nested_test("pixels") do
+                mismatches, n_patches =
+                    pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+                @test mismatches == []
+                @test n_patches > 0
+                return nothing
+            end
+
             nested_test("alternate") do
                 graph.data.columns.arrangement.groups.vector = ["P", "Q", "Q", "R"]
                 graph.configuration.columns.alternate_names = true
-                test_html(graph, "heatmap.names.groups.alternate.html")
-                return nothing
+
+                nested_test("()") do
+                    test_html(graph, "heatmap.names.groups.alternate.html")
+                    return nothing
+                end
+
+                # The ticks on both sides move with the gaps.
+                nested_test("pixels") do
+                    mismatches, n_patches =
+                        pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
+                    @test mismatches == []
+                    @test n_patches > 0
+                    return nothing
+                end
             end
 
             # A single label has none on the far side, so the side has no far axis.

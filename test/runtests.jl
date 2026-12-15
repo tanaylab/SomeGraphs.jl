@@ -269,7 +269,7 @@ end
 
 # The paths of the fields which differ, when `SOME_GRAPHS_SCRIPT` patches the scripted figure of the `graph` laid out
 # at the `from_size` for the plot's size at the `to_size`, from the figure laid out at the `to_size`. These are checked
-# for the patched fields, every axis domain, and every shape. Also gives the number of patches.
+# for the patched fields, every axis' domain and ticks, and every shape. Also gives the number of patches.
 function pixels_mismatches(graph::Graph; from_size::PixelSize, to_size::PixelSize)::Tuple{Vector{String}, Int}
     graph.configuration.figure.size = MaybePixelSize(; width = from_size.width, height = from_size.height)
     from_json = graph_to_json(graph; kind = ScriptedFigure)
@@ -316,12 +316,14 @@ function pixels_mismatches(graph::Graph; from_size::PixelSize, to_size::PixelSiz
             push!(mismatches, trace === nothing ? patch["path"] : "data[$(trace)].$(patch["path"])")  # UNTESTED
         end
     end
-    # Every domain and every shape follow too, patched or not.
+    # Every domain, every axis' ticks and every shape follow too, patched or not.
     for (key, value) in to_figure["layout"]
-        if value isa AbstractDict &&
-           haskey(value, "domain") &&
-           !is_same_field_value(get(patched_figure["layout"][key], "domain", nothing), value["domain"])
-            push!(mismatches, "$(key).domain")  # UNTESTED
+        for field in ("domain", "tickvals")
+            if value isa AbstractDict &&
+               haskey(value, field) &&
+               !is_same_field_value(get(patched_figure["layout"][key], field, nothing), value[field])
+                push!(mismatches, "$(key).$(field)")  # UNTESTED
+            end
         end
     end
     for (index, shape) in enumerate(get(to_figure["layout"], "shapes", []))

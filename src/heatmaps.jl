@@ -1529,6 +1529,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
             boundaries,
             clusters,
             dendogram_values,
+            ticks,
             along_pixel_length,
             along_n_annotations,
             along_configuration,
@@ -1549,6 +1550,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 rows_boundaries,
                 rows_clusters,
                 rows_dendogram_values,
+                rows_ticks,
                 plot_size.height,
                 n_columns_annotations,
                 graph.configuration.columns,
@@ -1569,6 +1571,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 columns_boundaries,
                 columns_clusters,
                 columns_dendogram_values,
+                columns_ticks,
                 plot_size.width,
                 n_rows_annotations,
                 graph.configuration.rows,
@@ -1608,6 +1611,16 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                     1 / across_pixel_length,
                     1 / (2 * across_pixel_length),
                 )
+                # The side's own configuration is the `across_configuration` (its annotations lie across the plot).
+                far_axis_index = if has_far_names(across_configuration, ticks)
+                    far_names_axes(;
+                        n_names_annotations = along_n_annotations,
+                        n_anchor_annotations = across_n_annotations,
+                        has_dendogram = across_configuration.dendogram_size > 0,
+                    )[1]
+                else
+                    nothing
+                end
                 add_heatmap_side_pixel_patches!(
                     pixel_patches;
                     traces,
@@ -1615,6 +1628,9 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                     name,
                     axis_letter,
                     axis_index,
+                    far_axis_index,
+                    ticks,
+                    side_configuration = across_configuration,
                     gap_pixels_per_entry,
                     padded_order,
                     position_per_entry,
@@ -1638,6 +1654,12 @@ end
 # `side_configuration`: all of them, or with `alternate_names` the 1st, 3rd, ... (the rest are on the far side).
 function main_names_entries(side_configuration::HeatmapSideConfiguration, entries::AbstractVector)::AbstractVector
     return side_configuration.alternate_names ? entries[1:2:end] : entries
+end
+
+# The `entries` (tick labels or their positions, in the shown order) on the far axis of a side with `alternate_names`:
+# the 2nd, 4th, ...
+function far_names_entries(entries::AbstractVector)::AbstractVector
+    return entries[2:2:end]
 end
 
 # The `n_labels` tick labels of a side of a heatmap, in the shown order. Each label is of a run of the shown entries,
@@ -1761,8 +1783,8 @@ function set_layout_far_names_axis!(
         axis,
         AxisConfiguration(; show_grid = false, ticks_angle, ticks_font);
         sides_content,
-        ticks_values = positions[2:2:end],
-        ticks_labels = names[2:2:end],
+        ticks_values = far_names_entries(positions),
+        ticks_labels = far_names_entries(names),
         range,
         domain = plotly_sub_graph_domain(sub_graph),
         is_far_side = true,
@@ -3543,10 +3565,11 @@ end
 # and every field which places something along the side in data units, each affine in that scalar. These are the
 # fields of the `traces` which hold the side's `position_per_entry`, `boundaries` or `dendogram_values` (of its
 # `clusters`), and in the `layout`, the ticks and the range of the side's axis (the `axis_letter` axis of the
-# `axis_index`), and the shapes which cover the side's gaps (the blank entries of its `padded_order`). The side's own
-# part of the axis is `part[1] * L + part[2]` pixels, where `L` is the plot's length along it. Across the plot, the
-# shapes span the fractions whose `across_coefficients` (the `base` and `rate` of the low and high ends) are of the
-# `across_scalar`.
+# `axis_index`), the ticks of its far axis of names (of the `far_axis_index`, if any), and the shapes which cover the
+# side's gaps (the blank entries of its `padded_order`). The ticks are of the side's `ticks`, placed as its
+# `side_configuration` says. The side's own part of the axis is `part[1] * L + part[2]` pixels, where `L` is the plot's
+# length along it. Across the plot, the shapes span the fractions whose `across_coefficients` (the `base` and `rate` of
+# the low and high ends) are of the `across_scalar`.
 function add_heatmap_side_pixel_patches!(
     pixel_patches::PixelPatches;
     traces::AbstractVector{<:GenericTrace},
@@ -3554,6 +3577,9 @@ function add_heatmap_side_pixel_patches!(
     name::AbstractString,
     axis_letter::AbstractString,
     axis_index::Maybe{Integer},
+    far_axis_index::Maybe{Integer},
+    ticks::Maybe{SideTicks},
+    side_configuration::HeatmapSideConfiguration,
     gap_pixels_per_entry::AbstractVector{<:Integer},
     padded_order::AbstractVector{<:Integer},
     position_per_entry::AbstractVector{<:Real},
@@ -3614,14 +3640,24 @@ function add_heatmap_side_pixel_patches!(
     axis = plotly_axis(axis_letter, axis_index)
     axis_fields = layout[Symbol(axis)]
     positions_base, positions_rate = positions_coefficients
-    if dict_value(axis_fields, :tickvals) !== nothing
-        add_pixel_patch!(
+    if ticks !== nothing
+        ticks_positions_of(scalar::Real)::AbstractVector{<:Real} = ticks_positions(ticks, positions_of(scalar))
+        add_ticks_pixel_patch!(
             pixel_patches;
-            path = "$(axis).tickvals",
-            scalar = name,
-            base = positions_base,
-            rate = positions_rate,
+            layout,
+            axis,
+            name,
+            ticks_values_of = scalar -> main_names_entries(side_configuration, ticks_positions_of(scalar)),
         )
+        if far_axis_index !== nothing
+            add_ticks_pixel_patch!(
+                pixel_patches;
+                layout,
+                axis = plotly_axis(axis_letter, far_axis_index),
+                name,
+                ticks_values_of = scalar -> far_names_entries(ticks_positions_of(scalar)),
+            )
+        end
     end
     @assert isapprox(axis_fields[:range], [0.5, last(position_per_entry) + 0.5])  # NOJET
     add_pixel_patch!(
@@ -3662,6 +3698,24 @@ function add_heatmap_side_pixel_patches!(
         end
     end
     @assert n_gaps == length(blank_indices)
+    return nothing
+end
+
+# Add to the `pixel_patches` how `SOME_GRAPHS_SCRIPT` moves the ticks of the `axis` of the `layout`, if it has any, when
+# the scalar of the `name` changes. The `ticks_values_of` a value of the scalar are where the ticks are then.
+function add_ticks_pixel_patch!(
+    pixel_patches::PixelPatches;
+    layout::Layout,
+    axis::AbstractString,
+    name::AbstractString,
+    ticks_values_of::Function,
+)::Nothing
+    ticks_values = dict_value(layout[Symbol(axis)], :tickvals)
+    if ticks_values !== nothing
+        base, rate = affine_coefficients(ticks_values_of, 1, 2)
+        @assert length(base) == length(ticks_values)
+        add_pixel_patch!(pixel_patches; path = "$(axis).tickvals", scalar = name, base, rate)
+    end
     return nothing
 end
 
