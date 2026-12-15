@@ -4,7 +4,7 @@
 
 The goals of this are:
 
-  - Provide a specific set of graphs (chosen for supporting a specific application, but covers the common types).
+  - Provide a specific set of graphs (chosen for supporting a specific application, but covers the common kinds).
 
   - Generate static PNG and/or SVG files (for publishing).
 
@@ -21,14 +21,14 @@ The goals of this are:
 
 Non-goals are:
 
-  - Provide "every" graph type and/or feature.
+  - Provide "every" graph kind and/or feature.
 
 See the [documentation](https://tanaylab.github.io/SomeGraphs.jl/v0.2.0) for details.
 
 ## Architecture
 
-The subset of graph types and features was picked to support a specific set of applications, so there's explicitly no
-attempt to be an end-all-be-all do-everything graph library. Still, basic graph types are reasonably well covered so
+The subset of graph kinds and features was picked to support a specific set of applications, so there's explicitly no
+attempt to be an end-all-be-all do-everything graph library. Still, basic graph kinds are reasonably well covered so
 this may be useful in general.
 
 The APIs were designed to be strongly typed, with a focus on orthogonality of features. This makes it natural to create
@@ -40,7 +40,7 @@ things, this distinction is clear (e.g., coordinates of a point are data, the si
 Sometimes it is less so (colors). We therefore allow the data to override the configuration in cases where this depends
 on the context of the graph. The idea is that you can apply the same configuration to multiple sets of data.
 
-Each graph type has its own strongly-types data and configuration classes, with reasonable defaults. Therefore any IDE
+Each graph kind has its own strongly-types data and configuration classes, with reasonable defaults. Therefore any IDE
 with auto-completion will assist you in setting a specific option. It also makes it easier to create UIs widgets to
 generate a valid configuration. We try to reuse structures as much as possible to support UI widgets reuse.
 
@@ -48,7 +48,7 @@ It turns out that converting such an API to Plotly calls is way more complex tha
 flag that changes the layout of a graph showing a probability distribution function from horizontal to vertical; this
 affects almost every flag you pass to the Plotly objects as you need to rename all the X and Y related flags.
 
-Using Plotly allows us to create pretty much every type of graph we want (though sometimes we needed to get "creative"),
+Using Plotly allows us to create pretty much every kind of graph we want (though sometimes we needed to get "creative"),
 and has the advantage we can create a JSON representation of the graph which we can pass on to allow using this package
 from Python and R (e.g. in a Jupyter notebook).
 

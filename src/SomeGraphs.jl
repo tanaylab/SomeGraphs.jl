@@ -1,5 +1,5 @@
 """
-Wrappers around Plotly to generate some types of graphs.
+Wrappers around Plotly to generate some kinds of graphs.
 
 The included modules are:
 

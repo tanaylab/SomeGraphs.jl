@@ -1,6 +1,6 @@
 """
-Utility functions for defining graph types. `SomeGraphs` doesn't re-export them, so `using SomeGraphs` doesn't bring
-them into scope. You can safely ignore these unless you are implementing a new graph type.
+Utility functions for defining graph kinds. `SomeGraphs` doesn't re-export them, so `using SomeGraphs` doesn't bring
+them into scope. You can safely ignore these unless you are implementing a new graph kind.
 """
 module Utilities
 

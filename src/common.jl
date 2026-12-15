@@ -1,5 +1,5 @@
 """
-Common data types and utilities for defining specific graph types.
+Common data types and utilities for defining specific graph kinds.
 """
 module Common
 
@@ -582,7 +582,7 @@ or their ranges change. When Plotly draws a new figure with the same `uirevision
 
 Render a graph given its data and configuration, as the `kind` of figure (see [`FigureKind`](@ref)). Technically this
 just converts the graph to a [`PlotlyFigure`](@ref) which Julia knows how display for us, rather than actually display
-the graph. The implementation depends on the specific graph type.
+the graph. The implementation depends on the specific graph kind.
 
 You can just write `graph.fig` instead of `graph_to_figure(graph)`.
 

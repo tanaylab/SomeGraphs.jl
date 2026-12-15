@@ -176,7 +176,7 @@ nested_test("sources") do
             end
 
             nested_test("every") do
-                # Every graph type, with one of each part it holds in a vector, is walked without a missing method.
+                # Every graph kind, with one of each part it holds in a vector, is walked without a missing method.
                 for every_graph in (
                     points_graph(),
                     line_graph(),

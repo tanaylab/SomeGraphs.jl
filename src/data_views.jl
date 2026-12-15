@@ -1,4 +1,4 @@
-# The data source views of each graph type: the implementations of the view accessors (`x_axis_vector_fields`, ...)
+# The data source views of each graph kind: the implementations of the view accessors (`x_axis_vector_fields`, ...)
 # and of the hooks of `PartFields`. This is included at the end of the `Sources` module, which comes after all the graph
 # types, so the views can name them.
 
