@@ -183,14 +183,17 @@ nested_test("common") do
             figure_title = "html title",
         )
         html = graph.html
-        @test occursin("<html", html)
+        @test startswith(html, "<!DOCTYPE html>\n<html>")
         @test occursin("html title", html)
         @test occursin("<script src=\"https://cdn.plot.ly/plotly-4.1.1.min.js\"></script>", html)
 
-        # The figure doesn't shrink below the smallest one the graph fits in.
+        # The figure fills the page, with no margin, but doesn't shrink below the smallest one the graph fits in.
         sizes = graph.sizes
         minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
-        @test occursin("<style>.js-plotly-plot { $(minimal_size) }</style>", html)
+        @test occursin(
+            "<style>html, body, body > div { height: 100%; margin: 0; } .js-plotly-plot { $(minimal_size) }</style>",
+            html,
+        )
 
         mktempdir() do directory
             path = joinpath(directory, "graph.html")

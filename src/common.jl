@@ -424,8 +424,9 @@ unless it is `standalone`, and then it includes it (a few megabytes), so it work
 [`save_graph`](@ref) writes to an `.html` file. The page shows a `ScriptedFigure` (see [`FigureKind`](@ref)). Where
 the graph needs it, the page includes [`SOME_GRAPHS_SCRIPT`](@ref), which builds the hovers of a heatmap's cells, and
 keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn't fully given, at
-the size the scale allows, as the page's width changes. A figure whose size isn't given follows the page's size, but
-never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the page scrolls instead.
+the size the scale allows, as the page's width changes. A figure whose size isn't given fills the page, with no margin
+(also in an `<iframe>`), but never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the
+page scrolls instead.
 
 The page's `<body>` holds where the graph's data is drawn (the `used_data` of its [`GraphSizes`](@ref)) as the
 attributes `data-left`, `data-top`, `data-width` and `data-height`, as for an image (see [`graph_to_image`](@ref)).
@@ -449,14 +450,17 @@ function graph_to_html(graph::Graph; standalone::Bool = false)::String
     else
         ""
     end
-    # The figure follows the page's size, but not below the smallest one the graph fits in; the page scrolls instead.
+    # The figure fills the page, with no margin, but not below the smallest one the graph fits in; the page scrolls
+    # instead. In standards mode (also in an `<iframe srcdoc>`), each level down to the figure needs a height.
     sizes = graph.sizes
     minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
-    minimal_size_style = "<style>.js-plotly-plot { $(minimal_size) }</style>"
+    fill_page = "html, body, body > div { height: 100%; margin: 0; }"
+    page_style = "<style>$(fill_page) .js-plotly-plot { $(minimal_size) }</style>"
     data_attributes = join(" $(name)=\"$(value)\"" for (name, value) in data_area_entries(sizes.used_data))
     return """
+        <!DOCTYPE html>
         <html>
-        <head><meta charset="utf-8" />$(load_plotly_js)$(minimal_size_style)</head>
+        <head><meta charset="utf-8" />$(load_plotly_js)$(page_style)</head>
         <body$(data_attributes)>
         $(figure_html)$(some_graphs_script)
         </body>
