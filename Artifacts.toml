@@ -36,3 +36,11 @@ os = "macos"
     [[chrome_headless_shell.download]]
     sha256 = "8927847bdde8fb2f287ded9c24b36f9dc55496b82b4d13cfdfd01988dc77cee7"
     url = "https://github.com/tanaylab/SomeGraphs.jl/releases/download/chrome-headless-shell-159.0.8154.107/chrome-headless-shell-159.0.8154.107-mac-arm64.tar.gz"
+
+[plotly_js]
+git-tree-sha1 = "13dd8686c03fa72c882cea6963d9f93e13222cfa"
+lazy = true
+
+    [[plotly_js.download]]
+    sha256 = "ad1696d45cd38eae47fc3a907bc14de86de9a48bbaccc32d73925bb32c1a33bb"
+    url = "https://registry.npmjs.org/plotly.js-dist-min/-/plotly.js-dist-min-4.3.1.tgz"

@@ -14,6 +14,10 @@ import Random
 import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.hover_lines_texts
+import SomeGraphs.ExportDriver
+import SomeGraphs.ExportDriver.export_call
+import SomeGraphs.ExportDriver.start_export_driver
+import SomeGraphs.ExportDriver.stop_export_driver
 import SomeGraphs.Utilities.SidesContent
 import SomeGraphs.Utilities.axis_screen_ticks_angle
 import SomeGraphs.Utilities.entities_hovers
@@ -349,6 +353,7 @@ include("validations.jl")
 include("number_texts.jl")
 include("common.jl")
 include("utilities.jl")
+include("export_driver.jl")
 include("sources.jl")
 include("distributions.jl")
 include("scatters.jl")

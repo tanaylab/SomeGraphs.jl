@@ -1,1 +1,3 @@
+src/export/** linguist-generated
 test/expected/** linguist-generated
+test/export/** linguist-generated
