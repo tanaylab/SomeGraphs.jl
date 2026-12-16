@@ -1,0 +1,45 @@
+"""
+Render a graph as a static image (see [`graph_to_image`](@ref)), through the export page of SomeGraphs.js (see
+[`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
+"""
+module Images
+
+import Base64
+import JSON
+
+using ..Common
+using ..ExportDriver
+using ..SchemaConverter
+
+import ..Common.PLOTLY_DEFAULT_HEIGHT
+import ..Common.PLOTLY_DEFAULT_WIDTH
+import ..SomeGraphsSchema
+
+# The formats of the images which the export page draws.
+const IMAGE_FORMATS = ("svg", "png", "pdf")
+
+function Common.graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
+    if !(format in IMAGE_FORMATS)
+        throw(ArgumentError("an image format which isn't svg, png or pdf: $(format)"))
+    end
+    # A graph which doesn't set its figure's size is drawn at Plotly's default size.
+    size = Dict("width" => PLOTLY_DEFAULT_WIDTH, "height" => PLOTLY_DEFAULT_HEIGHT)
+    reply = export_call("render_graph", Any[JSON.JSONText(page_message(graph)), format, size])
+    if format == "svg"
+        return Vector{UInt8}(reply["content"])
+    elseif format == "png"
+        return Base64.base64decode(reply["content"])
+    else
+        return Base64.base64decode(reply["pdf"])
+    end
+end
+
+# The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and
+# its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
+function page_message(graph::Graph)::String
+    message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+    buffers_json = join(("\"$(Base64.base64encode(buffer))\"" for buffer in buffers), ",")
+    return replace("{\"message\":$(message),\"buffers\":[$(buffers_json)]}", "<" => "\\u003c")
+end
+
+end  # module

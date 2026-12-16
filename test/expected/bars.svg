@@ -84,31 +84,31 @@
 <g class="xaxislayer-above"/>
 <g class="yaxislayer-above">
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" transform="translate(0,434)" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;">
+<text text-anchor="end" x="38" y="4.199999999999999" transform="translate(0,434)" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;">
 −1</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,364.33)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,364.33)">
 −0.5</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,294.67)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,294.67)">
 0</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,225)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,225)">
 0.5</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,155.33)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,155.33)">
 1</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,85.67)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,85.67)">
 1.5</text>
 </g>
 <g class="ytick">
-<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Lato, sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,16)">
+<text text-anchor="end" x="38" y="4.199999999999999" style="font-family: Arial, 'Liberation Sans', Arimo, Helvetica, 'Nimbus Sans', sans-serif; font-size: 12px; fill: rgb(68, 68, 68); fill-opacity: 1; white-space: pre;" transform="translate(0,16)">
 2</text>
 </g>
 </g>

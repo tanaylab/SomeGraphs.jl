@@ -13,4 +13,5 @@ pages = [
     "utilities.md",
     "export_driver.md",
     "schema_converter.md",
+    "images.md",
 ]

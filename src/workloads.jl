@@ -13,10 +13,9 @@ using ..Scatters
 using ..Sources
 
 import ..Common.graph_to_html
-import ..Common.graph_to_image
 import ..Common.graph_to_json
-import ..Common.stop_kaleido
 import ..Common.visit_graph_parts
+import ..Images.page_message
 import ..Validations.Maybe
 
 # A case of the workload: its `name`, the `graph` it uses (a key of `GRAPHS`), and the `call` to make on that graph.
@@ -318,14 +317,14 @@ const GRAPHS = Dict{String, Function}(
 )
 
 # The formats a user shows a graph in, by name: plain and scripted JSON (an interactive figure), a small and a
-# standalone HTML page, SVG and PNG images, and its fields as Python reads them (see `read_graph_fields`).
+# standalone HTML page, the page message which an image sends to the export page, and its fields as Python reads them
+# (see `read_graph_fields`). Drawing the image itself is Chrome's work, so the workload doesn't start Chrome.
 const FORMATS = Pair{String, Function}[
     "json" => graph -> Core.invokelatest(graph_to_json, graph),
     "scripted_json" => graph -> Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure),
     "html" => graph -> Core.invokelatest(graph_to_html, graph),
     "standalone_html" => graph -> Core.invokelatest(graph_to_html, graph; standalone = true),
-    "svg" => graph -> Core.invokelatest(graph_to_image, graph, "svg"),
-    "png" => graph -> Core.invokelatest(graph_to_image, graph, "png"),
+    "wire" => graph -> Core.invokelatest(page_message, graph),
     "fields" => read_graph_fields,
 ]
 
@@ -382,7 +381,6 @@ function run_workload()::Nothing
         end
         workload_case.call(graph)
     end
-    Core.invokelatest(stop_kaleido)
     return nothing
 end
 

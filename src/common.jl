@@ -103,7 +103,6 @@ using ColorVectorSpace
 import Clustering.Hclust
 import Downloads
 import JSON
-import PlotlyKaleido
 import SHA
 import Scratch
 
@@ -341,35 +340,6 @@ function plotly_js_path()::AbstractString
     return path
 end
 
-# Start Kaleido, unless it is running, with the local plotly.js (see `plotly_js_path`). Kaleido's own launcher makes its
-# bundled fonts visible, but PlotlyKaleido runs it without that launcher, so this does the same.
-function start_kaleido()::Nothing
-    if !PlotlyKaleido.is_running()
-        kaleido_directory = PlotlyKaleido.Kaleido_jll.artifact_dir
-        withenv(
-            "FONTCONFIG_PATH" => joinpath(kaleido_directory, "etc", "fonts"),
-            "XDG_DATA_HOME" => joinpath(kaleido_directory, "xdg"),
-        ) do
-            PlotlyKaleido.start(; plotly_version = PLOTLY_JS_VERSION, plotlyjs = "file://" * plotly_js_path())  # NOJET
-            return nothing
-        end
-    end
-    return nothing
-end
-
-# Stop Kaleido, if it is running. A precompile workload must call this, since Julia can't finish precompiling while a
-# process it started is running. The next image starts Kaleido again.
-function stop_kaleido()::Nothing
-    PlotlyKaleido.kill_kaleido()
-    # PlotlyKaleido doesn't close the process' pipes, which also keep precompiling from finishing.
-    if isdefined(PlotlyKaleido.P, :proc)
-        close(PlotlyKaleido.P.stdin)
-        close(PlotlyKaleido.P.stdout)
-        close(PlotlyKaleido.P.stderr)
-    end
-    return nothing
-end
-
 # Plotly's default size of a graph, in pixels.
 const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
@@ -377,11 +347,11 @@ const PLOTLY_DEFAULT_HEIGHT = 450
 """
     graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
 
-Render a graph as a static image in the `format` (e.g. `"svg"` or `"png"`), in memory. Unlike the Plotly `savefig`
-function, this obeys the `size` of the graph's figure configuration: the image is exactly that size. A graph
-which doesn't set them gets Plotly's default size (700 by 450 pixels), as an interactive graph does, unless its content
-needs a larger figure (see [`GraphSizes`](@ref)). Rendering an image starts a Kaleido process, which is slow the first
-time.
+Render a graph as a static image in the `format`, which is `"svg"`, `"png"` or `"pdf"`, in memory. Any other format is
+an `ArgumentError`. Unlike the Plotly `savefig` function, this obeys the `size` of the graph's figure configuration: the
+image is exactly that size. A graph which doesn't set them gets Plotly's default size (700 by 450 pixels), as an
+interactive graph does, unless its content needs a larger figure (see [`GraphSizes`](@ref)). Rendering an image starts
+a headless Chrome, which is slow the first time (see [`SomeGraphs.ExportDriver`](@ref)).
 
 An SVG or a PNG image also holds where the graph's data is drawn in it (the `used_data` of its
 [`GraphSizes`](@ref)), so tools can align the data areas of several graphs. An SVG holds it as the attributes
@@ -391,30 +361,7 @@ The values are whole pixels, from the image's top-left corner.
 
 You can just write `graph.svg` (as a string) or `graph.png` instead.
 """
-function graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
-    image = IOBuffer()
-    start_kaleido()
-    figure = graph_to_figure(graph; kind = StaticFigure)
-    # Kaleido's own default size differs from Plotly's, so the size is always given.
-    sizes = graph.sizes
-    # The figure is passed as its JSON text, which SomeGraphs writes itself (see `figure_json`).
-    Core.invokelatest(
-        PlotlyKaleido.savefig,
-        image,
-        JSON.JSONText(figure_json(figure));
-        width = sizes.figure.width,
-        height = sizes.figure.height,
-        format,
-    )::Int
-    bytes = take!(image)
-    if format == "svg"
-        return Vector{UInt8}(with_svg_data_attributes(String(bytes), sizes.used_data))
-    elseif format == "png"
-        return with_png_data_chunks(bytes, sizes.used_data)
-    else
-        return bytes
-    end
-end
+function graph_to_image end
 
 """
     graph_to_html(graph::Graph; standalone::Bool = false)::String
@@ -571,7 +518,7 @@ The kind of figure which [`graph_to_figure`](@ref) builds:
 `graph.scripted_json` and the page of [`graph_to_html`](@ref) give. A heatmap's figure is much smaller, since the script
 builds the hover of each cell. Shown by Plotly without the script, a cell's hover shows only its value.
 
-`StaticFigure` - A figure for a static image (SVG or PNG, see [`graph_to_image`](@ref)). A heatmap's figure has no
+`StaticFigure` - A figure for a static image, which Plotly draws (e.g. by its `toImage`). A heatmap's figure has no
 hovers for its cells, since an image shows no hovers. An image is drawn at the figure's final size. A scatter graph
 with the same scale and explicit ranges on both axes is laid out for that size, as if its figure's size were given.
 
@@ -1117,47 +1064,9 @@ function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.Id
     return nothing
 end
 
-# The XML namespace of the attributes SomeGraphs adds to an SVG image.
-const SOME_GRAPHS_XML_NAMESPACE = "https://github.com/tanaylab/SomeGraphs.jl"
-
 # The names of the values which say where the `data` area of a graph is in its saved files, and the values.
 function data_area_entries(data::PixelRectangle)::Vector{Pair{String, Int}}
     return ["data-left" => data.left, "data-top" => data.top, "data-width" => data.width, "data-height" => data.height]
-end
-
-# The `svg` image with the `data` area of its graph as attributes of its root (see `graph_to_image`).
-function with_svg_data_attributes(svg::AbstractString, data::PixelRectangle)::String
-    attributes = join(" sg:$(name)=\"$(value)\"" for (name, value) in data_area_entries(data))
-    @assert occursin("<svg ", svg)
-    return replace(svg, "<svg " => "<svg xmlns:sg=\"$(SOME_GRAPHS_XML_NAMESPACE)\"$(attributes) "; count = 1)
-end
-
-# The length of the signature and of the header (`IHDR`) chunk which start every PNG image.
-const PNG_HEADER_LENGTH = 8 + 4 + 4 + 13 + 4
-
-# The `png` image with the `data` area of its graph as text chunks right after its header (see `graph_to_image`).
-function with_png_data_chunks(png::AbstractVector{UInt8}, data::PixelRectangle)::Vector{UInt8}
-    @assert String(png[13:16]) == "IHDR"
-    chunks = UInt8[]
-    for (name, value) in data_area_entries(data)
-        type_and_data = vcat(codeunits("tEXt"), codeunits("sg:$(name)"), UInt8[0], codeunits(string(value)))
-        append!(chunks, reinterpret(UInt8, [hton(UInt32(length(type_and_data) - 4))]))
-        append!(chunks, type_and_data)
-        append!(chunks, reinterpret(UInt8, [hton(png_crc32(type_and_data))]))
-    end
-    return vcat(png[1:PNG_HEADER_LENGTH], chunks, png[(PNG_HEADER_LENGTH + 1):end])
-end
-
-# The CRC-32 which PNG uses (as zlib does) of the `bytes` of a chunk's type and data.
-function png_crc32(bytes::AbstractVector{UInt8})::UInt32
-    crc = 0xffffffff
-    for byte in bytes
-        crc = xor(crc, byte)
-        for _ in 1:8
-            crc = (crc & 0x1) == 0x1 ? xor(crc >> 1, 0xedb88320) : crc >> 1
-        end
-    end
-    return ~crc
 end
 
 """

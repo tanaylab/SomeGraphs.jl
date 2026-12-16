@@ -210,6 +210,8 @@ function started_chrome()::Chrome
     end
     chrome_path = chrome_executable()
     library_path = chrome_library_path()
+    # The page's directory downloads plotly.js on its first use, so it is made before Chrome starts.
+    page_url = something(PAGE_URL[], "file://" * joinpath(export_page_directory(), "somegraphs.export.html"))
     profile_directory = mktempdir()
     flags = `--headless --no-sandbox --remote-debugging-pipe --user-data-dir=$(profile_directory)`
     # Chrome reads the DevTools protocol from file descriptor 3 and writes it to 4, so `sh` moves stdin and stdout
@@ -223,7 +225,7 @@ function started_chrome()::Chrome
     chrome = Chrome(process, profile_directory, ReentrantLock(), nothing, 0, Dict(), time(), SILENCE_SECONDS, nothing)
     errormonitor(Threads.@spawn read_messages(chrome))
     try
-        open_page(chrome)
+        open_page(chrome, page_url)
     catch failure
         if failure isa ChromeFailure && failure.message == "Chrome exited"
             message = start_failure_message(chrome_path, library_path, log_path)
@@ -319,8 +321,9 @@ function start_failure_text(
     end
 end
 
-# Open the tab of the page, with the beats' function defined before the page loads, and check the browser's features.
-function open_page(chrome::Chrome)::Nothing
+# Open a tab of the page at the `page_url`, with the beats' function defined before the page loads, and check the
+# browser's features.
+function open_page(chrome::Chrome, page_url::AbstractString)::Nothing
     # Nothing beats while Chrome starts and the page loads.
     @atomic chrome.last_beat_time = time()
     @atomic chrome.silence_seconds = PAGE_READY_SECONDS
@@ -330,7 +333,6 @@ function open_page(chrome::Chrome)::Nothing
     send_command(chrome, "Inspector.enable")
     send_command(chrome, "Runtime.enable")
     send_command(chrome, "Runtime.addBinding", Dict{String, Any}("name" => "somegraphs_beat"))
-    page_url = something(PAGE_URL[], "file://" * joinpath(export_page_directory(), "somegraphs.export.html"))
     send_command(chrome, "Page.navigate", Dict{String, Any}("url" => page_url))
     ready_time = time() + PAGE_READY_SECONDS
     while evaluated(chrome, "typeof $(EXPORT_GLOBAL)"; silence_seconds = PAGE_READY_SECONDS) != "object"

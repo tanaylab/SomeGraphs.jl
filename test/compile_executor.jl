@@ -6,7 +6,6 @@
 
 using SomeGraphs
 
-import SomeGraphs.Common.stop_kaleido
 import SomeGraphs.Workloads.GRAPHS
 import SomeGraphs.Workloads.WORKLOAD_CASES
 import SomeGraphs.Workloads.WorkloadCase
@@ -70,7 +69,6 @@ function main(trace::AbstractString)::Nothing
         report_compiles(workload_case.call, (graph,), trace, workload_case.name)
     end
 
-    stop_kaleido()
     return nothing
 end
 

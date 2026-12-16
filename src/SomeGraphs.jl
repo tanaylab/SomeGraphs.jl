@@ -41,6 +41,8 @@ include("sources.jl")
 
 include("schema_converter.jl")
 
+include("images.jl")
+
 include("workloads.jl")
 
 end  # module

@@ -7,13 +7,9 @@
 const KNOWN_COMPILE_GAPS = Set{String}([
     # PlotlyBase loads its default template from a JSON file when a session makes its first layout.
     "points.json",
-    # PlotlyKaleido starts Kaleido through Kaleido_jll. This also compiles Kaleido_jll's own wrapper, in no measurable
-    # time.
-    "points.svg",
-    # PlotlyKaleido reads Kaleido's image through Base64.
-    "points.png",
-    # Base64 writes the encoded matrix of a heatmap to an `IO` whose type it doesn't know.
-    "heatmap.json",
+    # The page message is written to an `IOBuffer` through `unsafe_write`. A heatmap's figure compiles the same method
+    # when Base64 writes its encoded matrix.
+    "points.wire",
 ])
 
 nested_test("workloads") do

@@ -156,10 +156,9 @@ nested_test("common") do
             "sg:data-width" => string(data.width),
             "sg:data-height" => string(data.height),
         )
-        @test SomeGraphs.Common.png_crc32(codeunits("123456789")) == 0xcbf43926
 
-        # Other formats are as Kaleido renders them.
-        @test graph_to_image(graph, "jpeg")[1:2] == [0xff, 0xd8]
+        @test startswith(String(graph_to_image(graph, "pdf")), "%PDF-")
+        @test_throws "an image format which isn't svg, png or pdf: jpeg" graph_to_image(graph, "jpeg")
 
         # A graph which sets no size is Plotly's default size, as an interactive graph is (the PNG header's width and
         # height are its 17th to 24th bytes).

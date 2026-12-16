@@ -640,7 +640,7 @@ function plotly_layout(
         # An empty template, because we style the graph ourselves. Without one, PlotlyBase fills in whatever
         # `PlotlyBase.templates.default` happens to be, which is global state that would change what we emit.
         template = Template(),
-        # Lato is bundled with Kaleido, so static images always have it.
+        # The sizes of the texts are measured in Lato (see `lato_widths.jl`).
         font_family = "Lato, sans-serif",
         width = figure_configuration.size.width,
         height = figure_configuration.size.height,
@@ -2831,7 +2831,7 @@ function plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::
 end
 
 # Set the `uirevision` of the final `layout` of the figure of a `graph` (see `ui_revision`), unless it is a
-# `StaticFigure`, which Kaleido draws once.
+# `StaticFigure`, which is drawn once.
 function set_layout_ui_revision!(layout::Layout, graph::Graph, kind::FigureKind)::Nothing
     if kind != StaticFigure
         layout[:uirevision] = ui_revision(graph, layout)
