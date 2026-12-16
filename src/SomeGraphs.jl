@@ -20,6 +20,8 @@ include("common.jl")
 
 include("utilities.jl")
 
+include(joinpath("..", "vendored", "SomeGraphsSchema.jl"))
+
 include("export_driver.jl")
 
 include("distributions.jl")
@@ -36,6 +38,8 @@ include("heatmaps.jl")
 
 include("sources.jl")
 @reexport using .Sources
+
+include("schema_converter.jl")
 
 include("workloads.jl")
 

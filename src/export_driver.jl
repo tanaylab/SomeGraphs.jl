@@ -26,7 +26,7 @@ import JSON
 import ..Validations.Maybe
 
 # The directory of the export page and of SomeGraphs.js's 2 scripts which it loads.
-const EXPORT_FILES_DIRECTORY = joinpath(@__DIR__, "export")
+const EXPORT_FILES_DIRECTORY = joinpath(dirname(@__DIR__), "vendored", "export")
 
 # The directory which the export page is loaded from, if it was made.
 const PAGE_DIRECTORY = Ref{Maybe{String}}(nothing)

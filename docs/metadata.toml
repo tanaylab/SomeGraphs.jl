@@ -12,4 +12,5 @@ pages = [
     "sources.md",
     "utilities.md",
     "export_driver.md",
+    "schema_converter.md",
 ]

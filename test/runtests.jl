@@ -18,6 +18,9 @@ import SomeGraphs.ExportDriver
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver
 import SomeGraphs.ExportDriver.stop_export_driver
+import SomeGraphs.SchemaConverter
+import SomeGraphs.SchemaConverter.schema_graph
+import SomeGraphs.SomeGraphsSchema
 import SomeGraphs.Utilities.SidesContent
 import SomeGraphs.Utilities.axis_screen_ticks_angle
 import SomeGraphs.Utilities.entities_hovers
@@ -201,6 +204,10 @@ end
 
 # Like `test_svg`, for an HTML page.
 function test_html(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
+    # Each graph converts to the schema's structs, which write its wire message.
+    message, _ = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+    @test !isempty(message)
+
     # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the modebar it
     # configures (see `config_fields`).
     for kind in (PlainFigure, ScriptedFigure)
@@ -354,6 +361,7 @@ include("number_texts.jl")
 include("common.jl")
 include("utilities.jl")
 include("export_driver.jl")
+include("schema_converter.jl")
 include("sources.jl")
 include("distributions.jl")
 include("scatters.jl")

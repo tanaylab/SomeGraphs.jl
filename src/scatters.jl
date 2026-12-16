@@ -1028,7 +1028,7 @@ function line_markers(;
     points_size::Maybe{Real},
     is_stacked::Bool = false,
 )::ScatterMarkers
-    radius = Float32(something(points_size, PLOTLY_MARKER_SIZE) / 2)
+    radius = Float32(something(points_size, PLOTLY_MARKER_SIZE) / 2)::Float32
     indices = Int[index for index in eachindex(shown_points_xs) if shown_points_xs[index] !== nothing]
     return ScatterMarkers(;
         xs = Float32[shown_points_xs[index] for index in indices],
