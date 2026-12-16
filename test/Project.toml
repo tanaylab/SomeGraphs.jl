@@ -2,14 +2,17 @@
 Clustering = "aaaa29a8-35af-508c-8bc3-b662a17a0fe5"
 Distances = "b4f34e82-e78d-54a5-968a-f98e89d6e8f7"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 NamedArrays = "86f7a689-2022-50b4-a561-43c23ac3c673"
 NestedTests = "c7752788-e2db-4f03-8189-845608b41f97"
 NodeJS_22_jll = "8fca9ca2-e7a1-5ccf-8c05-43be5a78664f"
 OrderedCollections = "bac558e1-5e72-5ebc-8fee-abe8a469f55d"
+Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 SomeGraphs = "eb091223-14cb-4747-ac22-0b59a9f2afeb"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+p7zip_jll = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
 
 [sources]
 SomeGraphs = {path = ".."}

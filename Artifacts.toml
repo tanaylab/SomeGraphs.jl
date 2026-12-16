@@ -1,0 +1,38 @@
+[[chrome_headless_shell]]
+arch = "x86_64"
+git-tree-sha1 = "e72ce184903e7e21aa9c951757276ba00fd7817b"
+lazy = true
+libc = "glibc"
+os = "linux"
+
+    [[chrome_headless_shell.download]]
+    sha256 = "3de2121f6b87d67707204e91d3e491db4f16eb5df534d5e03f96395e5b1ffcc2"
+    url = "https://github.com/tanaylab/SomeGraphs.jl/releases/download/chrome-headless-shell-159.0.8154.107/chrome-headless-shell-159.0.8154.107-linux64.tar.gz"
+[[chrome_headless_shell]]
+arch = "aarch64"
+git-tree-sha1 = "e35b444a9e1460a36c81681a308df15baa4575b0"
+lazy = true
+libc = "glibc"
+os = "linux"
+
+    [[chrome_headless_shell.download]]
+    sha256 = "d6041d5661784ecf8b12fe703108a7ca3d0e9a3132f746fc4ead781af567d4c1"
+    url = "https://github.com/tanaylab/SomeGraphs.jl/releases/download/chrome-headless-shell-159.0.8154.107/chrome-headless-shell-159.0.8154.107-linux-arm64.tar.gz"
+[[chrome_headless_shell]]
+arch = "x86_64"
+git-tree-sha1 = "1d3e7bb3c5eececb81528fcfdea78476c6db162c"
+lazy = true
+os = "macos"
+
+    [[chrome_headless_shell.download]]
+    sha256 = "40a28db6ac37d8747f02cba42a840813f0c1ee683029c3c504b886a22741951d"
+    url = "https://github.com/tanaylab/SomeGraphs.jl/releases/download/chrome-headless-shell-159.0.8154.107/chrome-headless-shell-159.0.8154.107-mac-x64.tar.gz"
+[[chrome_headless_shell]]
+arch = "aarch64"
+git-tree-sha1 = "42a8637bcbc1050e049958767b2237a82b77b031"
+lazy = true
+os = "macos"
+
+    [[chrome_headless_shell.download]]
+    sha256 = "8927847bdde8fb2f287ded9c24b36f9dc55496b82b4d13cfdfd01988dc77cee7"
+    url = "https://github.com/tanaylab/SomeGraphs.jl/releases/download/chrome-headless-shell-159.0.8154.107/chrome-headless-shell-159.0.8154.107-mac-arm64.tar.gz"
