@@ -1630,7 +1630,7 @@ const CategoricalColors = Union{AbstractDict{<:AbstractString, <:AbstractString}
 # The palette as a dictionary, in the same order.
 function categorical_colors_dict(palette::CategoricalColors)::AbstractDict{<:AbstractString, <:AbstractString}
     if palette isa NamedVector
-        return OrderedDict(zip(names(palette, 1), palette.array))
+        return OrderedDict(zip(keys(palette.dicts[1]), palette.array))
     else
         return palette
     end

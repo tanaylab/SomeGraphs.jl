@@ -2989,7 +2989,7 @@ end
 function hash_content!(context::SHA.SHA2_256_CTX, array::NamedArray)::Nothing
     hash_content!(context, array.array)
     for dimension in 1:ndims(array)
-        hash_content!(context, names(array, dimension))
+        hash_content!(context, collect(keys(array.dicts[dimension])))
     end
     return nothing
 end
@@ -5394,13 +5394,14 @@ function categorical_final_colors(
     empty_value_color::AbstractString,
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
 )::Vector{T} where {T <: AbstractString}
+    palette_dict = categorical_colors_dict(palette)
     return T[
         if !prefer_data(mask, index, true)
             NO_COLOR
         elseif isempty(color)
             empty_value_color
         else
-            palette[color]
+            palette_dict[color]
         end for (index, color) in enumerate(colors_values)
     ]
 end
