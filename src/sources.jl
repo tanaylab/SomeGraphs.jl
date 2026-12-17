@@ -1,19 +1,39 @@
 """
-Provide convenient API for setting up graph's data. The core concept is that we can break the graph definition to parts
-w/ uniform structure, so that writing a data source to fill this structure allows using it to fill whatever data we want
+Write data into graph objects. This module defines the terms below, the views and sinks that data is written into, and
+the kind-neutral puts. The rules here apply to every package whose code writes graph objects.
 
-  - X coordinates, Y coordinates, colors, bar sizes, etc.
+# Terms
 
-We have a few kinds of these uniform structures. Each is built from two parts - one for all the data fields and one for
-all the configuration fields. All these fields are direct references to the graph fields, so they can be set via this
-view into the graph.
+  - A *graph object* holds the `data` and the `configuration` of one graph (see [`Graph`](@ref)).
+  - A *view* is a named role of a graph kind, such as the X coordinates of the points, or the entries of a heatmap. Its
+    accessor (e.g. [`x_axis_vector_fields`](@ref)) returns its fields: a data half and a configuration half.
+  - A *sink* is one struct that data is written into. A *leaf* holds the values themselves (e.g. a
+    [`VectorValuesData`](@ref)). A *container* (a view, or one of its halves) holds leaves.
+  - A *kind* is a type of data source. A *data source* is one data object of a kind (e.g. a daf). The kinds are defined
+    in other packages.
+  - A *get* reads a data source. It returns data in hand and writes nothing.
+  - A *put* writes data in hand into sinks. It never reads a data source. The puts here are kind-neutral (e.g.
+    [`put_vector_data!`](@ref)). A configuration put may also take data in hand, when how to show the values depends
+    on them.
+  - A *fill* is a get, then a put.
+  - A *copy* writes a view of one graph object from a view of another. The copies here are [`fill_arrangement!`](@ref),
+    [`fill_annotations!`](@ref), [`fill_configuration!`](@ref) and [`fill_placement!`](@ref).
+  - An analysis graph has one kind-neutral *constructor*. It takes data in hand and makes the whole graph object. Each
+    kind has a *builder* for it. The builder runs the kind's gets, then calls the constructor.
 
-Some fields are shared between several views. For example, hovers for points in scatter graphs can be given by the X
-data, the Y data, or the color data. To support this we provide functions for adding hovers into the common (shared)
-field instead of simply overwriting it.
+# Views and sinks
 
-Some views are of one entry of a vector of structures (a series of bars, a line, a distribution, an annotation). Such an
-entry is appended by `add_series!` and its siblings, which return the index the view accessors take.
+The fields of a view are the graph object's own structs. Writing them writes the graph object.
+
+A put takes [`Sinks`](@ref): one sink, or a tuple or vector of them. So one set of data can feed several views. A put
+writes only the leaves of the half it writes, and ignores the rest.
+
+Some leaves are shared by several views. For example, all the roles of the points share their entities, and each role
+may add a line to their hovers. A put reaches each leaf once, however many of its sinks reach it (see
+[`visit_data_sinks`](@ref)). [`add_hovers!`](@ref) appends a line instead of replacing the hovers.
+
+Some views are of one entry of a vector of structs: a series of bars, a line, a distribution, an annotation.
+[`add_series!`](@ref) and its siblings append such an entry, and return the index which the entry's accessors take.
 """
 module Sources
 
@@ -216,7 +236,7 @@ end
         entities::VectorEntitiesData
     end
 
-The data half of a data source view (see [`VectorFields`](@ref)): the [`VectorValuesData`](@ref) of one role of a graph
+The data half of a view (see [`VectorFields`](@ref)): the [`VectorValuesData`](@ref) of one role of a graph
 (the X coordinates of its points, their colors, ...) and the [`VectorEntitiesData`](@ref) of the entities these values
 belong to. Both are the graph's own objects, so writing into them changes the graph. Several roles of the same entities
 (say, the X, Y, colors and sizes of points) share one `entities`, so hovers added through any of them are seen by all.
@@ -243,7 +263,7 @@ end
         columns_entities::VectorEntitiesData
     end
 
-The data half of a [`MatrixFields`](@ref) data source view: the [`MatrixValuesData`](@ref) of the entries of a graph (a
+The data half of a [`MatrixFields`](@ref) view: the [`MatrixValuesData`](@ref) of the entries of a graph (a
 heatmap), the [`MatrixEntitiesData`](@ref) of its cells, and the [`VectorEntitiesData`](@ref) of each of its two axes.
 All are the graph's own objects, so writing into them changes the graph.
 
@@ -282,7 +302,7 @@ abstract type AbstractConfigurationFields end
         axis::AxisConfiguration
     end
 
-The configuration half of an `AxisVectorFields` data source view (see [`VectorFields`](@ref)): the
+The configuration half of an `AxisVectorFields` view (see [`VectorFields`](@ref)): the
 [`AxisConfiguration`](@ref) the values are shown along.
 """
 struct AxisConfigurationFields <: AbstractConfigurationFields
@@ -300,7 +320,7 @@ end
         colors::ColorsConfiguration
     end
 
-The configuration half of a `ColorsVectorFields` data source view (see [`VectorFields`](@ref)): the
+The configuration half of a `ColorsVectorFields` view (see [`VectorFields`](@ref)): the
 [`ColorsConfiguration`](@ref) the values are colored by, and its `scale`. Colors are not drawn along an axis, so there
 are no ticks here; the title of the values takes precedence over the `title` of the colors configuration.
 """
@@ -319,7 +339,7 @@ end
         sizes::SizesConfiguration
     end
 
-The configuration half of a `SizesVectorFields` data source view (see [`VectorFields`](@ref)): the
+The configuration half of a `SizesVectorFields` view (see [`VectorFields`](@ref)): the
 [`SizesConfiguration`](@ref) the values are sized by, and its `scale`. Sizes are not drawn along an axis, so there are
 no ticks here; the title of the values takes precedence over the `title` of the sizes configuration.
 """
@@ -347,7 +367,7 @@ end
         colors::ColorsConfiguration
     end
 
-The configuration half of a [`MatrixFields`](@ref) data source view: the [`ColorsConfiguration`](@ref) the entries are
+The configuration half of a [`MatrixFields`](@ref) view: the [`ColorsConfiguration`](@ref) the entries are
 colored by, and its `scale`.
 """
 struct MatrixConfigurationFields <: AbstractConfigurationFields
@@ -373,9 +393,8 @@ function MatrixConfigurationFields(colors::ColorsConfiguration)::MatrixConfigura
 end
 
 """
-Abstract interface for a full data source consisting of `data` and a `configuration` fields. The concrete types of each
-depend on the specific graph role. These are views into the graph fields, bundled together to allow a function to
-easily set them in a uniform way regardless of the specific rule they play in the graph.
+The fields of a view: its `data` half and its `configuration` half. The concrete types of each depend on the role in the
+graph. A put writes them the same way, whatever role they play in the graph.
 """
 abstract type AbstractFields end
 
@@ -389,7 +408,7 @@ abstract type AbstractFields end
     ColorsVectorFields = VectorFields{ColorsConfigurationFields}
     SizesVectorFields = VectorFields{SizesConfigurationFields}
 
-A data source view of one role of a graph whose entities are a vector: the `data` (a [`VectorDataFields`](@ref)) and the
+A view of one role of a graph whose entities are a vector: the `data` (a [`VectorDataFields`](@ref)) and the
 `configuration` (an [`AxisConfigurationFields`](@ref), [`ColorsConfigurationFields`](@ref) or
 [`SizesConfigurationFields`](@ref)). A function writing into such a view fills the role from some source of data, and
 works the same on the X coordinates of points, the values of bars, the colors of either, and so on. The views are
@@ -439,13 +458,13 @@ function entities_field end
         data::PartType
     end
 
-The data source view of one part of a graph built from several such parts (a series of bars, a line, a distribution).
-This allows a data source to set the part regardless of the role it plays in the graph. Since parts may have multiple
+The view of one part of a graph built from several such parts (a series of bars, a line, a distribution).
+This allows a put to set the part regardless of the role it plays in the graph. Since parts may have multiple
 instances, they are identified by their `index` in the `graph`. Parts are different from simple vector data in that they
 have scalar properties (e.g., name, hover) and may contain multiple vector data (e.g., both x and y coordinates for a
 line part). The part `data` acts as a view that allows accessing the relevant fields depending on the `PartType`.
 
-A part is not a sink, since it may play several roles (a line has an `x` and a `y`). A data source is given one of its
+A part is not a sink, since it may play several roles (a line has an `x` and a `y`). A put is given one of its
 roles (e.g. `part.x`) or its `entities` instead.
 """
 struct PartFields{GraphType, PartType <: AbstractPartData}
@@ -458,7 +477,7 @@ end
 # and a `y` role (a line), never both.
 const PART_ROLES = (:x, :y, :values)
 
-# Build the data source view of one role of a part. Each kind of part implements this for the roles it has, since only
+# Build the view of one role of a part. Each kind of part implements this for the roles it has, since only
 # it knows which axis of the graph its values are shown along. Asking a part for a role it does not have lands here.
 function part_role_fields(part::PartFields, ::Val{role})::VectorFields where {role}
     return throw(ArgumentError("no $(role) role for $(typeof(getfield(part, :data)))"))
@@ -496,7 +515,7 @@ end
         configuration::MatrixConfigurationFields
     end
 
-The data source view of the entries of a graph whose entities are arranged in rows and columns (the entries of a
+The view of the entries of a graph whose entities are arranged in rows and columns (the entries of a
 heatmap), shown as colors.
 """
 struct MatrixFields <: AbstractFields
@@ -525,7 +544,7 @@ end
 """
     x_axis_vector_fields(graph)::AxisVectorFields
 
-The data source view of the X coordinates of a graph (of its points). For one line of a multi-line graph, use the `x`
+The view of the X coordinates of a graph (of its points). For one line of a multi-line graph, use the `x`
 of its [`PartFields`](@ref).
 """
 function x_axis_vector_fields end
@@ -533,7 +552,7 @@ function x_axis_vector_fields end
 """
     y_axis_vector_fields(graph)::AxisVectorFields
 
-The data source view of the Y coordinates of a graph (of its points). For one line of a multi-line graph, use the `y`
+The view of the Y coordinates of a graph (of its points). For one line of a multi-line graph, use the `y`
 of its [`PartFields`](@ref).
 """
 function y_axis_vector_fields end
@@ -541,21 +560,21 @@ function y_axis_vector_fields end
 """
     points_colors_vector_fields(graph)::ColorsVectorFields
 
-The data source view of the colors of the points of a graph.
+The view of the colors of the points of a graph.
 """
 function points_colors_vector_fields end
 
 """
     points_sizes_vector_fields(graph)::SizesVectorFields
 
-The data source view of the sizes of the points of a graph.
+The view of the sizes of the points of a graph.
 """
 function points_sizes_vector_fields end
 
 """
     borders_colors_vector_fields(graph)::ColorsVectorFields
 
-The data source view of the colors of the borders of the points of a graph. The borders share the entities of the
+The view of the colors of the borders of the points of a graph. The borders share the entities of the
 points.
 """
 function borders_colors_vector_fields end
@@ -563,42 +582,42 @@ function borders_colors_vector_fields end
 """
     borders_sizes_vector_fields(graph)::SizesVectorFields
 
-The data source view of the sizes of the borders of the points of a graph. The borders share the entities of the points.
+The view of the sizes of the borders of the points of a graph. The borders share the entities of the points.
 """
 function borders_sizes_vector_fields end
 
 """
     edges_colors_vector_fields(graph)::ColorsVectorFields
 
-The data source view of the colors of the edges of a graph.
+The view of the colors of the edges of a graph.
 """
 function edges_colors_vector_fields end
 
 """
     edges_sizes_vector_fields(graph)::SizesVectorFields
 
-The data source view of the sizes (widths) of the edges of a graph.
+The view of the sizes (widths) of the edges of a graph.
 """
 function edges_sizes_vector_fields end
 
 """
     values_axis_vector_fields(graph)::AxisVectorFields
 
-The data source view of the values of a graph (of its bars).
+The view of the values of a graph (of its bars).
 """
 function values_axis_vector_fields end
 
 """
     colors_vector_fields(graph)::ColorsVectorFields
 
-The data source view of the colors of a graph (of its bars).
+The view of the colors of a graph (of its bars).
 """
 function colors_vector_fields end
 
 """
     annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
 
-The data source view of one annotation of a graph, given the `index` of the annotation. The annotation shares the
+The view of one annotation of a graph, given the `index` of the annotation. The annotation shares the
 entities of the axis it annotates (the bars).
 """
 function annotations_colors_vector_fields end
@@ -606,35 +625,35 @@ function annotations_colors_vector_fields end
 """
     distribution_axis_vector_fields(graph)::AxisVectorFields
 
-The data source view of the values of the distribution of a graph.
+The view of the values of the distribution of a graph.
 """
 function distribution_axis_vector_fields end
 
 """
     distribution_part_fields(graph, index::Integer)::PartFields
 
-The data source view of one distribution of a graph, given the `index` of the distribution (see [`PartFields`](@ref)).
+The view of one distribution of a graph, given the `index` of the distribution (see [`PartFields`](@ref)).
 """
 function distribution_part_fields end
 
 """
     line_part_fields(graph, index::Integer)::PartFields
 
-The data source view of one line of a graph, given the `index` of the line (see [`PartFields`](@ref)).
+The view of one line of a graph, given the `index` of the line (see [`PartFields`](@ref)).
 """
 function line_part_fields end
 
 """
     series_part_fields(graph, index::Integer)::PartFields
 
-The data source view of one series of bars of a graph, given the `index` of the series (see [`PartFields`](@ref)).
+The view of one series of bars of a graph, given the `index` of the series (see [`PartFields`](@ref)).
 """
 function series_part_fields end
 
 """
     entries_matrix_fields(graph)::MatrixFields
 
-The data source view of the entries of a graph (of a heatmap).
+The view of the entries of a graph (of a heatmap).
 """
 function entries_matrix_fields end
 
@@ -736,7 +755,7 @@ function side_placement end
 """
     rows_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
 
-The data source view of one annotation of the rows of a graph, given the `index` of the annotation. The annotation
+The view of one annotation of the rows of a graph, given the `index` of the annotation. The annotation
 shares the entities of the rows.
 """
 function rows_annotations_colors_vector_fields end
@@ -744,7 +763,7 @@ function rows_annotations_colors_vector_fields end
 """
     columns_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
 
-The data source view of one annotation of the columns of a graph, given the `index` of the annotation. The annotation
+The view of one annotation of the columns of a graph, given the `index` of the annotation. The annotation
 shares the entities of the columns.
 """
 function columns_annotations_colors_vector_fields end
@@ -752,42 +771,42 @@ function columns_annotations_colors_vector_fields end
 """
     rows_groups_vector_data_fields(graph)::VectorDataFields
 
-The data source view of the groups of the rows of a graph. The groups have no title.
+The view of the groups of the rows of a graph. The groups have no title.
 """
 function rows_groups_vector_data_fields end
 
 """
     rows_subgroups_vector_data_fields(graph)::VectorDataFields
 
-The data source view of the subgroups of the rows of a graph. The subgroups have no title.
+The view of the subgroups of the rows of a graph. The subgroups have no title.
 """
 function rows_subgroups_vector_data_fields end
 
 """
     rows_order_by_vector_data_fields(graph)::VectorDataFields
 
-The data source view of the values to order the rows of a graph by. The values have no title.
+The view of the values to order the rows of a graph by. The values have no title.
 """
 function rows_order_by_vector_data_fields end
 
 """
     columns_groups_vector_data_fields(graph)::VectorDataFields
 
-The data source view of the groups of the columns of a graph. The groups have no title.
+The view of the groups of the columns of a graph. The groups have no title.
 """
 function columns_groups_vector_data_fields end
 
 """
     columns_subgroups_vector_data_fields(graph)::VectorDataFields
 
-The data source view of the subgroups of the columns of a graph. The subgroups have no title.
+The view of the subgroups of the columns of a graph. The subgroups have no title.
 """
 function columns_subgroups_vector_data_fields end
 
 """
     columns_order_by_vector_data_fields(graph)::VectorDataFields
 
-The data source view of the values to order the columns of a graph by. The values have no title.
+The view of the values to order the columns of a graph by. The values have no title.
 """
 function columns_order_by_vector_data_fields end
 
@@ -914,43 +933,43 @@ A [`DataContainer`](@ref) or a [`ConfigurationContainer`](@ref).
 const AnyContainer = Union{DataContainer, ConfigurationContainer}
 
 """
-One struct a data source writes data into: a [`DataContainer`](@ref) or a [`DataLeaf`](@ref).
+One struct a put writes data into: a [`DataContainer`](@ref) or a [`DataLeaf`](@ref).
 """
 const DataSink = Union{DataContainer, DataLeaf}
 
 """
-One struct a data source writes configuration into: a [`ConfigurationContainer`](@ref) or a [`ConfigurationLeaf`](@ref).
+One struct a put writes configuration into: a [`ConfigurationContainer`](@ref) or a [`ConfigurationLeaf`](@ref).
 """
 const ConfigurationSink = Union{ConfigurationContainer, ConfigurationLeaf}
 
 """
-Any one struct a data source writes into: an [`AnyContainer`](@ref) or an [`AnyLeaf`](@ref).
+Any one struct a put writes into: an [`AnyContainer`](@ref) or an [`AnyLeaf`](@ref).
 """
 const AnySink = Union{AnyContainer, AnyLeaf}
 
 """
-What a data source accepts: one [`AnySink`](@ref), or a tuple or vector of them. Passing several lets one set of data
-feed several places in the graph. A data source writes only the sinks which hold the half it fills and ignores the
+What a put accepts: one [`AnySink`](@ref), or a tuple or vector of them. Passing several lets one set of data
+feed several places in the graph. A put writes only the sinks which hold the half it fills and ignores the
 rest, so a mixed collection is fine and either half may match nothing at all.
 
-The method of a data source which walks the sinks takes every `Sinks` but the leaves it writes:
+The method of a put which walks the sinks takes every `Sinks` but the leaves it writes:
 `Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}` when writing data, and the mirror when writing
 configuration. It has a method per leaf it writes, and one explicit no-op method for the leaves it ignores, so a leaf it
-says nothing about is a `MethodError`. A data source writing data has one more method, for the leaves of the other shape
-(a matrix leaf for a source of a value per entity, and a vector leaf for a source of a value per matrix entry). It
+says nothing about is a `MethodError`. A put writing data has one more method, for the leaves of the other shape
+(a matrix leaf for a put of a value per entity, and a vector leaf for a put of a value per matrix entry). It
 raises an `ArgumentError`, since such a sink has no place for the data. Taking `Sinks` in the walking method would match
 a leaf too, and walking it calls the same method again, forever.
 """
 const Sinks = Union{AnySink, Tuple, AbstractVector}
 
 """
-What a data source writing a value per entity accepts: every [`Sinks`](@ref) but a [`MatrixDataLeaf`](@ref), which has
+What a put writing a value per entity accepts: every [`Sinks`](@ref) but a [`MatrixDataLeaf`](@ref), which has
 no place for such a value.
 """
 const VectorDataSinks = Union{AnyContainer, ConfigurationLeaf, VectorDataLeaf, Tuple, AbstractVector}
 
 """
-What a data source writing a value per row per column accepts: every [`Sinks`](@ref) but a [`VectorDataLeaf`](@ref),
+What a put writing a value per row per column accepts: every [`Sinks`](@ref) but a [`VectorDataLeaf`](@ref),
 which has no place for such a value.
 """
 const MatrixDataSinks = Union{AnyContainer, ConfigurationLeaf, MatrixDataLeaf, Tuple, AbstractVector}
@@ -971,7 +990,7 @@ visit_graph_parts(graph) do part
 end
 ```
 
-A data source uses [`visit_data_sinks`](@ref) or [`visit_configuration_sinks`](@ref) instead. These call the `visitor`
+A put uses [`visit_data_sinks`](@ref) or [`visit_configuration_sinks`](@ref) instead. These call the `visitor`
 only on the leaves of their half.
 """
 function visit_graph_parts(visitor::Function, target::Union{Sinks, Graph})::Nothing
@@ -985,7 +1004,7 @@ end
 """
     visit_data_sinks(visitor::Function, sinks::Sinks)::Nothing
 
-Call the `visitor` on each data struct the `sinks` reach (see [`visit_graph_parts`](@ref)). This lets a data source
+Call the `visitor` on each data struct the `sinks` reach (see [`visit_graph_parts`](@ref)). This lets a put
 write a method per struct it fills, without a traversal of its own. It isn't called on the views themselves.
 
 A struct is visited once however many sinks reach it. All the roles of an axis share its entities, and
@@ -1024,8 +1043,8 @@ end
 """
     matrix_sink_error(leaf::MatrixDataLeaf)::ArgumentError
 
-The error of giving a matrix sink to a data source which puts a value per entity. The entries and cells of a matrix have
-no such value. Such a data source raises it for the matrix `leaf` (see [`Sinks`](@ref)).
+The error of giving a matrix sink to a put of a value per entity. The entries and cells of a matrix have
+no such value. Such a put raises it for the matrix `leaf` (see [`Sinks`](@ref)).
 """
 function matrix_sink_error(leaf::MatrixDataLeaf)::ArgumentError
     return ArgumentError("can't put a value per entity into a matrix sink: $(typeof(leaf))")
@@ -1034,8 +1053,8 @@ end
 """
     vector_sink_error(leaf::VectorDataLeaf)::ArgumentError
 
-The error of giving a vector sink to a data source which puts a value per entry of a matrix. A vector has no such value.
-Such a data source raises it for the vector `leaf` (see [`Sinks`](@ref)).
+The error of giving a vector sink to a put of a value per entry of a matrix. A vector has no such value.
+Such a put raises it for the vector `leaf` (see [`Sinks`](@ref)).
 """
 function vector_sink_error(leaf::VectorDataLeaf)::ArgumentError
     return ArgumentError("can't put a value per matrix entry into a vector sink: $(typeof(leaf))")
@@ -1056,8 +1075,8 @@ Put a `value_per_entry` into the `sinks`: as the values of a role, and as a hove
 The `title` prefixes the hover line, as `title: value`. The `hover_format` (if any) turns each value into its text in
 the hover line (e.g. [`percent_format`](@ref)). It doesn't change the values of the role. Without it, a floating point
 value is shown with 3 significant digits, and any other value as is. Nothing is configured here,
-because how to show a value depends on what it is; a specific data source says that in its own configuration put. That
-put should match the `hover_format` (e.g., a percent axis and a percent hover).
+because how to show a value depends on what it is. The configuration put of each kind of values says that. That put
+should match the `hover_format` (e.g., a percent axis and a percent hover).
 """
 function put_vector_data!(
     sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
@@ -1152,7 +1171,7 @@ end
     get_vector_names_data(sinks::VectorDataSinks)::Maybe{AbstractVector{<:AbstractString}}
 
 The names of the entities of the `sinks`, as given by [`put_vector_names_data!`](@ref), or `nothing` if they have none.
-This lets a data source fill the entities which were already named, without being told again which entries they are.
+This lets a fill get the data of the entities which were already named, without being told again which entries they are.
 
 Entities with no names don't count. If the `sinks` reach several entities with different names, this is an error.
 """
@@ -1175,7 +1194,7 @@ function get_vector_names_data(entities::VectorEntitiesData)::Maybe{AbstractVect
     return entities.names
 end
 
-# Only the entities hold names. A matrix sink holds none for a vector, and the data source rejects it when it puts.
+# Only the entities hold names. A matrix sink holds none for a vector, and a put of a vector rejects it.
 function get_vector_names_data(::Union{VectorValuesData, ArrangementData, MatrixDataLeaf})::Nothing
     return nothing
 end
