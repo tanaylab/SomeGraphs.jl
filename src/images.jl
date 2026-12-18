@@ -38,6 +38,11 @@ end
 # its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
 function page_message(graph::Graph)::String
     message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+    return page_message(message, buffers)
+end
+
+# The text of the page message of a value, from the JSON `message` of its wire form and its binary `buffers`.
+function page_message(message::AbstractString, buffers::AbstractVector{<:AbstractVector{UInt8}})::String
     buffers_json = join(("\"$(Base64.base64encode(buffer))\"" for buffer in buffers), ",")
     return replace("{\"message\":$(message),\"buffers\":[$(buffers_json)]}", "<" => "\\u003c")
 end

@@ -141,6 +141,7 @@ nested_test("export_driver") do
                 "render_graph_svg",
                 "render_graph_pdf",
                 "render_heatmap_png",
+                "place_heatmap",
                 "render_figure_png",
                 "invalid_graph",
                 "missing_font",

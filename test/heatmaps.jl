@@ -1133,7 +1133,7 @@ nested_test("heatmaps") do
         # A single group has no boundaries, so there is no gap.
         nested_test("single") do
             graph.data.columns.arrangement.groups.vector = [1, 1, 1, 1]
-            test_html(graph, "heatmap.gaps.single.html"; expected = "heatmap.names.html")
+            test_html(graph, "heatmap.gaps.single.html")
             return nothing
         end
 
@@ -1169,7 +1169,7 @@ nested_test("heatmaps") do
 
         nested_test("!") do
             flip_axes!(graph)
-            test_html(graph, "heatmap.flip!.html"; expected = "heatmap.flip.html")
+            test_html(graph, "heatmap.flip!.html")
             return nothing
         end
 
@@ -1396,7 +1396,7 @@ nested_test("heatmaps") do
         nested_test("named") do
             graph.data.rows.annotations[1].colors.palette =
                 NamedArray(["black", "darkgray", "lightgray"], (["yes", "maybe", "no"],))
-            test_html(graph, "heatmap.annotations.named.html"; expected = "heatmap.annotations.html")
+            test_html(graph, "heatmap.annotations.named.html")
             return nothing
         end
 
@@ -1643,7 +1643,7 @@ nested_test("heatmaps") do
                 nested_test("()") do
                     # Entries of equal values keep their order, so this is the order `[1, 3, 2, 4]`.
                     graph.data.columns.arrangement.order_by.vector = [1, 3, 2, 3]
-                    test_html(graph, "heatmap.reorder.order_by.html"; expected = "heatmap.reorder.columns.html")
+                    test_html(graph, "heatmap.reorder.order_by.html")
                     return nothing
                 end
 

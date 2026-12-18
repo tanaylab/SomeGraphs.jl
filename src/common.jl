@@ -101,10 +101,7 @@ using Colors
 using ColorVectorSpace
 
 import Clustering.Hclust
-import Downloads
 import JSON
-import SHA
-import Scratch
 
 import ..Validations.Maybe
 
@@ -149,10 +146,10 @@ which can be displayed in interactive environments (such as Jupyter notebooks or
 `.json` property will return the same figure as a JSON string, for handing the graph over to another programming
 language (e.g., to display it in a Python or R Jupyter notebook), and the `.scripted_json` property a `ScriptedFigure`
 (see [`FigureKind`](@ref)), for a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref). Accessing the `.html` property will
-return it as an HTML page, which loads plotly.js from the internet, and the `.standalone_html` property as a page which
-includes it, so it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or `.png` property will return the
-graph as a static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property will return the sizes of its
-figure in pixels, including the smallest figure it fits in (see [`GraphSizes`](@ref)).
+return it as an HTML page, which loads plotly.js and SomeGraphs.js from the internet, and the `.standalone_html`
+property as a page which includes them, so it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or
+`.png` property will return the graph as a static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property
+will return the sizes of its figure in pixels, including the smallest figure it fits in (see [`GraphSizes`](@ref)).
 
 !!! note
 
@@ -305,39 +302,18 @@ end
 
 Save the graph to a file. Unlike the Plotly `savefig` function, this function will actually obey the `width` and
 `height` parameters specified in the graph's configuration. The format is deduced from the suffix of the file name. An
-`.html` file is the page [`graph_to_html`](@ref) gives, which includes plotly.js if `standalone`.
+`.html` file is the page [`graph_to_html`](@ref) gives, which includes plotly.js if `standalone`. The downloads of the
+page are named by the file's name, without its `.html` (or `.standalone.html`, for a standalone page).
 """
 function save_graph(graph::Graph, output_file::AbstractString; standalone::Bool = false)::Nothing
     if endswith(output_file, ".html")
-        write(output_file, graph_to_html(graph; standalone))
+        suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
+        base_path = output_file[1:(end - length(suffix))]
+        write(output_file, graph_to_html(graph; standalone, base_path))
     else
         write(output_file, graph_to_image(graph, splitext(output_file)[2][2:end]))
     end
     return nothing
-end
-
-# The version of plotly.js which renders the graphs, in static images and in HTML pages, and the SHA-256 of its file on
-# the CDN, which is downloaded once (see `plotly_js_path`).
-const PLOTLY_JS_VERSION = "4.1.1"
-const PLOTLY_JS_SHA256 = "3b6e15d45dbb7fca5bd2094291e961ddc5472cd887009e6009a56dab668d721f"
-const PLOTLY_JS_URL = "https://cdn.plot.ly/plotly-$(PLOTLY_JS_VERSION).min.js"
-
-# The path of the local copy of plotly.js (for static images and standalone HTML pages). It is downloaded from the CDN
-# into a scratch space of this package the first time it is needed, and checked against its SHA-256. The download goes
-# to a temporary file in the same directory. Renaming it is atomic, so another process never reads a partial file.
-function plotly_js_path()::AbstractString
-    directory = Scratch.@get_scratch!("plotly.js")
-    path = joinpath(directory, "plotly-$(PLOTLY_JS_VERSION).min.js")
-    if !isfile(path)
-        downloaded = Downloads.download(PLOTLY_JS_URL, tempname(directory))  # FLAKY TESTED  # NOJET
-        checksum = bytes2hex(open(SHA.sha256, downloaded))  # FLAKY TESTED
-        if checksum != PLOTLY_JS_SHA256  # FLAKY TESTED
-            rm(downloaded)  # UNTESTED
-            error("downloaded: $(PLOTLY_JS_URL)\nSHA-256: $(checksum)\nexpected: $(PLOTLY_JS_SHA256)")  # UNTESTED
-        end
-        mv(downloaded, path; force = true)  # FLAKY TESTED
-    end
-    return path
 end
 
 # Plotly's default size of a graph, in pixels.
@@ -364,56 +340,28 @@ You can just write `graph.svg` (as a string) or `graph.png` instead.
 function graph_to_image end
 
 """
-    graph_to_html(graph::Graph; standalone::Bool = false)::String
+    graph_to_html(
+        graph::Graph;
+        standalone::Bool = false,
+        base_path::Maybe{AbstractString} = nothing,
+    )::String
 
-Render a graph as an HTML page, which shows the interactive Plotly figure. The page loads plotly.js from the internet,
-unless it is `standalone`, and then it includes it (a few megabytes), so it works offline. This is what
-[`save_graph`](@ref) writes to an `.html` file. The page shows a `ScriptedFigure` (see [`FigureKind`](@ref)). Where
-the graph needs it, the page includes [`SOME_GRAPHS_SCRIPT`](@ref), which builds the hovers of a heatmap's cells, and
-keeps the plot area of a graph with the same scale and explicit ranges on both axes, whose size isn't fully given, at
-the size the scale allows, as the page's width changes. A figure whose size isn't given fills the page, with no margin
-(also in an `<iframe>`), but never shrinks below the smallest figure the graph fits in (see [`GraphSizes`](@ref)); the
-page scrolls instead.
+Render a graph as an HTML page, which shows the interactive graph as SomeGraphs.js draws it (see "Pages" in its usage
+page). The page loads plotly.js and SomeGraphs.js from the internet, unless it is `standalone`, and then it includes
+them (a few megabytes), so it works offline. This is what [`save_graph`](@ref) writes to an `.html` file. The graph
+fills the page, and is drawn again when the window is resized. The page's title is the figure's title.
 
-The page's `<body>` holds where the graph's data is drawn (the `used_data` of its [`GraphSizes`](@ref)) as the
-attributes `data-left`, `data-top`, `data-width` and `data-height`, as for an image (see [`graph_to_image`](@ref)).
-These are as laid out, so they are exact when the figure's size is given.
+The page's download button writes the graph as an image or as a page. The `base_path` names these files: each file's
+name is the base path's last part, plus the format's suffix. By default, the name is that of the graph's kind (e.g.
+`heatmap`).
+
+The page's `<body>` holds where the graph's data is drawn as the attributes `data-left`, `data-top`, `data-width` and
+`data-height`, in whole pixels from the figure's top-left corner, as for an image (see [`graph_to_image`](@ref)). They
+follow the window's size.
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
-function graph_to_html(graph::Graph; standalone::Bool = false)::String
-    figure = graph_to_figure(graph; kind = ScriptedFigure)
-    # The page is ours, not PlotlyBase's. It can't load a given plotly.js (it fails for a file or a URL), and the code
-    # which writes its figure is invalidated by packages loaded later (see `figure_json`).
-    figure_html = figure_div(figure)
-    load_plotly_js = if standalone
-        "<script type=\"text/javascript\">$(read(plotly_js_path(), String))</script>"
-    else
-        "<script src=\"$(PLOTLY_JS_URL)\"></script>"
-    end
-    some_graphs_script = if is_scripted_page(graph.configuration, figure)
-        "<script>$(SOME_GRAPHS_SCRIPT)window.addEventListener(\"load\", () => " *
-        "document.querySelectorAll(\".js-plotly-plot\").forEach((graph) => some_graphs_attach(graph)));</script>"
-    else
-        ""
-    end
-    # The figure fills the page, with no margin, but not below the smallest one the graph fits in; the page scrolls
-    # instead. In standards mode (also in an `<iframe srcdoc>`), each level down to the figure needs a height.
-    sizes = graph.sizes
-    minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
-    fill_page = "html, body, body > div { height: 100%; margin: 0; }"
-    page_style = "<style>$(fill_page) .js-plotly-plot { $(minimal_size) }</style>"
-    data_attributes = join(" $(name)=\"$(value)\"" for (name, value) in data_area_entries(sizes.used_data))
-    return """
-        <!DOCTYPE html>
-        <html>
-        <head><meta charset="utf-8" />$(load_plotly_js)$(page_style)</head>
-        <body$(data_attributes)>
-        $(figure_html)$(some_graphs_script)
-        </body>
-        </html>
-        """
-end
+function graph_to_html end
 
 include_dependency(joinpath(@__DIR__, "some_graphs.js"))
 
@@ -429,8 +377,7 @@ only to a graph which needs it:
     allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
   - It builds the hover of each cell of a heatmap, which a scripted figure doesn't hold.
 
-[`graph_to_html`](@ref) includes it where needed. It is exposed so other front ends showing a scripted figure (e.g. a
-notebook widget) can do the same.
+It is exposed so front ends which show a scripted figure (e.g. a notebook widget) can complete it.
 """
 const SOME_GRAPHS_SCRIPT = read(joinpath(@__DIR__, "some_graphs.js"), String)
 
@@ -450,72 +397,13 @@ const SOME_GRAPHS_AXIS_LINES_KEY = "some_graphs_axis_lines"
 # as Plotly draws it (see `set_layout_point_labels_meta!`).
 const SOME_GRAPHS_LABELS_KEY = "some_graphs_labels"
 
-# Whether a page of a graph of the `configuration`, showing the scripted `figure`, needs `SOME_GRAPHS_SCRIPT`: it has a
-# trace whose hovers the script builds, it keeps the same scale in the page, or its layout holds what the script keeps
-# (exact pixel sizes, positioned axis lines, the labels of the points, or twin axes).
-function is_scripted_page(configuration::AbstractGraphConfiguration, figure::PlotlyFigure)::Bool
-    if is_same_scale_fitted_in_page(configuration) || is_scripted_layout(figure.layout)
-        return true
-    end
-    for trace in figure.data
-        if is_scripted_trace(trace)
-            return true
-        end
-    end
-    return false
-end
-
-# Whether the script builds the hovers of a `trace`.
-function is_scripted_trace(trace::GenericTrace)::Bool
-    meta = get(trace, :meta, nothing)
-    return meta isa AbstractDict && haskey(meta, SOME_GRAPHS_HOVERS_KEY)
-end
-
-# Whether the script keeps the pixel sizes, the axis lines, or the labels of the points of a `layout` in place, or keeps
-# its twin axes (see `set_layout_twin_log_axis!`) at the ranges of the axes they overlay.
-function is_scripted_layout(layout::Layout)::Bool
-    meta = get(layout, :meta, nothing)
-    if meta isa AbstractDict && (
-        haskey(meta, SOME_GRAPHS_PIXELS_KEY) ||
-        haskey(meta, SOME_GRAPHS_AXIS_LINES_KEY) ||
-        haskey(meta, SOME_GRAPHS_LABELS_KEY)
-    )
-        return true
-    end
-    # The axes are looked up with `get` and a `missing` default rather than with `haskey`, so the compiled code is
-    # cached (see `dict_value`).
-    for (key, axis) in pairs(layout)
-        if occursin(r"^[xy]axis[0-9]*$", String(key)) &&
-           axis isa AbstractDict &&
-           get(axis, :overlaying, missing) !== missing &&
-           get(axis, :matches, missing) === missing
-            return true
-        end
-    end
-    return false
-end
-
-# Whether the graph of the `configuration` keeps the same scale with explicit ranges on both axes, and the figure's size
-# isn't fully given (else the graph's layout already fits the plot area).
-function is_same_scale_fitted_in_page(configuration::AbstractGraphConfiguration)::Bool
-    if !hasproperty(configuration, :same_scale) || !configuration.same_scale
-        return false
-    end
-    scales = (configuration.x_axis.scale, configuration.y_axis.scale)
-    figure = configuration.figure
-    return all(scale.minimum !== nothing && scale.maximum !== nothing for scale in scales) && (
-        (figure.size.width === nothing && figure.data_size.width === nothing) ||
-        (figure.size.height === nothing && figure.data_size.height === nothing)
-    )
-end
-
 """
 The kind of figure which [`graph_to_figure`](@ref) builds:
 
 `PlainFigure` - A complete figure, which plain Plotly shows as is. This is what `graph.fig` and `graph.json` give.
 
 `ScriptedFigure` - A figure which [`SOME_GRAPHS_SCRIPT`](@ref) completes in the browser. This is what
-`graph.scripted_json` and the page of [`graph_to_html`](@ref) give. A heatmap's figure is much smaller, since the script
+`graph.scripted_json` gives. A heatmap's figure is much smaller, since the script
 builds the hover of each cell. Shown by Plotly without the script, a cell's hover shows only its value.
 
 `StaticFigure` - A figure for a static image, which Plotly draws (e.g. by its `toImage`). A heatmap's figure has no
@@ -595,59 +483,6 @@ function config_fields(config::PlotConfig)::Dict{Symbol, Any}
         end
     end
     return fields
-end
-
-# The `<div>` showing a `figure`, as `PlotlyBase.to_html` writes it, without plotly.js and without a whole page.
-function figure_div(figure::PlotlyFigure)::String
-    @assert isempty(figure.frames)
-    @assert figure.config.showLink !== true && figure.config.showEditInChartStudio !== true
-    config = config_fields(figure.config)
-    get!(config, :responsive, true)
-    for name in (:plotlyServerURL, :linkText, :showLink)
-        delete!(config, name)
-    end
-    id = string(figure.divid)
-    width = div_size_text(get(figure.layout, :width, nothing))
-    height = div_size_text(get(figure.layout, :height, nothing))
-    return """
-           <div>
-               <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_SVG"></script>
-
-               <div
-                   id=$(id)
-                   class="plotly-graph-div"
-                   style="height:$(height); width:$(width);">
-               </div>
-               <script type="text/javascript">
-
-                   window.PLOTLYENV = window.PLOTLYENV || {}
-
-                   if (document.getElementById('$(id)')) {
-               Plotly.newPlot(
-                   '$(id)',
-                   $(sprint(write_json, figure.data)),
-                   $(sprint(write_json, pairs(figure.layout))),
-                   $(sprint(write_json, config)),
-               )
-           }
-
-
-               </script>
-           </div>
-           """
-end
-
-# A layout's `width` or `height`, as the size of the `<div>` holding its figure, which is all of the page without one.
-function div_size_text(@nospecialize(size))::String
-    if size === nothing
-        return "100%"
-    elseif size isa Int64
-        return string(size)
-    elseif size isa String
-        return size
-    else
-        throw(ArgumentError("can't use a $(typeof(size)) as the size of a figure's div"))
-    end
 end
 
 # A dictionary, with its keys sorted, as `JSON.json` sorts the keys of any `Dict`.
@@ -1062,11 +897,6 @@ end
 function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
-end
-
-# The names of the values which say where the `data` area of a graph is in its saved files, and the values.
-function data_area_entries(data::PixelRectangle)::Vector{Pair{String, Int}}
-    return ["data-left" => data.left, "data-top" => data.top, "data-width" => data.width, "data-height" => data.height]
 end
 
 """

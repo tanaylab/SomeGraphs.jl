@@ -9,7 +9,6 @@ deps/*.log
 junk*
 tags
 test/actual
-test/raw
 tracefile.info
 Manifest.toml
 src/assets/modules.svg

@@ -41,10 +41,9 @@ abort_on_first_failure(true)
 const CSS_ID_REGEX = r"""id="([^"]+)"""
 const TRACE_REGEX = r"""trace([-_a-zA-Z0-9]+)"""
 const CLASS_REGEX = r"""class="([-_a-zA-Z]*[0-9][-_a-zA-Z0-9]*)"""
-const HTML_ID_REGEX = r"""id=([-_a-zA-Z0-9]+)"""
 
-# The revision of the view in a normalized HTML page (see `ui_revision`), with its line.
-const UI_REVISION_REGEX = r""""uirevision":"[0-9a-f]{16}",?\n?"""
+# The revision of the view in a figure's JSON (see `ui_revision`).
+const UI_REVISION_REGEX = r""""uirevision":"[0-9a-f]{16}",?"""
 
 # A Node stub of Plotly's `relayout` for a test's program. It records each update of a figure in the `updates`, without
 # its `_doNotReportToPy` marker. An update without the marker is an error, since Plotly's notebook widget would send it
@@ -105,8 +104,6 @@ function normalize_svg(svg::AbstractString)::AbstractString
     return normalize_spaces(svg)
 end
 
-const BINARY_ARRAY_REGEX = r"""\{[^{}]*"bdata":[^{}]*\}"""
-
 const PLOTLY_ELEMENT_TYPES = Dict(
     "f4" => Float32,
     "f8" => Float64,
@@ -135,11 +132,11 @@ function decoded_binary_array(binary::AbstractString)::String
     return JSON.json(columns)
 end
 
-function normalize_html(html::AbstractString)::AbstractString
-    html = replace(html, BINARY_ARRAY_REGEX => decoded_binary_array)
-    html = normalize_ids(html, "id-", HTML_ID_REGEX, "")
-    html = replace(html, ",\"" => ",\n\"", ",{" => ",\n{", ",[" => ",\n[")
-    return normalize_spaces(html)
+# The text of the script element of a page with the `id`, without the spaces around it.
+function page_element_text(html::AbstractString, id::AbstractString)::String
+    element_match = match(Regex("<script type=\"application/json\" id=\"$(id)\">(.*?)</script>", "s"), html)
+    @assert element_match !== nothing
+    return String(strip(element_match[1]))
 end
 
 struct ResultFile
@@ -202,8 +199,8 @@ function test_svg(graph::Graph, path::AbstractString; expected::AbstractString =
     return nothing
 end
 
-# Like `test_svg`, for an HTML page.
-function test_html(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
+# Check the figure of the graph, and save its page as `actual/<path>`, which holds the graph's wire message.
+function test_html(graph::Graph, path::AbstractString)::Nothing
     # Each graph converts to the schema's structs, which write its wire message.
     message, _ = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
     @test !isempty(message)
@@ -223,39 +220,7 @@ function test_html(graph::Graph, path::AbstractString; expected::AbstractString 
 
     actual_path = new_actual_path(path)
     save_graph(graph, actual_path)
-    actual_html = open(actual_path, "r") do file
-        return read(file, String)
-    end
-
-    # The page as saved (before it is normalized) is also written into the directory named by `SOME_GRAPHS_RAW_PAGES`,
-    # if any, for checking it in a browser.
-    raw_pages_directory = get(ENV, "SOME_GRAPHS_RAW_PAGES", nothing)
-    if raw_pages_directory !== nothing
-        mkpath(raw_pages_directory)  # UNTESTED
-        write(joinpath(raw_pages_directory, path), actual_html)  # UNTESTED
-    end
-
-    actual_html = normalize_html(actual_html)
-
-    open(actual_path, "w") do file
-        write(file, actual_html)
-        return nothing
-    end
-
-    expected_path = "expected/" * expected
-    expected_html = normalize_spaces(read_expected(expected_path))
-
-    # Another test's expected page shows the same figure, but of other data (e.g. flipped), so the revision of the
-    # view differs.
-    if expected != path
-        actual_html = replace(actual_html, UI_REVISION_REGEX => "")
-        expected_html = replace(expected_html, UI_REVISION_REGEX => "")
-    end
-
-    actual_result = ResultFile("test/" * actual_path, actual_html)
-    expected_result = ResultFile("test/" * expected_path, expected_html)
-
-    @test actual_result == expected_result
+    @test occursin(SomeGraphs.Images.page_message(graph), read(actual_path, String))
     return nothing
 end
 
@@ -367,9 +332,8 @@ include("distributions.jl")
 include("scatters.jl")
 include("bars.jl")
 include("heatmaps.jl")
+include("pages.jl")
 include("workloads.jl")
 include("interactions.jl")
-include("browser_tools.jl")
-include("browser.jl")
 
 run_nested_tests()

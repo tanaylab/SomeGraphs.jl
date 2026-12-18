@@ -269,10 +269,16 @@ function export_page_directory()::String
         for name in readdir(EXPORT_FILES_DIRECTORY)
             symlink(joinpath(EXPORT_FILES_DIRECTORY, name), joinpath(directory, name))
         end
-        symlink(joinpath(artifact"plotly_js", "package", "plotly.min.js"), joinpath(directory, "plotly.min.js"))
+        symlink(plotly_js_path(), joinpath(directory, "plotly.min.js"))
         PAGE_DIRECTORY[] = directory
     end
     return directory
+end
+
+# The path of the `plotly.min.js` of the lazy artifact `plotly_js`, which the export page and the standalone pages use.
+# The first call downloads it.
+function plotly_js_path()::String
+    return joinpath(artifact"plotly_js", "package", "plotly.min.js")
 end
 
 # Why Chrome exited before it opened the page. The loader names only the first library which Chrome lacks, so `ldd`

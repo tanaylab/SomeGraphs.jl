@@ -1,12 +1,54 @@
 include deps/common.mk
 
-# Check every scripted test page in a headless Chromium (not part of the gate): run the tests, which write all their
-# pages into test/raw, then play each family of gestures on each page (see test/browser_matrix.jl).
-.PHONY: browser_matrix
-browser_matrix:
-	rm -rf test/raw
-	SOME_GRAPHS_RAW_PAGES=$(CURDIR)/test/raw deps/test.sh
-	julia --project=test test/browser_matrix.jl test/raw
+ci: vendored
+
+# The files of somegraphsts which the package vendors: its Julia schema, its export page with its scripts, and its page
+# templates. Also the files of the tests: the page and the script of the export page's reference test, and the page
+# fixture. Their font, Lato's regular face, isn't tracked in somegraphsts, so it isn't fetched. They come from the
+# somegraphsts commit which is the second word of the first line of vendored/SOURCE. Use
+# `make fetch_vendored SOMEGRAPHS_TS_COMMIT=<commit>` to fetch another commit, and `SOMEGRAPHS_TS=<clone>` to fetch from
+# another clone.
+SOMEGRAPHS_TS ?= ../somegraphsts
+SOMEGRAPHS_TS_COMMIT ?= $(shell sed -n '1s/^[^ ]* //p' vendored/SOURCE)
+VENDORED_EXPORT_FILES = somegraphs.iife.js somegraphs.export.html somegraphs.export.js
+VENDORED_PAGES_FILES = somegraphs.small.html somegraphs.standalone.html
+EXPORT_TEST_FILES = somegraphs.export_test.html somegraphs.export_test.js
+
+.PHONY: fetch_vendored
+fetch_vendored:
+	@set -e -o pipefail; \
+	COMMIT=$$(git -C $(SOMEGRAPHS_TS) rev-parse --short "$(SOMEGRAPHS_TS_COMMIT)"); \
+	git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/julia/SomeGraphsSchema.jl" > vendored/SomeGraphsSchema.jl; \
+	for FILE in $(VENDORED_EXPORT_FILES); \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/$$FILE" > vendored/export/$$FILE; \
+	done; \
+	mkdir -p vendored/pages; \
+	for FILE in $(VENDORED_PAGES_FILES); \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/$$FILE" > vendored/pages/$$FILE; \
+	done; \
+	for FILE in $(EXPORT_TEST_FILES); \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/$$FILE" > test/export/$$FILE; \
+	done; \
+	rm -rf test/fixtures/pages; \
+	mkdir -p test/fixtures/pages; \
+	for FILE in $$(git -C $(SOMEGRAPHS_TS) ls-tree --name-only "$$COMMIT" scripts/test/pages/); \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:$$FILE" > test/fixtures/pages/$$(basename $$FILE); \
+	done; \
+	(echo "somegraphsts $$COMMIT"; sha256sum vendored/SomeGraphsSchema.jl vendored/export/* vendored/pages/* \
+	    $(addprefix test/export/, $(EXPORT_TEST_FILES)) test/fixtures/pages/*) > vendored/SOURCE
+
+# The check that the vendored files are the ones recorded in vendored/SOURCE.
+.PHONY: vendored
+vendored: deps/.did.vendored
+
+deps/.did.vendored: vendored/SOURCE vendored/SomeGraphsSchema.jl vendored/export/* vendored/pages/* \
+    $(addprefix test/export/, $(EXPORT_TEST_FILES)) test/fixtures/pages/*
+	@if ! tail -n +2 vendored/SOURCE | sha256sum --check --quiet; \
+	then \
+	    echo 'The vendored files differ from vendored/SOURCE (run `make fetch_vendored`).'; \
+	    false; \
+	fi
+	@touch deps/.did.vendored
 
 # Repack a version of Chrome for Testing's chrome-headless-shell as the artifact of the export driver (not part of the
 # gate): write its tarballs into junk/chrome_artifact, and bind them in Artifacts.toml (see test/chrome_artifact.jl).

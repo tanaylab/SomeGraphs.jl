@@ -519,11 +519,7 @@ nested_test("bars") do
                         graph.data.annotations[1].values.title = nothing
                         graph.data.annotations[1].colors.title = "score"
                         graph.data.annotations[1].colors.legend.show = true
-                        test_html(
-                            graph,
-                            "bars.$(orientation_name).continuous.colors_title.html";
-                            expected = "bars.$(orientation_name).continuous.legend.html",
-                        )
+                        test_html(graph, "bars.$(orientation_name).continuous.colors_title.html")
                         return nothing
                     end
                 end

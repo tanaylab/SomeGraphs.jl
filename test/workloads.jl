@@ -7,9 +7,9 @@
 const KNOWN_COMPILE_GAPS = Set{String}([
     # PlotlyBase loads its default template from a JSON file when a session makes its first layout.
     "points.json",
-    # The page message is written to an `IOBuffer` through `unsafe_write`. A heatmap's figure compiles the same method
-    # when Base64 writes its encoded matrix.
-    "points.wire",
+    # The page message, which a page holds, is written to an `IOBuffer` through `unsafe_write`. A heatmap's figure
+    # compiles the same method when Base64 writes its encoded matrix.
+    "points.html",
 ])
 
 nested_test("workloads") do

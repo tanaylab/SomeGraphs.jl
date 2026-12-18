@@ -118,8 +118,6 @@ nested_test("common") do
         end
         @test_throws ArgumentError SomeGraphs.Common.write_json_value(IOBuffer(), NaN32)
         @test_throws ArgumentError SomeGraphs.Common.write_json_value(IOBuffer(), 1 // 2)
-        @test SomeGraphs.Common.div_size_text("50%") == "50%"
-        @test_throws ArgumentError SomeGraphs.Common.div_size_text(1.5)
         return nothing
     end
 
@@ -182,34 +180,32 @@ nested_test("common") do
             figure_title = "html title",
         )
         html = graph.html
-        @test startswith(html, "<!DOCTYPE html>\n<html>")
-        @test occursin("html title", html)
-        @test occursin("<script src=\"https://cdn.plot.ly/plotly-4.1.1.min.js\"></script>", html)
-
-        # The figure fills the page, with no margin, but doesn't shrink below the smallest one the graph fits in.
-        sizes = graph.sizes
-        minimal_size = "min-width: $(sizes.minimal.width)px; min-height: $(sizes.minimal.height)px;"
-        @test occursin(
-            "<style>html, body, body > div { height: 100%; margin: 0; } .js-plotly-plot { $(minimal_size) }</style>",
-            html,
-        )
+        @test JSON.parse(page_element_text(html, "somegraphs-graph-message"))["message"] ==
+              JSON.parse(SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")[1])
+        @test page_element_text(html, "somegraphs-base-path") == "null"
+        @test page_element_text(html, "somegraphs-placement-message") == "null"
+        @test !occursin("id=\"somegraphs-plotly\"", html)
 
         mktempdir() do directory
-            path = joinpath(directory, "graph.html")
+            path = joinpath(directory, "graph<1>.html")
             save_graph(graph, path)
-            @test normalize_html(read(path, String)) == normalize_html(html)
+            @test page_element_text(read(path, String), "somegraphs-base-path") ==
+                  replace(JSON.json(joinpath(directory, "graph<1>")), "<" => "\\u003c")
             return nothing
         end
 
         nested_test("standalone") do
             standalone_html = graph.standalone_html
-            @test occursin("html title", standalone_html)
-            @test occursin("plotly.js v4.1.1", standalone_html)
-            @test !occursin("<script src=\"https://cdn.plot.ly", standalone_html)
+            @test occursin(read(SomeGraphs.ExportDriver.plotly_js_path(), String), standalone_html)
+            @test occursin(read(SomeGraphs.Pages.BUNDLE_PATH, String), standalone_html)
+            @test page_element_text(standalone_html, "somegraphs-fonts") == "{}"
             mktempdir() do directory
-                path = joinpath(directory, "graph.standalone.html")
-                save_graph(graph, path; standalone = true)
-                @test normalize_html(read(path, String)) == normalize_html(standalone_html)
+                for (name, base_name) in (("graph.standalone.html", "graph"), ("graph.html", "graph"))
+                    path = joinpath(directory, name)
+                    save_graph(graph, path; standalone = true)
+                    @test page_element_text(read(path, String), "somegraphs-base-path") ==
+                          JSON.json(joinpath(directory, base_name))
+                end
                 return nothing
             end
             return nothing

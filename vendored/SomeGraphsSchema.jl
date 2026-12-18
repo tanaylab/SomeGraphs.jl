@@ -47,6 +47,7 @@ export CosineMetric
 export CumulativeDistribution
 export CurveBoxDistribution
 export CurveDistribution
+export DEFAULT_BASE_PATHS
 export DashDotLine
 export DashLine
 export DistributionConfiguration
@@ -69,6 +70,7 @@ export EntriesConfiguration
 export EntriesTicks
 export EntryOrder
 export EuclideanMetric
+export FILE_SUFFIXES
 export FigureConfiguration
 export FontConfiguration
 export GivenOrder
@@ -202,6 +204,33 @@ const Maybe = Union{T, Nothing} where {T}
 The version of the schema, which every message on the wire carries (see `to_wire` and `from_wire`).
 """
 const SCHEMA_VERSION = "1.0"
+
+"""
+The default base path of the files of a graph, by the name of its graph kind: the name in snake case,
+without its `Graph` (e.g. `heatmap` for `HeatmapGraph`).
+"""
+const DEFAULT_BASE_PATHS = Dict{String, String}(
+    "PointsGraph" => "points",
+    "LineGraph" => "line",
+    "LinesGraph" => "lines",
+    "BarsGraph" => "bars",
+    "SeriesBarsGraph" => "series_bars",
+    "DistributionGraph" => "distribution",
+    "DistributionsGraph" => "distributions",
+    "HeatmapGraph" => "heatmap",
+)
+
+"""
+The suffix of the file of a drawing, by its format: a static image (`png`, `svg` or `pdf`), a small
+page (`html`) or a standalone page (`standalone_html`).
+"""
+const FILE_SUFFIXES = Dict{String, String}(
+    "png" => ".png",
+    "svg" => ".svg",
+    "pdf" => ".pdf",
+    "html" => ".html",
+    "standalone_html" => ".standalone.html",
+)
 
 """
     abstract type AbstractGraphConfiguration end
@@ -5477,7 +5506,7 @@ function Base.convert(::Type{Palette}, value::OrderedDict)::CategoricalPalette
 end
 
 function Base.convert(::Type{Palette}, value::NamedVector)::CategoricalPalette
-    names_of_keys = collect(Base.names(value, 1))
+    names_of_keys = collect(Base.keys(value.dicts[1]))
     return CategoricalPalette(; keys = names_of_keys, colors = collect(value.array))
 end
 
@@ -10626,8 +10655,8 @@ const VALUES = Pair{String, Function}[
 # The case which writes the value that `build_value` builds to the wire, and the case which reads it back from its wire
 # form, written now. Each calls the API through `Core.invokelatest`, as a user's call is a dynamic call. A small API
 # function called directly is inlined into its caller. Then its own compiled code isn't cached, so a user's first call
-# compiles it.
-function value_cases(name::String, build_value::Function)::Vector{CompileCase}
+# compiles it. It runs only while the module precompiles, so the tests never compile it.
+function value_cases(name::String, build_value::Function)::Vector{CompileCase}  # NOT COMPILED
     value = build_value()
     text, buffers = SomeGraphsSchema.to_wire(value)
     value_type = typeof(value)
