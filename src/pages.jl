@@ -106,7 +106,7 @@ end
 
 # Add the face (whether it is bold, and whether it is italic) of each `FontConfiguration` in a `value` of the schema to
 # the `faces`.
-function add_used_faces!(faces::Set{Tuple{Bool, Bool}}, @nospecialize(value::Any))::Nothing
+Base.@nospecializeinfer function add_used_faces!(faces::Set{Tuple{Bool, Bool}}, @nospecialize(value::Any))::Nothing
     if value isa SomeGraphsSchema.FontConfiguration
         push!(faces, (value.is_bold, value.is_italic))
     elseif value isa AbstractVector

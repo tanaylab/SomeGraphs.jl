@@ -578,7 +578,7 @@ function write_json(io::IOBuffer, value::Union{Float32, Float64})::Nothing
 end
 
 # Write the JSON text of a value in a figure, by its concrete type. A type a figure doesn't hold is an error.
-function write_json_value(io::IOBuffer, @nospecialize(value))::Nothing
+Base.@nospecializeinfer function write_json_value(io::IOBuffer, @nospecialize(value))::Nothing
     if value isa String
         write_json(io, value)
     elseif value isa Float32
