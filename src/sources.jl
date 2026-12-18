@@ -34,6 +34,18 @@ may add a line to their hovers. A put reaches each leaf once, however many of it
 
 Some views are of one entry of a vector of structs: a series of bars, a line, a distribution, an annotation.
 [`add_series!`](@ref) and its siblings append such an entry, and return the index which the entry's accessors take.
+
+# The same arrays for the same data
+
+A put stores the arrays it is given as they are. So two graph objects built from the same arrays share them.
+[`reuse_placement!`](@ref) compares the data of two graph objects by identity (`===`), not by value. So a get should
+return the same array object for the same data, and a new one only when the data changed. Then building a graph
+object again after a change of looks only gives one which shares the old one's arrays.
+
+A graph object doesn't own its arrays. Changing an array in place isn't noticed, so write a new array instead.
+
+A copy copies the arrays, so the two graph objects don't share them. [`add_hovers!`](@ref) with a `title` makes a new
+array of the titled hovers.
 """
 module Sources
 
