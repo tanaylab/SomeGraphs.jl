@@ -1,0 +1,24 @@
+{
+    "inputs": {
+        "template": "{genes}_heatmap[_{entries}]",
+        "parameters": {
+            "genes": {
+                "templates": {
+                    "file_name": "listed_genes",
+                    "title": "{names}",
+                    "description": "{names:title}"
+                },
+                "parameters": {
+                    "names": {
+                        "names": ["Foxa2", "Eomes"],
+                        "counted": "genes"
+                    }
+                }
+            },
+            "entries": []
+        },
+        "purpose": "file_name",
+        "axis": "metacell"
+    },
+    "expected": "listed_genes_heatmap.metacells"
+}

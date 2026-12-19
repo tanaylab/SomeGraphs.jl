@@ -4,6 +4,7 @@ pages = [
     "index.md",
     "validations.md",
     "number_texts.md",
+    "templates.md",
     "common.md",
     "distributions.md",
     "scatters.md",

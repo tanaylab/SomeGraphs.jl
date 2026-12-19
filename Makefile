@@ -3,16 +3,18 @@ include deps/common.mk
 ci: vendored
 
 # The files of somegraphsts which the package vendors: its Julia schema, its export page with its scripts, and its page
-# templates. Also the files of the tests: the page and the script of the export page's reference test, and the page
-# fixture. Their font, Lato's regular face, isn't tracked in somegraphsts, so it isn't fetched. They come from the
-# somegraphsts commit which is the second word of the first line of vendored/SOURCE. Use
-# `make fetch_vendored SOMEGRAPHS_TS_COMMIT=<commit>` to fetch another commit, and `SOMEGRAPHS_TS=<clone>` to fetch from
-# another clone.
+# templates. Also the files of the tests: the page and the script of the export page's reference test, and the fixture
+# sets of the pages and of the template filler. Their font, Lato's regular face, isn't tracked in somegraphsts, so it
+# isn't fetched. They come from the somegraphsts commit which is the second word of the first line of vendored/SOURCE.
+# Use `make fetch_vendored SOMEGRAPHS_TS_COMMIT=<commit>` to fetch another commit, and `SOMEGRAPHS_TS=<clone>` to fetch
+# from another clone.
 SOMEGRAPHS_TS ?= ../somegraphsts
 SOMEGRAPHS_TS_COMMIT ?= $(shell sed -n '1s/^[^ ]* //p' vendored/SOURCE)
 VENDORED_EXPORT_FILES = somegraphs.iife.js somegraphs.export.html somegraphs.export.js
 VENDORED_PAGES_FILES = somegraphs.small.html somegraphs.standalone.html
 EXPORT_TEST_FILES = somegraphs.export_test.html somegraphs.export_test.js
+FIXTURE_SETS = pages template_filler
+FIXTURE_FILES = $(addsuffix /*, $(addprefix test/fixtures/, $(FIXTURE_SETS)))
 
 .PHONY: fetch_vendored
 fetch_vendored:
@@ -29,20 +31,22 @@ fetch_vendored:
 	for FILE in $(EXPORT_TEST_FILES); \
 	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/$$FILE" > test/export/$$FILE; \
 	done; \
-	rm -rf test/fixtures/pages; \
-	mkdir -p test/fixtures/pages; \
-	for FILE in $$(git -C $(SOMEGRAPHS_TS) ls-tree --name-only "$$COMMIT" scripts/test/pages/); \
-	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:$$FILE" > test/fixtures/pages/$$(basename $$FILE); \
+	for SET in $(FIXTURE_SETS); \
+	do rm -rf test/fixtures/$$SET; \
+	    mkdir -p test/fixtures/$$SET; \
+	    for FILE in $$(git -C $(SOMEGRAPHS_TS) ls-tree --name-only "$$COMMIT" scripts/test/$$SET/); \
+	    do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:$$FILE" > test/fixtures/$$SET/$$(basename $$FILE); \
+	    done; \
 	done; \
 	(echo "somegraphsts $$COMMIT"; sha256sum vendored/SomeGraphsSchema.jl vendored/export/* vendored/pages/* \
-	    $(addprefix test/export/, $(EXPORT_TEST_FILES)) test/fixtures/pages/*) > vendored/SOURCE
+	    $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)) > vendored/SOURCE
 
 # The check that the vendored files are the ones recorded in vendored/SOURCE.
 .PHONY: vendored
 vendored: deps/.did.vendored
 
 deps/.did.vendored: vendored/SOURCE vendored/SomeGraphsSchema.jl vendored/export/* vendored/pages/* \
-    $(addprefix test/export/, $(EXPORT_TEST_FILES)) test/fixtures/pages/*
+    $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)
 	@if ! tail -n +2 vendored/SOURCE | sha256sum --check --quiet; \
 	then \
 	    echo 'The vendored files differ from vendored/SOURCE (run `make fetch_vendored`).'; \

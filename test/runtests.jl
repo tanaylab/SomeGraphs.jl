@@ -323,6 +323,7 @@ mkpath("actual")
 
 include("validations.jl")
 include("number_texts.jl")
+include("templates.jl")
 include("common.jl")
 include("utilities.jl")
 include("export_driver.jl")

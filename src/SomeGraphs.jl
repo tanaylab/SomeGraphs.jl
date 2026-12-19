@@ -15,6 +15,9 @@ include("validations.jl")
 include("number_texts.jl")
 @reexport using .NumberTexts
 
+include("templates.jl")
+@reexport using .Templates
+
 include("common.jl")
 @reexport using .Common
 
