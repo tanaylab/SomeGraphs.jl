@@ -40,18 +40,7 @@ export validate_vector_length
 
 using Colors
 
-"""
-    Maybe{T} = Union{T, Nothing}
-
-The type to use when maybe there is a value, maybe there isn't. This is exactly as if writing the explicit `Union`
-with `Nothing` but is shorter and more readable. This is extremely common.
-
-!!! note
-
-    This is replicated from `TanayLabUtilities` to avoid making it a dependency. We do not export it but use it
-    extensively in the type signatures.
-"""
-const Maybe = Union{T, Nothing} where {T}
+import TanayLabUtilities.Maybe
 
 """
 A context (path of field names and/or indices) leading to a validated value. A string indicates access of a data member,
@@ -561,7 +550,7 @@ function validate_matrix_is_finite(
     matrix::Maybe{AbstractMatrix},
 )::Nothing
     if matrix isa AbstractMatrix{<:Real}
-        position = findfirst(!isfinite, matrix)
+        position = findfirst(!isfinite, matrix)  # NOJET
         if position !== nothing
             validate_in(context, field) do
                 return validate_in(context, position[1]) do

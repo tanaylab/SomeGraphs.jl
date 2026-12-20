@@ -253,7 +253,10 @@ end
 
 # Validate the value and density axes of a distribution(s) graph's `configuration`. The density axis can't be on a log
 # scale.
-function validate_distributions_axes(context::ValidationContext, configuration::AbstractGraphConfiguration)::Nothing
+function validate_distributions_axes(  # NOFLOSS
+    context::ValidationContext,
+    configuration::AbstractGraphConfiguration,
+)::Nothing
     validate_field(context, "value_axis", configuration.value_axis)
     validate_axis_fields(context, configuration, "value_axis")
 
@@ -627,7 +630,9 @@ function distributions_graph(;
     )
 end
 
-function graph_values_orientation(graph::Union{DistributionGraph, DistributionsGraph})::Maybe{ValuesOrientation}
+function graph_values_orientation(  # NOFLOSS
+    graph::Union{DistributionGraph, DistributionsGraph},
+)::Maybe{ValuesOrientation}
     return graph.configuration.distribution.values_orientation
 end
 
@@ -922,7 +927,7 @@ end
 
 # The (descending, normalized, percent) flags controlling the cumulative density axis, taken from the `distribution` and
 # `density_axis` configurations.
-function cumulative_density_flags(
+function cumulative_density_flags(  # NOFLOSS
     configuration::Union{DistributionGraphConfiguration, DistributionsGraphConfiguration},
 )::Tuple{Bool, Bool, Bool}
     return (
@@ -933,7 +938,7 @@ function cumulative_density_flags(
 end
 
 # The Plotly `histnorm` for a histogram's density axis: counts (`nothing`), fraction (`"probability"`) or percent.
-function histogram_density_histnorm(
+function histogram_density_histnorm(  # NOFLOSS
     configuration::Union{DistributionGraphConfiguration, DistributionsGraphConfiguration},
 )::Maybe{AbstractString}
     if configuration.distribution.style != HistogramDistribution
@@ -949,7 +954,7 @@ end
 
 # The widest range Plotly may pick for a histogram's density axis, for estimating its labels: up to the `n_values`
 # (the most values in one distribution), or up to 1 or 100 when the counts are fractions or percents.
-function histogram_density_labels_range(
+function histogram_density_labels_range(  # NOFLOSS
     configuration::Union{DistributionGraphConfiguration, DistributionsGraphConfiguration},
     n_values::Integer,
 )::Range
@@ -964,7 +969,7 @@ function histogram_density_labels_range(
 end
 
 # The trace of a distribution. Its `uid` is of the distribution, by its `distribution_index` (if any).
-function distribution_trace(;
+function distribution_trace(;  # NOFLOSS
     distribution_index::Maybe{Integer},
     values::AbstractVector{<:Real},
     hovers::Maybe{AbstractVector{<:AbstractString}},
@@ -1143,7 +1148,7 @@ function distribution_trace(;
     end
 end
 
-function distribution_layout(;
+function distribution_layout(;  # NOFLOSS
     graph::Union{DistributionGraph, DistributionsGraph},
     implicit_values_range::MaybeRange,
     legend_labels::AbstractVector{<:AbstractString},

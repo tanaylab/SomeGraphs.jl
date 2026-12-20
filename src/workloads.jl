@@ -37,7 +37,7 @@ const SAMPLES = Float32.(collect(1:20))
 # Read each field of each part of the `graph` (its data and its configuration) through a dynamic call, as Python reads
 # them. Inside this package `getproperty` is always inlined, so without this only its inferred code is cached, and a
 # package above this one can't add native code to it. Then a session would compile it again at Python's first read.
-function read_graph_fields(graph::Graph)::Nothing
+Base.@nospecializeinfer function read_graph_fields(@nospecialize(graph::Graph))::Nothing
     Core.invokelatest(visit_graph_parts, read_part_fields, graph, Base.IdSet())
     return nothing
 end
@@ -317,16 +317,17 @@ const GRAPHS = Dict{String, Function}(
 )
 
 # The formats a user shows a graph in, by name: plain and scripted JSON (an interactive figure), a small and a
-# standalone HTML page, the page message which an image sends to the export page, and its fields as Python reads them
-# (see `read_graph_fields`). Drawing the image itself is Chrome's work, so the workload doesn't start Chrome.
+# standalone HTML page, and its fields as Python reads them (see `read_graph_fields`).
 const FORMATS = Pair{String, Function}[
     "json" => graph -> Core.invokelatest(graph_to_json, graph),
     "scripted_json" => graph -> Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure),
     "html" => graph -> Core.invokelatest(graph_to_html, graph),
     "standalone_html" => graph -> Core.invokelatest(graph_to_html, graph; standalone = true),
-    "wire" => graph -> Core.invokelatest(page_message, graph),
     "fields" => read_graph_fields,
 ]
+
+# The formats of a graph whose parts are of the same types as those of another graph's, so its fields add nothing.
+const FORMATS_BUT_FIELDS = ["json", "scripted_json", "html", "standalone_html"]
 
 # The cases which show the graph named `graph_name` in each of the formats named `format_names` (by default, all).
 function shown_cases(  # NOT COMPILED
@@ -344,14 +345,17 @@ end
 # add a graph to `GRAPHS` and its cases here.
 const WORKLOAD_CASES = vcat(
     shown_cases("points"),
+    # The page message which an image sends to the export page. Drawing the image itself is Chrome's work, so the
+    # workload doesn't start Chrome. The `html` of each graph builds the same message, so one graph covers the rest.
+    [WorkloadCase("points.wire", "points", graph -> Core.invokelatest(page_message, graph))],
     shown_cases("sized_points", ["json"]),
     # The first layout of a sized graph differs from later ones, which already know the sizes of an earlier one.
     [WorkloadCase("sized_points.second_json", "sized_points", graph -> Core.invokelatest(graph_to_json, graph))],
-    shown_cases("labeled_points"),
+    shown_cases("labeled_points", FORMATS_BUT_FIELDS),
     shown_cases("heatmap"),
     [WorkloadCase("heatmap.cell_sizes", "heatmap", convert_heatmap_sizes)],
-    shown_cases("restyled_heatmap"),
-    shown_cases("reclustered_heatmap"),
+    shown_cases("restyled_heatmap", FORMATS_BUT_FIELDS),
+    shown_cases("reclustered_heatmap", FORMATS_BUT_FIELDS),
     shown_cases("masked_heatmap", ["json", "scripted_json"]),
     shown_cases("named_groups_heatmap", ["json"]),
     shown_cases("numbered_groups_heatmap", ["json"]),

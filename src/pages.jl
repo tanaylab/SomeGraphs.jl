@@ -40,8 +40,8 @@ const JSON_ESCAPES = Dict{Char, String}(
     '\t' => "\\t",
 )
 
-function Common.graph_to_html(
-    graph::Graph;
+Base.@nospecializeinfer function Common.graph_to_html(
+    @nospecialize(graph::Graph);
     standalone::Bool = false,
     base_path::Maybe{AbstractString} = nothing,
 )::String

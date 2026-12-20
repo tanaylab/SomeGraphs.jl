@@ -33,9 +33,11 @@ Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 Slanter = "1cad5224-2ad1-4081-af24-4feffd23c4f4"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+TanayLabUtilities = "2fad9582-3092-42c8-a7a2-4a8f52ca25c8"
 
 [sources]
 Slanter = {path = "../Slanter.jl"}
+TanayLabUtilities = {path = "../TanayLabUtilities.jl"}
 
 [compat]
 Base64 = "1.11.0"
@@ -56,4 +58,5 @@ Reexport = "1"
 SHA = "0.7.0"
 Slanter = "0.1.0"
 SparseArrays = "1.12.0"
+TanayLabUtilities = "0.1.0"
 julia = "1.12"

@@ -18,6 +18,15 @@ nested_test("common") do
         @test exact_range.maximum === 0.5f0
     end
 
+    # A function is compiled once for all the kinds of graphs, of configurations and of configuration halves.
+    nested_test("unspecialized_types") do
+        @test is_unspecialized_type(Graph)
+        @test is_unspecialized_type(HeatmapGraph)
+        @test is_unspecialized_type(HeatmapGraphConfiguration)
+        @test is_unspecialized_type(AxisConfigurationFields)
+        @test !is_unspecialized_type(Range)
+    end
+
     # The copy has the same data values, and any field of it can be set without changing the original.
     nested_test("clone_sharing_data") do
         mask = [true, false, true]

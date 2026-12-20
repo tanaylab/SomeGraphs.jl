@@ -2301,7 +2301,7 @@ function Common.visit_graph_parts(visitor::Function, part::LinesGraphConfigurati
     return nothing
 end
 
-function Validations.validate(
+function Validations.validate(  # NOFLOSS
     context::ValidationContext,
     configuration::Union{LineGraphConfiguration, LinesGraphConfiguration},
 )::Nothing
@@ -2512,7 +2512,7 @@ function lines_graph(;
     )
 end
 
-function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing
+function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing  # NOFLOSS
     if graph isa LineGraph
         validate_values(
             ValidationContext(["graph.data.x.vector"]),
@@ -3070,7 +3070,9 @@ function push_line_trace!(;
 end
 
 # The titles of the X and Y axes given in the graph data.
-function data_axes_titles(graph::Union{PointsGraph, LineGraph})::Tuple{Maybe{AbstractString}, Maybe{AbstractString}}
+function data_axes_titles(  # NOFLOSS
+    graph::Union{PointsGraph, LineGraph},
+)::Tuple{Maybe{AbstractString}, Maybe{AbstractString}}
     return (graph.data.x.title, graph.data.y.title)
 end
 
@@ -3083,7 +3085,7 @@ function data_axes_titles(graph::LinesGraph)::Tuple{Maybe{AbstractString}, Maybe
     )
 end
 
-function scatters_layout(;
+function scatters_layout(;  # NOFLOSS
     graph::Union{PointsGraph, LineGraph, LinesGraph},
     scaled_xs_range::Range,
     scaled_ys_range::Range,
@@ -3182,7 +3184,7 @@ end
 
 # The (scaled) ranges which the x and y axes of a scatter graph show. The line of an axis at a `ZeroPosition` is at the
 # other axis' 0, so that axis shows it if it can.
-function shown_ranges(
+function shown_ranges(  # NOFLOSS
     configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
     scaled_xs_range::Range,
     scaled_ys_range::Range,
@@ -3201,7 +3203,7 @@ end
 # have the same pixels per unit (see `set_layout_same_scale!`). A free axis grows around its middle, or away from its
 # only given bound. An axis with an explicit range keeps it, but Plotly shrinks the plot area along it toward its high
 # end. Within the whole plot area, this is the same as a range which grows below its minimum.
-function same_scale_shown_ranges(
+function same_scale_shown_ranges(  # NOFLOSS
     configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
     shown_xs_range::Range,
     shown_ys_range::Range;
@@ -3236,7 +3238,7 @@ function same_scale_shown_range(axis_configuration::AxisConfiguration, shown_ran
 end
 
 # Make one unit the same length on both axes (see `same_scale`), by Plotly's scale constraints on the `layout` axes.
-function set_layout_same_scale!(
+function set_layout_same_scale!(  # NOFLOSS
     layout::Layout,
     configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration},
     scaled_xs_range::Range,
@@ -3285,7 +3287,7 @@ end
 # in a static figure (the `kind`), which is drawn at its final size. Without a known size, Plotly shrinks the plot area
 # itself when it draws the figure. This must be called after the side panel is placed. In a scatter graph, only the
 # side panel is anchored at the plot's right edge.
-function fit_same_scale_domains!(
+function fit_same_scale_domains!(  # NOFLOSS
     layout::Layout,
     configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration};
     plot_size::GenericSize{Float32},
@@ -3357,7 +3359,7 @@ end
 
 # The data of a scatter graph is drawn in the part of its `data` area which its axes' domains hold in its final
 # `layout`. This is all of it, unless `fit_same_scale_domains!` shrank them.
-function used_data_rectangle(
+function used_data_rectangle(  # NOFLOSS
     ::Union{PointsGraph, LineGraph, LinesGraph},
     layout::Layout,
     data::PixelRectangle,
@@ -3375,7 +3377,7 @@ end
 # The least net data area of a scatter graph. With the `same_scale` and explicit ranges on both axes, the data is drawn
 # in the part of the data area whose sides have the ratio of the axes' spans (see `fit_same_scale_domains!`). Then one
 # side of the configured `minimal_net_data_size` grows, so that both sides of this part are at least as large.
-function least_net_data_size(graph::Union{PointsGraph, LineGraph, LinesGraph})::PixelSize
+function least_net_data_size(graph::Union{PointsGraph, LineGraph, LinesGraph})::PixelSize  # NOFLOSS
     configuration = graph.configuration
     minimal_net_data_size = configuration.figure.minimal_net_data_size
     x_scale = configuration.x_axis.scale

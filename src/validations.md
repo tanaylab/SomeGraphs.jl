@@ -2,7 +2,6 @@
 
 ```@docs
 SomeGraphs.Validations
-SomeGraphs.Validations.Maybe
 SomeGraphs.Validations.Validated
 SomeGraphs.Validations.ValidationContext
 SomeGraphs.Validations.location

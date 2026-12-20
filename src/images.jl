@@ -18,7 +18,10 @@ import ..SomeGraphsSchema
 # The formats of the images which the export page draws.
 const IMAGE_FORMATS = ("svg", "png", "pdf")
 
-function Common.graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
+Base.@nospecializeinfer function Common.graph_to_image(
+    @nospecialize(graph::Graph),
+    format::AbstractString,
+)::Vector{UInt8}
     if !(format in IMAGE_FORMATS)
         throw(ArgumentError("an image format which isn't svg, png or pdf: $(format)"))
     end
@@ -36,7 +39,7 @@ end
 
 # The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and
 # its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
-function page_message(graph::Graph)::String
+Base.@nospecializeinfer function page_message(@nospecialize(graph::Graph))::String
     message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
     return page_message(message, buffers)
 end

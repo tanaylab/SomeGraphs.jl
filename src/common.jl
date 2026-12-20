@@ -102,6 +102,7 @@ using ColorVectorSpace
 
 import Clustering.Hclust
 import JSON
+import TanayLabUtilities
 
 import ..Validations.Maybe
 
@@ -121,6 +122,12 @@ multiple similar graphs. In some cases (e.g., colors) you can specify a default 
 specific entities in the data.
 """
 abstract type AbstractGraphConfiguration <: Validated end
+
+# A function is compiled once for all the kinds of configurations. It reads their fields by name, or reaches the work of
+# each kind by a dynamic dispatch.
+function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AbstractGraphConfiguration})::Bool
+    return true
+end
 
 """
 Some data of a [`Graph`](@ref) specifies what to display the data while being (as much as possible) independent of how
@@ -161,51 +168,57 @@ will return the sizes of its figure in pixels, including the smallest figure it 
     configuration::C = C()
 end
 
-function Base.show(io::IO, graph::Graph)::Nothing
+# A function is compiled once for all the kinds of graphs. The work of each kind is reached by a dynamic dispatch.
+function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:Graph})::Bool
+    return true
+end
+
+Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::Graph))::Nothing
     print(io, "$(typeof(graph)) (use .fig to show the graph)")
     return nothing
 end
 
 # A property is computed by the method of `graph_property` for its name. The name is a constant at almost every call,
-# so it is propagated, and the method is chosen at compile time (e.g. `graph.data` is just the field).
-Base.@constprop :aggressive function Base.getproperty(graph::Graph, property::Symbol)
+# so it is propagated, and the method is chosen at compile time (e.g. `graph.data` is just the field). It specializes on
+# the graph, so reading a field infers the field's type.
+Base.@constprop :aggressive function Base.getproperty(graph::Graph, property::Symbol)  # NOFLOSS
     return graph_property(graph, Val(property))
 end
 
-function graph_property(graph::Graph, ::Val{:fig})::PlotlyFigure
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:fig})::PlotlyFigure
     return graph_to_figure(graph)
 end
 
-function graph_property(graph::Graph, ::Val{:json})::AbstractString
-    return graph_to_json(graph)
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:json})::AbstractString
+    return graph_to_json(graph)  # NOFLOSS
 end
 
-function graph_property(graph::Graph, ::Val{:scripted_json})::AbstractString
-    return graph_to_json(graph; kind = ScriptedFigure)
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:scripted_json})::AbstractString
+    return graph_to_json(graph; kind = ScriptedFigure)  # NOFLOSS
 end
 
-function graph_property(graph::Graph, ::Val{:html})::String
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:html})::String
     return graph_to_html(graph)
 end
 
-function graph_property(graph::Graph, ::Val{:standalone_html})::String
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:standalone_html})::String
     return graph_to_html(graph; standalone = true)
 end
 
-function graph_property(graph::Graph, ::Val{:svg})::AbstractString
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:svg})::AbstractString
     return String(graph_to_image(graph, "svg"))
 end
 
-function graph_property(graph::Graph, ::Val{:png})::Vector{UInt8}
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:png})::Vector{UInt8}
     return graph_to_image(graph, "png")
 end
 
-# Any other property is a field, of whatever type it has.
-function graph_property(graph::Graph, ::Val{name}) where {name}
+# Any other property is a field, of whatever type it has. It specializes on the graph, so it infers the field's type.
+function graph_property(graph::Graph, ::Val{name}) where {name}  # NOFLOSS
     return getfield(graph, name)
 end
 
-function Validations.validate(context::ValidationContext, graph::Graph)::Nothing
+function Validations.validate(context::ValidationContext, graph::Graph)::Nothing  # NOFLOSS
     validate_field(context, "data", graph.data)
     validate_field(context, "configuration", graph.configuration)
     validate_graph(graph)
@@ -219,7 +232,7 @@ Validate that the combination of data and configuration in a graph is valid, aft
 isn't invoked manually, instead it is called by the overall `validate` of the graph. It is provided (with a default
 empty implementation) to allow for type-specific validations.
 """
-function validate_graph(::Graph)::Maybe{AbstractString}  # NOT COMPILED
+function validate_graph(::Graph)::Maybe{AbstractString}  # NOT COMPILED # NOFLOSS
     return nothing
 end
 
@@ -244,13 +257,18 @@ Call the `visitor` on the `container`, then walk the parts held in its fields (s
 field holding a struct of this package, or a vector of them. Any other field (a number, a string, an enum, a vector of
 numbers, ...) holds no parts.
 """
-function visit_graph_fields(visitor::Function, container::Any, visited::Base.IdSet)::Nothing
-    if !is_graph_part_visited(container, visited)
+Base.@nospecializeinfer function visit_graph_fields(
+    visitor::Function,
+    @nospecialize(container::Any),
+    visited::Base.IdSet,
+)::Nothing
+    # `is_graph_part_visited` specializes on the container, so the workload compiles its check for each kind of part.
+    if !is_graph_part_visited(container, visited)  # NOFLOSS
         visitor(container)
         for name in fieldnames(typeof(container))
             value = getfield(container, name)
             if is_graph_part(value)
-                visit_graph_parts(visitor, value, visited)  # NOJET
+                visit_graph_parts(visitor, value, visited)
             elseif value isa AbstractVector && is_graph_part_type(eltype(value))
                 for item in value
                     visit_graph_parts(visitor, item, visited)
@@ -273,7 +291,11 @@ function visit_graph_leaf(visitor::Function, leaf::Any, visited::Base.IdSet)::No
     return nothing
 end
 
-function visit_graph_parts(visitor::Function, part::Graph, visited::Base.IdSet)::Nothing
+Base.@nospecializeinfer function visit_graph_parts(
+    visitor::Function,
+    @nospecialize(part::Graph),
+    visited::Base.IdSet,
+)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
 end
@@ -305,7 +327,11 @@ Save the graph to a file. Unlike the Plotly `savefig` function, this function wi
 `.html` file is the page [`graph_to_html`](@ref) gives, which includes plotly.js if `standalone`. The downloads of the
 page are named by the file's name, without its `.html` (or `.standalone.html`, for a standalone page).
 """
-function save_graph(graph::Graph, output_file::AbstractString; standalone::Bool = false)::Nothing
+Base.@nospecializeinfer function save_graph(
+    @nospecialize(graph::Graph),
+    output_file::AbstractString;
+    standalone::Bool = false,
+)::Nothing
     if endswith(output_file, ".html")
         suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
         base_path = output_file[1:(end - length(suffix))]
@@ -447,7 +473,7 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
     Plotly ignores the graph's figure `size` when rendering the figure, so whoever displays this JSON is
     responsible for applying them (they are also included in the JSON `layout`).
 """
-function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
+function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString  # NOFLOSS
     return figure_json(graph_to_figure(graph; kind))
 end
 
@@ -622,7 +648,9 @@ Return a new graph with the axes flipped (X <-> Y for scatter/line graphs, rows 
 returned graph shares storage of arrays and configuration objects from the original graph where possible. Matrices are
 transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
 """
-function flip_axes(::Graph)::Graph end  # NOJET
+Base.@nospecializeinfer function flip_axes(  # NOT COMPILED
+    @nospecialize(_graph::Graph),  # NOLINT
+)::Graph end  # NOJET
 
 """
     flip_axes!(graph::Graph)::Graph
@@ -630,7 +658,9 @@ function flip_axes(::Graph)::Graph end  # NOJET
 Flip the axes of the given graph in-place (X <-> Y for scatter/line graphs, rows <-> columns for heatmap graphs) and
 return it. Matrices are transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
 """
-function flip_axes!(::Graph)::Graph end  # NOJET
+Base.@nospecializeinfer function flip_axes!(  # NOT COMPILED
+    @nospecialize(_graph::Graph),  # NOLINT
+)::Graph end  # NOJET
 
 """
     clone_sharing_data(graph::Graph)::Graph
@@ -641,11 +671,10 @@ place changes both graphs. Since the copy has the same data values,
 [`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) can reuse the placement of a heatmap for it after
 changing only how it looks.
 """
-function clone_sharing_data(
-    graph::Graph{D, C},
-)::Graph{D, C} where {D <: AbstractGraphData, C <: AbstractGraphConfiguration}
+Base.@nospecializeinfer function clone_sharing_data(@nospecialize(graph::Graph))::Graph
     shared_values = IdDict{Any, Any}()
-    share_data_values!(shared_values, graph.data)
+    # Reading a field specializes on the graph (see `getproperty`).
+    share_data_values!(shared_values, graph.data)  # NOFLOSS
     return Base.deepcopy_internal(graph, shared_values)
 end
 
@@ -968,11 +997,12 @@ function visit_graph_parts(visitor::Function, part::FigureConfiguration, visited
     return nothing
 end
 
-function graph_property(graph::Graph, ::Val{:sizes})::GraphSizes
-    if graph.configuration.figure.final_sizes === nothing
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:sizes})::GraphSizes
+    # Reading a field specializes on the graph (see `getproperty`).
+    if graph.configuration.figure.final_sizes === nothing  # NOFLOSS
         graph_to_figure(graph)
     end
-    final_sizes = graph.configuration.figure.final_sizes
+    final_sizes = graph.configuration.figure.final_sizes  # NOFLOSS
     @assert final_sizes !== nothing
     return final_sizes
 end
@@ -2173,7 +2203,10 @@ const NOT_POSITIONED_REASON = "for an axis which isn't positioned"
 
 # The facts of the axis at the `axis_field` of a graph's `configuration`. Every fact holds unless the kind of graph says
 # otherwise.
-function axis_facts(::AbstractGraphConfiguration, ::Symbol)::AxisFacts
+Base.@nospecializeinfer function axis_facts(
+    @nospecialize(_configuration::AbstractGraphConfiguration),  # NOLINT
+    ::Symbol,
+)::AxisFacts
     return AxisFacts()
 end
 
@@ -2194,7 +2227,7 @@ end
 const AXIS_FIELD_PATHS = leaf_field_paths(AxisConfiguration)
 
 # The value of the field at the dotted `path` in a `value`.
-function field_value(value::Any, path::AbstractString)::Any
+Base.@nospecializeinfer function field_value(@nospecialize(value::Any), path::AbstractString)::Any
     for field in split(path, ".")
         value = getfield(value, Symbol(field))
     end
@@ -2224,7 +2257,10 @@ end
 Whether the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of a graph's `configuration` is specified.
 That is, whether it differs from the same field of the default configuration of the same kind of graph.
 """
-function is_specified_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+Base.@nospecializeinfer function is_specified_field(
+    @nospecialize(configuration::AbstractGraphConfiguration),
+    path::AbstractString,
+)::Bool
     return !are_equal_field_values(field_value(configuration, path), field_value(typeof(configuration)(), path))
 end
 
@@ -2241,13 +2277,19 @@ whether it is positioned. The `scale` fields are relevant for a numeric axis. So
 `ticks_angle` and the `ticks_font`, and the `scale.ticks_digits` of a numeric axis. The `position` and `position_value`
 are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a title.
 """
-function is_relevant_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+Base.@nospecializeinfer function is_relevant_field(
+    @nospecialize(configuration::AbstractGraphConfiguration),
+    path::AbstractString,
+)::Bool
     return irrelevant_field_reason(configuration, path) === nothing
 end
 
 # Why the graph doesn't draw the field at the `path` of its `configuration` (see `is_relevant_field`), or `nothing` if
 # it does.
-function irrelevant_field_reason(configuration::AbstractGraphConfiguration, path::AbstractString)::Maybe{String}
+Base.@nospecializeinfer function irrelevant_field_reason(
+    @nospecialize(configuration::AbstractGraphConfiguration),
+    path::AbstractString,
+)::Maybe{String}
     parts = split(path, "."; limit = 2)
     axis_field = Symbol(parts[1])
     if length(parts) < 2 ||
@@ -2287,7 +2329,7 @@ end
 
 # Validate that each specified field of the axis at the `axis_field` of a graph's `configuration` is relevant (see
 # `is_relevant_field`), in the order of the fields. This is done after the rules of the axis's values.
-function validate_axis_fields(
+function validate_axis_fields(  # NOFLOSS
     context::ValidationContext,
     configuration::AbstractGraphConfiguration,
     axis_field::AbstractString,
@@ -2631,7 +2673,7 @@ function Validations.validate(
                     ),
                 )
             end
-        end  # NOJET
+        end
 
         validate_vector_entries(context, "palette", palette) do _, (_, color)
             validate_in(context, "color") do

@@ -152,7 +152,7 @@ end
 
 # Validate the axes of a bars graph's `configuration` (a `BarsGraphConfiguration` or a `SeriesBarsGraphConfiguration`).
 # The bar axis shows the names of the bars, so it can't be at a value.
-function validate_bars_axes(context::ValidationContext, configuration::AbstractGraphConfiguration)::Nothing
+function validate_bars_axes(context::ValidationContext, configuration::AbstractGraphConfiguration)::Nothing  # NOFLOSS
     validate_field(context, "value_axis", configuration.value_axis)
     validate_axis_fields(context, configuration, "value_axis")
 
@@ -719,7 +719,7 @@ function series_bars_graph(;
     )
 end
 
-function graph_values_orientation(graph::Union{BarsGraph, SeriesBarsGraph})::Maybe{ValuesOrientation}
+function graph_values_orientation(graph::Union{BarsGraph, SeriesBarsGraph})::Maybe{ValuesOrientation}  # NOFLOSS
     return graph.configuration.values_orientation
 end
 
@@ -992,7 +992,7 @@ const TICK_LABEL_CLEARANCE = 2
 # `tick_labels_reach_before_start`). Both reaches and the clearance must fit between the label's annotation and the
 # data. A slanted label is parallel to the tick labels, so it may also sit beside them (see
 # `slanted_tick_labels_overlap_shifts`). This is 0 without annotations, or when the graph is mirrored.
-function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int
+function annotations_extra_gap(graph::Union{BarsGraph, SeriesBarsGraph})::Int  # NOFLOSS
     annotations_data = displayed_annotations(graph.data.annotations, graph.data.annotations_order)
     if isempty(annotations_data) || (graph isa SeriesBarsGraph && graph.configuration.mirrored)
         return 0
@@ -1098,7 +1098,7 @@ end
 
 # The pixels of the gaps between the bars of a `graph`, along the bar axis. Plotly puts half a gap on each side of each
 # position.
-function bars_gaps(graph::Union{BarsGraph, SeriesBarsGraph})::PixelsSpent
+function bars_gaps(graph::Union{BarsGraph, SeriesBarsGraph})::PixelsSpent  # NOFLOSS
     gap = graph.configuration.bars.gap
     n_positions = n_bar_positions(graph)
     if gap == 0 || n_positions == 0
@@ -1659,7 +1659,7 @@ function data_value_axis_title(graph::SeriesBarsGraph)::Maybe{AbstractString}
     return series_value_axis_title(graph)
 end
 
-function bars_layout(;
+function bars_layout(;  # NOFLOSS
     graph::Union{BarsGraph, SeriesBarsGraph},
     has_tick_names::Bool,
     series_legend_labels::AbstractVector{<:AbstractString},

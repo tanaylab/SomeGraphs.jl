@@ -151,6 +151,7 @@ using ..Scatters
 using ..Validations
 
 import Clustering.Hclust
+import TanayLabUtilities
 import ..Common.hover_line_entries
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
@@ -309,6 +310,11 @@ has a `scale::ScaleConfiguration` (and the colors or sizes configuration it is t
 """
 abstract type AbstractConfigurationFields end
 
+# A function is compiled once for all the kinds of configuration halves. Only no-op methods take one directly.
+function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AbstractConfigurationFields})::Bool
+    return true
+end
+
 """
     struct AxisConfigurationFields <: AbstractConfigurationFields
         axis::AxisConfiguration
@@ -388,12 +394,13 @@ struct MatrixConfigurationFields <: AbstractConfigurationFields
 end
 
 # The `scale` is the one in the `colors`, so the `colors` are all that is visited.
-function visit_graph_parts(
+Base.@nospecializeinfer function visit_graph_parts(
     visitor::Function,
-    part::Union{ColorsConfigurationFields, MatrixConfigurationFields},
+    @nospecialize(part::Union{ColorsConfigurationFields, MatrixConfigurationFields}),
     visited::Base.IdSet,
 )::Nothing
-    if !is_graph_part_visited(part, visited)
+    # `is_graph_part_visited` specializes on the part, so the workload compiles its check for each kind of part.
+    if !is_graph_part_visited(part, visited)  # NOFLOSS
         visitor(part)
         visit_graph_parts(visitor, part.colors, visited)
     end
@@ -1005,7 +1012,10 @@ end
 A put uses [`visit_data_sinks`](@ref) or [`visit_configuration_sinks`](@ref) instead. These call the `visitor`
 only on the leaves of their half.
 """
-function visit_graph_parts(visitor::Function, target::Union{Sinks, Graph})::Nothing
+Base.@nospecializeinfer function visit_graph_parts(
+    visitor::Function,
+    @nospecialize(target::Union{Sinks, Graph}),
+)::Nothing
     visited = Base.IdSet{Any}()
     for part in sinks_collection(target)
         visit_graph_parts(visitor, part, visited)
@@ -1025,7 +1035,7 @@ A struct is visited once however many sinks reach it. All the roles of an axis s
 A matrix is walked into its entries only. Its row and column entities belong to their axes and are sized by one axis
 each, so a value per matrix entry can't be written to them; they are reached by naming them directly.
 """
-function visit_data_sinks(visitor::Function, sinks::Sinks)::Nothing
+Base.@nospecializeinfer function visit_data_sinks(visitor::Function, @nospecialize(sinks::Sinks))::Nothing
     visit_sinks_leaves(visitor, DataLeaf, sinks)
     return nothing
 end
@@ -1035,14 +1045,18 @@ end
 
 Call the `visitor` on each configuration struct the `sinks` reach. The mirror of [`visit_data_sinks`](@ref).
 """
-function visit_configuration_sinks(visitor::Function, sinks::Sinks)::Nothing
+Base.@nospecializeinfer function visit_configuration_sinks(visitor::Function, @nospecialize(sinks::Sinks))::Nothing
     visit_sinks_leaves(visitor, ConfigurationLeaf, sinks)
     return nothing
 end
 
 # Call the `visitor` on each struct of the `Leaf` type which the `sinks` reach. The type is static, so that the
 # `visitor` is seen to be called only with the leaves it handles.
-function visit_sinks_leaves(visitor::Function, ::Type{Leaf}, sinks::Sinks)::Nothing where {Leaf}
+Base.@nospecializeinfer function visit_sinks_leaves(
+    visitor::Function,
+    ::Type{Leaf},
+    @nospecialize(sinks::Sinks),
+)::Nothing where {Leaf}
     visit_graph_parts(sinks) do part
         if part isa Leaf
             visitor(part)
@@ -1090,8 +1104,8 @@ value is shown with 3 significant digits, and any other value as is. Nothing is 
 because how to show a value depends on what it is. The configuration put of each kind of values says that. That put
 should match the `hover_format` (e.g., a percent axis and a percent hover).
 """
-function put_vector_data!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function put_vector_data!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{HoverFormat} = nothing,
@@ -1155,8 +1169,8 @@ end
 Name the entities of the `sinks` after the `name_per_entry`. Where the graph has room to label the entities, these
 become their tick labels. They are also the first line of the hover of each entity.
 """
-function put_vector_names_data!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function put_vector_names_data!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     name_per_entry::AbstractVector{<:AbstractString},
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1187,8 +1201,8 @@ This lets a fill get the data of the entities which were already named, without 
 
 Entities with no names don't count. If the `sinks` reach several entities with different names, this is an error.
 """
-function get_vector_names_data(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function get_vector_names_data(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
 )::Maybe{AbstractVector{<:AbstractString}}
     name_per_entry_per_leaf = Maybe{AbstractVector{<:AbstractString}}[]
     visit_data_sinks(sinks) do sink
@@ -1234,8 +1248,8 @@ end
 Hide the entities of the `sinks` which are not shown by the `is_shown_per_entry` mask. Hidden entities are still part
 of the data, so they take part in whatever is computed from it, unless the relevant configuration says otherwise.
 """
-function put_vector_mask_data!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function put_vector_mask_data!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     is_shown_per_entry::Union{AbstractVector{Bool}, BitVector},
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1273,8 +1287,8 @@ end
 Give the entities of the `sinks` the `order` (a permutation of their indices). What the order means depends on the
 graph; for a heatmap side, see `HeatmapSideConfiguration`.
 """
-function put_vector_order_data!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function put_vector_order_data!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     order::AbstractVector{<:Integer},
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1312,8 +1326,8 @@ matrix twin of [`put_vector_data!`](@ref), including the `hover_format`.
 The row and the column entities are not written here. They belong to their sides and are sized by one side each, so
 they are named separately; see [`put_matrix_names_data!`](@ref).
 """
-function put_matrix_data!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function put_matrix_data!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     value_per_row_per_column::AbstractMatrix{<:Real};
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{HoverFormat} = nothing,
@@ -1398,8 +1412,8 @@ function put_matrix_names_data!(
 end
 
 # A configuration has no rows or columns to name, and the entries or cells of a matrix hold no entities of either.
-function put_matrix_names_data!(
-    ::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf},
+Base.@nospecializeinfer function put_matrix_names_data!(
+    @nospecialize(_sink::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf}),  # NOLINT
     ::AbstractVector{<:AbstractString},
     ::AbstractVector{<:AbstractString},
 )::Nothing
@@ -1449,8 +1463,8 @@ function get_matrix_names_data(
 end
 
 # A configuration has no rows or columns, and the entries or cells of a matrix hold no names of either.
-function get_matrix_names_data(
-    ::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf},
+Base.@nospecializeinfer function get_matrix_names_data(
+    @nospecialize(_sink::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf}),  # NOLINT
 )::Tuple{Nothing, Nothing}
     return (nothing, nothing)
 end
@@ -1466,8 +1480,8 @@ end
 Give the arrangement of the `sinks` (that is, of the sides of a heatmap among them) the `hclust` tree of its entries.
 The twin of [`put_vector_order_data!`](@ref) for the tree.
 """
-function put_vector_tree_data!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function put_vector_tree_data!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     hclust::Maybe{Hclust},
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1497,12 +1511,12 @@ end
 
 Fill the entities of the `sinks` with a copy of the names, hovers, mask and order of the entities of the `source`.
 """
-function fill_entities!(sinks::VectorDataSinks, side::HeatmapSide)::Nothing
+Base.@nospecializeinfer function fill_entities!(@nospecialize(sinks::VectorDataSinks), side::HeatmapSide)::Nothing
     return fill_entities!(sinks, side_data(side).entities)
 end
 
-function fill_entities!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function fill_entities!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     source::VectorEntitiesData,
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1544,12 +1558,12 @@ end
 Fill the arrangement of the `sinks` (that is, of the sides of a heatmap among them) with the tree, and a copy of the
 groups, subgroups, `order_by` values and `arrange_by` matrix, of the arrangement of the `source`.
 """
-function fill_arrangement!(sinks::VectorDataSinks, side::HeatmapSide)::Nothing
+Base.@nospecializeinfer function fill_arrangement!(@nospecialize(sinks::VectorDataSinks), side::HeatmapSide)::Nothing
     return fill_arrangement!(sinks, side_data(side).arrangement)
 end
 
-function fill_arrangement!(
-    sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector},
+Base.@nospecializeinfer function fill_arrangement!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
     source::ArrangementData,
 )::Nothing
     visit_data_sinks(sinks) do sink
@@ -1684,7 +1698,9 @@ function copy_or_nothing(values::Maybe{AbstractArray})::Maybe{AbstractArray}
 end
 
 # The sides of a heatmap among the `sinks`, whose placement is recomputed from their data on next use.
-function reset_sides_placement!(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector})::Nothing
+Base.@nospecializeinfer function reset_sides_placement!(
+    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
+)::Nothing
     for sink in (sinks isa Union{Tuple, AbstractVector} ? sinks : (sinks,))
         if sink isa HeatmapSide
             reset_side_placement!(sink)
@@ -1703,7 +1719,7 @@ function sinks_collection(sinks::Union{Tuple, AbstractVector})::Union{Tuple, Abs
     return sinks
 end
 
-function sinks_collection(sink::Union{AnySink, Graph})::Tuple
+Base.@nospecializeinfer function sinks_collection(@nospecialize(sink::Union{AnySink, Graph}))::Tuple
     return (sink,)
 end
 

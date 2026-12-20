@@ -573,7 +573,7 @@ plot's area. So the content doesn't depend on the figure's size, and neither do 
     title_band::Float32 = 0
 end
 
-function SidesContent(graph::Graph; plot_size::GenericSize{Float32})::SidesContent
+function SidesContent(graph::Graph; plot_size::GenericSize{Float32})::SidesContent  # NOFLOSS
     least_plot_size = least_plot_pixel_size(graph)
     return SidesContent(;
         least_plot_size = GenericSize{Float32}(; width = least_plot_size.width, height = least_plot_size.height),
@@ -889,7 +889,7 @@ function set_layout_axis!(
         elseif is_reversed
             [range.maximum, range.minimum]
         else
-            [range.minimum, range.maximum]
+            [range.minimum, range.maximum]  # NOJET
         end,
         :showgrid => axis_configuration.show_grid,
         :gridcolor => axis_configuration.show_grid ? axis_configuration.grid_color : nothing,
@@ -2469,30 +2469,30 @@ const PixelsSpent = GenericSize{Vector{Pair{String, Int}}}
 
 # The pixels which a graph spends beside its data area along each screen axis, on annotations and dendograms. This
 # doesn't depend on the plot's size. A graph spends nothing by default.
-function data_overheads(::Graph)::PixelsSpent
+function data_overheads(::Graph)::PixelsSpent  # NOFLOSS
     return PixelsSpent(Pair{String, Int}[], Pair{String, Int}[])
 end
 
 # The pixels of the gaps within the data area of a graph along each screen axis, between groups of entries or between
 # sub-graphs. This doesn't depend on the plot's size. A graph has no gaps by default.
-function data_gaps(::Graph)::PixelsSpent
+function data_gaps(::Graph)::PixelsSpent  # NOFLOSS
     return PixelsSpent(Pair{String, Int}[], Pair{String, Int}[])
 end
 
 # The pixels of the `data_overheads` of a graph which are before its data area: left of it (the `width`) and above it
 # (the `height`). The rest are right of it and below it. A graph spends nothing by default.
-function data_leading_overheads(::Graph)::PixelSize
+function data_leading_overheads(::Graph)::PixelSize  # NOFLOSS
     return PixelSize(0, 0)
 end
 
 # The part of the `data` area of a graph which its data is drawn in, by its final `layout`. By default, all of it.
-function used_data_rectangle(::Graph, ::Layout, data::PixelRectangle)::PixelRectangle
+function used_data_rectangle(::Graph, ::Layout, data::PixelRectangle)::PixelRectangle  # NOFLOSS
     return data
 end
 
 # The least size of the net data area of a graph: its data area less its `data_gaps`. By default this is the
 # configured `minimal_net_data_size`.
-function least_net_data_size(graph::Graph)::PixelSize
+function least_net_data_size(graph::Graph)::PixelSize  # NOFLOSS
     return graph.configuration.figure.minimal_net_data_size
 end
 
@@ -2503,7 +2503,7 @@ end
 # configured size which doesn't fit it is an error. The second pass lays out a copy of the `graph` whose `size` holds
 # the size derived from the `data_size`, if any. The resulting `GraphSizes` are kept in the figure configuration of the
 # `graph`.
-function finalize_layout(build_layout::Function, graph::Graph)::Layout
+function finalize_layout(build_layout::Function, graph::Graph)::Layout  # NOFLOSS
     # The first pass only finds the margins, so its plot is at least large enough for the graph's overheads.
     figure_configuration = graph.configuration.figure
     overheads = data_overheads(graph)
@@ -2525,7 +2525,7 @@ function finalize_layout(build_layout::Function, graph::Graph)::Layout
 
     # The margins depend a little on the figure's size, which depends on the margins, so the passes repeat until the
     # margins settle (they do at once in practice).
-    figure_size = fitting_figure_size(graph, margins)
+    figure_size = fitting_figure_size(graph, margins)  # NOJET
     layout = build_layout(
         sized_graph(graph, figure_size),
         GenericSize{Float32}(;
@@ -2630,7 +2630,7 @@ end
 
 # The `graph`, or a copy of it whose figure `size` holds the dimensions of the `figure_size` which are given by its
 # `data_size`. The copy shares everything else with the `graph`.
-function sized_graph(graph::Graph, figure_size::PixelSize)::Graph
+function sized_graph(graph::Graph, figure_size::PixelSize)::Graph  # NOFLOSS
     figure_configuration = graph.configuration.figure
     data_size = figure_configuration.data_size
     if data_size.width === nothing && data_size.height === nothing
@@ -2658,7 +2658,7 @@ end
 
 # Keep the `GraphSizes` of the final `layout` of a `graph`, whose figure is of the `figure_size`, in its figure
 # configuration.
-function store_graph_sizes!(graph::Graph, layout::Layout, figure_size::PixelSize)::Nothing
+function store_graph_sizes!(graph::Graph, layout::Layout, figure_size::PixelSize)::Nothing  # NOFLOSS
     overheads = data_overheads(graph)
     gaps = data_gaps(graph)
     least_plot_size = least_plot_pixel_size(graph)
@@ -2694,7 +2694,7 @@ function store_graph_sizes!(graph::Graph, layout::Layout, figure_size::PixelSize
 end
 
 # The least size of the plot's area of a `graph`: its `data_overheads`, its `data_gaps` and its `least_net_data_size`.
-function least_plot_pixel_size(graph::Graph)::PixelSize
+function least_plot_pixel_size(graph::Graph)::PixelSize  # NOFLOSS
     overheads = data_overheads(graph)
     gaps = data_gaps(graph)
     least_net_size = least_net_data_size(graph)
@@ -2707,7 +2707,7 @@ end
 # The size of the figure of a `graph` with the left, right, top and bottom `margins`: the configured one, or the one
 # which holds the configured data size, or Plotly's default one grown if needed to fit the least plot's size. A
 # configured size which doesn't fit it is an error.
-function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize
+function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize  # NOFLOSS
     figure_configuration = graph.configuration.figure
     overheads = data_overheads(graph)
     gaps = data_gaps(graph)
@@ -2832,7 +2832,7 @@ end
 
 # Set the `uirevision` of the final `layout` of the figure of a `graph` (see `ui_revision`), unless it is a
 # `StaticFigure`, which is drawn once.
-function set_layout_ui_revision!(layout::Layout, graph::Graph, kind::FigureKind)::Nothing
+function set_layout_ui_revision!(layout::Layout, graph::Graph, kind::FigureKind)::Nothing  # NOFLOSS
     if kind != StaticFigure
         layout[:uirevision] = ui_revision(graph, layout)
     end
@@ -2842,7 +2842,7 @@ end
 # The revision of the view of the figure of a `graph` with its final `layout`: 16 hexadecimal digits of a hash of the
 # graph's kind, its values orientation, its data, the scale of each of its axes, and the range of each axis of the
 # `layout`. A browser which draws a new figure with the same revision keeps the user's zoom and the traces they hid.
-function ui_revision(graph::Graph, layout::Layout)::String
+function ui_revision(graph::Graph, layout::Layout)::String  # NOFLOSS
     context = SHA.SHA2_256_CTX()
     hash_content!(context, String(nameof(typeof(graph.data))))
     hash_content!(context, graph_values_orientation(graph))
@@ -2885,7 +2885,7 @@ function trace_uid(
 end
 
 # The orientation of the values of a `graph`, if it has one (e.g. bars). By default, it has none.
-function graph_values_orientation(::Graph)::Maybe{ValuesOrientation}
+function graph_values_orientation(::Graph)::Maybe{ValuesOrientation}  # NOFLOSS
     return nothing
 end
 
@@ -3079,7 +3079,7 @@ function is_kept_pair(pair::Pair)::Bool
     elseif value isa AbstractDict
         return !is_empty_dict(value)
     elseif value isa AbstractVector
-        return !is_null_vector(value)  # NOJET
+        return !is_null_vector(value)
     elseif value isa Tuple
         return !is_null_tuple(value)
     else
@@ -3242,7 +3242,7 @@ function scale_axis_values(
        scale_configuration.log_base === nothing &&
        scale_configuration.minimum === nothing &&
        scale_configuration.maximum === nothing
-        return copy || values isa AbstractArray{<:Maybe{Integer}} ? floatify.(values) : values  # NOJET
+        return copy || values isa AbstractArray{<:Maybe{Integer}} ? floatify.(values) : values
     else
         function scale(value)
             scaled_value = scale_axis_value(scale_configuration, value; clamp)
@@ -3916,7 +3916,7 @@ function log10_candidates(
     last_power = ceil(Int, scaled_maximum)
 
     for multipliers in ((1, 2, 3, 4, 5, 6, 7, 8, 9), (1, 2, 5))
-        candidate = Tuple{Float64, Int}[
+        candidate = Tuple{Float64, Int}[  # NOJET
             (log10(multiplier) + power, max(0, -power)) for power in first_power:last_power for
             multiplier in multipliers if scaled_minimum - 1e-9 <= log10(multiplier) + power <= scaled_maximum + 1e-9
         ]
