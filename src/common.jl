@@ -190,11 +190,11 @@ Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::V
 end
 
 Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:json})::AbstractString
-    return graph_to_json(graph)  # NOFLOSS
+    return Core.invokelatest(graph_to_json, graph)::String  # NOFLOSS
 end
 
 Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:scripted_json})::AbstractString
-    return graph_to_json(graph; kind = ScriptedFigure)  # NOFLOSS
+    return Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure)::String  # NOFLOSS
 end
 
 Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:html})::String

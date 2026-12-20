@@ -66,7 +66,7 @@ Base.@nospecializeinfer function schema_graph(@nospecialize(graph::Graph))::Some
     @assert endswith(data_name, "GraphData")
     type_name = Symbol(data_name[1:(end - length("Data"))])
     # `schema_struct` specializes on the graph, so the workload compiles the constructor of each schema struct.
-    converted_graph = schema_struct(graph)::SomeGraphsSchema.Graph  # NOFLOSS
+    converted_graph = Core.invokelatest(schema_struct, graph)::SomeGraphsSchema.Graph  # NOFLOSS
     @assert typeof(converted_graph) === getfield(SomeGraphsSchema, type_name)
     return converted_graph
 end
