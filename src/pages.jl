@@ -96,9 +96,11 @@ function fonts_text(graph::SomeGraphsSchema.Graph, fonts_bytes::AbstractDict)::S
     urls = Set{String}()
     entries = String[]
     for font in graph.configuration.figure.fonts
-        if (font.is_bold, font.is_italic) in faces && !(font.url in urls)
-            push!(urls, font.url)
-            push!(entries, "$(json_string(font.url)):$(json_string(Base64.base64encode(fonts_bytes[font.url])))")
+        # The fonts are an abstract vector, so the type of each `font` isn't known.
+        url = font.url::String
+        if (font.is_bold, font.is_italic) in faces && !(url in urls)
+            push!(urls, url)
+            push!(entries, "$(json_string(url)):$(json_string(Base64.base64encode(fonts_bytes[url])))")
         end
     end
     return script_text("{$(join(entries, ","))}")
@@ -110,7 +112,7 @@ Base.@nospecializeinfer function add_used_faces!(faces::Set{Tuple{Bool, Bool}}, 
     if value isa SomeGraphsSchema.FontConfiguration
         push!(faces, (value.is_bold, value.is_italic))
     elseif value isa AbstractVector
-        if !(eltype(value) <: Union{Nothing, Real, AbstractString})
+        if !(value isa AbstractVector{<:Union{Nothing, Real, AbstractString}})
             for element in value
                 add_used_faces!(faces, element)
             end
