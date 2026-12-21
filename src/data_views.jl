@@ -355,7 +355,7 @@ function side_configuration(side::HeatmapSide)::HeatmapSideConfiguration
 end
 
 function side_placement(side::HeatmapSide)::SidePlacement
-    placement = heatmap_placement(side.graph)
+    placement = graph_placement(side.graph)
     return side.is_rows ? placement.rows : placement.columns
 end
 

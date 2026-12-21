@@ -1620,7 +1620,7 @@ end
 <p>The computed placement of a 
 <code>side
 </code> of a heatmap: the final order of its entries, and the tree they were placed by, if one was needed. Computing it once (see 
-<code>heatmap_placement
+<code>graph_placement
 </code>) serves both sides.
 </p>
 </div>
@@ -3597,7 +3597,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+<code class="language-julia hljs">log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
 </code>
 </pre>
 <p>A 
@@ -3605,7 +3605,7 @@ end
 <code>HoverFormat
 </code>
 </a> showing each value by the 
-<code>format
+<code>hover_format
 </code>, followed by its exponent in the 
 <code>log_base
 </code>, marked as the ticks of a 
@@ -3627,7 +3627,7 @@ end
 </code> is set. The exponent has 2 digits after the decimal point. A value which isn&#39;t positive has no exponent. Without a 
 <code>log_base
 </code>, this is just the 
-<code>format
+<code>hover_format
 </code>, so it may wrap any 
 <code>HoverFormat
 </code>.
@@ -3719,12 +3719,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='f6Uom3Bsja' class='' style=';'>
+<div id='6R0girVluA' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("f6Uom3Bsja")
+    const PLOT = document.getElementById("6R0girVluA")
     const plot_obj = {"data": [{"cliponaxis":false,"customdata":[1,2,3,4,5,6,7,8,9,10,11],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1.0},"showscale":false,"size":12.0},"mode":"markers","showlegend":false,"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"type":"scatter","uid":"21cd9bdcbb612e32","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"annotations":[{"font":{"size":14,"style":"normal","weight":"bold"},"name":"xaxis title","showarrow":false,"text":"X","x":0.5,"xanchor":"center","xref":"paper","y":0,"yanchor":"top","yref":"paper","yshift":-29.0},{"font":{"size":14,"style":"normal","weight":"bold"},"name":"yaxis title","showarrow":false,"text":"Y","textangle":-90,"x":0,"xanchor":"right","xref":"paper","xshift":-35.8799991607666,"y":0.5,"yanchor":"middle","yref":"paper"}],"coloraxis":{"cmax":10.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":60,"r":21,"t":17},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2ec4bf2233d7959f","xaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 

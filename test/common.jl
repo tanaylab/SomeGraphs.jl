@@ -59,7 +59,7 @@ nested_test("common") do
         nested_test("placement") do
             graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             copied_graph = clone_graph_sharing_data(graph)
-            placement = graph.placement
+            placement = graph_placement(graph)
             copied_graph.configuration.columns.ticks_angle = 45
             reuse_placement!(copied_graph, graph)
             @test copied_graph.configuration.final_placement === placement
@@ -231,7 +231,7 @@ nested_test("common") do
             placement_text = page_element_text(heatmap.html, "somegraphs-placement-message")
             page_placement =
                 SomeGraphsSchema.page_message_value(placement_text, SomeGraphsSchema.HeatmapGraphPlacement, "placement")
-            placement = heatmap_placement(heatmap)
+            placement = graph_placement(heatmap)
             @test page_placement.rows.order == placement.rows.order
             @test page_placement.columns.order == placement.columns.order
             return nothing

@@ -229,7 +229,7 @@ function build_given_tree_heatmap()::HeatmapGraph
     heatmap = build_heatmap()
     Core.invokelatest(graph_to_json, heatmap)
     given_tree_heatmap = small_heatmap()
-    given_tree_heatmap.data.columns.arrangement.hclust = heatmap.placement.columns.hclust
+    given_tree_heatmap.data.columns.arrangement.hclust = Core.invokelatest(graph_placement, heatmap).columns.hclust
     given_tree_heatmap.data.columns.entities.order = [3, 2, 1]
     return given_tree_heatmap
 end

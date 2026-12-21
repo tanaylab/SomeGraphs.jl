@@ -204,7 +204,7 @@ nested_test("sources") do
                 placed = heatmap_graph()
                 placed.data.entries.matrix = [1.0 2.0; 3.0 4.0]
                 @test !(:HeatmapGraphPlacement in visited_names(visit_graph_parts, placed))
-                heatmap_placement(placed)
+                graph_placement(placed)
                 names = visited_names(visit_graph_parts, placed)
                 @test :HeatmapGraphPlacement in names
                 @test count(==(:SidePlacement), names) == 2

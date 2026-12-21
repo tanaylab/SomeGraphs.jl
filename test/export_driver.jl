@@ -214,7 +214,7 @@ nested_test("export_driver") do
             ]))
             graph.configuration.rows.order_source = SlantedOrder
             schema_heatmap = schema_graph(graph)
-            placement = heatmap_placement(graph)
+            placement = graph_placement(graph)
             rows_placement = SomeGraphsSchema.side_placement(SomeGraphsSchema.rows_side(schema_heatmap))
             @test rows_placement.order == placement.rows.order
             columns_placement = SomeGraphsSchema.side_placement(SomeGraphsSchema.columns_side(schema_heatmap))

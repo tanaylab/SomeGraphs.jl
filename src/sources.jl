@@ -767,7 +767,7 @@ function side_configuration end
     side_placement(side::HeatmapSide)::SidePlacement
 
 The computed placement of a `side` of a heatmap: the final order of its entries, and the tree they were placed by, if
-one was needed. Computing it once (see `heatmap_placement`) serves both sides.
+one was needed. Computing it once (see `graph_placement`) serves both sides.
 """
 function side_placement end
 

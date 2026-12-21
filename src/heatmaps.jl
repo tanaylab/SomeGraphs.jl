@@ -13,12 +13,12 @@ export EntryOrder
 export GivenOrder
 export GivenTree
 export GivenTreeOrder
+export graph_placement
 export GroupsTicks
 export GruvaeusWainerTreeReorder
 export heatmap_cell_size
 export heatmap_data_size
 export heatmap_graph
-export heatmap_placement
 export HeatmapBottomLeft
 export HeatmapBottomRight
 export HeatmapGraph
@@ -175,7 +175,7 @@ Specify where the origin (row 1 column 1) should be displayed. The Plotly defaul
     end
 
 The computed [`SidePlacement`](@ref) of the rows and of the columns of a heatmap graph, as returned by
-[`heatmap_placement`](@ref).
+[`graph_placement`](@ref).
 """
 struct HeatmapGraphPlacement
     rows::SidePlacement
@@ -290,7 +290,7 @@ default, `Euclidean`). Neither applies to a `GivenTree` or a `SameTree`, so spec
 
 By default, a computed clustering sees all the entries of the side, hidden ones included, so hiding some entries does
 not move the rest. Set `include_hidden` to `false` to cluster the shown entries only. Either way the resulting order and
-tree (see [`heatmap_placement`](@ref)) describe all the entries; when the hidden ones were left out of the clustering,
+tree (see [`graph_placement`](@ref)) describe all the entries; when the hidden ones were left out of the clustering,
 they come last, joined to the root of the tree. This has no effect on an `Hclust` given in the data, which is used as
 is. It also doesn't move a given order or the entry order of a side without a tree, which are used as is.
 
@@ -549,7 +549,7 @@ it describes all the annotations, including the ones that are not `is_shown`.
 Hidden entries (see the mask of [`VectorEntitiesData`](@ref)) are not drawn, but they are still part of the data: the
 clustering sees them (unless the `include_hidden` of the side configuration is `false`), and the order (a permutation or
 a tree) always describes all the entries, hidden ones included. This way the order computed for one graph (see
-[`heatmap_placement`](@ref)) can be given to another graph of the same data, whether or not the two hide the same
+[`graph_placement`](@ref)) can be given to another graph of the same data, whether or not the two hide the same
 entries. At least one entry must be shown.
 """
 @kwdef mutable struct HeatmapSideData
@@ -1165,7 +1165,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         mask = shown_cells_mask(graph),
     )
 
-    placement = heatmap_placement(graph)
+    placement = graph_placement(graph)
 
     # The order is that of the data; the `origin` decides which end of each axis the first entry is shown at.
     rows_mask = graph.data.rows.entities.mask
@@ -2622,18 +2622,17 @@ function compute_clustered_placement(
 end
 
 """
-    heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
+    graph_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
 
 Return the [`HeatmapGraphPlacement`](@ref) of a heatmap `graph`, that is, the final order of its rows and columns and
 the trees they were placed by, without rendering it.
 
-You can just write `graph.placement` instead of `heatmap_placement(graph)`. Either way the placement is only computed
-once; showing the graph will reuse it, and vice versa.
+The placement is only computed once; showing the graph will reuse it, and vice versa.
 
 Use this to list the entries in the order they are shown:
 
 ```julia
-ordered_rows_names = graph.data.rows.entities.names[graph.placement.rows.order]
+ordered_rows_names = graph.data.rows.entities.names[graph_placement(graph).rows.order]
 ```
 
 Use it to show several graphs in the same order, so they can be compared. Cluster one of them, then give the rest its
@@ -2641,7 +2640,7 @@ order (and, if they use the same groups, they will also have the same gaps):
 
 ```julia
 graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
-other_graph.data.columns.entities.order = graph.placement.columns.order
+other_graph.data.columns.entities.order = graph_placement(graph).columns.order
 ```
 
 If the graphs also show a dendogram, give them the tree instead of the order. This arranges them in the same order
@@ -2650,11 +2649,11 @@ refers to the original column indices):
 
 ```julia
 graph.configuration.columns.dendogram_size = 60
-other_graph.data.columns.arrangement.hclust = graph.placement.columns.hclust
+other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
 other_graph.configuration.columns.dendogram_size = 60
 ```
 """
-function heatmap_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
+function graph_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
     final_placement = graph.configuration.final_placement
     if final_placement === nothing
         graph.configuration.final_placement = final_placement = compute_heatmap_placement(graph)  # NOJET
@@ -2665,8 +2664,8 @@ end
 """
     reset_placement!(graph::HeatmapGraph)::Nothing
 
-Forget the [`HeatmapGraphPlacement`](@ref) cached in the graph's `final_placement`, so that asking for the graph's
-`placement` (or showing it) will compute it again. Call this after changing anything the placement was computed from.
+Forget the [`HeatmapGraphPlacement`](@ref) cached in the graph's `final_placement`, so that [`graph_placement`](@ref)
+(or showing the graph) will compute it again. Call this after changing anything the placement was computed from.
 """
 function reset_placement!(graph::HeatmapGraph)::Nothing
     graph.configuration.final_placement = nothing
@@ -2691,7 +2690,7 @@ other side to be unchanged.
 Nothing is done if the `graph` already has its placement, or if the `previous_graph` doesn't have one.
 
 The configuration is compared by value, and the data by identity (`===`). Changing data in place isn't noticed, so give
-the `graph` new data instead (as for the cache of [`heatmap_placement`](@ref)).
+the `graph` new data instead (as for the cache of [`graph_placement`](@ref)).
 """
 function reuse_placement!(graph::HeatmapGraph, previous_graph::HeatmapGraph)::Nothing
     previous_placement = previous_graph.configuration.final_placement
@@ -2857,12 +2856,6 @@ function is_slanted_jointly(inputs::SidePlacementInputs)::Bool
            inputs.other_sources.order_source == inputs.sources.order_source &&
            prefer_data(inputs.side_data.arrangement.arrange_by, inputs.matrix) ===
            prefer_data(inputs.other_side_data.arrangement.arrange_by, inputs.matrix)
-end
-
-# Only a heatmap has a computed placement, so only a heatmap has this property; any other graph will complain there's
-# no such field.
-function Common.graph_property(graph::HeatmapGraph, ::Val{:placement})::HeatmapGraphPlacement
-    return heatmap_placement(graph)
 end
 
 """
@@ -3410,7 +3403,7 @@ end
 
 function data_gaps(graph::HeatmapGraph)::PixelsSpent
     # The columns lie along the horizontal axis, and the rows along the vertical one.
-    placement = heatmap_placement(graph)
+    placement = graph_placement(graph)
     return PixelsSpent(
         side_gaps("columns", placement.columns, graph.data.columns, graph.configuration.columns),
         side_gaps("rows", placement.rows, graph.data.rows, graph.configuration.rows),

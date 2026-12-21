@@ -382,8 +382,8 @@ The page's `<body>` holds where the graph's data is drawn as the attributes `dat
 `data-height`, in whole pixels from the figure's top-left corner, as for an image (see [`graph_to_image`](@ref)). They
 follow the window's size.
 
-A heatmap's page holds its placement (see [`heatmap_placement`](@ref SomeGraphs.Heatmaps.heatmap_placement)), so the
-page doesn't place it again. The export page of SomeGraphs.js computes this placement. So writing a heatmap's page
+A heatmap's page holds its placement (see [`graph_placement`](@ref SomeGraphs.Heatmaps.graph_placement)), so the page
+doesn't place it again. The export page of SomeGraphs.js computes this placement. So writing a heatmap's page
 starts the export driver's Chrome, if it doesn't run (see [`SomeGraphs.ExportDriver`](@ref)).
 
 You can just write `graph.html` (or `graph.standalone_html`) instead.
@@ -2895,34 +2895,34 @@ function percent_format(;
 end
 
 """
-    log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+    log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
 
-A [`HoverFormat`](@ref) showing each value by the `format`, followed by its exponent in the `log_base`, marked as the
-ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a `Log2Base`). This matches an axis or a
+A [`HoverFormat`](@ref) showing each value by the `hover_format`, followed by its exponent in the `log_base`, marked as
+the ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a `Log2Base`). This matches an axis or a
 color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as for an
 axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't positive
-has no exponent. Without a `log_base`, this is just the `format`, so it may wrap any `HoverFormat`.
+has no exponent. Without a `log_base`, this is just the `hover_format`, so it may wrap any `HoverFormat`.
 
 Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
 """
-function log_hover_format(format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+function log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
     if log_base === nothing
-        return format
+        return hover_format
     end
     base = log_base === Log2Base ? 2 : 10
     scale = percent ? 100 : 1
     # The exponent is computed in `Float64` as JavaScript computes it, so both give the same text.
     function log_hover(value::Real)::String
         if value <= 0
-            return format(value)
+            return hover_format(value)
         end
         exponent = number_text(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
-        return "$(format(value)) (<sub>$(base)</sub>$(exponent))"
+        return "$(hover_format(value)) (<sub>$(base)</sub>$(exponent))"
     end
     javascript = """
         (() => {
         $(NUMBER_TEXTS_JAVASCRIPT)
-        const format = $(format.javascript);
+        const format = $(hover_format.javascript);
         return (value) => {
           if (value <= 0) {
             return format(value);

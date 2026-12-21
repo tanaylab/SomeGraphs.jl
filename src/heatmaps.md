@@ -20,7 +20,7 @@ SomeGraphs.Heatmaps.TicksSource
 SomeGraphs.Heatmaps.TreeSource
 SomeGraphs.Heatmaps.OrderSource
 SomeGraphs.Heatmaps.HeatmapGraphPlacement
-SomeGraphs.Heatmaps.heatmap_placement
+SomeGraphs.Heatmaps.graph_placement
 SomeGraphs.Heatmaps.reset_placement!
 SomeGraphs.Heatmaps.reuse_placement!
 SomeGraphs.Heatmaps.heatmap_data_size
