@@ -45,6 +45,10 @@ const SILENCE_SECONDS = 3.0
 # The longer silence after a draw's beat, in seconds per data entry of the draw.
 const DRAW_SECONDS_PER_ENTRY = 2.0 / 10^4
 
+# How long Chrome may take to start, until its first reply, in seconds. A first start reads all of Chrome's files,
+# which takes 10 s from a busy network disk.
+const CHROME_START_SECONDS = 60.0
+
 # How long the page may take to define its calls, in seconds.
 const PAGE_READY_SECONDS = 10.0
 
@@ -322,8 +326,10 @@ end
 function open_page(chrome::Chrome, page_url::AbstractString)::Nothing
     # Nothing beats while Chrome starts and the page loads.
     @atomic chrome.last_beat_time = time()
-    @atomic chrome.silence_seconds = PAGE_READY_SECONDS
+    @atomic chrome.silence_seconds = CHROME_START_SECONDS
     target = send_command(chrome, "Target.createTarget", Dict{String, Any}("url" => "about:blank"))
+    @atomic chrome.last_beat_time = time()
+    @atomic chrome.silence_seconds = PAGE_READY_SECONDS
     parameters = Dict{String, Any}("targetId" => target["targetId"], "flatten" => true)
     chrome.session_id = send_command(chrome, "Target.attachToTarget", parameters)["sessionId"]
     send_command(chrome, "Inspector.enable")
