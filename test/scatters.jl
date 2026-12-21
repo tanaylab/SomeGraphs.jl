@@ -5,12 +5,12 @@ nested_test("points") do
         @test edges_entities(graph) === graph.data.edges.entities
     end
 
-    nested_test("flip_axes") do
+    nested_test("flip_graph_axes") do
         x, y = graph.data.x, graph.data.y
-        flipped = flip_axes(graph)
+        flipped = flip_graph_axes(graph)
         @test flipped.data.x === y
         @test flipped.data.y === x
-        @test flip_axes!(graph) === graph
+        @test flip_graph_axes!(graph) === graph
         @test graph.data.x === y
         @test graph.data.y === x
     end
@@ -24,14 +24,14 @@ nested_test("points") do
         graph.configuration.same_scale = true
         graph.configuration.points_title = "point"
 
-        flipped = flip_axes(graph)
+        flipped = flip_graph_axes(graph)
         @test flipped.data.points.label_directions[1:5] == flipped_directions
         @test graph.data.points.label_directions[1:5] == directions
         @test flipped.configuration.same_scale
         @test flipped.configuration.points_title == "point"
         @test flipped.configuration.labels === graph.configuration.labels
 
-        flip_axes!(graph)
+        flip_graph_axes!(graph)
         @test graph.data.points.label_directions[1:5] == flipped_directions
     end
 
@@ -46,7 +46,7 @@ nested_test("points") do
             low_line = graph.configuration.diagonal_bands.low.line
             high_line = graph.configuration.diagonal_bands.high.line
 
-            for flipped in (flip_axes(graph), flip_axes!(graph))
+            for flipped in (flip_graph_axes(graph), flip_graph_axes!(graph))
                 @test flipped.data.diagonal_bands.low_offset == -20
                 @test flipped.data.diagonal_bands.middle_offset === 0.0f0
                 @test flipped.data.diagonal_bands.high_offset == 10
@@ -65,7 +65,7 @@ nested_test("points") do
             graph.data.diagonal_bands.high_offset = 4
             graph.configuration.diagonal_bands.middle.offset = 2
 
-            flipped = flip_axes(graph)
+            flipped = flip_graph_axes(graph)
             @test flipped.data.diagonal_bands.low_offset == 0.25
             @test flipped.data.diagonal_bands.high_offset == 2
             @test flipped.configuration.diagonal_bands.middle.offset == 0.5
@@ -1975,17 +1975,17 @@ nested_test("points") do
             return nothing
         end
 
-        nested_test("flip_axes") do
+        nested_test("flip_graph_axes") do
             nested_test("box") do
                 graph.data.selection.box = (25, 75, 5, 50)
-                @test flip_axes(graph).data.selection.box == (5, 50, 25, 75)
-                @test flip_axes!(graph).data.selection.box == (5, 50, 25, 75)
+                @test flip_graph_axes(graph).data.selection.box == (5, 50, 25, 75)
+                @test flip_graph_axes!(graph).data.selection.box == (5, 50, 25, 75)
             end
 
             nested_test("polygon") do
                 graph.data.selection.polygon = [(10, 0), (90, 40), (70, 90)]
-                @test flip_axes(graph).data.selection.polygon == [(0, 10), (40, 90), (90, 70)]
-                @test flip_axes!(graph).data.selection.polygon == [(0, 10), (40, 90), (90, 70)]
+                @test flip_graph_axes(graph).data.selection.polygon == [(0, 10), (40, 90), (90, 70)]
+                @test flip_graph_axes!(graph).data.selection.polygon == [(0, 10), (40, 90), (90, 70)]
             end
         end
 
@@ -2714,12 +2714,12 @@ nested_test("line") do
         return nothing
     end
 
-    nested_test("flip_axes") do
+    nested_test("flip_graph_axes") do
         x, y = graph.data.x, graph.data.y
-        flipped = flip_axes(graph)
+        flipped = flip_graph_axes(graph)
         @test flipped.data.x === y
         @test flipped.data.y === x
-        @test flip_axes!(graph) === graph
+        @test flip_graph_axes!(graph) === graph
         @test graph.data.x === y
         @test graph.data.y === x
     end
@@ -2921,12 +2921,12 @@ nested_test("lines") do
         return nothing
     end
 
-    nested_test("flip_axes") do
+    nested_test("flip_graph_axes") do
         x, y = graph.data.lines[1].x, graph.data.lines[1].y
-        flipped = flip_axes(graph)
+        flipped = flip_graph_axes(graph)
         @test flipped.data.lines[1].x === y
         @test flipped.data.lines[1].y === x
-        @test flip_axes!(graph) === graph
+        @test flip_graph_axes!(graph) === graph
         @test graph.data.lines[1].x === y
         @test graph.data.lines[1].y === x
     end

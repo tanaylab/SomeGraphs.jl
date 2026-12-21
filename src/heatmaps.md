@@ -63,7 +63,7 @@ graph = heatmap_graph(;
     rows = HeatmapSideData(; entities = VectorEntitiesData(; names = ["A", "B", "C", "D"])),
     columns = HeatmapSideData(; entities = VectorEntitiesData(; names = ["X", "Y", "Z"])),
 )
-flipped = flip_axes(graph)
+flipped = flip_graph_axes(graph)
 using PlotlyDocumenter
 to_documenter(flipped.fig)
 ```
@@ -82,7 +82,7 @@ graph = heatmap_graph(;
     rows = HeatmapSideData(; entities = VectorEntitiesData(; names = ["A", "B", "C", "D"])),
     columns = HeatmapSideData(; entities = VectorEntitiesData(; names = ["X", "Y", "Z"])),
 )
-flip_axes!(graph)
+flip_graph_axes!(graph)
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```

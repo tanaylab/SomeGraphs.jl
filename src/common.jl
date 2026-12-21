@@ -74,9 +74,9 @@ export VectorValuesData
 export VerticalValues
 export ZeroPosition
 export categorical_palette
-export clone_sharing_data
-export flip_axes
-export flip_axes!
+export clone_graph_sharing_data
+export flip_graph_axes
+export flip_graph_axes!
 export graph_to_figure
 export graph_to_html
 export graph_to_image
@@ -646,7 +646,7 @@ Base.@nospecializeinfer function write_json_value(io::IOBuffer, @nospecialize(va
 end
 
 """
-    flip_axes(graph::Graph)::Graph
+    flip_graph_axes(graph::Graph)::Graph
 
 Return a new graph with the axes flipped (X <-> Y for scatter/line graphs, rows <-> columns for heatmap graphs). The
 returned graph shares storage of arrays and configuration objects from the original graph where possible. Matrices are
@@ -655,23 +655,23 @@ transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` f
 The diagonal bands of a scatter/line graph flip across the X = Y line. The low and high bands swap. Each offset is
 negated, or inverted on a log scale.
 """
-Base.@nospecializeinfer function flip_axes(  # NOT COMPILED
+Base.@nospecializeinfer function flip_graph_axes(  # NOT COMPILED
     @nospecialize(_graph::Graph),  # NOLINT
 )::Graph end  # NOJET
 
 """
-    flip_axes!(graph::Graph)::Graph
+    flip_graph_axes!(graph::Graph)::Graph
 
 Flip the axes of the given graph in-place (X <-> Y for scatter/line graphs, rows <-> columns for heatmap graphs) and
 return it. Matrices are transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
-The diagonal bands flip as in [`flip_axes`](@ref).
+The diagonal bands flip as in [`flip_graph_axes`](@ref).
 """
-Base.@nospecializeinfer function flip_axes!(  # NOT COMPILED
+Base.@nospecializeinfer function flip_graph_axes!(  # NOT COMPILED
     @nospecialize(_graph::Graph),  # NOLINT
 )::Graph end  # NOJET
 
 """
-    clone_sharing_data(graph::Graph)::Graph
+    clone_graph_sharing_data(graph::Graph)::Graph
 
 Return a copy of the `graph` which shares its data values (its vectors, matrices, trees, ...) and nothing else. Any
 field of the copy, in its data or its configuration, can be set without changing the `graph`. Changing a data value in
@@ -679,7 +679,7 @@ place changes both graphs. Since the copy has the same data values,
 [`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) can reuse the placement of a heatmap for it after
 changing only how it looks.
 """
-Base.@nospecializeinfer function clone_sharing_data(@nospecialize(graph::Graph))::Graph
+Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::Graph))::Graph
     shared_values = IdDict{Any, Any}()
     # Reading a field specializes on the graph (see `getproperty`).
     share_data_values!(shared_values, graph.data)  # NOFLOSS

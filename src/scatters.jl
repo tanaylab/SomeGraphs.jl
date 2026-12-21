@@ -4503,7 +4503,7 @@ function is_log_diagonal_bands(x_axis::AxisConfiguration)::Bool
     return x_axis.scale.log_base !== nothing
 end
 
-function Common.flip_axes(graph::PointsGraph)::PointsGraph
+function Common.flip_graph_axes(graph::PointsGraph)::PointsGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
     return PointsGraph(
         PointsGraphData(;
@@ -4537,7 +4537,7 @@ function Common.flip_axes(graph::PointsGraph)::PointsGraph
     )
 end
 
-function Common.flip_axes(graph::LineGraph)::LineGraph
+function Common.flip_graph_axes(graph::LineGraph)::LineGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
     return LineGraph(
         LineGraphData(;
@@ -4566,7 +4566,7 @@ function Common.flip_axes(graph::LineGraph)::LineGraph
     )
 end
 
-function Common.flip_axes(graph::LinesGraph)::LinesGraph
+function Common.flip_graph_axes(graph::LinesGraph)::LinesGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
     return LinesGraph(
         LinesGraphData(;
@@ -4610,7 +4610,7 @@ function Common.flip_axes(graph::LinesGraph)::LinesGraph
     )
 end
 
-function Common.flip_axes!(graph::PointsGraph)::PointsGraph
+function Common.flip_graph_axes!(graph::PointsGraph)::PointsGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
 
     data = graph.data
@@ -4629,7 +4629,7 @@ function Common.flip_axes!(graph::PointsGraph)::PointsGraph
     return graph
 end
 
-function Common.flip_axes!(graph::LineGraph)::LineGraph
+function Common.flip_graph_axes!(graph::LineGraph)::LineGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
 
     data = graph.data
@@ -4646,7 +4646,7 @@ function Common.flip_axes!(graph::LineGraph)::LineGraph
     return graph
 end
 
-function Common.flip_axes!(graph::LinesGraph)::LinesGraph
+function Common.flip_graph_axes!(graph::LinesGraph)::LinesGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
 
     data = graph.data

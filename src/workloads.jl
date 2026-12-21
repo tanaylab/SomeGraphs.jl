@@ -158,7 +158,7 @@ end
 # differently.
 function build_edited_heatmap(edit!::Function)::HeatmapGraph
     heatmap = build_heatmap()
-    edited_heatmap = Core.invokelatest(clone_sharing_data, heatmap)
+    edited_heatmap = Core.invokelatest(clone_graph_sharing_data, heatmap)
     Core.invokelatest(graph_to_json, heatmap)
     edit!(edited_heatmap.configuration)
     Core.invokelatest(reuse_placement!, edited_heatmap, heatmap)

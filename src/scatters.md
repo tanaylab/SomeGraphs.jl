@@ -38,7 +38,7 @@ Flip axes (non-mutating):
 ```@example
 using SomeGraphs
 graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
-flipped = flip_axes(graph)
+flipped = flip_graph_axes(graph)
 using PlotlyDocumenter
 to_documenter(flipped.fig)
 ```
@@ -48,7 +48,7 @@ Flip axes (in-place):
 ```@example
 using SomeGraphs
 graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
-flip_axes!(graph)
+flip_graph_axes!(graph)
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```

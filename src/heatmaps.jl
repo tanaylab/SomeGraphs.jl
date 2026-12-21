@@ -4002,7 +4002,7 @@ function flipped_hover_line(line::MatrixHoverValues)::MatrixHoverValues
     return MatrixHoverValues(; values = flipped_values, title = line.title, hover_format = line.hover_format)
 end
 
-function Common.flip_axes(graph::HeatmapGraph)::HeatmapGraph
+function Common.flip_graph_axes(graph::HeatmapGraph)::HeatmapGraph
     entries = graph.data.entries
     cells = graph.data.cells
     return HeatmapGraph(
@@ -4028,7 +4028,7 @@ function Common.flip_axes(graph::HeatmapGraph)::HeatmapGraph
     )
 end
 
-function Common.flip_axes!(graph::HeatmapGraph)::HeatmapGraph
+function Common.flip_graph_axes!(graph::HeatmapGraph)::HeatmapGraph
     data = graph.data
     data.entries.matrix = data.entries.matrix === nothing ? nothing : transpose(data.entries.matrix)
     data.cells.hover_lines = MatrixHoverLine[flipped_hover_line(line) for line in data.cells.hover_lines]

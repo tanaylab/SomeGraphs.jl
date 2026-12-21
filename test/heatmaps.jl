@@ -1163,12 +1163,12 @@ nested_test("heatmaps") do
         ]]
 
         nested_test("()") do
-            test_html(flip_axes(graph), "heatmap.flip.html")
+            test_html(flip_graph_axes(graph), "heatmap.flip.html")
             return nothing
         end
 
         nested_test("!") do
-            flip_axes!(graph)
+            flip_graph_axes!(graph)
             test_html(graph, "heatmap.flip!.html")
             return nothing
         end
@@ -1176,7 +1176,7 @@ nested_test("heatmaps") do
         # A line of values is flipped as the matrix of the entries is.
         nested_test("values") do
             push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = graph.data.entries.matrix, title = "V"))
-            flipped = flip_axes(graph)
+            flipped = flip_graph_axes(graph)
             @test hover_lines_texts(flipped.data.cells.hover_lines) ==
                   permutedims(hover_lines_texts(graph.data.cells.hover_lines))
             return nothing

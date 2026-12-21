@@ -28,7 +28,7 @@ nested_test("common") do
     end
 
     # The copy has the same data values, and any field of it can be set without changing the original.
-    nested_test("clone_sharing_data") do
+    nested_test("clone_graph_sharing_data") do
         mask = [true, false, true]
         graph = heatmap_graph(; entries = MatrixValuesData([0 1 2; 7 6 5]))
         graph.data.columns.entities.mask = mask
@@ -37,7 +37,7 @@ nested_test("common") do
             tree = hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 2))
             graph.data.columns.arrangement.hclust = tree
             graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData([1, 2]))]
-            copied_graph = clone_sharing_data(graph)
+            copied_graph = clone_graph_sharing_data(graph)
             @test copied_graph.data !== graph.data
             @test copied_graph.data.columns !== graph.data.columns
             @test copied_graph.data.rows.annotations !== graph.data.rows.annotations
@@ -58,7 +58,7 @@ nested_test("common") do
 
         nested_test("placement") do
             graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
-            copied_graph = clone_sharing_data(graph)
+            copied_graph = clone_graph_sharing_data(graph)
             placement = graph.placement
             copied_graph.configuration.columns.ticks_angle = 45
             reuse_placement!(copied_graph, graph)
