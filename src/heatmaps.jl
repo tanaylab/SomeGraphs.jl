@@ -3087,8 +3087,8 @@ end
 function target_ranks(side_data::HeatmapSideData, target_order::AbstractVector{<:Integer})::Vector{Int}
     groups = side_data.arrangement.groups.vector
     subgroups = side_data.arrangement.subgroups.vector
-    group_codes = groups isa AbstractVector{<:Integer} ? groups : nothing
-    subgroup_codes = subgroups isa AbstractVector{<:Integer} ? subgroups : nothing
+    group_codes = groups isa AbstractVector{<:Real} ? groups : nothing
+    subgroup_codes = subgroups isa AbstractVector{<:Real} ? subgroups : nothing
     entries_order = sort(
         target_order;
         by = entry -> (
@@ -3129,10 +3129,21 @@ function clustered_hclust(
         ehclust,
         distances;
         linkage,
-        groups = side_data.arrangement.groups.vector,
-        subgroups = side_data.arrangement.subgroups.vector,
+        groups = hclust_groups(side_data.arrangement.groups.vector),
+        subgroups = hclust_groups(side_data.arrangement.subgroups.vector),
         branchorder,
     )::Hclust{Float32}
+end
+
+# The groups (or subgroups) of a side as `ehclust` takes them. Numbered groups which aren't integers become integers in
+# the same order.
+function hclust_groups(groups::Maybe{AbstractVector})::Maybe{AbstractVector}
+    if groups isa AbstractVector{<:Real} && !(groups isa AbstractVector{<:Integer})
+        sorted_groups = sort!(unique(groups))
+        return Int[searchsortedfirst(sorted_groups, group) for group in groups]
+    else
+        return groups
+    end
 end
 
 # The distances between the entries of a side (the columns of the `data_arrange_by`), and the linkage to cluster them

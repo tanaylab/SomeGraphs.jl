@@ -1,17 +1,22 @@
 """
-Convert a graph to the structs of the SomeGraphs schema, which SomeGraphs.js renders. `SomeGraphs` doesn't re-export
-this.
+Convert a graph to the structs of the SomeGraphs schema, which SomeGraphs.js renders, and back. `SomeGraphs` doesn't
+re-export this.
 
 Each struct of SomeGraphs.jl becomes the schema's struct of the same name, field by field. The schema's constructors
 convert the shorthands which SomeGraphs.jl holds (e.g. a palette given as a string, or a hover line given as a vector
 of strings). The values which the schema has no shorthand for are converted here: a hover format, a metric, a palette
 given as a `Dict`, and the vectors of tuples of the edges and of the polygon of a points graph.
+
+Back from the schema, each struct becomes SomeGraphs.jl's struct of the same name. A palette, a metric, a hover format,
+a hover line of texts, and an edge, a point or a box become the values which SomeGraphs.jl holds for them.
 """
 module SchemaConverter
 
 export schema_graph
+export some_graphs_graph
 
 import Distances
+import OrderedCollections.OrderedDict
 
 using ..Common
 
@@ -220,6 +225,132 @@ function optional_integer(literal::AbstractString)::Maybe{Int}
     else
         return parse(Int, literal)
     end
+end
+
+"""
+    some_graphs_graph(graph::SomeGraphsSchema.Graph)::Graph
+
+The graph of SomeGraphs.jl's structs of a `graph` of the schema, of the type named after its data (e.g.
+`PointsGraphData` for a `PointsGraph`). A field of the schema which SomeGraphs.jl's structs don't have (e.g. the
+`fonts` of the figure) must have its default value.
+"""
+Base.@nospecializeinfer function some_graphs_graph(@nospecialize(graph::SomeGraphsSchema.Graph))::Graph
+    # `some_graphs_struct` specializes on the graph, so the workload compiles the constructor of each struct.
+    return Core.invokelatest(some_graphs_struct, graph)::Graph  # NOFLOSS
+end
+
+# The value of SomeGraphs.jl for a value of the schema: a struct or an enum of the same name, an array of converted
+# elements, or the value itself.
+function some_graphs_value(value::Any)::Any
+    if is_schema_type(typeof(value))
+        return some_graphs_struct(value)
+    else
+        return value
+    end
+end
+
+function some_graphs_value(value::Enum)::Enum
+    @assert is_schema_type(typeof(value))
+    some_graphs_enum = getfield(Base.moduleroot(@__MODULE__), Symbol(value))
+    @assert nameof(typeof(some_graphs_enum)) == nameof(typeof(value))
+    return some_graphs_enum
+end
+
+# An empty array gets SomeGraphs.jl's element type, which `map` can't tell.
+function some_graphs_value(values::AbstractArray)::AbstractArray
+    element_type = eltype(values)
+    if element_type <: PLAIN_ELEMENT
+        return values
+    elseif isempty(values) && element_type isa DataType && is_schema_type(element_type)
+        return similar(values, some_graphs_type_of(element_type))
+    else
+        return map(some_graphs_value, values)
+    end
+end
+
+function some_graphs_value(palette::SomeGraphsSchema.NamedPalette)::String
+    return palette.name
+end
+
+function some_graphs_value(
+    palette::SomeGraphsSchema.ContinuousPalette,
+)::AbstractVector{<:Pair{<:Real, <:AbstractString}}
+    return Pair.(palette.values, palette.colors)
+end
+
+# A categorical palette, in the palette's order.
+function some_graphs_value(palette::SomeGraphsSchema.CategoricalPalette)::OrderedDict{String, String}
+    return OrderedDict{String, String}(zip(palette.keys, palette.colors))
+end
+
+function some_graphs_value(metric::SomeGraphsSchema.HeatmapMetric)::Distances.PreMetric
+    for (some_graphs_metric, schema_metric) in SCHEMA_METRICS
+        if metric === schema_metric
+            return some_graphs_metric
+        end
+    end
+    return error("a metric which SomeGraphs.jl doesn't have: $(metric)")  # UNTESTED
+end
+
+function some_graphs_value(hover_format::SomeGraphsSchema.HoverFormat)::HoverFormat
+    return some_graphs_hover_format(hover_format)
+end
+
+function some_graphs_value(line::SomeGraphsSchema.VectorHoverTexts)::AbstractVector{<:AbstractString}
+    return line.texts
+end
+
+function some_graphs_value(line::SomeGraphsSchema.MatrixHoverTexts)::AbstractMatrix{<:AbstractString}
+    return line.texts
+end
+
+function some_graphs_value(edge::SomeGraphsSchema.Edge)::Tuple{Int, Int}
+    return (edge.source, edge.target)
+end
+
+function some_graphs_value(point::SomeGraphsSchema.Point)::Tuple{Float32, Float32}
+    return (point.x, point.y)
+end
+
+function some_graphs_value(box::SomeGraphsSchema.Box)::NTuple{4, Float32}
+    return (box.x0, box.x1, box.y0, box.y1)
+end
+
+# SomeGraphs.jl's struct of the same name, with the converted values of the fields of the same names. The fields which
+# the schema doesn't have get their defaults. A field of the schema which SomeGraphs.jl's struct doesn't have must have
+# its default value.
+function some_graphs_struct(value::Any)::Any
+    schema_type = typeof(value)
+    type = some_graphs_type_of(schema_type)
+    for name in fieldnames(schema_type)
+        if (nameof(schema_type), name) in DEFAULTED_FIELDS &&
+           !isequal(getfield(value, name), getfield(schema_type(), name))
+            error("a field which SomeGraphs.jl's structs don't have: $(nameof(schema_type)).$(name)")
+        end
+    end
+    field_names = Symbol[name for name in fieldnames(type) if !((nameof(type), name) in SKIPPED_FIELDS)]
+    if length(field_names) == length(fieldnames(type))
+        return type((some_graphs_value(getfield(value, name)) for name in field_names)...)
+    else
+        return type(; (name => some_graphs_value(getfield(value, name)) for name in field_names)...)
+    end
+end
+
+# SomeGraphs.jl's type of the same name as a type of the schema. The two pixel sizes of the schema are aliases of the
+# same struct in SomeGraphs.jl.
+function some_graphs_type_of(schema_type::Type)::Type
+    if schema_type === SomeGraphsSchema.PixelSize
+        return PixelSize
+    elseif schema_type === SomeGraphsSchema.MaybePixelSize
+        return MaybePixelSize
+    else
+        return getfield(Base.moduleroot(@__MODULE__), nameof(schema_type))
+    end
+end
+
+# Whether a type is defined by the schema.
+function is_schema_type(type::Type)::Bool
+    return parentmodule(type) === SomeGraphsSchema
 end
 
 # The hover format of SomeGraphs.jl which a hover format of the schema stands for.

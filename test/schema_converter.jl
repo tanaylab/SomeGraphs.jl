@@ -32,6 +32,7 @@ nested_test("schema_converter") do
             @test schema_format isa SomeGraphsSchema.LogFormat
             @test schema_format.format isa SomeGraphsSchema.PercentFormat
             @test (schema_format.log_base, schema_format.percent) == (SomeGraphsSchema.Log2Base, true)
+            @test SchemaConverter.some_graphs_value(schema_format).javascript == hover_format.javascript
             return nothing
         end
 
@@ -60,6 +61,18 @@ nested_test("schema_converter") do
         @test SchemaConverter.schema_value(CosineDist()) === SomeGraphsSchema.CosineMetric
         @test SchemaConverter.schema_value(Cityblock()) === SomeGraphsSchema.ManhattanMetric
         @test_throws "a metric which the schema doesn't have" SchemaConverter.schema_value(Chebyshev())
+        @test SchemaConverter.some_graphs_value(SomeGraphsSchema.EuclideanMetric) == Euclidean()
+        @test SchemaConverter.some_graphs_value(SomeGraphsSchema.ManhattanMetric) == Cityblock()
+        return nothing
+    end
+
+    # A field of the schema which SomeGraphs.jl's structs don't have can't come back unless it has its default value.
+    nested_test("defaulted_field") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([1, 2, 3])))
+        converted_graph = schema_graph(graph)
+        @test some_graphs_graph(converted_graph) isa DistributionGraph
+        converted_graph.configuration.figure.font_family = "Courier"
+        @test_throws "don't have: FigureConfiguration.font_family" some_graphs_graph(converted_graph)
         return nothing
     end
 

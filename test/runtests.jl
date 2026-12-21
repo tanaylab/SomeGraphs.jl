@@ -22,6 +22,7 @@ import SomeGraphs.ExportDriver.start_export_driver
 import SomeGraphs.ExportDriver.stop_export_driver
 import SomeGraphs.SchemaConverter
 import SomeGraphs.SchemaConverter.schema_graph
+import SomeGraphs.SchemaConverter.some_graphs_graph
 import SomeGraphs.SomeGraphsSchema
 import SomeGraphs.Utilities.SidesContent
 import SomeGraphs.Utilities.axis_screen_ticks_angle
@@ -204,8 +205,15 @@ end
 # Check the figure of the graph, and save its page as `actual/<path>`, which holds the graph's wire message.
 function test_html(graph::Graph, path::AbstractString)::Nothing
     # Each graph converts to the schema's structs, which write its wire message.
-    message, _ = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+    message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
     @test !isempty(message)
+
+    # Converted back to SomeGraphs.jl's structs, the graph writes the same wire message. The schema holds integer values
+    # as floating point ones, so the figure may differ from that of the graph (e.g. a hover shows `1.00` for `1`). A
+    # second round trip changes nothing more, so it draws the same figure.
+    round_tripped_graph = some_graphs_graph(schema_graph(graph))
+    @test SomeGraphsSchema.to_wire(schema_graph(round_tripped_graph); name = "graph") == (message, buffers)
+    @test graph_to_json(some_graphs_graph(schema_graph(round_tripped_graph))) == graph_to_json(round_tripped_graph)
 
     # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the modebar it
     # configures (see `config_fields`).
