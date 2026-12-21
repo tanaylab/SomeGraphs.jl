@@ -25,14 +25,17 @@ const BUNDLE_PATH = joinpath(dirname(@__DIR__), "vendored", "export", "somegraph
 # The PDF code of SomeGraphs.js, which a standalone page holds.
 const PDF_PATH = joinpath(dirname(@__DIR__), "vendored", "export", "somegraphs.pdf.js")
 
+# The subsetter code of SomeGraphs.js (the subsetter of fonts and the WOFF2 decoder), which a standalone page holds.
+const SUBSET_PATH = joinpath(dirname(@__DIR__), "vendored", "export", "somegraphs.subset.js")
+
 include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.small.html"))
 include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.standalone.html"))
 
 # The template of a small page, which loads plotly.js and the bundle from the internet.
 const SMALL_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.small.html"), String)
 
-# The template of a standalone page, which holds plotly.js, the bundle and the PDF code. It holds the bundle's
-# integrity.
+# The template of a standalone page, which holds plotly.js, the bundle, the PDF code and the subsetter code. It holds
+# the bundle's integrity.
 const STANDALONE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.standalone.html"), String)
 
 # The escapes of the characters which JavaScript's `JSON.stringify` writes by a short escape.
@@ -59,6 +62,7 @@ Base.@nospecializeinfer function Common.graph_to_html(
         plotly = read(plotly_js_path(), String)
         bundle = read(BUNDLE_PATH, String)
         pdf = read(PDF_PATH, String)
+        subset = read(SUBSET_PATH, String)
         return page_html(
             STANDALONE_TEMPLATE,
             converted_graph,
@@ -68,6 +72,7 @@ Base.@nospecializeinfer function Common.graph_to_html(
             plotly,
             bundle,
             pdf,
+            subset,
         )
     else
         return page_html(SMALL_TEMPLATE, converted_graph, graph_message; placement_message, base_path)
@@ -87,8 +92,8 @@ end
 # The text of a page of a `graph` of the schema, which fills the `template` (see "Pages" in the usage page of
 # SomeGraphs.js). Each placeholder is replaced by its value, as plain text. The page holds the `graph_message` (see
 # `page_message`), and the `placement_message` of a heatmap graph, if given. A page given the texts of `plotly`, the
-# `bundle` and the `pdf` code is standalone. It holds them, and the bytes of the fonts which the graph uses, from the
-# `fonts_bytes` by their URLs.
+# `bundle`, the `pdf` code and the `subset` code is standalone. It holds them, and the bytes of the fonts which the
+# graph uses, from the `fonts_bytes` by their URLs.
 function page_html(
     template::AbstractString,
     graph::SomeGraphsSchema.Graph,
@@ -99,6 +104,7 @@ function page_html(
     plotly::Maybe{AbstractString} = nothing,
     bundle::Maybe{AbstractString} = nothing,
     pdf::Maybe{AbstractString} = nothing,
+    subset::Maybe{AbstractString} = nothing,
     fonts_bytes::AbstractDict = Dict{String, Vector{UInt8}}(),
 )::String
     replacements = Pair{String, String}[
@@ -107,10 +113,11 @@ function page_html(
         "<!--SOMEGRAPHS_GRAPH-->" => graph_message,
         "<!--SOMEGRAPHS_PLACEMENT-->" => something(placement_message, "null"),
     ]
-    if plotly !== nothing && bundle !== nothing && pdf !== nothing
+    if plotly !== nothing && bundle !== nothing && pdf !== nothing && subset !== nothing
         push!(replacements, "<!--SOMEGRAPHS_PLOTLY-->" => plotly)
         push!(replacements, "<!--SOMEGRAPHS_BUNDLE-->" => bundle)
         push!(replacements, "<!--SOMEGRAPHS_PDF-->" => pdf)
+        push!(replacements, "<!--SOMEGRAPHS_SUBSET-->" => subset)
         push!(replacements, "<!--SOMEGRAPHS_FONTS-->" => fonts_text(graph, fonts_bytes))
     end
     return replace(template, replacements...)

@@ -29,7 +29,8 @@ import JSON
 import ..SomeGraphsSchema
 import ..Validations.Maybe
 
-# The directory of the export page and of SomeGraphs.js's 3 scripts which it loads (the PDF code among them).
+# The directory of the export page and of SomeGraphs.js's 4 scripts which it loads (the PDF code and the subsetter code
+# among them).
 const EXPORT_FILES_DIRECTORY = joinpath(dirname(@__DIR__), "vendored", "export")
 
 # The directory which the export page is loaded from, if it was made.
@@ -249,7 +250,7 @@ function chrome_library_path()::Maybe{String}
     return isempty(path) ? extra_path : "$(extra_path):$(path)"
 end
 
-# The page loads its scripts from its own directory, so a temporary directory links the page, SomeGraphs.js's 3
+# The page loads its scripts from its own directory, so a temporary directory links the page, SomeGraphs.js's 4
 # scripts, and the `plotly.min.js` of the lazy artifact `plotly_js`.
 function export_page_directory()::String
     directory = PAGE_DIRECTORY[]
