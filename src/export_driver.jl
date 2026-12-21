@@ -2,6 +2,9 @@
 Draw static images (PNG, SVG and PDF) through the export page of SomeGraphs.js, in a headless Chrome (see "Static
 exports" in its usage page). `SomeGraphs` doesn't re-export these functions.
 
+The driver is also the driver of the generated `SomeGraphsSchema` module (see its `set_driver`). So the calls which
+that module makes of the page, such as `side_placement`, go through it.
+
 The driver starts Chrome on the first call, and keeps one Chrome, with one tab of the export page, until Julia exits.
 It runs the `chrome-headless-shell` of Chrome for Testing, with the export page's `plotly.min.js`. The first call
 downloads both (the lazy artifacts `chrome_headless_shell` and `plotly_js`). Two environment variables change the
@@ -23,6 +26,7 @@ using LazyArtifacts
 
 import JSON
 
+import ..SomeGraphsSchema
 import ..Validations.Maybe
 
 # The directory of the export page and of SomeGraphs.js's 3 scripts which it loads (the PDF code among them).
@@ -77,6 +81,7 @@ const CALL_LOCK = ReentrantLock()
 
 function __init__()::Nothing
     atexit(stop_chrome)
+    SomeGraphsSchema.set_driver(export_call)
     return nothing
 end
 

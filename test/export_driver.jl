@@ -205,6 +205,23 @@ nested_test("export_driver") do
             return nothing
         end
 
+        nested_test("side_placement") do
+            start_export_driver()
+            graph = heatmap_graph(; entries = MatrixValuesData([
+                0 1 2 3;
+                7 6 5 4;
+                8 9 10 11;
+            ]))
+            graph.configuration.rows.order_source = SlantedOrder
+            schema_heatmap = schema_graph(graph)
+            placement = heatmap_placement(graph)
+            rows_placement = SomeGraphsSchema.side_placement(SomeGraphsSchema.rows_side(schema_heatmap))
+            @test rows_placement.order == placement.rows.order
+            columns_placement = SomeGraphsSchema.side_placement(SomeGraphsSchema.columns_side(schema_heatmap))
+            @test columns_placement.order == placement.columns.order
+            return nothing
+        end
+
         nested_test("start") do
             nested_test("no_file") do
                 chrome_path = joinpath(page_directory, "no_such_chrome")
