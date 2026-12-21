@@ -6,9 +6,9 @@
             "y_entries": [
                 {
                     "templates": {
-                        "file_name": "{names}",
-                        "title": "{names}",
-                        "description": "{names:title}"
+                        "FileNamePurpose": "{names}",
+                        "TitlePurpose": "{names}",
+                        "DescriptionPurpose": "{names:title}"
                     },
                     "parameters": {
                         "names": {
@@ -19,7 +19,7 @@
                 }
             ]
         },
-        "purpose": "file_name",
+        "purpose": "FileNamePurpose",
         "axis": "metacell"
     },
     "expected": "_vs_of_3_entries.differential_expression.metacells"

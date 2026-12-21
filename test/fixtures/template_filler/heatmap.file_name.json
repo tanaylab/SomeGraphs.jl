@@ -4,9 +4,9 @@
         "parameters": {
             "genes": {
                 "templates": {
-                    "file_name": "top_{count}_markers",
-                    "title": "top {count} markers",
-                    "description": "top {count} markers"
+                    "FileNamePurpose": "top_{count}_markers",
+                    "TitlePurpose": "top {count} markers",
+                    "DescriptionPurpose": "top {count} markers"
                 },
                 "parameters": {
                     "count": 100
@@ -15,9 +15,9 @@
             "entries": [
                 {
                     "templates": {
-                        "file_name": "in_neighborhood_{block}",
-                        "title": "neighborhood of {block}",
-                        "description": "in the neighborhood of {block}"
+                        "FileNamePurpose": "in_neighborhood_{block}",
+                        "TitlePurpose": "neighborhood of {block}",
+                        "DescriptionPurpose": "in the neighborhood of {block}"
                     },
                     "parameters": {
                         "block": "B12"
@@ -25,7 +25,7 @@
                 }
             ]
         },
-        "purpose": "file_name",
+        "purpose": "FileNamePurpose",
         "axis": "block"
     },
     "expected": "top_100_markers_heatmap_in_neighborhood_B12.blocks"

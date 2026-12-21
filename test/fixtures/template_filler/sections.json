@@ -11,7 +11,7 @@
                 "counted": "types"
             }
         },
-        "purpose": "title",
+        "purpose": "TitlePurpose",
         "axis": null
     },
     "expected": "abc A"

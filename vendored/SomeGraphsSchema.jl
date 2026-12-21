@@ -5,6 +5,8 @@ The types of the graphs and of the results of drawing them, generated from the S
 """
 module SomeGraphsSchema
 
+export AbstractConfigurationFields
+export AbstractFields
 export AbstractGraphConfiguration
 export AbstractGraphData
 export AbstractPartData
@@ -22,7 +24,9 @@ export AwayFromRisingDiagonalDirection
 export AwayFromTopLeftDirection
 export AwayFromTopRightDirection
 export AxisConfiguration
+export AxisConfigurationFields
 export AxisPosition
+export AxisVectorFields
 export BandConfiguration
 export BandedAntiRobinsonTreeReorder
 export BandsConfiguration
@@ -40,6 +44,8 @@ export BundledFont
 export CategoricalPalette
 export ClusteredTree
 export ColorsConfiguration
+export ColorsConfigurationFields
+export ColorsVectorFields
 export CompleteLinkage
 export ContinuousPalette
 export CorrelationMetric
@@ -63,6 +69,7 @@ export DotLine
 export DownDirection
 export DownLeftDirection
 export DownRightDirection
+export DrawingFormat
 export Edge
 export EdgePosition
 export EdgesData
@@ -89,6 +96,7 @@ export HeatmapGraphPlacement
 export HeatmapLinkage
 export HeatmapMetric
 export HeatmapOrigin
+export HeatmapSide
 export HeatmapSideConfiguration
 export HeatmapSideData
 export HeatmapTopLeft
@@ -96,6 +104,7 @@ export HeatmapTopRight
 export HistogramDistribution
 export HorizontalValues
 export HoverFormat
+export HtmlFormat
 export LabelDirection
 export LabelsConfiguration
 export LeftDirection
@@ -115,7 +124,10 @@ export LogBase
 export LogFormat
 export ManhattanMetric
 export MarginsConfiguration
+export MatrixConfigurationFields
+export MatrixDataFields
 export MatrixEntitiesData
+export MatrixFields
 export MatrixHoverLine
 export MatrixHoverTexts
 export MatrixHoverValues
@@ -127,9 +139,12 @@ export NumberFormat
 export OrderSource
 export OrderTree
 export Palette
+export PartFields
+export PdfFormat
 export PercentFormat
 export PixelRectangle
 export PixelSize
+export PngFormat
 export Point
 export PointsData
 export PointsGraph
@@ -151,14 +166,18 @@ export SeriesData
 export SidePlacement
 export SingleLinkage
 export SizesConfiguration
+export SizesConfigurationFields
+export SizesVectorFields
 export SlantedOrder
 export SlantedPreSquaredOrder
 export SolidLine
 export StackFractions
 export StackValues
 export Stacking
+export StandaloneHtmlFormat
 export SubGraphsConfiguration
 export SubgroupsTicks
+export SvgFormat
 export TicksSource
 export TowardsBottomLeftDirection
 export TowardsBottomRightDirection
@@ -173,7 +192,9 @@ export UpLeftDirection
 export UpRightDirection
 export ValuePosition
 export ValuesOrientation
+export VectorDataFields
 export VectorEntitiesData
+export VectorFields
 export VectorHoverLine
 export VectorHoverTexts
 export VectorHoverValues
@@ -184,10 +205,55 @@ export ViolinDistribution
 export WardLinkage
 export WardPreSquaredLinkage
 export ZeroPosition
+export add_annotation!
+export add_columns_annotation!
+export add_distribution!
+export add_line!
+export add_rows_annotation!
+export add_series!
+export annotations_colors_vector_fields
+export bars_entities
+export borders_colors_vector_fields
+export borders_sizes_vector_fields
+export colors_vector_fields
+export columns_annotations_colors_vector_fields
+export columns_arrangement
+export columns_entities
+export columns_groups_vector_data_fields
+export columns_order_by_vector_data_fields
+export columns_side
+export columns_subgroups_vector_data_fields
+export distribution_axis_vector_fields
+export distribution_entities
+export distribution_part_fields
+export edges_colors_vector_fields
+export edges_entities
+export edges_sizes_vector_fields
+export entries_matrix_fields
 export from_wire
+export line_part_fields
+export points_colors_vector_fields
+export points_entities
+export points_sizes_vector_fields
 export precompile_wire
+export rows_annotations_colors_vector_fields
+export rows_arrangement
+export rows_entities
+export rows_groups_vector_data_fields
+export rows_order_by_vector_data_fields
+export rows_side
+export rows_subgroups_vector_data_fields
+export series_part_fields
+export set_driver
+export side_configuration
+export side_data
+export side_placement
 export to_wire
+export values_axis_vector_fields
+export x_axis_vector_fields
+export y_axis_vector_fields
 
+import Base64
 import CategoricalArrays
 import Clustering.Hclust
 import JSON
@@ -221,15 +287,15 @@ const DEFAULT_BASE_PATHS = Dict{String, String}(
 )
 
 """
-The suffix of the file of a drawing, by its format: a static image (`png`, `svg` or `pdf`), a small
-page (`html`) or a standalone page (`standalone_html`).
+The suffix of the file of a drawing, by its format, a value of the `DrawingFormat` (e.g. `.png` for
+`PngFormat`).
 """
 const FILE_SUFFIXES = Dict{String, String}(
-    "png" => ".png",
-    "svg" => ".svg",
-    "pdf" => ".pdf",
-    "html" => ".html",
-    "standalone_html" => ".standalone.html",
+    "PngFormat" => ".png",
+    "SvgFormat" => ".svg",
+    "PdfFormat" => ".pdf",
+    "HtmlFormat" => ".html",
+    "StandaloneHtmlFormat" => ".standalone.html",
 )
 
 """
@@ -595,6 +661,19 @@ aren't shown, so they don't split a run, and a group whose entries are all hidde
 entries are still the first line of each hover.
 """
 @enum TicksSource EntriesTicks GroupsTicks SubgroupsTicks
+
+"""
+    @enum DrawingFormat PngFormat SvgFormat PdfFormat HtmlFormat StandaloneHtmlFormat
+
+The format of a drawing of a graph:
+
+  - `PngFormat` is a PNG image.
+  - `SvgFormat` is an SVG image.
+  - `PdfFormat` is a PDF document.
+  - `HtmlFormat` is a small page, which loads its scripts from the web.
+  - `StandaloneHtmlFormat` is a standalone page, which holds its scripts.
+"""
+@enum DrawingFormat PngFormat SvgFormat PdfFormat HtmlFormat StandaloneHtmlFormat
 
 """
     mutable struct Graph{D <: AbstractGraphData, C <: AbstractGraphConfiguration}
@@ -6159,6 +6238,841 @@ function Base.convert(::Type{HeatmapGraphPlacement}, value::Tuple{Any, Any})::He
 end
 
 """
+    struct VectorDataFields
+        values::VectorValuesData
+        entities::VectorEntitiesData
+    end
+
+The data half of a view (see [`VectorFields`](@ref)): the [`VectorValuesData`](@ref) of one role of a graph (the X
+coordinates of its points, their colors, ...) and the [`VectorEntitiesData`](@ref) of the entities these values belong
+to. Both are the graph's own objects, so writing into them changes the graph. Several roles of the same entities (say,
+the X, Y, colors and sizes of points) share one `entities`, so hovers added through any of them are seen by all.
+
+A source which only writes values, a title and hovers takes a `VectorDataFields`. The data half of every
+[`VectorFields`](@ref) is one, and so is a view of a role which has no configuration (the groups of the rows of a
+heatmap), so such a source applies to all of them alike.
+"""
+struct VectorDataFields
+    values::VectorValuesData
+    entities::VectorEntitiesData
+end
+
+"""
+    struct MatrixDataFields
+        values::MatrixValuesData
+        entities::MatrixEntitiesData
+        rows_entities::VectorEntitiesData
+        columns_entities::VectorEntitiesData
+    end
+
+The data half of a [`MatrixFields`](@ref): the [`MatrixValuesData`](@ref) of the entries of a heatmap, the
+[`MatrixEntitiesData`](@ref) of its cells, and the [`VectorEntitiesData`](@ref) of each of its two axes. All are the
+graph's own objects, so writing into them changes the graph. The entities of the rows and of the columns are shared with
+the other roles of the rows and of the columns.
+"""
+struct MatrixDataFields
+    values::MatrixValuesData
+    entities::MatrixEntitiesData
+    rows_entities::VectorEntitiesData
+    columns_entities::VectorEntitiesData
+end
+
+"""
+The configuration half of a view. Each concrete type says how the values are shown. A role drawn along an axis has an
+`axis::AxisConfiguration`. A role shown as colors or sizes isn't drawn along an axis, so it has a
+`scale::ScaleConfiguration`, and the colors or sizes configuration it is the scale of.
+"""
+abstract type AbstractConfigurationFields end
+
+"""
+    struct AxisConfigurationFields <: AbstractConfigurationFields
+        axis::AxisConfiguration
+    end
+
+The configuration half of an [`AxisVectorFields`](@ref): the [`AxisConfiguration`](@ref) the values are shown along.
+"""
+struct AxisConfigurationFields <: AbstractConfigurationFields
+    axis::AxisConfiguration
+end
+
+"""
+    struct ColorsConfigurationFields <: AbstractConfigurationFields
+        scale::ScaleConfiguration
+        colors::ColorsConfiguration
+    end
+
+The configuration half of a [`ColorsVectorFields`](@ref): the [`ColorsConfiguration`](@ref) the values are colored by,
+and its `scale`, which scales the values.
+"""
+struct ColorsConfigurationFields <: AbstractConfigurationFields
+    scale::ScaleConfiguration
+    colors::ColorsConfiguration
+end
+
+function ColorsConfigurationFields(colors::ColorsConfiguration)::ColorsConfigurationFields
+    return ColorsConfigurationFields(colors.scale, colors)
+end
+
+"""
+    struct SizesConfigurationFields <: AbstractConfigurationFields
+        scale::ScaleConfiguration
+        sizes::SizesConfiguration
+    end
+
+The configuration half of a [`SizesVectorFields`](@ref): the [`SizesConfiguration`](@ref) the values are sized by, and
+its `scale`, which scales the values.
+"""
+struct SizesConfigurationFields <: AbstractConfigurationFields
+    scale::ScaleConfiguration
+    sizes::SizesConfiguration
+end
+
+function SizesConfigurationFields(sizes::SizesConfiguration)::SizesConfigurationFields
+    return SizesConfigurationFields(sizes.scale, sizes)
+end
+
+"""
+    struct MatrixConfigurationFields <: AbstractConfigurationFields
+        scale::ScaleConfiguration
+        colors::ColorsConfiguration
+    end
+
+The configuration half of a [`MatrixFields`](@ref): the [`ColorsConfiguration`](@ref) the entries are colored by, and
+its `scale`, which scales the entries.
+"""
+struct MatrixConfigurationFields <: AbstractConfigurationFields
+    scale::ScaleConfiguration
+    colors::ColorsConfiguration
+end
+
+function MatrixConfigurationFields(colors::ColorsConfiguration)::MatrixConfigurationFields
+    return MatrixConfigurationFields(colors.scale, colors)
+end
+
+"""
+A view: its `data` half and its `configuration` half. A put writes into it the same way, whatever role it plays in the
+graph.
+"""
+abstract type AbstractFields end
+
+"""
+    struct VectorFields{Configuration} <: AbstractFields
+        data::VectorDataFields
+        configuration::Configuration
+    end
+
+A view of one role of a graph whose entities are a vector: the `data` (a [`VectorDataFields`](@ref)) and the
+`configuration` (an [`AxisConfigurationFields`](@ref), a [`ColorsConfigurationFields`](@ref) or a
+[`SizesConfigurationFields`](@ref)). A function writing into such a view fills the role from some source of data. It
+works the same on the X coordinates of points, the values of bars, the colors of either, and so on. A graph's view
+functions (`x_axis_vector_fields`, `points_colors_vector_fields`, ...) return them.
+"""
+struct VectorFields{Configuration} <: AbstractFields
+    data::VectorDataFields
+    configuration::Configuration
+end
+
+function VectorFields(values::VectorValuesData, entities::VectorEntitiesData, configuration::Any)::VectorFields
+    return VectorFields(VectorDataFields(values, entities), configuration)
+end
+
+"""
+A [`VectorFields`](@ref) of values shown along an axis.
+"""
+const AxisVectorFields = VectorFields{AxisConfigurationFields}
+
+"""
+A [`VectorFields`](@ref) of values shown as colors.
+"""
+const ColorsVectorFields = VectorFields{ColorsConfigurationFields}
+
+"""
+A [`VectorFields`](@ref) of values shown as sizes.
+"""
+const SizesVectorFields = VectorFields{SizesConfigurationFields}
+
+"""
+    struct MatrixFields <: AbstractFields
+        data::MatrixDataFields
+        configuration::MatrixConfigurationFields
+    end
+
+A view of the entries of a graph whose entities are arranged in rows and columns (the entries of a heatmap), shown as
+colors.
+"""
+struct MatrixFields <: AbstractFields
+    data::MatrixDataFields
+    configuration::MatrixConfigurationFields
+end
+
+function MatrixFields(
+    values::MatrixValuesData,
+    entities::MatrixEntitiesData,
+    rows_entities::VectorEntitiesData,
+    columns_entities::VectorEntitiesData,
+    colors::ColorsConfiguration,
+)::MatrixFields
+    return MatrixFields(
+        MatrixDataFields(values, entities, rows_entities, columns_entities),
+        MatrixConfigurationFields(colors),
+    )
+end
+
+# The name of the field of the part of a `PartFields` which holds its `VectorEntitiesData` (`:bars` for a series of
+# bars, `:points` for a line or a distribution). So a `PartFields` offers each of them as its `entities`. The module has
+# a method per view of a list of parts.
+function entities_field end
+
+"""
+    struct PartFields{GraphType, PartType <: AbstractPartData}
+        graph::GraphType
+        index::Int
+        data::PartType
+    end
+
+The view of one part of a graph built from several such parts (a series of bars, a line, a distribution), identified by
+its (1-based) `index` in the `graph`. The `data` is the part itself (e.g. a [`LineData`](@ref)).
+
+The roles of the part are [`AxisVectorFields`](@ref) along the matching axis of the graph: the `values` of a series of
+bars or of a distribution, and the `x` and `y` of a line. Asking a part for a role it doesn't have raises an
+`ArgumentError`. The other properties of the view are those of the part, and its `entities` are the entities of the
+part, whatever the part calls them (the `bars` of a series, the `points` of a line).
+"""
+struct PartFields{GraphType, PartType <: AbstractPartData}
+    graph::GraphType
+    index::Int
+    data::PartType
+end
+
+# The roles a part plays in a graph. A part has either one `values` role (a series of bars, a distribution) or an `x`
+# and a `y` role (a line), never both.
+const PART_ROLES = (:x, :y, :values)
+
+# The view of one role of a part. The module has a method per role of each kind of part, since only it knows which axis
+# of the graph the values are shown along. Asking a part for a role it doesn't have lands here.
+function part_role_fields(part::PartFields, ::Val{role})::VectorFields where {role}
+    return throw(ArgumentError("no $(role) role for $(nameof(typeof(getfield(part, :data))))"))
+end
+
+function Base.getproperty(part::PartFields, name::Symbol)
+    if name in (:graph, :data, :index)
+        return getfield(part, name)
+    elseif name in PART_ROLES
+        return part_role_fields(part, Val(name))
+    end
+    return getproperty(getfield(part, :data), name === :entities ? entities_field(part) : name)
+end
+
+function Base.setproperty!(part::PartFields, name::Symbol, value::Any)::Any
+    if name in (:graph, :data, :index)
+        throw(ArgumentError("can't set $(name) of a PartFields"))
+    elseif name in PART_ROLES
+        throw(ArgumentError("can't set the $(name) role of a PartFields\nset its .data.$(name) instead"))
+    end
+    return setproperty!(getfield(part, :data), name === :entities ? entities_field(part) : name, value)
+end
+
+function Base.propertynames(part::PartFields, private::Bool = false)::Tuple
+    entities = entities_field(part)
+    names = Tuple(name === entities ? :entities : name for name in propertynames(getfield(part, :data), private))
+    return (:graph, :data, :index, names...)
+end
+
+"""
+    struct HeatmapSide
+        graph::HeatmapGraph
+        is_rows::Bool
+    end
+
+One side (the rows or the columns) of a heatmap graph, as [`rows_side`](@ref) and [`columns_side`](@ref) return it. It
+stands for the side's data ([`side_data`](@ref)), configuration ([`side_configuration`](@ref)) and computed placement
+([`side_placement`](@ref)).
+"""
+struct HeatmapSide
+    graph::HeatmapGraph
+    is_rows::Bool
+end
+
+"""
+    side_data(side::HeatmapSide)::HeatmapSideData
+
+The data of the `side`: the entities, the arrangement and the annotations of its entries.
+"""
+function side_data(side::HeatmapSide)::HeatmapSideData
+    return side.is_rows ? side.graph.data.rows : side.graph.data.columns
+end
+
+"""
+    side_configuration(side::HeatmapSide)::HeatmapSideConfiguration
+
+The configuration of the `side`.
+"""
+function side_configuration(side::HeatmapSide)::HeatmapSideConfiguration
+    return side.is_rows ? side.graph.configuration.rows : side.graph.configuration.columns
+end
+
+"""
+    side_placement(side::HeatmapSide)::SidePlacement
+
+The computed placement of the `side`: the final (1-based) order of its entries, and the tree they were placed by, if one
+was needed. The SomeGraphs page computes it, through the driver (see [`set_driver`](@ref)). Throws the driver's errors,
+and an `ArgumentError` if the reply isn't a placement.
+"""
+function side_placement(side::HeatmapSide)::SidePlacement
+    reply = call_driver("place_heatmap", Any[JSON.JSONText(page_message(side.graph, "graph"))])
+    text = reply isa AbstractDict ? get(reply, "placement", nothing) : nothing
+    placement = page_message_value(text, HeatmapGraphPlacement, "placement")
+    return side.is_rows ? placement.rows : placement.columns
+end
+
+"""
+    x_axis_vector_fields(graph::PointsGraph)::AxisVectorFields
+
+The X coordinates of the points, along the `x_axis`.
+"""
+function x_axis_vector_fields(graph::PointsGraph)::AxisVectorFields
+    return VectorFields(graph.data.x, graph.data.points.entities, AxisConfigurationFields(graph.configuration.x_axis))
+end
+
+"""
+    y_axis_vector_fields(graph::PointsGraph)::AxisVectorFields
+
+The Y coordinates of the points, along the `y_axis`.
+"""
+function y_axis_vector_fields(graph::PointsGraph)::AxisVectorFields
+    return VectorFields(graph.data.y, graph.data.points.entities, AxisConfigurationFields(graph.configuration.y_axis))
+end
+
+"""
+    points_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
+
+The colors of the points.
+"""
+function points_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
+    return VectorFields(
+        graph.data.points.colors,
+        graph.data.points.entities,
+        ColorsConfigurationFields(graph.configuration.points.colors),
+    )
+end
+
+"""
+    points_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
+
+The sizes of the points.
+"""
+function points_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
+    return VectorFields(
+        graph.data.points.sizes,
+        graph.data.points.entities,
+        SizesConfigurationFields(graph.configuration.points.sizes),
+    )
+end
+
+"""
+    borders_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
+
+The colors of the borders of the points, which share the entities of the points.
+"""
+function borders_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
+    return VectorFields(
+        graph.data.borders.colors,
+        graph.data.points.entities,
+        ColorsConfigurationFields(graph.configuration.borders.colors),
+    )
+end
+
+"""
+    borders_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
+
+The sizes of the borders of the points, which share the entities of the points.
+"""
+function borders_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
+    return VectorFields(
+        graph.data.borders.sizes,
+        graph.data.points.entities,
+        SizesConfigurationFields(graph.configuration.borders.sizes),
+    )
+end
+
+"""
+    edges_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
+
+The colors of the edges.
+"""
+function edges_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
+    return VectorFields(
+        graph.data.edges.colors,
+        graph.data.edges.entities,
+        ColorsConfigurationFields(graph.configuration.edges.colors),
+    )
+end
+
+"""
+    edges_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
+
+The sizes (widths) of the edges.
+"""
+function edges_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
+    return VectorFields(
+        graph.data.edges.sizes,
+        graph.data.edges.entities,
+        SizesConfigurationFields(graph.configuration.edges.sizes),
+    )
+end
+
+"""
+    points_entities(graph::PointsGraph)::VectorEntitiesData
+
+The entities of the points, shared by all their roles. Use this to add a hover line, or to hide points with a mask,
+without filling any role.
+"""
+function points_entities(graph::PointsGraph)::VectorEntitiesData
+    return graph.data.points.entities
+end
+
+"""
+    edges_entities(graph::PointsGraph)::VectorEntitiesData
+
+The entities of the edges, shared by all their roles.
+"""
+function edges_entities(graph::PointsGraph)::VectorEntitiesData
+    return graph.data.edges.entities
+end
+
+"""
+    x_axis_vector_fields(graph::LineGraph)::AxisVectorFields
+
+The X coordinates of the points of the line, along the `x_axis`.
+"""
+function x_axis_vector_fields(graph::LineGraph)::AxisVectorFields
+    return VectorFields(graph.data.x, graph.data.points, AxisConfigurationFields(graph.configuration.x_axis))
+end
+
+"""
+    y_axis_vector_fields(graph::LineGraph)::AxisVectorFields
+
+The Y coordinates of the points of the line, along the `y_axis`.
+"""
+function y_axis_vector_fields(graph::LineGraph)::AxisVectorFields
+    return VectorFields(graph.data.y, graph.data.points, AxisConfigurationFields(graph.configuration.y_axis))
+end
+
+"""
+    points_entities(graph::LineGraph)::VectorEntitiesData
+
+The entities of the points of the line, shared by all their roles.
+"""
+function points_entities(graph::LineGraph)::VectorEntitiesData
+    return graph.data.points
+end
+
+"""
+    line_part_fields(graph::LinesGraph, index::Integer)::PartFields{LinesGraph, LineData}
+
+The lines. Each line has its own points.
+
+The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
+at the index.
+"""
+function line_part_fields(graph::LinesGraph, index::Integer)::PartFields{LinesGraph, LineData}
+    line::LineData = graph.data.lines[index]
+    return PartFields(graph, Int(index), line)
+end
+
+"""
+    add_line!(graph::LinesGraph, [line::LineData = LineData()])::PartFields{LinesGraph, LineData}
+
+Append a [`LineData`](@ref) to `data.lines` and return the view of the new part (see [`PartFields`](@ref)).
+"""
+function add_line!(graph::LinesGraph, line::LineData = LineData())::PartFields{LinesGraph, LineData}
+    push!(graph.data.lines, line)
+    return PartFields(graph, length(graph.data.lines), line)
+end
+
+# The parts of `LinesGraph.data.lines` hold their entities in this field.
+function entities_field(::PartFields{LinesGraph, LineData})::Symbol
+    return :points
+end
+
+# The X coordinates of the points of the line, along the `x_axis`.
+function part_role_fields(part::PartFields{LinesGraph, LineData}, ::Val{:x})::AxisVectorFields
+    return VectorFields(part.data.x, part.data.points, AxisConfigurationFields(part.graph.configuration.x_axis))
+end
+
+# The Y coordinates of the points of the line, along the `y_axis`.
+function part_role_fields(part::PartFields{LinesGraph, LineData}, ::Val{:y})::AxisVectorFields
+    return VectorFields(part.data.y, part.data.points, AxisConfigurationFields(part.graph.configuration.y_axis))
+end
+
+"""
+    values_axis_vector_fields(graph::BarsGraph)::AxisVectorFields
+
+The values of the bars, along the `value_axis`.
+"""
+function values_axis_vector_fields(graph::BarsGraph)::AxisVectorFields
+    return VectorFields(graph.data.values, graph.data.bars, AxisConfigurationFields(graph.configuration.value_axis))
+end
+
+"""
+    colors_vector_fields(graph::BarsGraph)::ColorsVectorFields
+
+The colors of the bars.
+"""
+function colors_vector_fields(graph::BarsGraph)::ColorsVectorFields
+    return VectorFields(graph.data.colors, graph.data.bars, ColorsConfigurationFields(graph.configuration.colors))
+end
+
+"""
+    bars_entities(graph::BarsGraph)::VectorEntitiesData
+
+The entities of the bars, shared by all their roles.
+"""
+function bars_entities(graph::BarsGraph)::VectorEntitiesData
+    return graph.data.bars
+end
+
+"""
+    annotations_colors_vector_fields(graph::BarsGraph, index::Integer)::ColorsVectorFields
+
+The annotations of the bars, which share the entities of the bars.
+
+The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
+at the index.
+"""
+function annotations_colors_vector_fields(graph::BarsGraph, index::Integer)::ColorsVectorFields
+    annotation::AnnotationData = graph.data.annotations[index]
+    return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
+end
+
+"""
+    add_annotation!(graph::BarsGraph, [annotation::AnnotationData = AnnotationData()])::Int
+
+Append an [`AnnotationData`](@ref) to `data.annotations` and return its (1-based) index.
+"""
+function add_annotation!(graph::BarsGraph, annotation::AnnotationData = AnnotationData())::Int
+    push!(graph.data.annotations, annotation)
+    return length(graph.data.annotations)
+end
+
+"""
+    series_part_fields(graph::SeriesBarsGraph, index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
+
+The series of bars. The entities of a series are the bars of that series alone, rather than the bars shared by all of
+them.
+
+The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
+at the index.
+"""
+function series_part_fields(graph::SeriesBarsGraph, index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
+    series::SeriesData = graph.data.series[index]
+    return PartFields(graph, Int(index), series)
+end
+
+"""
+    add_series!(graph::SeriesBarsGraph, [series::SeriesData = SeriesData()])::PartFields{SeriesBarsGraph, SeriesData}
+
+Append a [`SeriesData`](@ref) to `data.series` and return the view of the new part (see [`PartFields`](@ref)).
+"""
+function add_series!(graph::SeriesBarsGraph, series::SeriesData = SeriesData())::PartFields{SeriesBarsGraph, SeriesData}
+    push!(graph.data.series, series)
+    return PartFields(graph, length(graph.data.series), series)
+end
+
+# The parts of `SeriesBarsGraph.data.series` hold their entities in this field.
+function entities_field(::PartFields{SeriesBarsGraph, SeriesData})::Symbol
+    return :bars
+end
+
+# The values of the bars of the series, along the `value_axis`.
+function part_role_fields(part::PartFields{SeriesBarsGraph, SeriesData}, ::Val{:values})::AxisVectorFields
+    return VectorFields(part.data.values, part.data.bars, AxisConfigurationFields(part.graph.configuration.value_axis))
+end
+
+"""
+    bars_entities(graph::SeriesBarsGraph)::VectorEntitiesData
+
+The entities of the bars shared by all the series, and by all their roles. For the bars of one series, use the
+`entities` of its part.
+"""
+function bars_entities(graph::SeriesBarsGraph)::VectorEntitiesData
+    return graph.data.bars
+end
+
+"""
+    annotations_colors_vector_fields(graph::SeriesBarsGraph, index::Integer)::ColorsVectorFields
+
+The annotations of the bars, which share the entities of the bars (the ones shared by all the series).
+
+The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
+at the index.
+"""
+function annotations_colors_vector_fields(graph::SeriesBarsGraph, index::Integer)::ColorsVectorFields
+    annotation::AnnotationData = graph.data.annotations[index]
+    return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
+end
+
+"""
+    add_annotation!(graph::SeriesBarsGraph, [annotation::AnnotationData = AnnotationData()])::Int
+
+Append an [`AnnotationData`](@ref) to `data.annotations` and return its (1-based) index.
+"""
+function add_annotation!(graph::SeriesBarsGraph, annotation::AnnotationData = AnnotationData())::Int
+    push!(graph.data.annotations, annotation)
+    return length(graph.data.annotations)
+end
+
+"""
+    distribution_axis_vector_fields(graph::DistributionGraph)::AxisVectorFields
+
+The values of the distribution, along the `value_axis`.
+"""
+function distribution_axis_vector_fields(graph::DistributionGraph)::AxisVectorFields
+    return VectorFields(
+        graph.data.distribution.values,
+        graph.data.distribution.points,
+        AxisConfigurationFields(graph.configuration.value_axis),
+    )
+end
+
+"""
+    distribution_entities(graph::DistributionGraph)::VectorEntitiesData
+
+The entities of the points of the distribution.
+"""
+function distribution_entities(graph::DistributionGraph)::VectorEntitiesData
+    return graph.data.distribution.points
+end
+
+"""
+    distribution_part_fields(
+        graph::DistributionsGraph,
+        index::Integer,
+    )::PartFields{DistributionsGraph, DistributionData}
+
+The distributions. Each distribution has its own points.
+
+The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
+at the index.
+"""
+function distribution_part_fields(
+    graph::DistributionsGraph,
+    index::Integer,
+)::PartFields{DistributionsGraph, DistributionData}
+    distribution::DistributionData = graph.data.distributions[index]
+    return PartFields(graph, Int(index), distribution)
+end
+
+"""
+    add_distribution!(
+        graph::DistributionsGraph,
+        [distribution::DistributionData = DistributionData()],
+    )::PartFields{DistributionsGraph, DistributionData}
+
+Append a [`DistributionData`](@ref) to `data.distributions` and return the view of the new part (see
+[`PartFields`](@ref)).
+"""
+function add_distribution!(
+    graph::DistributionsGraph,
+    distribution::DistributionData = DistributionData(),
+)::PartFields{DistributionsGraph, DistributionData}
+    push!(graph.data.distributions, distribution)
+    return PartFields(graph, length(graph.data.distributions), distribution)
+end
+
+# The parts of `DistributionsGraph.data.distributions` hold their entities in this field.
+function entities_field(::PartFields{DistributionsGraph, DistributionData})::Symbol
+    return :points
+end
+
+# The values of the distribution, along the `value_axis`.
+function part_role_fields(part::PartFields{DistributionsGraph, DistributionData}, ::Val{:values})::AxisVectorFields
+    return VectorFields(
+        part.data.values,
+        part.data.points,
+        AxisConfigurationFields(part.graph.configuration.value_axis),
+    )
+end
+
+"""
+    entries_matrix_fields(graph::HeatmapGraph)::MatrixFields
+
+The entries of the heatmap, colored by the `entries.colors`. This also gives access to the entities of the rows and of
+the columns, so a source can add hovers per cell, per row and per column.
+"""
+function entries_matrix_fields(graph::HeatmapGraph)::MatrixFields
+    return MatrixFields(
+        graph.data.entries,
+        graph.data.cells,
+        graph.data.rows.entities,
+        graph.data.columns.entities,
+        graph.configuration.entries.colors,
+    )
+end
+
+"""
+    rows_entities(graph::HeatmapGraph)::VectorEntitiesData
+
+The entities of the rows, shared by all their roles.
+"""
+function rows_entities(graph::HeatmapGraph)::VectorEntitiesData
+    return graph.data.rows.entities
+end
+
+"""
+    columns_entities(graph::HeatmapGraph)::VectorEntitiesData
+
+The entities of the columns, shared by all their roles.
+"""
+function columns_entities(graph::HeatmapGraph)::VectorEntitiesData
+    return graph.data.columns.entities
+end
+
+"""
+    rows_arrangement(graph::HeatmapGraph)::ArrangementData
+
+The arrangement of the rows: the tree, groups and matrix they are arranged by.
+"""
+function rows_arrangement(graph::HeatmapGraph)::ArrangementData
+    return graph.data.rows.arrangement
+end
+
+"""
+    columns_arrangement(graph::HeatmapGraph)::ArrangementData
+
+The arrangement of the columns: the tree, groups and matrix they are arranged by.
+"""
+function columns_arrangement(graph::HeatmapGraph)::ArrangementData
+    return graph.data.columns.arrangement
+end
+
+"""
+    rows_side(graph::HeatmapGraph)::HeatmapSide
+
+The side of the rows: its data, configuration and placement.
+"""
+function rows_side(graph::HeatmapGraph)::HeatmapSide
+    return HeatmapSide(graph, true)
+end
+
+"""
+    columns_side(graph::HeatmapGraph)::HeatmapSide
+
+The side of the columns: its data, configuration and placement.
+"""
+function columns_side(graph::HeatmapGraph)::HeatmapSide
+    return HeatmapSide(graph, false)
+end
+
+"""
+    rows_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+
+The annotations of the rows, which share the entities of the rows.
+
+The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
+at the index.
+"""
+function rows_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+    rows_annotation::AnnotationData = graph.data.rows.annotations[index]
+    return VectorFields(
+        rows_annotation.values,
+        graph.data.rows.entities,
+        ColorsConfigurationFields(rows_annotation.colors),
+    )
+end
+
+"""
+    add_rows_annotation!(graph::HeatmapGraph, [rows_annotation::AnnotationData = AnnotationData()])::Int
+
+Append an [`AnnotationData`](@ref) to `data.rows.annotations` and return its (1-based) index.
+"""
+function add_rows_annotation!(graph::HeatmapGraph, rows_annotation::AnnotationData = AnnotationData())::Int
+    push!(graph.data.rows.annotations, rows_annotation)
+    return length(graph.data.rows.annotations)
+end
+
+"""
+    columns_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+
+The annotations of the columns, which share the entities of the columns.
+
+The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
+at the index.
+"""
+function columns_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+    columns_annotation::AnnotationData = graph.data.columns.annotations[index]
+    return VectorFields(
+        columns_annotation.values,
+        graph.data.columns.entities,
+        ColorsConfigurationFields(columns_annotation.colors),
+    )
+end
+
+"""
+    add_columns_annotation!(graph::HeatmapGraph, [columns_annotation::AnnotationData = AnnotationData()])::Int
+
+Append an [`AnnotationData`](@ref) to `data.columns.annotations` and return its (1-based) index.
+"""
+function add_columns_annotation!(graph::HeatmapGraph, columns_annotation::AnnotationData = AnnotationData())::Int
+    push!(graph.data.columns.annotations, columns_annotation)
+    return length(graph.data.columns.annotations)
+end
+
+"""
+    rows_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The groups of the rows. The groups have no title.
+"""
+function rows_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.rows.arrangement.groups, graph.data.rows.entities)
+end
+
+"""
+    rows_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The subgroups of the rows. The subgroups have no title.
+"""
+function rows_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.rows.arrangement.subgroups, graph.data.rows.entities)
+end
+
+"""
+    rows_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The values to order the rows by. The values have no title.
+"""
+function rows_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.rows.arrangement.order_by, graph.data.rows.entities)
+end
+
+"""
+    columns_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The groups of the columns. The groups have no title.
+"""
+function columns_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.columns.arrangement.groups, graph.data.columns.entities)
+end
+
+"""
+    columns_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The subgroups of the columns. The subgroups have no title.
+"""
+function columns_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.columns.arrangement.subgroups, graph.data.columns.entities)
+end
+
+"""
+    columns_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+
+The values to order the columns by. The values have no title.
+"""
+function columns_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
+    return VectorDataFields(graph.data.columns.arrangement.order_by, graph.data.columns.entities)
+end
+
+"""
     to_wire(value; name::AbstractString = "value")::Tuple{String, Vector{Vector{UInt8}}}
 
 Convert a value of a type of the schema to its wire form: JSON text, and the binary buffers it refers to. The text is
@@ -6324,8 +7238,17 @@ function from_wire(
     buffers::AbstractVector{<:AbstractVector{UInt8}} = Vector{UInt8}[];
     name::AbstractString = "value",
 )::T where {T}
-    path = String(name)
     json = Core.invokelatest(JSON.parse, text; dicttype = Dict{String, Any})
+    return wire_value(type, json, buffers, String(name))
+end
+
+# The value of a `type` of the schema, from the parsed JSON of its wire form (see `from_wire`).
+Base.@nospecializeinfer function wire_value(
+    type::Type{T},
+    @nospecialize(json),
+    buffers::AbstractVector{<:AbstractVector{UInt8}},
+    path::String,
+)::T where {T}
     if !(json isa Dict{String, Any}) ||
        length(json) != 3 ||
        !haskey(json, "version") ||
@@ -6360,6 +7283,61 @@ function precompile_wire(values...)::Nothing
         from_wire(typeof(value), text, buffers)
     end
     return nothing
+end
+
+# The driver which makes the calls of the SomeGraphs page (see `set_driver`), or `nothing` before one is set.
+const DRIVER = Ref{Any}(nothing)
+
+"""
+    set_driver(driver)::Nothing
+
+Set the driver which makes the calls of the SomeGraphs page, or clear it with `nothing`. SomeGraphs.jl sets its driver
+when it is loaded. A driver takes the name of a call and a vector of its arguments (JSON values, in which a
+`JSON.JSONText` is JSON text as is), and returns the reply (a parsed JSON value). For an error of the page, it throws an
+`ArgumentError` if the graph is invalid, an `IOError` if a font failed to load, and another error otherwise.
+"""
+Base.@nospecializeinfer function set_driver(@nospecialize(driver))::Nothing
+    DRIVER[] = driver
+    return nothing
+end
+
+# The reply of a call of the SomeGraphs page, which the driver makes. Fails if no driver is set.
+Base.@nospecializeinfer function call_driver(
+    call_name::AbstractString,
+    @nospecialize(call_arguments::AbstractVector),
+)::Any
+    driver = DRIVER[]
+    if driver === nothing
+        error("no driver is set to make the call $(call_name) of the SomeGraphs page (using SomeGraphs)")
+    end
+    return driver(call_name, call_arguments)
+end
+
+# The text of the message of a page of a value: `{"message": <wire JSON>, "buffers": [<base64>, ...]}`. Each `<` is
+# written as its JSON escape, so the text can be in a script element.
+Base.@nospecializeinfer function page_message(@nospecialize(value), name::AbstractString)::String
+    message, buffers = to_wire(value; name)
+    buffers_json = join(("\"$(Base64.base64encode(buffer))\"" for buffer in buffers), ",")
+    return replace("{\"message\":$(message),\"buffers\":[$(buffers_json)]}", "<" => "\\u003c")
+end
+
+# The value of a `type` of the schema, given the text of its message of a page (see `page_message`).
+Base.@nospecializeinfer function page_message_value(
+    @nospecialize(text),
+    type::Type{T},
+    name::AbstractString,
+)::T where {T}
+    path = String(name)
+    message = text isa AbstractString ? Core.invokelatest(JSON.parse, text; dicttype = Dict{String, Any}) : nothing
+    if !(message isa Dict{String, Any}) ||
+       length(message) != 2 ||
+       !haskey(message, "message") ||
+       !(get(message, "buffers", nothing) isa Vector{Any}) ||
+       !all(buffer -> buffer isa String, message["buffers"])
+        wire_error(path, "expected the text of {\"message\": ..., \"buffers\": [<base64>, ...]}")
+    end
+    buffers = Vector{UInt8}[Base64.base64decode(buffer::String) for buffer in message["buffers"]::Vector{Any}]
+    return wire_value(type, message["message"], buffers, path)
 end
 
 # The binary buffers of a value being written to the wire: their bytes, their descriptions, and the buffer of each

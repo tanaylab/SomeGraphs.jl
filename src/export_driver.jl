@@ -25,7 +25,7 @@ import JSON
 
 import ..Validations.Maybe
 
-# The directory of the export page and of SomeGraphs.js's 2 scripts which it loads.
+# The directory of the export page and of SomeGraphs.js's 3 scripts which it loads (the PDF code among them).
 const EXPORT_FILES_DIRECTORY = joinpath(dirname(@__DIR__), "vendored", "export")
 
 # The directory which the export page is loaded from, if it was made.
@@ -45,17 +45,6 @@ const PAGE_READY_SECONDS = 10.0
 
 # How often a command checks for its reply, a failure or a silence, in seconds.
 const POLL_SECONDS = 0.01
-
-# The options of printing a PDF: page 1, the CSS page size, the backgrounds, and no margins.
-const PDF_OPTIONS = Dict{String, Any}(
-    "preferCSSPageSize" => true,
-    "printBackground" => true,
-    "pageRanges" => "1",
-    "marginTop" => 0,
-    "marginBottom" => 0,
-    "marginLeft" => 0,
-    "marginRight" => 0,
-)
 
 # A failure of a call which the driver recovers from: the tab crashed, Chrome exited, or the page was silent too long.
 struct ChromeFailure <: Exception
@@ -128,8 +117,7 @@ end
         global_name::AbstractString = "$(EXPORT_GLOBAL)",
     )::Any
 
-Make a call of the page, and return its reply (a parsed JSON value). The `call_arguments` are JSON values. A PDF's
-reply also holds the printed PDF's bytes in base64, as its `pdf`.
+Make a call of the page, and return its reply (a parsed JSON value). The `call_arguments` are JSON values.
 
 An error of the page of the kind `invalid_graph` raises an `ArgumentError`, and of the kind `font_load` an `IOError`.
 Any other error raises an `ErrorException`. If the tab crashes, Chrome exits, or the page is silent for too long, the
@@ -172,10 +160,6 @@ function call_in_chrome(call_name::AbstractString, call_arguments::AbstractVecto
     reply = evaluated(chrome, expression)
     if reply isa AbstractDict && haskey(reply, "error")
         throw(page_exception(reply["error"]["kind"], reply["error"]["message"]))
-    end
-    is_pdf = length(call_arguments) >= 2 && call_arguments[2] == "pdf"
-    if global_name == EXPORT_GLOBAL && startswith(call_name, "render_") && is_pdf
-        reply["pdf"] = send_command(chrome, "Page.printToPDF", PDF_OPTIONS)["data"]
     end
     return reply
 end
@@ -260,7 +244,7 @@ function chrome_library_path()::Maybe{String}
     return isempty(path) ? extra_path : "$(extra_path):$(path)"
 end
 
-# The page loads its scripts from its own directory, so a temporary directory links the page, SomeGraphs.js's 2
+# The page loads its scripts from its own directory, so a temporary directory links the page, SomeGraphs.js's 3
 # scripts, and the `plotly.min.js` of the lazy artifact `plotly_js`.
 function export_page_directory()::String
     directory = PAGE_DIRECTORY[]

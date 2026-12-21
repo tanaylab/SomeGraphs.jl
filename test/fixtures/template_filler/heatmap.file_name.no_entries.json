@@ -4,9 +4,9 @@
         "parameters": {
             "genes": {
                 "templates": {
-                    "file_name": "listed_genes",
-                    "title": "{names}",
-                    "description": "{names:title}"
+                    "FileNamePurpose": "listed_genes",
+                    "TitlePurpose": "{names}",
+                    "DescriptionPurpose": "{names:title}"
                 },
                 "parameters": {
                     "names": {
@@ -17,7 +17,7 @@
             },
             "entries": []
         },
-        "purpose": "file_name",
+        "purpose": "FileNamePurpose",
         "axis": "metacell"
     },
     "expected": "listed_genes_heatmap.metacells"

@@ -10,16 +10,16 @@
             "count": 3,
             "part": {
                 "templates": {
-                    "file_name": "top_{count}_markers",
-                    "title": "top {count} markers",
-                    "description": "top {count} markers"
+                    "FileNamePurpose": "top_{count}_markers",
+                    "TitlePurpose": "top {count} markers",
+                    "DescriptionPurpose": "top {count} markers"
                 },
                 "parameters": {
                     "count": 100
                 }
             }
         },
-        "purpose": "title",
+        "purpose": "TitlePurpose",
         "axis": "metacell"
     },
     "error": true

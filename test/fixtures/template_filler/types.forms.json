@@ -7,7 +7,7 @@
                 "counted": "types"
             }
         },
-        "purpose": "title",
+        "purpose": "TitlePurpose",
         "axis": null
     },
     "expected": "of_A A of types A A"

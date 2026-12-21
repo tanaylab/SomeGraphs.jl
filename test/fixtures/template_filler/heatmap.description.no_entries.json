@@ -4,9 +4,9 @@
         "parameters": {
             "genes": {
                 "templates": {
-                    "file_name": "top_{count}_markers",
-                    "title": "top {count} markers",
-                    "description": "top {count} markers"
+                    "FileNamePurpose": "top_{count}_markers",
+                    "TitlePurpose": "top {count} markers",
+                    "DescriptionPurpose": "top {count} markers"
                 },
                 "parameters": {
                     "count": 100
@@ -15,7 +15,7 @@
             "axis": "metacell",
             "entries": []
         },
-        "purpose": "description",
+        "purpose": "DescriptionPurpose",
         "axis": null
     },
     "expected": "top 100 markers"

@@ -4,9 +4,9 @@
         "parameters": {
             "genes": {
                 "templates": {
-                    "file_name": "listed_genes",
-                    "title": "{names}",
-                    "description": "{names:title}"
+                    "FileNamePurpose": "listed_genes",
+                    "TitlePurpose": "{names}",
+                    "DescriptionPurpose": "{names:title}"
                 },
                 "parameters": {
                     "names": {
@@ -19,9 +19,9 @@
             "entries": [
                 {
                     "templates": {
-                        "file_name": "{types}",
-                        "title": "{types}",
-                        "description": "{types}"
+                        "FileNamePurpose": "{types}",
+                        "TitlePurpose": "{types}",
+                        "DescriptionPurpose": "{types}"
                     },
                     "parameters": {
                         "types": {
@@ -32,9 +32,9 @@
                 },
                 {
                     "templates": {
-                        "file_name": "{names}",
-                        "title": "{names}",
-                        "description": "{names:title}"
+                        "FileNamePurpose": "{names}",
+                        "TitlePurpose": "{names}",
+                        "DescriptionPurpose": "{names:title}"
                     },
                     "parameters": {
                         "names": {
@@ -45,7 +45,7 @@
                 }
             ]
         },
-        "purpose": "description",
+        "purpose": "DescriptionPurpose",
         "axis": null
     },
     "expected": "3 genes in metacells of 3 types 4 entries"

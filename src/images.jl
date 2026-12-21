@@ -30,10 +30,8 @@ Base.@nospecializeinfer function Common.graph_to_image(
     reply = export_call("render_graph", Any[JSON.JSONText(page_message(graph)), format, size])
     if format == "svg"
         return Vector{UInt8}(reply["content"])
-    elseif format == "png"
-        return Base64.base64decode(reply["content"])
     else
-        return Base64.base64decode(reply["pdf"])
+        return Base64.base64decode(reply["content"])
     end
 end
 

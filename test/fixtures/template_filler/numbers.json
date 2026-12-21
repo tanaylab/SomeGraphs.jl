@@ -7,7 +7,7 @@
             "big": 1e21,
             "small": 0.30000000000000004
         },
-        "purpose": "title",
+        "purpose": "TitlePurpose",
         "axis": null
     },
     "expected": "100 1.5 1e+21 0.30000000000000004"

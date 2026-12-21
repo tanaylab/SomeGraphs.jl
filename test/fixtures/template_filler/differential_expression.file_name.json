@@ -5,9 +5,9 @@
             "x_entries": [
                 {
                     "templates": {
-                        "file_name": "{types}",
-                        "title": "{types}",
-                        "description": "{types}"
+                        "FileNamePurpose": "{types}",
+                        "TitlePurpose": "{types}",
+                        "DescriptionPurpose": "{types}"
                     },
                     "parameters": {
                         "types": {
@@ -20,9 +20,9 @@
             "y_entries": [
                 {
                     "templates": {
-                        "file_name": "{types}",
-                        "title": "{types}",
-                        "description": "{types}"
+                        "FileNamePurpose": "{types}",
+                        "TitlePurpose": "{types}",
+                        "DescriptionPurpose": "{types}"
                     },
                     "parameters": {
                         "types": {
@@ -33,7 +33,7 @@
                 }
             ]
         },
-        "purpose": "file_name",
+        "purpose": "FileNamePurpose",
         "axis": "metacell"
     },
     "expected": "of_Endoderm_vs_of_Mesoderm_Ectoderm.differential_expression.metacells"

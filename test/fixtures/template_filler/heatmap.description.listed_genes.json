@@ -4,9 +4,9 @@
         "parameters": {
             "genes": {
                 "templates": {
-                    "file_name": "listed_genes",
-                    "title": "{names}",
-                    "description": "{names:title}"
+                    "FileNamePurpose": "listed_genes",
+                    "TitlePurpose": "{names}",
+                    "DescriptionPurpose": "{names:title}"
                 },
                 "parameters": {
                     "names": {
@@ -19,9 +19,9 @@
             "entries": [
                 {
                     "templates": {
-                        "file_name": "{names}",
-                        "title": "{names}",
-                        "description": "{names:title}"
+                        "FileNamePurpose": "{names}",
+                        "TitlePurpose": "{names}",
+                        "DescriptionPurpose": "{names:title}"
                     },
                     "parameters": {
                         "names": {
@@ -32,7 +32,7 @@
                 }
             ]
         },
-        "purpose": "description",
+        "purpose": "DescriptionPurpose",
         "axis": null
     },
     "expected": "Foxa2, Eomes in blocks B1"
