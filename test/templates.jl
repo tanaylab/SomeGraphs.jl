@@ -1,6 +1,5 @@
-# The purpose of each name of a purpose in the template filler's fixture.
-const TEMPLATE_PURPOSES =
-    Dict("file_name" => FileNamePurpose, "title" => TitlePurpose, "description" => DescriptionPurpose)
+# The purpose of each name of a purpose in the template filler's fixture, which is the name of the purpose.
+const TEMPLATE_PURPOSES = Dict(string(purpose) => purpose for purpose in instances(TemplatePurpose))
 
 # The parameters of a template in the template filler's fixture, with their lists of names and their parts.
 function template_parameters(parameters::AbstractDict)::Dict{String, Any}
@@ -33,9 +32,9 @@ nested_test("templates") do
             purpose = TEMPLATE_PURPOSES[inputs["purpose"]]
             axis = inputs["axis"]
             if get(fixture, "error", false)
-                @test_throws ArgumentError fill_template(template, parameters, purpose, axis)
+                @test_throws ArgumentError fill_template(template; parameters, purpose, axis)
             else
-                @test fill_template(template, parameters, purpose, axis) == fixture["expected"]
+                @test fill_template(template; parameters, purpose, axis) == fixture["expected"]
             end
             return nothing
         end
@@ -44,14 +43,19 @@ nested_test("templates") do
     # The forms of numbers which the fixtures do not have.
     nested_test("javascript_numbers") do
         parameters = Dict("zero" => 0, "negative" => -2.5, "small" => 0.000001, "tiny" => 1.5e-7)
-        @test fill_template("{zero} {negative} {small} {tiny}", parameters, TitlePurpose) == "0 -2.5 0.000001 1.5e-7"
+        @test fill_template("{zero} {negative} {small} {tiny}"; parameters, purpose = TitlePurpose) ==
+              "0 -2.5 0.000001 1.5e-7"
         return nothing
     end
 
     # The values which the fixtures can't have: a number which isn't finite, and a value of another type.
     nested_test("wrong_values") do
-        @test_throws ArgumentError fill_template("{value}", Dict("value" => Inf), TitlePurpose)
-        @test_throws ArgumentError fill_template("{value}", Dict("value" => :value), TitlePurpose)
+        @test_throws ArgumentError fill_template("{value}"; parameters = Dict("value" => Inf), purpose = TitlePurpose)
+        @test_throws ArgumentError fill_template(
+            "{value}";
+            parameters = Dict("value" => :value),
+            purpose = TitlePurpose,
+        )
         return nothing
     end
 

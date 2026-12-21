@@ -76,7 +76,7 @@ end
 
 """
     fill_template(
-        template::AbstractString,
+        template::AbstractString;
         parameters::AbstractDict{<:AbstractString},
         purpose::TemplatePurpose,
         axis::Maybe{AbstractString} = nothing,
@@ -89,8 +89,9 @@ only for a file name. A template which can't be filled is an `ArgumentError`.
 using SomeGraphs
 
 types = TemplateNames(["T1", "T2", "T3"], "types")
-println(fill_template("{gene}[ in {types}]", Dict("gene" => "Foxa2", "types" => types), TitlePurpose))
-println(fill_template("{gene}[_{types}]", Dict("gene" => "Foxa2", "types" => types), FileNamePurpose, "metacell"))
+parameters = Dict("gene" => "Foxa2", "types" => types)
+println(fill_template("{gene}[ in {types}]"; parameters, purpose = TitlePurpose))
+println(fill_template("{gene}[_{types}]"; parameters, purpose = FileNamePurpose, axis = "metacell"))
 
 # output
 
@@ -99,7 +100,7 @@ Foxa2_of_3_types.metacells
 ```
 """
 function fill_template(
-    template::AbstractString,
+    template::AbstractString;
     parameters::AbstractDict{<:AbstractString},
     purpose::TemplatePurpose,
     axis::Maybe{AbstractString} = nothing,
