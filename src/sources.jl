@@ -1369,7 +1369,7 @@ end
 
 """
     put_matrix_names_data!(
-        sinks::MatrixDataSinks,
+        sinks::MatrixDataSinks;
         name_per_row::AbstractVector{<:AbstractString},
         name_per_column::AbstractVector{<:AbstractString},
     )::Nothing
@@ -1382,27 +1382,27 @@ because they are sized by one side each while the entries are sized by both. A v
 name, so it is an error here.
 """
 function put_matrix_names_data!(
-    sinks::Union{Tuple, AbstractVector},
+    sinks::Union{Tuple, AbstractVector};
     name_per_row::AbstractVector{<:AbstractString},
     name_per_column::AbstractVector{<:AbstractString},
 )::Nothing
     for sink in sinks
-        put_matrix_names_data!(sink, name_per_row, name_per_column)
+        put_matrix_names_data!(sink; name_per_row, name_per_column)
     end
     return nothing
 end
 
 function put_matrix_names_data!(
-    fields::MatrixFields,
+    fields::MatrixFields;
     name_per_row::AbstractVector{<:AbstractString},
     name_per_column::AbstractVector{<:AbstractString},
 )::Nothing
-    put_matrix_names_data!(fields.data, name_per_row, name_per_column)
+    put_matrix_names_data!(fields.data; name_per_row, name_per_column)
     return nothing
 end
 
 function put_matrix_names_data!(
-    data_fields::MatrixDataFields,
+    data_fields::MatrixDataFields;
     name_per_row::AbstractVector{<:AbstractString},
     name_per_column::AbstractVector{<:AbstractString},
 )::Nothing
@@ -1413,18 +1413,18 @@ end
 
 # A configuration has no rows or columns to name, and the entries or cells of a matrix hold no entities of either.
 Base.@nospecializeinfer function put_matrix_names_data!(
-    @nospecialize(_sink::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf}),  # NOLINT
-    ::AbstractVector{<:AbstractString},
-    ::AbstractVector{<:AbstractString},
+    @nospecialize(_sink::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf});  # NOLINT
+    name_per_row::AbstractVector{<:AbstractString},  # NOLINT
+    name_per_column::AbstractVector{<:AbstractString},  # NOLINT
 )::Nothing
     return nothing
 end
 
 # A vector sink is admitted by `MatrixDataSinks` since it is a container, but it has no rows or columns to name.
 function put_matrix_names_data!(
-    sinks::Union{VectorFields, VectorDataFields, HeatmapSide},
-    ::AbstractVector{<:AbstractString},
-    ::AbstractVector{<:AbstractString},
+    sinks::Union{VectorFields, VectorDataFields, HeatmapSide};
+    name_per_row::AbstractVector{<:AbstractString},  # NOLINT
+    name_per_column::AbstractVector{<:AbstractString},  # NOLINT
 )::Nothing
     return throw(ArgumentError("can't name the rows and columns of a vector sink: $(typeof(sinks))"))
 end
@@ -1432,45 +1432,59 @@ end
 """
     get_matrix_names_data(
         sinks::MatrixDataSinks,
-    )::Tuple{Maybe{AbstractVector{<:AbstractString}}, Maybe{AbstractVector{<:AbstractString}}}
+    )::@NamedTuple{
+        name_per_row::Maybe{AbstractVector{<:AbstractString}},
+        name_per_column::Maybe{AbstractVector{<:AbstractString}},
+    }
 
 The names of the rows and of the columns of the `sinks`, as given by [`put_matrix_names_data!`](@ref). Each is
 `nothing` if they have none. The matrix twin of [`get_vector_names_data`](@ref).
 """
 function get_matrix_names_data(
     sinks::Union{Tuple, AbstractVector},
-)::Tuple{Maybe{AbstractVector{<:AbstractString}}, Maybe{AbstractVector{<:AbstractString}}}
+)::@NamedTuple{
+    name_per_row::Maybe{AbstractVector{<:AbstractString}},
+    name_per_column::Maybe{AbstractVector{<:AbstractString}},
+}
     name_per_row = nothing
     name_per_column = nothing
     for sink in sinks
-        sink_name_per_row, sink_name_per_column = get_matrix_names_data(sink)
-        name_per_row = merged_names(name_per_row, sink_name_per_row)
-        name_per_column = merged_names(name_per_column, sink_name_per_column)
+        sink_names = get_matrix_names_data(sink)
+        name_per_row = merged_names(name_per_row, sink_names.name_per_row)
+        name_per_column = merged_names(name_per_column, sink_names.name_per_column)
     end
-    return (name_per_row, name_per_column)
+    return (; name_per_row, name_per_column)
 end
 
 function get_matrix_names_data(
     fields::MatrixFields,
-)::Tuple{Maybe{AbstractVector{<:AbstractString}}, Maybe{AbstractVector{<:AbstractString}}}
+)::@NamedTuple{
+    name_per_row::Maybe{AbstractVector{<:AbstractString}},
+    name_per_column::Maybe{AbstractVector{<:AbstractString}},
+}
     return get_matrix_names_data(fields.data)
 end
 
 function get_matrix_names_data(
     data_fields::MatrixDataFields,
-)::Tuple{Maybe{AbstractVector{<:AbstractString}}, Maybe{AbstractVector{<:AbstractString}}}
-    return (data_fields.rows_entities.names, data_fields.columns_entities.names)
+)::@NamedTuple{
+    name_per_row::Maybe{AbstractVector{<:AbstractString}},
+    name_per_column::Maybe{AbstractVector{<:AbstractString}},
+}
+    return (; name_per_row = data_fields.rows_entities.names, name_per_column = data_fields.columns_entities.names)
 end
 
 # A configuration has no rows or columns, and the entries or cells of a matrix hold no names of either.
 Base.@nospecializeinfer function get_matrix_names_data(
     @nospecialize(_sink::Union{AbstractConfigurationFields, ConfigurationLeaf, MatrixDataLeaf}),  # NOLINT
-)::Tuple{Nothing, Nothing}
-    return (nothing, nothing)
+)::@NamedTuple{name_per_row::Nothing, name_per_column::Nothing}
+    return (; name_per_row = nothing, name_per_column = nothing)
 end
 
 # A vector sink is admitted by `MatrixDataSinks` since it is a container, but it has no rows or columns.
-function get_matrix_names_data(sinks::Union{VectorFields, VectorDataFields, HeatmapSide})::Tuple{Nothing, Nothing}
+function get_matrix_names_data(
+    sinks::Union{VectorFields, VectorDataFields, HeatmapSide},
+)::@NamedTuple{name_per_row::Nothing, name_per_column::Nothing}
     return throw(ArgumentError("can't get the names of the rows and columns of a vector sink: $(typeof(sinks))"))
 end
 

@@ -116,7 +116,12 @@ function small_heatmap()::HeatmapGraph
         heatmap_graph;
         entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
     )::HeatmapGraph
-    Core.invokelatest(put_matrix_names_data!, Core.invokelatest(entries_matrix_fields, heatmap), NAMES, NAMES)
+    Core.invokelatest(
+        put_matrix_names_data!,
+        Core.invokelatest(entries_matrix_fields, heatmap);
+        name_per_row = NAMES,
+        name_per_column = NAMES,
+    )
     return heatmap
 end
 

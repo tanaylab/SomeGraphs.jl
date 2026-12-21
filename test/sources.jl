@@ -481,7 +481,11 @@ nested_test("sources") do
             @test heatmap.data.rows.entities.order == [2, 1]
             @test hover_lines_texts(heatmap.data.rows.entities.hover_lines) == ["X: 1.00", "X: 2.00"]
             @test heatmap.data.rows.arrangement.groups.vector === nothing
-            @test_throws "can't name the rows and columns of a vector sink" put_matrix_names_data!(side, ["A"], ["B"])
+            @test_throws "can't name the rows and columns of a vector sink" put_matrix_names_data!(
+                side;
+                name_per_row = ["A"],
+                name_per_column = ["B"],
+            )
             return nothing
         end
 
@@ -507,7 +511,11 @@ nested_test("sources") do
         # A configuration leaf is walked and nothing is found.
         nested_test("configuration") do
             put_vector_data!(points.configuration.x_axis, [1.0, 2.0])
-            put_matrix_names_data!(heatmap.configuration.entries.colors, ["a", "b"], ["c", "d"])
+            put_matrix_names_data!(
+                heatmap.configuration.entries.colors;
+                name_per_row = ["a", "b"],
+                name_per_column = ["c", "d"],
+            )
             @test points.data.x.vector === nothing
             @test heatmap.data.rows.entities.names === nothing
             return nothing
@@ -529,23 +537,27 @@ nested_test("sources") do
                 [1.0 2.0; 3.0 4.0],
             )
             @test_throws "can't name the rows and columns of a vector sink" put_matrix_names_data!(
-                x_axis_vector_fields(points),
-                ["a", "b"],
-                ["c", "d"],
+                x_axis_vector_fields(points);
+                name_per_row = ["a", "b"],
+                name_per_column = ["c", "d"],
             )
             return nothing
         end
 
         nested_test("matrix_names") do
-            put_matrix_names_data!(entries_matrix_fields(heatmap).data, ["r1", "r2"], ["c1", "c2"])
+            put_matrix_names_data!(
+                entries_matrix_fields(heatmap).data;
+                name_per_row = ["r1", "r2"],
+                name_per_column = ["c1", "c2"],
+            )
             @test heatmap.data.rows.entities.names == ["r1", "r2"]
             @test heatmap.data.columns.entities.names == ["c1", "c2"]
 
             other = heatmap_graph()
             put_matrix_names_data!(
-                (entries_matrix_fields(other), heatmap.configuration.entries.colors),
-                ["r3", "r4"],
-                ["c3", "c4"],
+                (entries_matrix_fields(other), heatmap.configuration.entries.colors);
+                name_per_row = ["r3", "r4"],
+                name_per_column = ["c3", "c4"],
             )
             @test other.data.rows.entities.names == ["r3", "r4"]
             @test other.data.columns.entities.names == ["c3", "c4"]
@@ -589,16 +601,21 @@ nested_test("sources") do
         end
 
         nested_test("matrix_names") do
-            @test get_matrix_names_data(entries_matrix_fields(heatmap)) == (nothing, nothing)
-            put_matrix_names_data!(entries_matrix_fields(heatmap), ["r1", "r2"], ["c1", "c2"])
-            @test get_matrix_names_data(entries_matrix_fields(heatmap)) == (["r1", "r2"], ["c1", "c2"])
-            @test get_matrix_names_data(heatmap.configuration.entries.colors) == (nothing, nothing)
+            no_names = (; name_per_row = nothing, name_per_column = nothing)
+            matrix_names = (; name_per_row = ["r1", "r2"], name_per_column = ["c1", "c2"])
+            @test get_matrix_names_data(entries_matrix_fields(heatmap)) == no_names
+            put_matrix_names_data!(entries_matrix_fields(heatmap); matrix_names...)
+            @test get_matrix_names_data(entries_matrix_fields(heatmap)) == matrix_names
+            @test get_matrix_names_data(heatmap.configuration.entries.colors) == no_names
             @test get_vector_names_data(entries_matrix_fields(heatmap)) === nothing
 
             other = heatmap_graph()
-            @test get_matrix_names_data((entries_matrix_fields(heatmap), entries_matrix_fields(other))) ==
-                  (["r1", "r2"], ["c1", "c2"])
-            put_matrix_names_data!(entries_matrix_fields(other), ["r1", "r2"], ["c1", "c3"])
+            @test get_matrix_names_data((entries_matrix_fields(heatmap), entries_matrix_fields(other))) == matrix_names
+            put_matrix_names_data!(
+                entries_matrix_fields(other);
+                name_per_row = ["r1", "r2"],
+                name_per_column = ["c1", "c3"],
+            )
             @test_throws "the sinks have entities with different names" get_matrix_names_data((
                 entries_matrix_fields(heatmap),
                 entries_matrix_fields(other),
