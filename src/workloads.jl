@@ -352,10 +352,11 @@ const WORKLOAD_CASES = vcat(
     # The first layout of a sized graph differs from later ones, which already know the sizes of an earlier one.
     [WorkloadCase("sized_points.second_json", "sized_points", graph -> Core.invokelatest(graph_to_json, graph))],
     shown_cases("labeled_points", FORMATS_BUT_FIELDS),
-    shown_cases("heatmap"),
+    # A heatmap's page holds its placement, which the export page computes, so the workload writes no heatmap's page.
+    shown_cases("heatmap", ["json", "scripted_json", "fields"]),
     [WorkloadCase("heatmap.cell_sizes", "heatmap", convert_heatmap_sizes)],
-    shown_cases("restyled_heatmap", FORMATS_BUT_FIELDS),
-    shown_cases("reclustered_heatmap", FORMATS_BUT_FIELDS),
+    shown_cases("restyled_heatmap", ["json", "scripted_json"]),
+    shown_cases("reclustered_heatmap", ["json", "scripted_json"]),
     shown_cases("masked_heatmap", ["json", "scripted_json"]),
     shown_cases("named_groups_heatmap", ["json"]),
     shown_cases("numbered_groups_heatmap", ["json"]),

@@ -5,10 +5,12 @@ in its usage page). This module has no functions of its own.
 module Pages
 
 import Base64
+import JSON
 
 using ..Common
 using ..SchemaConverter
 
+import ..ExportDriver.export_call
 import ..ExportDriver.plotly_js_path
 import ..Images.page_message
 import ..SomeGraphsSchema
@@ -52,13 +54,33 @@ Base.@nospecializeinfer function Common.graph_to_html(
     converted_graph = schema_graph(graph)
     message, buffers = SomeGraphsSchema.to_wire(converted_graph; name = "graph")
     graph_message = page_message(message, buffers)
+    placement_message = graph_placement_message(converted_graph, graph_message)
     if standalone
         plotly = read(plotly_js_path(), String)
         bundle = read(BUNDLE_PATH, String)
         pdf = read(PDF_PATH, String)
-        return page_html(STANDALONE_TEMPLATE, converted_graph, graph_message; base_path, plotly, bundle, pdf)
+        return page_html(
+            STANDALONE_TEMPLATE,
+            converted_graph,
+            graph_message;
+            placement_message,
+            base_path,
+            plotly,
+            bundle,
+            pdf,
+        )
     else
-        return page_html(SMALL_TEMPLATE, converted_graph, graph_message; base_path)
+        return page_html(SMALL_TEMPLATE, converted_graph, graph_message; placement_message, base_path)
+    end
+end
+
+# The page message of the placement of a heatmap `graph` of the schema, from the export page's `place_heatmap` call of
+# its `graph_message`, or `nothing` for a graph of another kind.
+function graph_placement_message(graph::SomeGraphsSchema.Graph, graph_message::AbstractString)::Maybe{String}
+    if graph isa SomeGraphsSchema.HeatmapGraph
+        return export_call("place_heatmap", Any[JSON.JSONText(graph_message)])["placement"]
+    else
+        return nothing
     end
 end
 

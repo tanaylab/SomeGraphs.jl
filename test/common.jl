@@ -221,6 +221,22 @@ nested_test("common") do
             return nothing
         end
 
+        nested_test("heatmap") do
+            heatmap = heatmap_graph(; entries = MatrixValuesData([
+                0 1 2 3;
+                7 6 5 4;
+                8 9 10 11;
+            ]))
+            heatmap.configuration.rows.order_source = SlantedOrder
+            placement_text = page_element_text(heatmap.html, "somegraphs-placement-message")
+            page_placement =
+                SomeGraphsSchema.page_message_value(placement_text, SomeGraphsSchema.HeatmapGraphPlacement, "placement")
+            placement = heatmap_placement(heatmap)
+            @test page_placement.rows.order == placement.rows.order
+            @test page_placement.columns.order == placement.columns.order
+            return nothing
+        end
+
         return nothing
     end
 

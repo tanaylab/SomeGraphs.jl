@@ -275,6 +275,8 @@ nested_test("export_driver") do
 
     finally
         stop_export_driver()
+        # A later test of the same process (e.g. of a heatmap's page) starts Chrome on the export page.
+        ExportDriver.PAGE_URL[] = nothing
         close(server)
     end
 

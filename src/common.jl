@@ -385,6 +385,10 @@ The page's `<body>` holds where the graph's data is drawn as the attributes `dat
 `data-height`, in whole pixels from the figure's top-left corner, as for an image (see [`graph_to_image`](@ref)). They
 follow the window's size.
 
+A heatmap's page holds its placement (see [`heatmap_placement`](@ref SomeGraphs.Heatmaps.heatmap_placement)), so the
+page doesn't place it again. The export page of SomeGraphs.js computes this placement. So writing a heatmap's page
+starts the export driver's Chrome, if it doesn't run (see [`SomeGraphs.ExportDriver`](@ref)).
+
 You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
 function graph_to_html end
