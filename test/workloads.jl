@@ -1,16 +1,40 @@
-# The workload cases which still compile, until the workload covers them; it shrinks to empty. A compile shows under the
-# first case which needs it, so covering one may move a gap to a later case. The test fails if a case here stops
-# compiling, so it must then be removed.
+# The workload cases which still compile, until the workload covers them, each with the exact `precompile(...)` lines of
+# the trace it may compile. It shrinks to empty. A compile shows under the first case which needs it, so covering one
+# may move a gap to a later case. The test fails if a case compiles a line which isn't listed here. It also fails if a
+# listed line no longer compiles. That line must then be removed, and so must a case with no lines left.
 #
 # Each of these compiles methods which Julia's system image holds only inferred, so no package's cache can hold their
 # native code. They are called from packages which aren't ours.
-const KNOWN_COMPILE_GAPS = Set{String}([
+const KNOWN_COMPILE_GAPS = Dict{String, Vector{String}}(
     # PlotlyBase loads its default template from a JSON file when a session makes its first layout.
-    "points.json",
+    "points.json" => [
+        "precompile(Tuple{typeof(Base.Compiler._return_type), Base.Compiler.NativeInterpreter, typeof(DataType)})",
+        "precompile(Tuple{typeof(Base.iterate), Base.Dict{Symbol, Any}})",
+        "precompile(Tuple{typeof(Base.iterate), Base.Dict{Symbol, Any}, Int64})",
+        "precompile(Tuple{typeof(Base.hashindex), Symbol, Int64})",
+    ],
     # The page message, which a page holds, is written to an `IOBuffer` through `unsafe_write`. A heatmap's figure
     # compiles the same method when Base64 writes its encoded matrix.
-    "points.html",
-])
+    "points.html" =>
+        ["precompile(Tuple{typeof(Base.unsafe_write), Base.GenericIOBuffer{Memory{UInt8}}, Ptr{UInt8}, Int64})"],
+)
+
+# The trace lines which each case compiled, from the `output` of the compile executor: the lines which follow its
+# `RAISED <case>` line.
+function compiled_lines_per_case(output::AbstractString)::Dict{String, Vector{String}}
+    lines_per_case = Dict{String, Vector{String}}()
+    case_lines = nothing
+    for line in split(output, "\n")
+        if startswith(line, "RAISED ")
+            case_lines = get!(lines_per_case, String(split(line)[2]), String[])
+        elseif startswith(line, "CASE ")
+            case_lines = nothing
+        elseif case_lines !== nothing && startswith(line, "precompile(")
+            push!(case_lines, String(line))
+        end
+    end
+    return lines_per_case
+end
 
 nested_test("workloads") do
     nested_test("run_workload") do
@@ -25,18 +49,26 @@ nested_test("workloads") do
             julia = Base.julia_cmd().exec[1]
             package = dirname(@__DIR__)
             executor = joinpath(@__DIR__, "compile_executor.jl")
-            # Debug logging compiles code a user's session doesn't, so it is off, as for a user.
+            # Debug logging compiles code a user's session doesn't, so it is off, as for a user. The compile report of
+            # `METACELLS_TRACE_COMPILE` needs a trace with timing, which this one isn't, so it is off too.
             flags = `--project=$(package) --startup-file=no --threads=4 --trace-compile=$(trace)`
-            output = read(addenv(`$(julia) $(flags) $(executor) $(trace)`, "JULIA_DEBUG" => ""), String)
-            raised = Set{String}(split(line)[2] for line in split(output, "\n") if startswith(line, "RAISED "))
-            new_gaps = sort!(collect(setdiff(raised, KNOWN_COMPILE_GAPS, ["canary"])))
-            covered_gaps = sort!(collect(setdiff(KNOWN_COMPILE_GAPS, raised)))
-            if !("canary" in raised) || !isempty(new_gaps)
+            environment = ("JULIA_DEBUG" => "", "METACELLS_TRACE_COMPILE" => nothing)
+            output = read(addenv(`$(julia) $(flags) $(executor) $(trace)`, environment...), String)
+            lines_per_case = compiled_lines_per_case(output)
+            unlisted_lines = sort!([
+                "$(case_name): $(line)" for (case_name, lines) in lines_per_case for
+                line in lines if case_name != "canary" && !(line in get(KNOWN_COMPILE_GAPS, case_name, String[]))
+            ])
+            uncompiled_lines = sort!([
+                "$(case_name): $(line)" for (case_name, lines) in KNOWN_COMPILE_GAPS for
+                line in lines if !(line in get(lines_per_case, case_name, String[]))
+            ])
+            if !haskey(lines_per_case, "canary") || !isempty(unlisted_lines)
                 print(output)
             end
-            @test "canary" in raised
-            @test new_gaps == String[]
-            @test covered_gaps == String[]
+            @test haskey(lines_per_case, "canary")
+            @test unlisted_lines == String[]
+            @test uncompiled_lines == String[]
             return nothing
         end
     end
