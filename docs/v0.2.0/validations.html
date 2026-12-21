@@ -75,6 +75,10 @@
 </a>
 </li>
 <li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
 <a class="tocitem" href="common.html">Common
 </a>
 </li>
@@ -100,6 +104,22 @@
 </li>
 <li>
 <a class="tocitem" href="utilities.html">Internal Utilities
+</a>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema_converter.html">Schema Converter
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
 </a>
 </li>
 </ul>
@@ -174,44 +194,6 @@
 </p>
 <p>We therefore provide a framework here for validating the objects and generate a hopefully informative error message if anything is wrong. This can be used by the UI to validate the data without worrying about the details.
 </p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Validations.Maybe">
-<a class="docstring-binding" href="#SomeGraphs.Validations.Maybe">
-<code>SomeGraphs.Validations.Maybe
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">Maybe{T} = Union{T, Nothing}
-</code>
-</pre>
-<p>The type to use when maybe there is a value, maybe there isn&#39;t. This is exactly as if writing the explicit 
-<code>Union
-</code> with 
-<code>Nothing
-</code> but is shorter and more readable. This is extremely common.
-</p>
-<div class="admonition is-info" id="Note-af56e8eca37cf3c5">
-<header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-af56e8eca37cf3c5" title="Permalink">
-</a>
-</header>
-<div class="admonition-body">
-<p>This is replicated from 
-<code>TanayLabUtilities
-</code> to avoid making it a dependency. We do not export it but use it extensively in the type signatures.
-</p>
-</div>
-</div>
 </div>
 </section>
 </details>
@@ -977,12 +959,6 @@ validate_field(
 <li>
 <a href="validations.html#SomeGraphs.Validations">
 <code>SomeGraphs.Validations
-</code>
-</a>
-</li>
-<li>
-<a href="validations.html#SomeGraphs.Validations.Maybe">
-<code>SomeGraphs.Validations.Maybe
 </code>
 </a>
 </li>

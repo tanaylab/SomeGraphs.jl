@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Templates · SomeGraphs.jl v0.2.0
+</title>
+<meta name="title" content="Templates · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="Templates · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="Templates · SomeGraphs.jl v0.2.0"/>
+<meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<script data-outdated-warner src="assets/warner.js">
+</script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/>
+<script>documenterBaseURL="."
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js">
+</script>
+<script src="search_index.js">
+</script>
+<script src="siteinfo.js">
+</script>
+<script src="../versions.js">
+</script>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/>
+<script src="assets/themeswap.js">
+</script>
+<link href="assets/table.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<div id="documenter">
+<nav class="docs-sidebar">
+<div class="docs-package-name">
+<span class="docs-autofit">
+<a href="index.html">SomeGraphs.jl v0.2.0
+</a>
+</span>
+</div>
+<button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)
+</button>
+<ul class="docs-menu">
+<li>
+<a class="tocitem" href="index.html">SomeGraphs
+</a>
+</li>
+<li>
+<a class="tocitem" href="validations.html">Validations
+</a>
+</li>
+<li>
+<a class="tocitem" href="number_texts.html">Number Texts
+</a>
+</li>
+<li class="is-active">
+<a class="tocitem" href="templates.html">Templates
+</a>
+<ul class="internal">
+<li>
+<a class="tocitem" href="#Index">
+<span>Index
+</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a class="tocitem" href="common.html">Common
+</a>
+</li>
+<li>
+<a class="tocitem" href="distributions.html">Distributions
+</a>
+</li>
+<li>
+<a class="tocitem" href="scatters.html">Scatter Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="bars.html">Bar Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="heatmaps.html">Heatmaps
+</a>
+</li>
+<li>
+<a class="tocitem" href="sources.html">Sources
+</a>
+</li>
+<li>
+<a class="tocitem" href="utilities.html">Internal Utilities
+</a>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema_converter.html">Schema Converter
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
+</li>
+</ul>
+<div class="docs-version-selector field has-addons">
+<div class="control">
+<span class="docs-label button is-static is-size-7">Version
+</span>
+</div>
+<div class="docs-selector control is-expanded">
+<div class="select is-fullwidth is-size-7">
+<select id="documenter-version-selector">
+</select>
+</div>
+</div>
+</div>
+</nav>
+<div class="docs-main">
+<header class="docs-navbar">
+<a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#">
+</a>
+<nav class="breadcrumb">
+<ul class="is-hidden-mobile">
+<li class="is-active">
+<a href="templates.html">Templates
+</a>
+</li>
+</ul>
+<ul class="is-hidden-tablet">
+<li class="is-active">
+<a href="templates.html">Templates
+</a>
+</li>
+</ul>
+</nav>
+<div class="docs-right">
+<a class="docs-navbar-link" href="https://github.com/tanaylab/SomeGraphs.jl/blob/main{path}?plain=1#L{line}" title="View the repository on GitHub">
+<span class="docs-icon fa-brands">
+</span>
+<span class="docs-label is-hidden-touch">GitHub
+</span>
+</a>
+<a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings">
+</a>
+<a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings">
+</a>
+</div>
+</header>
+<article class="content" id="documenter-page">
+<h1 id="Templates">
+<a class="docs-heading-anchor" href="#Templates">Templates
+</a>
+<a id="Templates-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Templates" title="Permalink">
+</a>
+</h1>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Templates">
+<a class="docstring-binding" href="#SomeGraphs.Templates">
+<code>SomeGraphs.Templates
+</code>
+</a> — 
+<span class="docstring-category">Module
+</span>
+</summary>
+<section>
+<div>
+<p>Fill the templates of file names and titles.
+</p>
+<p>A file name or a title of a graph is a template over the graph&#39;s parameters, such as 
+<code>{x_gene}_vs_{y_gene}
+</code>. 
+<a href="templates.html#SomeGraphs.Templates.fill_template">
+<code>fill_template
+</code>
+</a> fills it for a 
+<a href="templates.html#SomeGraphs.Templates.TemplatePurpose">
+<code>TemplatePurpose
+</code>
+</a>. Every language fills templates the same way. The rules:
+</p>
+<ul>
+<li>
+<p>
+<code>{name}
+</code> puts in the value of the parameter 
+<code>name
+</code>. Other text stays as it is.
+</p>
+</li>
+<li>
+<p>A value is a string, a number, a 
+<a href="templates.html#SomeGraphs.Templates.TemplateNames">
+<code>TemplateNames
+</code>
+</a>, a 
+<a href="templates.html#SomeGraphs.Templates.TemplatePart">
+<code>TemplatePart
+</code>
+</a>, or a vector of parts. A number is written in its shortest form which reads back the same, as JavaScript&#39;s 
+<code>String
+</code> writes it: 
+<code>100
+</code>, 
+<code>1.5
+</code>, 
+<code>1e+21
+</code>.
+</p>
+</li>
+<li>
+<p>A list of names is named if it has up to 2, and counted otherwise. A file name gets 
+<code>of_A_B
+</code> or 
+<code>of_3_types
+</code>, a title 
+<code>A, B
+</code> or 
+<code>3 types
+</code>, and a description 
+<code>of types A, B
+</code> or 
+<code>of 3 types
+</code>. Plain 
+<code>{name}
+</code> takes the form of the purpose. 
+<code>{name:file_name}
+</code>, 
+<code>{name:title}
+</code> or 
+<code>{name:description}
+</code> takes the named form.
+</p>
+</li>
+<li>
+<p>A part, such as a gene selection or an entry filter, is filled by its own template of the purpose, with its own parameters. A vector of parts is joined by 
+<code>_
+</code> in a file name, and by a space otherwise.
+</p>
+</li>
+<li>
+<p>An optional section 
+<code>[...]
+</code> drops out when a list inside it is empty. Sections don&#39;t nest.
+</p>
+</li>
+<li>
+<p>Only a file name is made safe. Each character other than an ASCII letter, a digit, 
+<code>_
+</code>, 
+<code>.
+</code> or 
+<code>-
+</code> becomes 
+<code>_
+</code>. When the graph has an axis, 
+<code>.&lt;axis&gt;s
+</code> is added first, as in 
+<code>.metacells
+</code>.
+</p>
+</li>
+</ul>
+<p>A template is an error if its syntax is wrong, if it names a parameter which isn&#39;t given, or if it gives a form to a value which isn&#39;t a list of names. So is an axis for a title or a description.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Templates.TemplatePurpose">
+<a class="docstring-binding" href="#SomeGraphs.Templates.TemplatePurpose">
+<code>SomeGraphs.Templates.TemplatePurpose
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<p>What a filled template is for
+</p>
+<ul>
+<li>
+<p>
+<code>FileNamePurpose
+</code> fills the file name of a graph.
+</p>
+</li>
+<li>
+<p>
+<code>TitlePurpose
+</code> fills a title of a graph.
+</p>
+</li>
+<li>
+<p>
+<code>DescriptionPurpose
+</code> fills the description of a graph.
+</p>
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Templates.TemplateNames">
+<a class="docstring-binding" href="#SomeGraphs.Templates.TemplateNames">
+<code>SomeGraphs.Templates.TemplateNames
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">TemplateNames(names::AbstractVector{&lt;:AbstractString}, counted::AbstractString)
+</code>
+</pre>
+<p>A list of 
+<code>names
+</code>, such as the types of the shown entries. Up to 2 are named, and more are counted by the word 
+<code>counted
+</code>, such as 
+<code>types
+</code> in 
+<code>3 types
+</code>.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Templates.TemplatePart">
+<a class="docstring-binding" href="#SomeGraphs.Templates.TemplatePart">
+<code>SomeGraphs.Templates.TemplatePart
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">TemplatePart(
+    templates::AbstractDict{TemplatePurpose, &lt;:AbstractString},
+    parameters::AbstractDict{&lt;:AbstractString},
+)
+</code>
+</pre>
+<p>A part with its own 
+<code>templates
+</code>, such as a gene selection or an entry filter. It has a template for each 
+<a href="templates.html#SomeGraphs.Templates.TemplatePurpose">
+<code>TemplatePurpose
+</code>
+</a>, and the values of their 
+<code>parameters
+</code>.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Templates.fill_template">
+<a class="docstring-binding" href="#SomeGraphs.Templates.fill_template">
+<code>SomeGraphs.Templates.fill_template
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">fill_template(
+    template::AbstractString;
+    parameters::AbstractDict{&lt;:AbstractString},
+    purpose::TemplatePurpose,
+    axis::Maybe{AbstractString} = nothing,
+)::String
+</code>
+</pre>
+<p>Fill a 
+<code>template
+</code> with the values of its 
+<code>parameters
+</code>, for a 
+<code>purpose
+</code>. The 
+<code>axis
+</code> of the entries of the graph is given only for a file name. A template which can&#39;t be filled is an 
+<code>ArgumentError
+</code>.
+</p>
+<pre>
+<code class="language-julia hljs">using SomeGraphs
+
+types = TemplateNames([&quot;T1&quot;, &quot;T2&quot;, &quot;T3&quot;], &quot;types&quot;)
+parameters = Dict(&quot;gene&quot; =&gt; &quot;Foxa2&quot;, &quot;types&quot; =&gt; types)
+println(fill_template(&quot;{gene}[ in {types}]&quot;; parameters, purpose = TitlePurpose))
+println(fill_template(&quot;{gene}[_{types}]&quot;; parameters, purpose = FileNamePurpose, axis = &quot;metacell&quot;))
+
+# output
+
+Foxa2 in 3 types
+Foxa2_of_3_types.metacells
+</code>
+</pre>
+</div>
+</section>
+</details>
+</article>
+<h2 id="Index">
+<a class="docs-heading-anchor" href="#Index">Index
+</a>
+<a id="Index-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Index" title="Permalink">
+</a>
+</h2>
+<ul>
+<li>
+<a href="templates.html#SomeGraphs.Templates">
+<code>SomeGraphs.Templates
+</code>
+</a>
+</li>
+<li>
+<a href="templates.html#SomeGraphs.Templates.TemplateNames">
+<code>SomeGraphs.Templates.TemplateNames
+</code>
+</a>
+</li>
+<li>
+<a href="templates.html#SomeGraphs.Templates.TemplatePart">
+<code>SomeGraphs.Templates.TemplatePart
+</code>
+</a>
+</li>
+<li>
+<a href="templates.html#SomeGraphs.Templates.TemplatePurpose">
+<code>SomeGraphs.Templates.TemplatePurpose
+</code>
+</a>
+</li>
+<li>
+<a href="templates.html#SomeGraphs.Templates.fill_template">
+<code>SomeGraphs.Templates.fill_template
+</code>
+</a>
+</li>
+</ul>
+</article>
+<nav class="docs-footer">
+<a class="docs-footer-prevpage" href="number_texts.html">« Number Texts
+</a>
+<a class="docs-footer-nextpage" href="common.html">Common »
+</a>
+<div class="flexbox-break">
+</div>
+<p class="footer-message">Powered by 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> and the 
+<a href="https://julialang.org/">Julia Programming Language
+</a>.
+</p>
+</nav>
+</div>
+<div class="modal" id="documenter-settings">
+<div class="modal-background">
+</div>
+<div class="modal-card">
+<header class="modal-card-head">
+<p class="modal-card-title">Settings
+</p>
+<button class="delete">
+</button>
+</header>
+<section class="modal-card-body">
+<p>
+<label class="label">Theme
+</label>
+<div class="select">
+<select id="documenter-themepicker">
+<option value="auto">Automatic (OS)
+</option>
+<option value="documenter-light">documenter-light
+</option>
+<option value="documenter-dark">documenter-dark
+</option>
+<option value="catppuccin-latte">catppuccin-latte
+</option>
+<option value="catppuccin-frappe">catppuccin-frappe
+</option>
+<option value="catppuccin-macchiato">catppuccin-macchiato
+</option>
+<option value="catppuccin-mocha">catppuccin-mocha
+</option>
+</select>
+</div>
+</p>
+<hr/>
+<p>This document was generated with 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> version 1.20.0. Using Julia version 1.12.6.
+</p>
+</section>
+<footer class="modal-card-foot">
+</footer>
+</div>
+</div>
+</div>
+</body>
+</html>

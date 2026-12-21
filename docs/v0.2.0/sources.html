@@ -67,6 +67,10 @@
 </a>
 </li>
 <li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
 <a class="tocitem" href="common.html">Common
 </a>
 </li>
@@ -156,6 +160,22 @@
 <a class="tocitem" href="utilities.html">Internal Utilities
 </a>
 </li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema_converter.html">Schema Converter
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
+</li>
 </ul>
 <div class="docs-version-selector field has-addons">
 <div class="control">
@@ -222,19 +242,143 @@
 </summary>
 <section>
 <div>
-<p>Provide convenient API for setting up graph&#39;s data. The core concept is that we can break the graph definition to parts w/ uniform structure, so that writing a data source to fill this structure allows using it to fill whatever data we want
+<p>Write data into graph objects. This module defines the terms below, the views and sinks that data is written into, and the kind-neutral puts. The rules here apply to every package whose code writes graph objects.
+</p>
+<p>
+<strong>Terms
+</strong>
 </p>
 <ul>
-<li>X coordinates, Y coordinates, colors, bar sizes, etc.
+<li>A 
+<em>graph object
+</em> holds the 
+<code>data
+</code> and the 
+<code>configuration
+</code> of one graph (see 
+<a href="common.html#SomeGraphs.Common.Graph">
+<code>Graph
+</code>
+</a>).
+</li>
+<li>A 
+<em>view
+</em> is a named role of a graph kind, such as the X coordinates of the points, or the entries of a heatmap. Its accessor (e.g. 
+<a href="sources.html#SomeGraphs.Sources.x_axis_vector_fields">
+<code>x_axis_vector_fields
+</code>
+</a>) returns its fields: a data half and a configuration half.
+</li>
+<li>A 
+<em>sink
+</em> is one struct that data is written into. A 
+<em>leaf
+</em> holds the values themselves (e.g. a 
+<a href="common.html#SomeGraphs.Common.VectorValuesData">
+<code>VectorValuesData
+</code>
+</a>). A 
+<em>container
+</em> (a view, or one of its halves) holds leaves.
+</li>
+<li>A 
+<em>kind
+</em> is a type of data source. A 
+<em>data source
+</em> is one data object of a kind (e.g. a daf). The kinds are defined in other packages.
+</li>
+<li>A 
+<em>get
+</em> reads a data source. It returns data in hand and writes nothing.
+</li>
+<li>A 
+<em>put
+</em> writes data in hand into sinks. It never reads a data source. The puts here are kind-neutral (e.g. 
+<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
+<code>put_vector_data!
+</code>
+</a>). A configuration put may also take data in hand, when how to show the values depends on them.
+</li>
+<li>A 
+<em>fill
+</em> is a get, then a put.
+</li>
+<li>A 
+<em>copy
+</em> writes a view of one graph object from a view of another. The copies here are 
+<a href="sources.html#SomeGraphs.Sources.fill_arrangement!">
+<code>fill_arrangement!
+</code>
+</a>, 
+<a href="sources.html#SomeGraphs.Sources.fill_annotations!">
+<code>fill_annotations!
+</code>
+</a>, 
+<a href="sources.html#SomeGraphs.Sources.fill_configuration!">
+<code>fill_configuration!
+</code>
+</a> and 
+<a href="sources.html#SomeGraphs.Sources.fill_placement!">
+<code>fill_placement!
+</code>
+</a>.
+</li>
+<li>An analysis graph has one kind-neutral 
+<em>constructor
+</em>. It takes data in hand and makes the whole graph object. Each kind has a 
+<em>builder
+</em> for it. The builder runs the kind&#39;s gets, then calls the constructor.
 </li>
 </ul>
-<p>We have a few kinds of these uniform structures. Each is built from two parts - one for all the data fields and one for all the configuration fields. All these fields are direct references to the graph fields, so they can be set via this view into the graph.
+<p>
+<strong>Views and sinks
+</strong>
 </p>
-<p>Some fields are shared between several views. For example, hovers for points in scatter graphs can be given by the X data, the Y data, or the color data. To support this we provide functions for adding hovers into the common (shared) field instead of simply overwriting it.
+<p>The fields of a view are the graph object&#39;s own structs. Writing them writes the graph object.
 </p>
-<p>Some views are of one entry of a vector of structures (a series of bars, a line, a distribution, an annotation). Such an entry is appended by 
+<p>A put takes 
+<a href="sources.html#SomeGraphs.Sources.Sinks">
+<code>Sinks
+</code>
+</a>: one sink, or a tuple or vector of them. So one set of data can feed several views. A put writes only the leaves of the half it writes, and ignores the rest.
+</p>
+<p>Some leaves are shared by several views. For example, all the roles of the points share their entities, and each role may add a line to their hovers. A put reaches each leaf once, however many of its sinks reach it (see 
+<a href="sources.html#SomeGraphs.Sources.visit_data_sinks">
+<code>visit_data_sinks
+</code>
+</a>). 
+<a href="sources.html#SomeGraphs.Sources.add_hovers!">
+<code>add_hovers!
+</code>
+</a> appends a line instead of replacing the hovers.
+</p>
+<p>Some views are of one entry of a vector of structs: a series of bars, a line, a distribution, an annotation. 
+<a href="sources.html#SomeGraphs.Sources.add_series!">
 <code>add_series!
-</code> and its siblings, which return the index the view accessors take.
+</code>
+</a> and its siblings append such an entry, and return the index which the entry&#39;s accessors take.
+</p>
+<p>
+<strong>The same arrays for the same data
+</strong>
+</p>
+<p>A put stores the arrays it is given as they are. So two graph objects built from the same arrays share them. 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.reuse_placement!">
+<code>reuse_placement!
+</code>
+</a> compares the data of two graph objects by identity (
+<code>===
+</code>), not by value. So a get should return the same array object for the same data, and a new one only when the data changed. Then building a graph object again after a change of looks only gives one which shares the old one&#39;s arrays.
+</p>
+<p>A graph object doesn&#39;t own its arrays. Changing an array in place isn&#39;t noticed, so write a new array instead.
+</p>
+<p>A copy copies the arrays, so the two graph objects don&#39;t share them. 
+<a href="sources.html#SomeGraphs.Sources.add_hovers!">
+<code>add_hovers!
+</code>
+</a> with a 
+<code>title
+</code> makes a new array of the titled hovers.
 </p>
 </div>
 </section>
@@ -252,11 +396,11 @@
 </summary>
 <section>
 <div>
-<p>Abstract interface for a full data source consisting of 
+<p>The fields of a view: its 
 <code>data
-</code> and a 
+</code> half and its 
 <code>configuration
-</code> fields. The concrete types of each depend on the specific graph role. These are views into the graph fields, bundled together to allow a function to easily set them in a uniform way regardless of the specific rule they play in the graph.
+</code> half. The concrete types of each depend on the role in the graph. A put writes them the same way, whatever role they play in the graph.
 </p>
 </div>
 </section>
@@ -325,7 +469,7 @@ ColorsVectorFields = VectorFields{ColorsConfigurationFields}
 SizesVectorFields = VectorFields{SizesConfigurationFields}
 </code>
 </pre>
-<p>A data source view of one role of a graph whose entities are a vector: the 
+<p>A view of one role of a graph whose entities are a vector: the 
 <code>data
 </code> (a 
 <a href="sources.html#SomeGraphs.Sources.VectorDataFields">
@@ -454,7 +598,7 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 end
 </code>
 </pre>
-<p>The data half of a data source view (see 
+<p>The data half of a view (see 
 <a href="sources.html#SomeGraphs.Sources.VectorFields">
 <code>VectorFields
 </code>
@@ -502,7 +646,7 @@ end
 </pre>
 <p>The configuration half of an 
 <code>AxisVectorFields
-</code> data source view (see 
+</code> view (see 
 <a href="sources.html#SomeGraphs.Sources.VectorFields">
 <code>VectorFields
 </code>
@@ -537,7 +681,7 @@ end
 </pre>
 <p>The configuration half of a 
 <code>ColorsVectorFields
-</code> data source view (see 
+</code> view (see 
 <a href="sources.html#SomeGraphs.Sources.VectorFields">
 <code>VectorFields
 </code>
@@ -576,7 +720,7 @@ end
 </pre>
 <p>The configuration half of a 
 <code>SizesVectorFields
-</code> data source view (see 
+</code> view (see 
 <a href="sources.html#SomeGraphs.Sources.VectorFields">
 <code>VectorFields
 </code>
@@ -626,7 +770,7 @@ end
 <code class="language-julia hljs">rows_groups_vector_data_fields(graph)::VectorDataFields
 </code>
 </pre>
-<p>The data source view of the groups of the rows of a graph. The groups have no title.
+<p>The view of the groups of the rows of a graph. The groups have no title.
 </p>
 </div>
 </section>
@@ -648,7 +792,7 @@ end
 <code class="language-julia hljs">rows_subgroups_vector_data_fields(graph)::VectorDataFields
 </code>
 </pre>
-<p>The data source view of the subgroups of the rows of a graph. The subgroups have no title.
+<p>The view of the subgroups of the rows of a graph. The subgroups have no title.
 </p>
 </div>
 </section>
@@ -670,7 +814,7 @@ end
 <code class="language-julia hljs">rows_order_by_vector_data_fields(graph)::VectorDataFields
 </code>
 </pre>
-<p>The data source view of the values to order the rows of a graph by. The values have no title.
+<p>The view of the values to order the rows of a graph by. The values have no title.
 </p>
 </div>
 </section>
@@ -692,7 +836,7 @@ end
 <code class="language-julia hljs">columns_groups_vector_data_fields(graph)::VectorDataFields
 </code>
 </pre>
-<p>The data source view of the groups of the columns of a graph. The groups have no title.
+<p>The view of the groups of the columns of a graph. The groups have no title.
 </p>
 </div>
 </section>
@@ -714,7 +858,7 @@ end
 <code class="language-julia hljs">columns_subgroups_vector_data_fields(graph)::VectorDataFields
 </code>
 </pre>
-<p>The data source view of the subgroups of the columns of a graph. The subgroups have no title.
+<p>The view of the subgroups of the columns of a graph. The subgroups have no title.
 </p>
 </div>
 </section>
@@ -736,7 +880,7 @@ end
 <code class="language-julia hljs">columns_order_by_vector_data_fields(graph)::VectorDataFields
 </code>
 </pre>
-<p>The data source view of the values to order the columns of a graph by. The values have no title.
+<p>The view of the values to order the columns of a graph by. The values have no title.
 </p>
 </div>
 </section>
@@ -766,7 +910,7 @@ end
 <code class="language-julia hljs">x_axis_vector_fields(graph)::AxisVectorFields
 </code>
 </pre>
-<p>The data source view of the X coordinates of a graph (of its points). For one line of a multi-line graph, use the 
+<p>The view of the X coordinates of a graph (of its points). For one line of a multi-line graph, use the 
 <code>x
 </code> of its 
 <a href="sources.html#SomeGraphs.Sources.PartFields">
@@ -794,7 +938,7 @@ end
 <code class="language-julia hljs">y_axis_vector_fields(graph)::AxisVectorFields
 </code>
 </pre>
-<p>The data source view of the Y coordinates of a graph (of its points). For one line of a multi-line graph, use the 
+<p>The view of the Y coordinates of a graph (of its points). For one line of a multi-line graph, use the 
 <code>y
 </code> of its 
 <a href="sources.html#SomeGraphs.Sources.PartFields">
@@ -822,7 +966,7 @@ end
 <code class="language-julia hljs">values_axis_vector_fields(graph)::AxisVectorFields
 </code>
 </pre>
-<p>The data source view of the values of a graph (of its bars).
+<p>The view of the values of a graph (of its bars).
 </p>
 </div>
 </section>
@@ -844,7 +988,7 @@ end
 <code class="language-julia hljs">distribution_axis_vector_fields(graph)::AxisVectorFields
 </code>
 </pre>
-<p>The data source view of the values of the distribution of a graph.
+<p>The view of the values of the distribution of a graph.
 </p>
 </div>
 </section>
@@ -874,7 +1018,7 @@ end
 <code class="language-julia hljs">points_colors_vector_fields(graph)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of the colors of the points of a graph.
+<p>The view of the colors of the points of a graph.
 </p>
 </div>
 </section>
@@ -896,7 +1040,7 @@ end
 <code class="language-julia hljs">borders_colors_vector_fields(graph)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of the colors of the borders of the points of a graph. The borders share the entities of the points.
+<p>The view of the colors of the borders of the points of a graph. The borders share the entities of the points.
 </p>
 </div>
 </section>
@@ -918,7 +1062,7 @@ end
 <code class="language-julia hljs">edges_colors_vector_fields(graph)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of the colors of the edges of a graph.
+<p>The view of the colors of the edges of a graph.
 </p>
 </div>
 </section>
@@ -940,7 +1084,7 @@ end
 <code class="language-julia hljs">colors_vector_fields(graph)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of the colors of a graph (of its bars).
+<p>The view of the colors of a graph (of its bars).
 </p>
 </div>
 </section>
@@ -962,7 +1106,7 @@ end
 <code class="language-julia hljs">annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of one annotation of a graph, given the 
+<p>The view of one annotation of a graph, given the 
 <code>index
 </code> of the annotation. The annotation shares the entities of the axis it annotates (the bars).
 </p>
@@ -986,7 +1130,7 @@ end
 <code class="language-julia hljs">rows_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of one annotation of the rows of a graph, given the 
+<p>The view of one annotation of the rows of a graph, given the 
 <code>index
 </code> of the annotation. The annotation shares the entities of the rows.
 </p>
@@ -1010,7 +1154,7 @@ end
 <code class="language-julia hljs">columns_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
 </code>
 </pre>
-<p>The data source view of one annotation of the columns of a graph, given the 
+<p>The view of one annotation of the columns of a graph, given the 
 <code>index
 </code> of the annotation. The annotation shares the entities of the columns.
 </p>
@@ -1042,7 +1186,7 @@ end
 <code class="language-julia hljs">points_sizes_vector_fields(graph)::SizesVectorFields
 </code>
 </pre>
-<p>The data source view of the sizes of the points of a graph.
+<p>The view of the sizes of the points of a graph.
 </p>
 </div>
 </section>
@@ -1064,7 +1208,7 @@ end
 <code class="language-julia hljs">borders_sizes_vector_fields(graph)::SizesVectorFields
 </code>
 </pre>
-<p>The data source view of the sizes of the borders of the points of a graph. The borders share the entities of the points.
+<p>The view of the sizes of the borders of the points of a graph. The borders share the entities of the points.
 </p>
 </div>
 </section>
@@ -1086,7 +1230,7 @@ end
 <code class="language-julia hljs">edges_sizes_vector_fields(graph)::SizesVectorFields
 </code>
 </pre>
-<p>The data source view of the sizes (widths) of the edges of a graph.
+<p>The view of the sizes (widths) of the edges of a graph.
 </p>
 </div>
 </section>
@@ -1516,7 +1660,7 @@ end
 end
 </code>
 </pre>
-<p>The data source view of the entries of a graph whose entities are arranged in rows and columns (the entries of a heatmap), shown as colors.
+<p>The view of the entries of a graph whose entities are arranged in rows and columns (the entries of a heatmap), shown as colors.
 </p>
 </div>
 </section>
@@ -1547,7 +1691,7 @@ end
 <a href="sources.html#SomeGraphs.Sources.MatrixFields">
 <code>MatrixFields
 </code>
-</a> data source view: the 
+</a> view: the 
 <a href="common.html#SomeGraphs.Common.MatrixValuesData">
 <code>MatrixValuesData
 </code>
@@ -1592,7 +1736,7 @@ end
 <a href="sources.html#SomeGraphs.Sources.MatrixFields">
 <code>MatrixFields
 </code>
-</a> data source view: the 
+</a> view: the 
 <a href="common.html#SomeGraphs.Common.ColorsConfiguration">
 <code>ColorsConfiguration
 </code>
@@ -1626,7 +1770,7 @@ end
 <code class="language-julia hljs">entries_matrix_fields(graph)::MatrixFields
 </code>
 </pre>
-<p>The data source view of the entries of a graph (of a heatmap).
+<p>The view of the entries of a graph (of a heatmap).
 </p>
 </div>
 </section>
@@ -1666,7 +1810,7 @@ end
 end
 </code>
 </pre>
-<p>The data source view of one part of a graph built from several such parts (a series of bars, a line, a distribution). This allows a data source to set the part regardless of the role it plays in the graph. Since parts may have multiple instances, they are identified by their 
+<p>The view of one part of a graph built from several such parts (a series of bars, a line, a distribution). This allows a put to set the part regardless of the role it plays in the graph. Since parts may have multiple instances, they are identified by their 
 <code>index
 </code> in the 
 <code>graph
@@ -1680,7 +1824,7 @@ end
 <code>x
 </code> and a 
 <code>y
-</code>). A data source is given one of its roles (e.g. 
+</code>). A put is given one of its roles (e.g. 
 <code>part.x
 </code>) or its 
 <code>entities
@@ -1882,7 +2026,7 @@ end
 <code class="language-julia hljs">series_part_fields(graph, index::Integer)::PartFields
 </code>
 </pre>
-<p>The data source view of one series of bars of a graph, given the 
+<p>The view of one series of bars of a graph, given the 
 <code>index
 </code> of the series (see 
 <a href="sources.html#SomeGraphs.Sources.PartFields">
@@ -1910,7 +2054,7 @@ end
 <code class="language-julia hljs">distribution_part_fields(graph, index::Integer)::PartFields
 </code>
 </pre>
-<p>The data source view of one distribution of a graph, given the 
+<p>The view of one distribution of a graph, given the 
 <code>index
 </code> of the distribution (see 
 <a href="sources.html#SomeGraphs.Sources.PartFields">
@@ -1938,7 +2082,7 @@ end
 <code class="language-julia hljs">line_part_fields(graph, index::Integer)::PartFields
 </code>
 </pre>
-<p>The data source view of one line of a graph, given the 
+<p>The view of one line of a graph, given the 
 <code>index
 </code> of the line (see 
 <a href="sources.html#SomeGraphs.Sources.PartFields">
@@ -2162,7 +2306,7 @@ end
 </summary>
 <section>
 <div>
-<p>One struct a data source writes data into: a 
+<p>One struct a put writes data into: a 
 <a href="sources.html#SomeGraphs.Sources.DataContainer">
 <code>DataContainer
 </code>
@@ -2188,7 +2332,7 @@ end
 </summary>
 <section>
 <div>
-<p>One struct a data source writes configuration into: a 
+<p>One struct a put writes configuration into: a 
 <a href="sources.html#SomeGraphs.Sources.ConfigurationContainer">
 <code>ConfigurationContainer
 </code>
@@ -2214,7 +2358,7 @@ end
 </summary>
 <section>
 <div>
-<p>Any one struct a data source writes into: an 
+<p>Any one struct a put writes into: an 
 <a href="sources.html#SomeGraphs.Sources.AnyContainer">
 <code>AnyContainer
 </code>
@@ -2240,19 +2384,19 @@ end
 </summary>
 <section>
 <div>
-<p>What a data source accepts: one 
+<p>What a put accepts: one 
 <a href="sources.html#SomeGraphs.Sources.AnySink">
 <code>AnySink
 </code>
-</a>, or a tuple or vector of them. Passing several lets one set of data feed several places in the graph. A data source writes only the sinks which hold the half it fills and ignores the rest, so a mixed collection is fine and either half may match nothing at all.
+</a>, or a tuple or vector of them. Passing several lets one set of data feed several places in the graph. A put writes only the sinks which hold the half it fills and ignores the rest, so a mixed collection is fine and either half may match nothing at all.
 </p>
-<p>The method of a data source which walks the sinks takes every 
+<p>The method of a put which walks the sinks takes every 
 <code>Sinks
 </code> but the leaves it writes: 
 <code>Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}
 </code> when writing data, and the mirror when writing configuration. It has a method per leaf it writes, and one explicit no-op method for the leaves it ignores, so a leaf it says nothing about is a 
 <code>MethodError
-</code>. A data source writing data has one more method, for the leaves of the other shape (a matrix leaf for a source of a value per entity, and a vector leaf for a source of a value per matrix entry). It raises an 
+</code>. A put writing data has one more method, for the leaves of the other shape (a matrix leaf for a put of a value per entity, and a vector leaf for a put of a value per matrix entry). It raises an 
 <code>ArgumentError
 </code>, since such a sink has no place for the data. Taking 
 <code>Sinks
@@ -2274,7 +2418,7 @@ end
 </summary>
 <section>
 <div>
-<p>What a data source writing a value per entity accepts: every 
+<p>What a put writing a value per entity accepts: every 
 <a href="sources.html#SomeGraphs.Sources.Sinks">
 <code>Sinks
 </code>
@@ -2300,7 +2444,7 @@ end
 </summary>
 <section>
 <div>
-<p>What a data source writing a value per row per column accepts: every 
+<p>What a put writing a value per row per column accepts: every 
 <a href="sources.html#SomeGraphs.Sources.Sinks">
 <code>Sinks
 </code>
@@ -2338,7 +2482,7 @@ end
 <a href="sources.html#SomeGraphs.Common.visit_graph_parts">
 <code>visit_graph_parts
 </code>
-</a>). This lets a data source write a method per struct it fills, without a traversal of its own. It isn&#39;t called on the views themselves.
+</a>). This lets a put write a method per struct it fills, without a traversal of its own. It isn&#39;t called on the views themselves.
 </p>
 <p>A struct is visited once however many sinks reach it. All the roles of an axis share its entities, and 
 <a href="sources.html#SomeGraphs.Sources.add_hovers!">
@@ -2398,7 +2542,7 @@ end
 <code class="language-julia hljs">matrix_sink_error(leaf::MatrixDataLeaf)::ArgumentError
 </code>
 </pre>
-<p>The error of giving a matrix sink to a data source which puts a value per entity. The entries and cells of a matrix have no such value. Such a data source raises it for the matrix 
+<p>The error of giving a matrix sink to a put of a value per entity. The entries and cells of a matrix have no such value. Such a put raises it for the matrix 
 <code>leaf
 </code> (see 
 <a href="sources.html#SomeGraphs.Sources.Sinks">
@@ -2426,7 +2570,7 @@ end
 <code class="language-julia hljs">vector_sink_error(leaf::VectorDataLeaf)::ArgumentError
 </code>
 </pre>
-<p>The error of giving a vector sink to a data source which puts a value per entry of a matrix. A vector has no such value. Such a data source raises it for the vector 
+<p>The error of giving a vector sink to a put of a value per entry of a matrix. A vector has no such value. Such a put raises it for the vector 
 <code>leaf
 </code> (see 
 <a href="sources.html#SomeGraphs.Sources.Sinks">
@@ -2596,7 +2740,7 @@ end
 <a href="sources.html#SomeGraphs.Common.percent_format">
 <code>percent_format
 </code>
-</a>). It doesn&#39;t change the values of the role. Without it, a floating point value is shown with 3 significant digits, and any other value as is. Nothing is configured here, because how to show a value depends on what it is; a specific data source says that in its own configuration put. That put should match the 
+</a>). It doesn&#39;t change the values of the role. Without it, a floating point value is shown with 3 significant digits, and any other value as is. Nothing is configured here, because how to show a value depends on what it is. The configuration put of each kind of values says that. That put should match the 
 <code>hover_format
 </code> (e.g., a percent axis and a percent hover).
 </p>
@@ -2777,7 +2921,7 @@ end
 <div>
 <pre>
 <code class="language-julia hljs">put_matrix_names_data!(
-    sinks::MatrixDataSinks,
+    sinks::MatrixDataSinks;
     name_per_row::AbstractVector{&lt;:AbstractString},
     name_per_column::AbstractVector{&lt;:AbstractString},
 )::Nothing
@@ -2839,7 +2983,7 @@ end
 </code>
 </a>, or 
 <code>nothing
-</code> if they have none. This lets a data source fill the entities which were already named, without being told again which entries they are.
+</code> if they have none. This lets a fill get the data of the entities which were already named, without being told again which entries they are.
 </p>
 <p>Entities with no names don&#39;t count. If the 
 <code>sinks
@@ -2864,7 +3008,10 @@ end
 <pre>
 <code class="language-julia hljs">get_matrix_names_data(
     sinks::MatrixDataSinks,
-)::Tuple{Maybe{AbstractVector{&lt;:AbstractString}}, Maybe{AbstractVector{&lt;:AbstractString}}}
+)::@NamedTuple{
+    name_per_row::Maybe{AbstractVector{&lt;:AbstractString}},
+    name_per_column::Maybe{AbstractVector{&lt;:AbstractString}},
+}
 </code>
 </pre>
 <p>The names of the rows and of the columns of the 
@@ -3563,12 +3710,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='tYNFLJJQki' class='' style=';'>
+<div id='tJj4fFmnVA' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("tYNFLJJQki")
+    const PLOT = document.getElementById("tJj4fFmnVA")
     const plot_obj = {"data": [{"cliponaxis":false,"customdata":[1,2,3,4,5,6,7,8,9,10,11],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1.0},"showscale":false,"size":12.0},"mode":"markers","showlegend":false,"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"type":"scatter","uid":"21cd9bdcbb612e32","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"annotations":[{"font":{"size":14,"style":"normal","weight":"bold"},"name":"xaxis title","showarrow":false,"text":"X","x":0.5,"xanchor":"center","xref":"paper","y":0,"yanchor":"top","yref":"paper","yshift":-29.0},{"font":{"size":14,"style":"normal","weight":"bold"},"name":"yaxis title","showarrow":false,"text":"Y","textangle":-90,"x":0,"xanchor":"right","xref":"paper","xshift":-35.8799991607666,"y":0.5,"yanchor":"middle","yref":"paper"}],"coloraxis":{"cmax":10.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":60,"r":21,"t":17},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2ec4bf2233d7959f","xaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 

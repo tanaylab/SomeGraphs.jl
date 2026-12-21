@@ -67,6 +67,10 @@
 </a>
 </li>
 <li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
 <a class="tocitem" href="common.html">Common
 </a>
 </li>
@@ -101,6 +105,22 @@
 </a>
 </li>
 </ul>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema_converter.html">Schema Converter
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
 </li>
 </ul>
 <div class="docs-version-selector field has-addons">
@@ -168,11 +188,11 @@
 </summary>
 <section>
 <div>
-<p>Utility functions for defining graph types. 
+<p>Utility functions for defining graph kinds. 
 <code>SomeGraphs
 </code> doesn&#39;t re-export them, so 
 <code>using SomeGraphs
-</code> doesn&#39;t bring them into scope. You can safely ignore these unless you are implementing a new graph type.
+</code> doesn&#39;t bring them into scope. You can safely ignore these unless you are implementing a new graph kind.
 </p>
 </div>
 </section>
@@ -1322,7 +1342,7 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 </pre>
 <p>Convert the axis-relative 
 <code>ticks_angle
-</code> (0 = parallel to the axis, ±90 = perpendicular) to the screen angle used by Plotly&#39;s 
+</code> (0 = parallel to the axis, 90 or -90 = perpendicular) to the screen angle used by Plotly&#39;s 
 <code>tickangle
 </code> (0 = horizontal). A vertical axis is parallel when standing the text up (bottom-to-top, -90). A 
 <code>nothing
@@ -2430,6 +2450,8 @@ prefer_data(data_values::Maybe{AbstractVector}, index::Integer, configuration_va
 </article>
 <nav class="docs-footer">
 <a class="docs-footer-prevpage" href="sources.html">« Sources
+</a>
+<a class="docs-footer-nextpage" href="export_driver.html">Export Driver »
 </a>
 <div class="flexbox-break">
 </div>
