@@ -1103,7 +1103,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
+<code class="language-julia hljs">annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
 </code>
 </pre>
 <p>The view of one annotation of a graph, given the 
@@ -1127,7 +1127,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
+<code class="language-julia hljs">rows_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
 </code>
 </pre>
 <p>The view of one annotation of the rows of a graph, given the 
@@ -1151,7 +1151,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
+<code class="language-julia hljs">columns_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
 </code>
 </pre>
 <p>The view of one annotation of the columns of a graph, given the 
@@ -2023,7 +2023,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">series_part_fields(graph, index::Integer)::PartFields
+<code class="language-julia hljs">series_part_fields(graph; index::Integer)::PartFields
 </code>
 </pre>
 <p>The view of one series of bars of a graph, given the 
@@ -2051,7 +2051,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">distribution_part_fields(graph, index::Integer)::PartFields
+<code class="language-julia hljs">distribution_part_fields(graph; index::Integer)::PartFields
 </code>
 </pre>
 <p>The view of one distribution of a graph, given the 
@@ -2079,7 +2079,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">line_part_fields(graph, index::Integer)::PartFields
+<code class="language-julia hljs">line_part_fields(graph; index::Integer)::PartFields
 </code>
 </pre>
 <p>The view of one line of a graph, given the 
@@ -2599,32 +2599,41 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">visit_graph_parts(visitor::Function, part::Any, visited::Base.IdSet)::Nothing
+<code class="language-julia hljs">visit_graph_parts(visitor::Function, target::Union{Sinks, Graph})::Nothing
 </code>
 </pre>
 <p>Call the 
 <code>visitor
-</code> on a 
-<code>part
-</code> of a 
-<a href="common.html#SomeGraphs.Common.Graph">
-<code>Graph
-</code>
-</a> (or on the whole graph), and on every struct it holds, once each. The walk doesn&#39;t go into a leaf: the struct of a role, such as an 
+</code> on every struct the 
+<code>target
+</code> reaches: a whole graph, or some sinks. Each is visited once, however many reach it. The walk doesn&#39;t go into a leaf, the struct of a role (such as an 
 <a href="common.html#SomeGraphs.Common.AxisConfiguration">
 <code>AxisConfiguration
 </code>
-</a> or a 
-<a href="common.html#SomeGraphs.Common.VectorValuesData">
-<code>VectorValuesData
-</code>
-</a>, which a visitor handles whole (e.g. together with its scale).
+</a>), which the 
+<code>visitor
+</code> handles whole. For example, this hides every legend of a graph:
 </p>
-<p>Each struct of this package which a graph or a view may hold has a method of its own, defined right after it. A leaf&#39;s method calls 
-<code>visit_graph_leaf
-</code>. Any other struct&#39;s method calls 
-<code>visit_graph_fields
-</code>, which also walks its fields, so a new field is walked without further code. There is no fallback, so a walk which reaches a struct without a method is an error.
+<pre>
+<code class="language-julia hljs">visit_graph_parts(graph) do part
+    if hasproperty(part, :legend)
+        part.legend = LegendConfiguration()
+    end
+    return nothing
+end
+</code>
+</pre>
+<p>A put uses 
+<a href="sources.html#SomeGraphs.Sources.visit_data_sinks">
+<code>visit_data_sinks
+</code>
+</a> or 
+<a href="sources.html#SomeGraphs.Sources.visit_configuration_sinks">
+<code>visit_configuration_sinks
+</code>
+</a> instead. These call the 
+<code>visitor
+</code> only on the leaves of their half.
 </p>
 </div>
 </section>
@@ -3710,12 +3719,12 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='SLujYnDbYZ' class='' style=';'>
+<div id='lPmGNSVl3P' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("SLujYnDbYZ")
+    const PLOT = document.getElementById("lPmGNSVl3P")
     const plot_obj = {"data": [{"cliponaxis":false,"customdata":[1,2,3,4,5,6,7,8,9,10,11],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1.0},"showscale":false,"size":12.0},"mode":"markers","showlegend":false,"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"type":"scatter","uid":"21cd9bdcbb612e32","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"annotations":[{"font":{"size":14,"style":"normal","weight":"bold"},"name":"xaxis title","showarrow":false,"text":"X","x":0.5,"xanchor":"center","xref":"paper","y":0,"yanchor":"top","yref":"paper","yshift":-29.0},{"font":{"size":14,"style":"normal","weight":"bold"},"name":"yaxis title","showarrow":false,"text":"Y","textangle":-90,"x":0,"xanchor":"right","xref":"paper","xshift":-35.8799991607666,"y":0.5,"yanchor":"middle","yref":"paper"}],"coloraxis":{"cmax":10.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":60,"r":21,"t":17},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2ec4bf2233d7959f","xaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 

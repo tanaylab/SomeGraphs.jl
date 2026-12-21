@@ -135,13 +135,13 @@ nested_test("bars") do
         annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))
         @test add_annotation!(graph, annotation) == 1
         @test graph.data.annotations[1] === annotation
-        fields = annotations_colors_vector_fields(graph, 1)
+        fields = annotations_colors_vector_fields(graph; index = 1)
         @test fields.data.values === annotation.values
         @test fields.data.entities === graph.data.bars
         @test fields.configuration.colors === annotation.colors
 
         @test add_annotation!(graph) == 2
-        fields = annotations_colors_vector_fields(graph, 2)
+        fields = annotations_colors_vector_fields(graph; index = 2)
         fields.data.values.vector = [0, 1, 0, 1]
         @test graph.data.annotations[2].values.vector == [0, 1, 0, 1]
         return nothing
@@ -632,7 +632,7 @@ nested_test("series_bars") do
     end
 
     nested_test("fields") do
-        fields = series_part_fields(graph, 2).values
+        fields = series_part_fields(graph; index = 2).values
         @test fields.data.values === graph.data.series[2].values
         @test fields.data.entities === graph.data.series[2].bars
         @test fields.configuration.axis === graph.configuration.value_axis
@@ -640,13 +640,13 @@ nested_test("series_bars") do
         annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"))
         @test add_annotation!(graph, annotation) == 1
         @test graph.data.annotations[1] === annotation
-        fields = annotations_colors_vector_fields(graph, 1)
+        fields = annotations_colors_vector_fields(graph; index = 1)
         @test fields.data.values === annotation.values
         @test fields.data.entities === graph.data.bars
         @test fields.configuration.colors === annotation.colors
 
         @test add_annotation!(graph) == 2
-        fields = annotations_colors_vector_fields(graph, 2)
+        fields = annotations_colors_vector_fields(graph; index = 2)
         fields.data.values.vector = collect(0:10)
         @test graph.data.annotations[2].values.vector == collect(0:10)
 
@@ -664,7 +664,7 @@ nested_test("series_bars") do
         part.data.values.vector = collect(0:10)
         @test graph.data.series[4].values.vector == collect(0:10)
 
-        part = series_part_fields(graph, 2)
+        part = series_part_fields(graph; index = 2)
         @test part.graph === graph
         @test part.data === graph.data.series[2]
         @test part.index == 2

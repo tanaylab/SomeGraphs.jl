@@ -10,7 +10,6 @@ module SomeGraphs
 using Reexport
 
 include("validations.jl")
-@reexport using .Validations
 
 include("number_texts.jl")
 @reexport using .NumberTexts

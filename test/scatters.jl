@@ -2680,7 +2680,8 @@ nested_test("points") do
             0.9034430051864035,
             -0.631083973233279,
         ]
-        graph.data.points.colors.vector = points_density(graph.data.x.vector, graph.data.y.vector)
+        graph.data.points.colors.vector =
+            points_density(; points_xs = graph.data.x.vector, points_ys = graph.data.y.vector)
         graph.configuration.points.colors.palette = "Viridis"
         graph.configuration.points.sizes.fixed = 16
         graph.configuration.figure.size.width = 200
@@ -3047,12 +3048,12 @@ nested_test("lines") do
     end
 
     nested_test("fields") do
-        fields = line_part_fields(graph, 2).x
+        fields = line_part_fields(graph; index = 2).x
         @test fields.data.values === graph.data.lines[2].x
         @test fields.data.entities === graph.data.lines[2].points
         @test fields.configuration.axis === graph.configuration.x_axis
 
-        fields = line_part_fields(graph, 2).y
+        fields = line_part_fields(graph; index = 2).y
         @test fields.data.values === graph.data.lines[2].y
         @test fields.data.entities === graph.data.lines[2].points
         @test fields.configuration.axis === graph.configuration.y_axis
@@ -3073,7 +3074,7 @@ nested_test("lines") do
     end
 
     nested_test("part") do
-        part = line_part_fields(graph, 2)
+        part = line_part_fields(graph; index = 2)
         @test part.graph === graph
         @test part.data === graph.data.lines[2]
         @test part.index == 2

@@ -134,8 +134,8 @@ function build_heatmap()::HeatmapGraph
         put_vector_data!,
         Core.invokelatest(
             rows_annotations_colors_vector_fields,
-            heatmap,
-            Core.invokelatest(add_rows_annotation!, heatmap),
+            heatmap;
+            index = Core.invokelatest(add_rows_annotation!, heatmap),
         ),
         VALUES;
         title = "rows",
@@ -144,8 +144,8 @@ function build_heatmap()::HeatmapGraph
         put_vector_data!,
         Core.invokelatest(
             columns_annotations_colors_vector_fields,
-            heatmap,
-            Core.invokelatest(add_columns_annotation!, heatmap),
+            heatmap;
+            index = Core.invokelatest(add_columns_annotation!, heatmap),
         ),
         VALUES;
         title = "columns",

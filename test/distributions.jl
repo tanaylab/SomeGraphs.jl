@@ -609,7 +609,7 @@ nested_test("distributions") do
         return nothing
     end
     nested_test("fields") do
-        fields = distribution_part_fields(graph, 2).values
+        fields = distribution_part_fields(graph; index = 2).values
         @test fields.data.values === graph.data.distributions[2].values
         @test fields.data.entities === graph.data.distributions[2].points
         @test fields.configuration.axis === graph.configuration.value_axis
@@ -629,7 +629,7 @@ nested_test("distributions") do
     end
 
     nested_test("part") do
-        part = distribution_part_fields(graph, 2)
+        part = distribution_part_fields(graph; index = 2)
         @test part.graph === graph
         @test part.data === graph.data.distributions[2]
         @test part.index == 2
@@ -719,25 +719,25 @@ nested_test("distributions") do
         configuration = graph.configuration
         configuration.distribution.style = CurveDistribution
 
-        @test !is_specified_field(configuration, "series_axis.ticks_angle")
+        @test !is_specified_field(configuration; path = "series_axis.ticks_angle")
         configuration.series_axis.ticks_angle = 45
-        @test is_specified_field(configuration, "series_axis.ticks_angle")
+        @test is_specified_field(configuration; path = "series_axis.ticks_angle")
 
-        @test is_relevant_field(configuration, "series_axis.ticks_angle")
-        @test !is_relevant_field(configuration, "series_axis.scale.percent")
-        @test is_relevant_field(configuration, "value_axis.show_grid")
-        @test !is_relevant_field(configuration, "value_axis.position")
-        @test !is_relevant_field(configuration, "density_axis.scale.ticks_digits")
-        @test !is_relevant_field(configuration, "density_axis.title")
-        @test is_relevant_field(configuration, "figure.margins.left")
+        @test is_relevant_field(configuration; path = "series_axis.ticks_angle")
+        @test !is_relevant_field(configuration; path = "series_axis.scale.percent")
+        @test is_relevant_field(configuration; path = "value_axis.show_grid")
+        @test !is_relevant_field(configuration; path = "value_axis.position")
+        @test !is_relevant_field(configuration; path = "density_axis.scale.ticks_digits")
+        @test !is_relevant_field(configuration; path = "density_axis.title")
+        @test is_relevant_field(configuration; path = "figure.margins.left")
 
         configuration.sub_graphs.separate = false
-        @test !is_relevant_field(configuration, "series_axis.ticks_angle")
-        @test is_relevant_field(configuration, "density_axis.title")
+        @test !is_relevant_field(configuration; path = "series_axis.ticks_angle")
+        @test is_relevant_field(configuration; path = "density_axis.title")
 
         @test_throws "ArgumentError: not a leaf field of an axis: density_axis.ticks_font" is_relevant_field(
-            configuration,
-            "density_axis.ticks_font",
+            configuration;
+            path = "density_axis.ticks_font",
         )
         return nothing
     end

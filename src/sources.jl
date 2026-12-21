@@ -634,7 +634,7 @@ The view of the colors of a graph (of its bars).
 function colors_vector_fields end
 
 """
-    annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
+    annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
 
 The view of one annotation of a graph, given the `index` of the annotation. The annotation shares the
 entities of the axis it annotates (the bars).
@@ -649,21 +649,21 @@ The view of the values of the distribution of a graph.
 function distribution_axis_vector_fields end
 
 """
-    distribution_part_fields(graph, index::Integer)::PartFields
+    distribution_part_fields(graph; index::Integer)::PartFields
 
 The view of one distribution of a graph, given the `index` of the distribution (see [`PartFields`](@ref)).
 """
 function distribution_part_fields end
 
 """
-    line_part_fields(graph, index::Integer)::PartFields
+    line_part_fields(graph; index::Integer)::PartFields
 
 The view of one line of a graph, given the `index` of the line (see [`PartFields`](@ref)).
 """
 function line_part_fields end
 
 """
-    series_part_fields(graph, index::Integer)::PartFields
+    series_part_fields(graph; index::Integer)::PartFields
 
 The view of one series of bars of a graph, given the `index` of the series (see [`PartFields`](@ref)).
 """
@@ -772,7 +772,7 @@ one was needed. Computing it once (see `heatmap_placement`) serves both sides.
 function side_placement end
 
 """
-    rows_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
+    rows_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
 
 The view of one annotation of the rows of a graph, given the `index` of the annotation. The annotation
 shares the entities of the rows.
@@ -780,7 +780,7 @@ shares the entities of the rows.
 function rows_annotations_colors_vector_fields end
 
 """
-    columns_annotations_colors_vector_fields(graph, index::Integer)::ColorsVectorFields
+    columns_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
 
 The view of one annotation of the columns of a graph, given the `index` of the annotation. The annotation
 shares the entities of the columns.

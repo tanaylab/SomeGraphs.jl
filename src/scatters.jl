@@ -4389,7 +4389,7 @@ function set_layout_point_labels_meta!(
 end
 
 """
-    points_density(
+    points_density(;
         points_xs::AbstractVector{<:Real},
         points_ys::AbstractVector{<:Real},
     )::AbstractVector{<:AbstractFloat}
@@ -4397,7 +4397,7 @@ end
 Given a set of point coordinates, compute for each one the density of its environment. This can be used to color the
 points by density.
 """
-function points_density(
+function points_density(;
     points_xs::AbstractVector{<:Real},
     points_ys::AbstractVector{<:Real},
 )::AbstractVector{<:AbstractFloat}

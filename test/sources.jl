@@ -27,7 +27,7 @@ nested_test("sources") do
     nested_test("sinks") do
         graph = heatmap_graph()
         graph.data.entries.matrix = [1.0 2.0; 3.0 4.0]
-        annotation = columns_annotations_colors_vector_fields(graph, add_columns_annotation!(graph))
+        annotation = columns_annotations_colors_vector_fields(graph; index = add_columns_annotation!(graph))
         groups = columns_groups_vector_data_fields(graph)
 
         # The name of a type, for comparing what was visited.
@@ -492,7 +492,7 @@ nested_test("sources") do
         # An annotation's values put through its view add their line to the hovers of its side, which all the hovers
         # of the side (the annotation's included) show.
         nested_test("annotation") do
-            annotation = rows_annotations_colors_vector_fields(heatmap, add_rows_annotation!(heatmap))
+            annotation = rows_annotations_colors_vector_fields(heatmap; index = add_rows_annotation!(heatmap))
             put_vector_data!(annotation, ["P", "Q"]; title = "kind")
             @test heatmap.data.rows.annotations[1].values.vector == ["P", "Q"]
             @test hover_lines_texts(heatmap.data.rows.entities.hover_lines) == ["kind: P", "kind: Q"]
@@ -582,7 +582,7 @@ nested_test("sources") do
             put_vector_names_data!(rows_side(heatmap), ["A", "B"])
             @test get_vector_names_data(rows_side(heatmap)) == ["A", "B"]
             @test get_vector_names_data(
-                rows_annotations_colors_vector_fields(heatmap, add_rows_annotation!(heatmap)),
+                rows_annotations_colors_vector_fields(heatmap; index = add_rows_annotation!(heatmap)),
             ) == ["A", "B"]
             return nothing
         end

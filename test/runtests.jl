@@ -5,6 +5,7 @@ using Clustering
 using Distances
 using NamedArrays
 using SomeGraphs
+using SomeGraphs.Validations
 using NestedTests
 using NodeJS_22_jll
 using OrderedCollections
@@ -180,7 +181,7 @@ end
 # write their own actual file, and share their `expected` file.
 function test_svg(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
     actual_path = new_actual_path(path)
-    save_graph(graph, actual_path)
+    save_graph(graph; output_file = actual_path)
     actual_svg = open(actual_path, "r") do file
         return read(file, String)
     end
@@ -220,7 +221,7 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     end
 
     actual_path = new_actual_path(path)
-    save_graph(graph, actual_path)
+    save_graph(graph; output_file = actual_path)
     @test occursin(SomeGraphs.Images.page_message(graph), read(actual_path, String))
     return nothing
 end

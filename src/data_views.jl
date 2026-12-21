@@ -32,11 +32,11 @@ function part_role_fields(part::PartFields{DistributionsGraph, DistributionData}
 end
 
 """
-    distribution_part_fields(graph::DistributionsGraph, index::Integer)::PartFields
+    distribution_part_fields(graph::DistributionsGraph; index::Integer)::PartFields
 
 The view of the `index` distribution (see [`PartFields`](@ref)).
 """
-function distribution_part_fields(graph::DistributionsGraph, index::Integer)::PartFields
+function distribution_part_fields(graph::DistributionsGraph; index::Integer)::PartFields
     distribution::DistributionData = graph.data.distributions[index]
     return PartFields(graph, Int(index), distribution)
 end
@@ -191,11 +191,11 @@ function part_role_fields(part::PartFields{LinesGraph, LineData}, ::Val{:y})::Ax
 end
 
 """
-    line_part_fields(graph::LinesGraph, index::Integer)::PartFields
+    line_part_fields(graph::LinesGraph; index::Integer)::PartFields
 
 The view of the `index` line (see [`PartFields`](@ref)).
 """
-function line_part_fields(graph::LinesGraph, index::Integer)::PartFields
+function line_part_fields(graph::LinesGraph; index::Integer)::PartFields
     line::LineData = graph.data.lines[index]
     return PartFields(graph, Int(index), line)
 end
@@ -234,11 +234,11 @@ function colors_vector_fields(graph::BarsGraph)::ColorsVectorFields
 end
 
 """
-    annotations_colors_vector_fields(graph::BarsGraph, index::Integer)::ColorsVectorFields
+    annotations_colors_vector_fields(graph::BarsGraph; index::Integer)::ColorsVectorFields
 
 The `index` annotation of the bars, which shares the entities of the bars.
 """
-function annotations_colors_vector_fields(graph::BarsGraph, index::Integer)::ColorsVectorFields
+function annotations_colors_vector_fields(graph::BarsGraph; index::Integer)::ColorsVectorFields
     annotation = graph.data.annotations[index]
     return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
 end
@@ -262,11 +262,11 @@ function part_role_fields(part::PartFields{SeriesBarsGraph, SeriesData}, ::Val{:
 end
 
 """
-    series_part_fields(graph::SeriesBarsGraph, index::Integer)::PartFields
+    series_part_fields(graph::SeriesBarsGraph; index::Integer)::PartFields
 
 The view of the `index` series of bars (see [`PartFields`](@ref)).
 """
-function series_part_fields(graph::SeriesBarsGraph, index::Integer)::PartFields
+function series_part_fields(graph::SeriesBarsGraph; index::Integer)::PartFields
     series::SeriesData = graph.data.series[index]
     return PartFields(graph, Int(index), series)
 end
@@ -283,11 +283,11 @@ function add_series!(graph::SeriesBarsGraph, series::SeriesData = SeriesData()):
 end
 
 """
-    annotations_colors_vector_fields(graph::SeriesBarsGraph, index::Integer)::ColorsVectorFields
+    annotations_colors_vector_fields(graph::SeriesBarsGraph; index::Integer)::ColorsVectorFields
 
 The `index` annotation of the bars, which shares the entities of the bars (the ones shared by all the series).
 """
-function annotations_colors_vector_fields(graph::SeriesBarsGraph, index::Integer)::ColorsVectorFields
+function annotations_colors_vector_fields(graph::SeriesBarsGraph; index::Integer)::ColorsVectorFields
     annotation = graph.data.annotations[index]
     return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
 end
@@ -364,11 +364,11 @@ function reset_side_placement!(side::HeatmapSide)::Nothing
 end
 
 """
-    rows_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+    rows_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
 
 The `index` annotation of the rows, which shares the entities of the rows.
 """
-function rows_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+function rows_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
     annotation = graph.data.rows.annotations[index]
     return VectorFields(annotation.values, graph.data.rows.entities, ColorsConfigurationFields(annotation.colors))
 end
@@ -384,11 +384,11 @@ function add_rows_annotation!(graph::HeatmapGraph, annotation::AnnotationData = 
 end
 
 """
-    columns_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+    columns_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
 
 The `index` annotation of the columns, which shares the entities of the columns.
 """
-function columns_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+function columns_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
     annotation = graph.data.columns.annotations[index]
     return VectorFields(annotation.values, graph.data.columns.entities, ColorsConfigurationFields(annotation.colors))
 end

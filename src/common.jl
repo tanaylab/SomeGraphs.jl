@@ -206,11 +206,11 @@ Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::V
 end
 
 Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:svg})::AbstractString
-    return String(graph_to_image(graph, "svg"))
+    return String(graph_to_image(graph; format = "svg"))
 end
 
 Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:png})::Vector{UInt8}
-    return graph_to_image(graph, "png")
+    return graph_to_image(graph; format = "png")
 end
 
 # Any other property is a field, of whatever type it has. It specializes on the graph, so it infers the field's type.
@@ -236,18 +236,15 @@ function validate_graph(::Graph)::Maybe{AbstractString}  # NOT COMPILED # NOFLOS
     return nothing
 end
 
-"""
-    visit_graph_parts(visitor::Function, part::Any, visited::Base.IdSet)::Nothing
-
-Call the `visitor` on a `part` of a [`Graph`](@ref) (or on the whole graph), and on every struct it holds, once each.
-The walk doesn't go into a leaf: the struct of a role, such as an [`AxisConfiguration`](@ref) or a
-[`VectorValuesData`](@ref), which a visitor handles whole (e.g. together with its scale).
-
-Each struct of this package which a graph or a view may hold has a method of its own, defined right after it. A leaf's
-method calls `visit_graph_leaf`. Any other struct's method calls `visit_graph_fields`, which also walks its fields, so
-a new field is walked without further code. There is no fallback, so a walk which reaches a struct without a method is
-an error.
-"""
+# The method `visit_graph_parts(visitor, part, visited)` calls the `visitor` on a `part` of a `Graph` (or on the whole
+# graph), and on every struct it holds, unless it is in the `visited` set. The walk doesn't go into a leaf: the struct
+# of a role, such as an `AxisConfiguration` or a `VectorValuesData`, which a visitor handles whole (e.g. together with
+# its scale). The public `visit_graph_parts(visitor, target)` starts a walk with an empty set.
+#
+# Each struct of this package which a graph or a view may hold has a method of its own, defined right after it. A leaf's
+# method calls `visit_graph_leaf`. Any other struct's method calls `visit_graph_fields`, which also walks its fields, so
+# a new field is walked without further code. There is no fallback, so a walk which reaches a struct without a method is
+# an error.
 function visit_graph_parts end
 
 """
@@ -320,7 +317,7 @@ function is_graph_part_type(type::Type)::Bool
 end
 
 """
-    save_graph(graph::Graph, output_file::AbstractString; standalone::Bool = false)::Nothing
+    save_graph(graph::Graph; output_file::AbstractString, standalone::Bool = false)::Nothing
 
 Save the graph to a file. Unlike the Plotly `savefig` function, this function will actually obey the `width` and
 `height` parameters specified in the graph's configuration. The format is deduced from the suffix of the file name. An
@@ -328,8 +325,8 @@ Save the graph to a file. Unlike the Plotly `savefig` function, this function wi
 page are named by the file's name, without its `.html` (or `.standalone.html`, for a standalone page).
 """
 Base.@nospecializeinfer function save_graph(
-    @nospecialize(graph::Graph),
-    output_file::AbstractString;
+    @nospecialize(graph::Graph);
+    output_file::AbstractString,
     standalone::Bool = false,
 )::Nothing
     if endswith(output_file, ".html")
@@ -337,7 +334,7 @@ Base.@nospecializeinfer function save_graph(
         base_path = output_file[1:(end - length(suffix))]
         write(output_file, graph_to_html(graph; standalone, base_path))
     else
-        write(output_file, graph_to_image(graph, splitext(output_file)[2][2:end]))
+        write(output_file, graph_to_image(graph; format = splitext(output_file)[2][2:end]))
     end
     return nothing
 end
@@ -347,7 +344,7 @@ const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
 
 """
-    graph_to_image(graph::Graph, format::AbstractString)::Vector{UInt8}
+    graph_to_image(graph::Graph; format::AbstractString)::Vector{UInt8}
 
 Render a graph as a static image in the `format`, which is `"svg"`, `"png"` or `"pdf"`, in memory. Any other format is
 an `ArgumentError`. Unlike the Plotly `savefig` function, this obeys the `size` of the graph's figure configuration: the
@@ -2101,8 +2098,8 @@ end
 
 """
     categorical_palette(
-        values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}},
-        palette::Union{AbstractString, ContinuousColors} = "HSV";
+        values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
+        palette::Union{AbstractString, ContinuousColors} = "HSV",
         empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
     )::CategoricalColors
 
@@ -2122,29 +2119,23 @@ If the `empty_color` is `nothing`, the `values` can't be empty.
     each other" function... PRs are welcome :-)
 """
 function categorical_palette(
-    values::AbstractVector{<:AbstractString},
-    palette::Union{AbstractString, ContinuousColors} = "HSV";
+    values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
+    palette::Union{AbstractString, ContinuousColors} = "HSV",
     empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
 )::CategoricalColors
-    return categorical_palette(Set(values), palette; empty_color)
+    if palette isa AbstractString
+        continuous_palette = ensure_cached_scale(ValidationContext(["categorical_palette"]), palette)
+    else
+        continuous_palette = palette
+    end
+    return categorical_palette_of_set(values isa AbstractSet ? values : Set(values), continuous_palette, empty_color)
 end
 
-function categorical_palette(
-    values::AbstractSet{<:AbstractString},
-    palette::AbstractString = "HSV";
-    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
-)::CategoricalColors
-    return categorical_palette(
-        values,
-        ensure_cached_scale(ValidationContext(["categorical_palette"]), palette);
-        empty_color,
-    )
-end
-
-function categorical_palette(
+# The categorical palette of the set of `values`, in the continuous `palette` (see `categorical_palette`).
+function categorical_palette_of_set(
     values::AbstractSet{K},
-    palette::ContinuousColors;
-    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
+    palette::ContinuousColors,
+    empty_color::Maybe{AbstractString},
 )::CategoricalColors where {K <: AbstractString}
     sorted_values = sort!(collect(values))
     # The empty value sorts first.
@@ -2260,20 +2251,20 @@ function first_reason(reasons::Maybe{String}...)::Maybe{String}
 end
 
 """
-    is_specified_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+    is_specified_field(configuration::AbstractGraphConfiguration; path::AbstractString)::Bool
 
 Whether the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of a graph's `configuration` is specified.
 That is, whether it differs from the same field of the default configuration of the same kind of graph.
 """
 Base.@nospecializeinfer function is_specified_field(
-    @nospecialize(configuration::AbstractGraphConfiguration),
+    @nospecialize(configuration::AbstractGraphConfiguration);
     path::AbstractString,
 )::Bool
     return !are_equal_field_values(field_value(configuration, path), field_value(typeof(configuration)(), path))
 end
 
 """
-    is_relevant_field(configuration::AbstractGraphConfiguration, path::AbstractString)::Bool
+    is_relevant_field(configuration::AbstractGraphConfiguration; path::AbstractString)::Bool
 
 Whether the graph draws the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of its `configuration`.
 Specifying a field which isn't relevant is an error. Only the leaf fields of the axes are checked; any other field is
@@ -2286,7 +2277,7 @@ whether it is positioned. The `scale` fields are relevant for a numeric axis. So
 are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a title.
 """
 Base.@nospecializeinfer function is_relevant_field(
-    @nospecialize(configuration::AbstractGraphConfiguration),
+    @nospecialize(configuration::AbstractGraphConfiguration);
     path::AbstractString,
 )::Bool
     return irrelevant_field_reason(configuration, path) === nothing

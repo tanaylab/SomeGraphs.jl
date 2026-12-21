@@ -164,8 +164,8 @@ nested_test("common") do
             "sg:data-height" => string(data.height),
         )
 
-        @test startswith(String(graph_to_image(graph, "pdf")), "%PDF-")
-        @test_throws "an image format which isn't svg, png or pdf: jpeg" graph_to_image(graph, "jpeg")
+        @test startswith(String(graph_to_image(graph; format = "pdf")), "%PDF-")
+        @test_throws "an image format which isn't svg, png or pdf: jpeg" graph_to_image(graph; format = "jpeg")
 
         # A graph which sets no size is Plotly's default size, as an interactive graph is (the PNG header's width and
         # height are its 17th to 24th bytes).
@@ -197,7 +197,7 @@ nested_test("common") do
 
         mktempdir() do directory
             path = joinpath(directory, "graph<1>.html")
-            save_graph(graph, path)
+            save_graph(graph; output_file = path)
             @test page_element_text(read(path, String), "somegraphs-base-path") ==
                   replace(JSON.json(joinpath(directory, "graph<1>")), "<" => "\\u003c")
             return nothing
@@ -212,7 +212,7 @@ nested_test("common") do
             mktempdir() do directory
                 for (name, base_name) in (("graph.standalone.html", "graph"), ("graph.html", "graph"))
                     path = joinpath(directory, name)
-                    save_graph(graph, path; standalone = true)
+                    save_graph(graph; output_file = path, standalone = true)
                     @test page_element_text(read(path, String), "somegraphs-base-path") ==
                           JSON.json(joinpath(directory, base_name))
                 end
@@ -828,6 +828,11 @@ nested_test("common") do
             nested_test("()") do
                 @test categorical_palette(["c", "b", "a", "a", "d"]) ==
                       Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
+            end
+
+            nested_test("continuous") do
+                @test collect(categorical_palette(["b", "a", "c"]; palette = [0 => "#000000", 1 => "#FF0000"])) ==
+                      ["a" => "#9C0000", "b" => "#D50000", "c" => "#FF0000"]
             end
 
             # The empty value takes none of the palette's colors, and comes last.

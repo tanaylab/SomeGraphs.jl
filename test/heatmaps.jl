@@ -221,25 +221,25 @@ nested_test("heatmaps") do
         annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0], "score"))
         @test add_rows_annotation!(graph, annotation) == 1
         @test graph.data.rows.annotations[1] === annotation
-        fields = rows_annotations_colors_vector_fields(graph, 1)
+        fields = rows_annotations_colors_vector_fields(graph; index = 1)
         @test fields.data.values === annotation.values
         @test fields.data.entities === graph.data.rows.entities
         @test fields.configuration.colors === annotation.colors
 
         @test add_rows_annotation!(graph) == 2
-        rows_annotations_colors_vector_fields(graph, 2).data.values.vector = [0, 1, 0]
+        rows_annotations_colors_vector_fields(graph; index = 2).data.values.vector = [0, 1, 0]
         @test graph.data.rows.annotations[2].values.vector == [0, 1, 0]
 
         annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))
         @test add_columns_annotation!(graph, annotation) == 1
         @test graph.data.columns.annotations[1] === annotation
-        fields = columns_annotations_colors_vector_fields(graph, 1)
+        fields = columns_annotations_colors_vector_fields(graph; index = 1)
         @test fields.data.values === annotation.values
         @test fields.data.entities === graph.data.columns.entities
         @test fields.configuration.colors === annotation.colors
 
         @test add_columns_annotation!(graph) == 2
-        columns_annotations_colors_vector_fields(graph, 2).data.values.vector = [0, 1, 0, 1]
+        columns_annotations_colors_vector_fields(graph; index = 2).data.values.vector = [0, 1, 0, 1]
         @test graph.data.columns.annotations[2].values.vector == [0, 1, 0, 1]
 
         for (fields, values, entities) in (

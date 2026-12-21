@@ -23,7 +23,7 @@ const DRAWING_FORMAT_PER_IMAGE_FORMAT = Dict{String, SomeGraphsSchema.DrawingFor
 )
 
 Base.@nospecializeinfer function Common.graph_to_image(
-    @nospecialize(graph::Graph),
+    @nospecialize(graph::Graph);
     format::AbstractString,
 )::Vector{UInt8}
     drawing_format = get(DRAWING_FORMAT_PER_IMAGE_FORMAT, format, nothing)
