@@ -2414,7 +2414,7 @@ function copied_order_side_placement(
 )::Tuple{AbstractVector{<:Integer}, Maybe{Hclust}}
     given_clusters = side_data.arrangement.hclust
     if given_clusters !== nothing
-        reordered_clusters = reorder_hclust(given_clusters, other_order)
+        reordered_clusters = reorder_hclust(given_clusters; order = other_order)
         return (reordered_clusters.order, reordered_clusters)
     elseif clusters === nothing
         return (other_order, nothing)
@@ -3076,7 +3076,7 @@ function finalize_order(
     @assert clusters !== nothing
 
     if target_order !== nothing
-        clusters = reorder_hclust(clusters, target_order)
+        clusters = reorder_hclust(clusters; order = target_order)
     end
     return (clusters.order, clusters)
 end
