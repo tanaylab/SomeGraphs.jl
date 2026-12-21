@@ -25,6 +25,7 @@ nested_test("pages") do
                 base_path = inputs["base_path"],
                 plotly = inputs["plotly"],
                 bundle = inputs["bundle"],
+                pdf = inputs["pdf"],
                 fonts_bytes,
             )
             @test page == fixture["expected"]

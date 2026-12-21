@@ -207,6 +207,7 @@ nested_test("common") do
             standalone_html = graph.standalone_html
             @test occursin(read(SomeGraphs.ExportDriver.plotly_js_path(), String), standalone_html)
             @test occursin(read(SomeGraphs.Pages.BUNDLE_PATH, String), standalone_html)
+            @test occursin(read(SomeGraphs.Pages.PDF_PATH, String), standalone_html)
             @test page_element_text(standalone_html, "somegraphs-fonts") == "{}"
             mktempdir() do directory
                 for (name, base_name) in (("graph.standalone.html", "graph"), ("graph.html", "graph"))
