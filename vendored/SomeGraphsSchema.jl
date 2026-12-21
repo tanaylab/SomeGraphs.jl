@@ -1063,7 +1063,7 @@ is Plotly's default size (700 by 450 pixels), grown if needed to fit.
             title_font,
             checked_integer(legends_gap, "FigureConfiguration.legends_gap"),
             font_family,
-            fonts,
+            checked_elements(BundledFont, fonts),
         )
     end
 end
@@ -1071,6 +1071,13 @@ end
 function Base.setproperty!(value::FigureConfiguration, name::Symbol, field_value)
     if name === :legends_gap
         return setfield!(value, :legends_gap, checked_integer(field_value, "FigureConfiguration.legends_gap"))
+    end
+    if name === :fonts
+        return setfield!(
+            value,
+            :fonts,
+            convert(fieldtype(FigureConfiguration, :fonts), checked_elements(BundledFont, field_value)),
+        )
     end
     return setfield!(value, name, convert(fieldtype(FigureConfiguration, name), field_value))
 end
@@ -3130,6 +3137,24 @@ didn't find (m)any use cases for them.
     The names, mask and draw order of the edges. Their hovers are ignored.
     """
     entities::VectorEntitiesData = VectorEntitiesData()
+
+    function EdgesData(points, colors, sizes, styles, entities)
+        return new((points === nothing ? nothing : checked_elements(Edge, points)), colors, sizes, styles, entities)
+    end
+end
+
+function Base.setproperty!(value::EdgesData, name::Symbol, field_value)
+    if name === :points
+        return setfield!(
+            value,
+            :points,
+            convert(
+                fieldtype(EdgesData, :points),
+                (field_value === nothing ? nothing : checked_elements(Edge, field_value)),
+            ),
+        )
+    end
+    return setfield!(value, name, convert(fieldtype(EdgesData, name), field_value))
 end
 
 """
@@ -3255,6 +3280,24 @@ Selecting points in an interactive figure does not change this field. The intera
     A selected polygon, in the units of the `x` and `y` data.
     """
     polygon::Maybe{AbstractVector{<:Point}} = nothing
+
+    function SelectionData(box, polygon)
+        return new(box, (polygon === nothing ? nothing : checked_elements(Point, polygon)))
+    end
+end
+
+function Base.setproperty!(value::SelectionData, name::Symbol, field_value)
+    if name === :polygon
+        return setfield!(
+            value,
+            :polygon,
+            convert(
+                fieldtype(SelectionData, :polygon),
+                (field_value === nothing ? nothing : checked_elements(Point, field_value)),
+            ),
+        )
+    end
+    return setfield!(value, name, convert(fieldtype(SelectionData, name), field_value))
 end
 
 """
@@ -3882,7 +3925,7 @@ earlier ones.
     function LinesGraphData(figure_title, lines, order, vertical_bands, horizontal_bands, diagonal_bands)
         return new(
             figure_title,
-            lines,
+            checked_elements(LineData, lines),
             (order === nothing ? nothing : checked_integers(order, "LinesGraphData.order")),
             vertical_bands,
             horizontal_bands,
@@ -3892,6 +3935,13 @@ earlier ones.
 end
 
 function Base.setproperty!(value::LinesGraphData, name::Symbol, field_value)
+    if name === :lines
+        return setfield!(
+            value,
+            :lines,
+            convert(fieldtype(LinesGraphData, :lines), checked_elements(LineData, field_value)),
+        )
+    end
     if name === :order
         return setfield!(
             value,
@@ -4094,7 +4144,7 @@ including the ones that are not `is_shown`.
             values,
             bars,
             colors,
-            annotations,
+            checked_elements(AnnotationData, annotations),
             (
                 if annotations_order === nothing
                     nothing
@@ -4108,6 +4158,13 @@ including the ones that are not `is_shown`.
 end
 
 function Base.setproperty!(value::BarsGraphData, name::Symbol, field_value)
+    if name === :annotations
+        return setfield!(
+            value,
+            :annotations,
+            convert(fieldtype(BarsGraphData, :annotations), checked_elements(AnnotationData, field_value)),
+        )
+    end
     if name === :annotations_order
         return setfield!(
             value,
@@ -4336,10 +4393,10 @@ in the series, skipping whichever is not specified.
     function SeriesBarsGraphData(figure_title, series, order, bars, annotations, annotations_order)
         return new(
             figure_title,
-            series,
+            checked_elements(SeriesData, series),
             (order === nothing ? nothing : checked_integers(order, "SeriesBarsGraphData.order")),
             bars,
-            annotations,
+            checked_elements(AnnotationData, annotations),
             (
                 if annotations_order === nothing
                     nothing
@@ -4352,6 +4409,13 @@ in the series, skipping whichever is not specified.
 end
 
 function Base.setproperty!(value::SeriesBarsGraphData, name::Symbol, field_value)
+    if name === :series
+        return setfield!(
+            value,
+            :series,
+            convert(fieldtype(SeriesBarsGraphData, :series), checked_elements(SeriesData, field_value)),
+        )
+    end
     if name === :order
         return setfield!(
             value,
@@ -4360,6 +4424,13 @@ function Base.setproperty!(value::SeriesBarsGraphData, name::Symbol, field_value
                 fieldtype(SeriesBarsGraphData, :order),
                 (field_value === nothing ? nothing : checked_integers(field_value, "SeriesBarsGraphData.order")),
             ),
+        )
+    end
+    if name === :annotations
+        return setfield!(
+            value,
+            :annotations,
+            convert(fieldtype(SeriesBarsGraphData, :annotations), checked_elements(AnnotationData, field_value)),
         )
     end
     if name === :annotations_order
@@ -4739,7 +4810,7 @@ separate sub-graphs, whichever is given is used to title the series axis.
     )
         return new(
             figure_title,
-            distributions,
+            checked_elements(DistributionData, distributions),
             (order === nothing ? nothing : checked_integers(order, "DistributionsGraphData.order")),
             density_axis_title,
             series_axis_title,
@@ -4749,6 +4820,13 @@ separate sub-graphs, whichever is given is used to title the series axis.
 end
 
 function Base.setproperty!(value::DistributionsGraphData, name::Symbol, field_value)
+    if name === :distributions
+        return setfield!(
+            value,
+            :distributions,
+            convert(fieldtype(DistributionsGraphData, :distributions), checked_elements(DistributionData, field_value)),
+        )
+    end
     if name === :order
         return setfield!(
             value,
@@ -5282,7 +5360,7 @@ entries. At least one entry must be shown.
         return new(
             entities,
             arrangement,
-            annotations,
+            checked_elements(AnnotationData, annotations),
             (
                 if annotations_order === nothing
                     nothing
@@ -5295,6 +5373,13 @@ entries. At least one entry must be shown.
 end
 
 function Base.setproperty!(value::HeatmapSideData, name::Symbol, field_value)
+    if name === :annotations
+        return setfield!(
+            value,
+            :annotations,
+            convert(fieldtype(HeatmapSideData, :annotations), checked_elements(AnnotationData, field_value)),
+        )
+    end
     if name === :annotations_order
         return setfield!(
             value,
@@ -5590,6 +5675,11 @@ end
 function Base.convert(::Type{Palette}, value::NamedVector)::CategoricalPalette
     names_of_keys = collect(Base.keys(value.dicts[1]))
     return CategoricalPalette(; keys = names_of_keys, colors = collect(value.array))
+end
+
+function Base.convert(::Type{Palette}, value::Dict)::CategoricalPalette
+    sorted = sort!(OrderedDict(value))
+    return CategoricalPalette(; keys = collect(Base.keys(sorted)), colors = collect(Base.values(sorted)))
 end
 
 function Base.convert(::Type{Palette}, value::AbstractVector{<:Union{Pair, Tuple{Any, Any}}})::ContinuousPalette
@@ -6668,14 +6758,14 @@ function points_entities(graph::LineGraph)::VectorEntitiesData
 end
 
 """
-    line_part_fields(graph::LinesGraph, index::Integer)::PartFields{LinesGraph, LineData}
+    line_part_fields(graph::LinesGraph; index::Integer)::PartFields{LinesGraph, LineData}
 
 The lines. Each line has its own points.
 
 The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
 at the index.
 """
-function line_part_fields(graph::LinesGraph, index::Integer)::PartFields{LinesGraph, LineData}
+function line_part_fields(graph::LinesGraph; index::Integer)::PartFields{LinesGraph, LineData}
     line::LineData = graph.data.lines[index]
     return PartFields(graph, Int(index), line)
 end
@@ -6733,14 +6823,14 @@ function bars_entities(graph::BarsGraph)::VectorEntitiesData
 end
 
 """
-    annotations_colors_vector_fields(graph::BarsGraph, index::Integer)::ColorsVectorFields
+    annotations_colors_vector_fields(graph::BarsGraph; index::Integer)::ColorsVectorFields
 
 The annotations of the bars, which share the entities of the bars.
 
 The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
 at the index.
 """
-function annotations_colors_vector_fields(graph::BarsGraph, index::Integer)::ColorsVectorFields
+function annotations_colors_vector_fields(graph::BarsGraph; index::Integer)::ColorsVectorFields
     annotation::AnnotationData = graph.data.annotations[index]
     return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
 end
@@ -6756,7 +6846,7 @@ function add_annotation!(graph::BarsGraph, annotation::AnnotationData = Annotati
 end
 
 """
-    series_part_fields(graph::SeriesBarsGraph, index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
+    series_part_fields(graph::SeriesBarsGraph; index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
 
 The series of bars. The entities of a series are the bars of that series alone, rather than the bars shared by all of
 them.
@@ -6764,7 +6854,7 @@ them.
 The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
 at the index.
 """
-function series_part_fields(graph::SeriesBarsGraph, index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
+function series_part_fields(graph::SeriesBarsGraph; index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
     series::SeriesData = graph.data.series[index]
     return PartFields(graph, Int(index), series)
 end
@@ -6800,14 +6890,14 @@ function bars_entities(graph::SeriesBarsGraph)::VectorEntitiesData
 end
 
 """
-    annotations_colors_vector_fields(graph::SeriesBarsGraph, index::Integer)::ColorsVectorFields
+    annotations_colors_vector_fields(graph::SeriesBarsGraph; index::Integer)::ColorsVectorFields
 
 The annotations of the bars, which share the entities of the bars (the ones shared by all the series).
 
 The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
 at the index.
 """
-function annotations_colors_vector_fields(graph::SeriesBarsGraph, index::Integer)::ColorsVectorFields
+function annotations_colors_vector_fields(graph::SeriesBarsGraph; index::Integer)::ColorsVectorFields
     annotation::AnnotationData = graph.data.annotations[index]
     return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
 end
@@ -6846,7 +6936,7 @@ end
 
 """
     distribution_part_fields(
-        graph::DistributionsGraph,
+        graph::DistributionsGraph;
         index::Integer,
     )::PartFields{DistributionsGraph, DistributionData}
 
@@ -6856,7 +6946,7 @@ The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails 
 at the index.
 """
 function distribution_part_fields(
-    graph::DistributionsGraph,
+    graph::DistributionsGraph;
     index::Integer,
 )::PartFields{DistributionsGraph, DistributionData}
     distribution::DistributionData = graph.data.distributions[index]
@@ -6965,14 +7055,14 @@ function columns_side(graph::HeatmapGraph)::HeatmapSide
 end
 
 """
-    rows_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+    rows_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
 
 The annotations of the rows, which share the entities of the rows.
 
 The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
 at the index.
 """
-function rows_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+function rows_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
     rows_annotation::AnnotationData = graph.data.rows.annotations[index]
     return VectorFields(
         rows_annotation.values,
@@ -6992,14 +7082,14 @@ function add_rows_annotation!(graph::HeatmapGraph, rows_annotation::AnnotationDa
 end
 
 """
-    columns_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+    columns_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
 
 The annotations of the columns, which share the entities of the columns.
 
 The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
 at the index.
 """
-function columns_annotations_colors_vector_fields(graph::HeatmapGraph, index::Integer)::ColorsVectorFields
+function columns_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
     columns_annotation::AnnotationData = graph.data.columns.annotations[index]
     return VectorFields(
         columns_annotation.values,
@@ -7212,13 +7302,13 @@ end
 
 """
     from_wire(
-        type::Type,
-        text::AbstractString,
+        struct_type::Type,
+        json::AbstractString,
         buffers::AbstractVector{<:AbstractVector{UInt8}} = Vector{UInt8}[];
         name::AbstractString = "value",
     )
 
-Build a value of a `type` of the schema from its wire form: the JSON text of the message
+Build a value of a `struct_type` of the schema from its wire form: the `json` text of the message
 `{"version": SCHEMA_VERSION, "buffers": [...], "value": ...}`, and the binary buffers it refers to, which its `buffers`
 describe. Indices become 1-based, and trees become `Hclust`.
 
@@ -7233,13 +7323,13 @@ Fails with an `ArgumentError` naming the path (starting with the `name`) of anyt
 message is of another version of the schema, and if a buffer isn't described or isn't referenced.
 """
 function from_wire(
-    type::Type{T},
-    text::AbstractString,
+    struct_type::Type{T},
+    json::AbstractString,
     buffers::AbstractVector{<:AbstractVector{UInt8}} = Vector{UInt8}[];
     name::AbstractString = "value",
 )::T where {T}
-    json = Core.invokelatest(JSON.parse, text; dicttype = Dict{String, Any})
-    return wire_value(type, json, buffers, String(name))
+    parsed = Core.invokelatest(JSON.parse, json; dicttype = Dict{String, Any})
+    return wire_value(struct_type, parsed, buffers, String(name))
 end
 
 # The value of a `type` of the schema, from the parsed JSON of its wire form (see `from_wire`).
@@ -7279,8 +7369,8 @@ actually uses (e.g. a `PyArray` in a vector field).
 """
 function precompile_wire(values...)::Nothing
     for value in values
-        text, buffers = to_wire(value)
-        from_wire(typeof(value), text, buffers)
+        json, buffers = to_wire(value)
+        from_wire(typeof(value), json, buffers)
     end
     return nothing
 end

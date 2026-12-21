@@ -11,8 +11,6 @@ using ..Common
 using ..ExportDriver
 using ..SchemaConverter
 
-import ..Common.PLOTLY_DEFAULT_HEIGHT
-import ..Common.PLOTLY_DEFAULT_WIDTH
 import ..SomeGraphsSchema
 
 # The drawing format of the export page, by the format of an image.
@@ -30,8 +28,8 @@ Base.@nospecializeinfer function Common.graph_to_image(
     if drawing_format === nothing
         throw(ArgumentError("an image format which isn't svg, png or pdf: $(format)"))
     end
-    # A graph which doesn't set its figure's size is drawn at Plotly's default size.
-    size = Dict("width" => PLOTLY_DEFAULT_WIDTH, "height" => PLOTLY_DEFAULT_HEIGHT)
+    # The page draws each length which the graph's figure doesn't fix at Plotly's default.
+    size = Dict{String, Any}()
     reply = export_call("render_graph", Any[JSON.JSONText(page_message(graph)), string(drawing_format), size])
     if format == "svg"
         return Vector{UInt8}(reply["content"])
