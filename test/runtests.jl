@@ -215,6 +215,18 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     @test SomeGraphsSchema.to_wire(schema_graph(round_tripped_graph); name = "graph") == (message, buffers)
     @test graph_to_json(some_graphs_graph(schema_graph(round_tripped_graph))) == graph_to_json(round_tripped_graph)
 
+    # The schema's graph draws the figure of the round-tripped graph, and has the graph's page message.
+    converted_graph = schema_graph(graph)
+    @test is_unspecialized_type(typeof(converted_graph))
+    @test endswith("$(converted_graph)", " (use .fig to show the graph)")
+    @test converted_graph.json == graph_to_json(round_tripped_graph)
+    @test converted_graph.scripted_json == graph_to_json(round_tripped_graph; kind = ScriptedFigure)
+    @test SomeGraphs.Images.page_message(converted_graph) == SomeGraphs.Images.page_message(graph)
+    sizes = converted_graph.sizes
+    @test sizes isa SomeGraphsSchema.GraphSizes
+    @test (sizes.figure.width, sizes.figure.height) ==
+          (round_tripped_graph.sizes.figure.width, round_tripped_graph.sizes.figure.height)
+
     # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the modebar it
     # configures (see `config_fields`).
     for kind in (PlainFigure, ScriptedFigure)

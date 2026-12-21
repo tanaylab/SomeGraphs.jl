@@ -76,6 +76,11 @@ Base.@nospecializeinfer function schema_graph(@nospecialize(graph::Graph))::Some
     return converted_graph
 end
 
+# A graph of the schema is its own schema's graph (TODOX).
+Base.@nospecializeinfer function schema_graph(@nospecialize(graph::SomeGraphsSchema.Graph))::SomeGraphsSchema.Graph
+    return graph
+end
+
 # The value of the schema for a value of SomeGraphs.jl: a struct or an enum of the same name, an array of converted
 # elements, or the value itself, for the schema's constructors to take.
 function schema_value(value::Any)::Any
@@ -237,6 +242,24 @@ The graph of SomeGraphs.jl's structs of a `graph` of the schema, of the type nam
 Base.@nospecializeinfer function some_graphs_graph(@nospecialize(graph::SomeGraphsSchema.Graph))::Graph
     # `some_graphs_struct` specializes on the graph, so the workload compiles the constructor of each struct.
     return Core.invokelatest(some_graphs_struct, graph)::Graph  # NOFLOSS
+end
+
+# A graph of the schema draws the figure of its graph of SomeGraphs.jl's structs.
+Base.@nospecializeinfer function Common.graph_to_figure(
+    @nospecialize(graph::SomeGraphsSchema.Graph);
+    kind::FigureKind = PlainFigure,
+)::PlotlyFigure
+    return graph_to_figure(some_graphs_graph(graph); kind)
+end
+
+# The sizes of the figure of a graph of the schema are those of the figure of its graph of SomeGraphs.jl's structs.
+Base.@nospecializeinfer function Common.graph_property(
+    @nospecialize(graph::SomeGraphsSchema.Graph),
+    ::Val{:sizes},
+)::SomeGraphsSchema.GraphSizes
+    sizes = some_graphs_graph(graph).sizes
+    # A dynamic call of `schema_struct`, as in `schema_graph`.
+    return Core.invokelatest(schema_struct, sizes)::SomeGraphsSchema.GraphSizes
 end
 
 # The value of SomeGraphs.jl for a value of the schema: a struct or an enum of the same name, an array of converted

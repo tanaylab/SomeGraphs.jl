@@ -1372,7 +1372,8 @@ const FAR_BARS_BASE = -1.0e6
 # The color of the bars: a single color, or a color value per bar.
 const BarsColor = Union{AbstractVector{<:Union{Real, Missing}}, AbstractVector{<:AbstractString}, AbstractString}
 
-# Push the trace of some bars, with the `uid` (see `trace_uid`).
+# Push the trace of some bars, with the `uid` (see `trace_uid`). Return the scaled values of the trace. They are a copy,
+# which the caller may change (e.g. into stacked fractions).
 function push_bar_trace!(;
     traces::Vector{GenericTrace},
     uid::AbstractString,
@@ -1392,7 +1393,7 @@ function push_bar_trace!(;
     xaxis_index, x0, yaxis_index, y0 =
         plotly_sub_graph_axes(; basis_sub_graph, values_sub_graph = sub_graph, values_orientation)
 
-    scaled_values = scale_axis_values(value_axis.scale, values; clamp = false)
+    scaled_values = scale_axis_values(value_axis.scale, values; clamp = false, copy = true)
 
     # The bars are placed at the given numeric `positions` (e.g. the entries of a heatmap with gaps), else by their
     # names.

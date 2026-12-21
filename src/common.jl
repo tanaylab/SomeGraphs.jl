@@ -104,6 +104,7 @@ import Clustering.Hclust
 import JSON
 import TanayLabUtilities
 
+import ..SomeGraphsSchema
 import ..Validations.Maybe
 
 """
@@ -168,12 +169,15 @@ will return the sizes of its figure in pixels, including the smallest figure it 
     configuration::C = C()
 end
 
+# A graph of SomeGraphs.jl's structs, or of the schema's structs (TODOX).
+const AnyGraph = Union{Graph, SomeGraphsSchema.Graph}
+
 # A function is compiled once for all the kinds of graphs. The work of each kind is reached by a dynamic dispatch.
-function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:Graph})::Bool
+function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AnyGraph})::Bool
     return true
 end
 
-Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::Graph))::Nothing
+Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::AnyGraph))::Nothing
     print(io, "$(typeof(graph)) (use .fig to show the graph)")
     return nothing
 end
@@ -181,40 +185,40 @@ end
 # A property is computed by the method of `graph_property` for its name. The name is a constant at almost every call,
 # so it is propagated, and the method is chosen at compile time (e.g. `graph.data` is just the field). It specializes on
 # the graph, so reading a field infers the field's type.
-Base.@constprop :aggressive function Base.getproperty(graph::Graph, property::Symbol)  # NOFLOSS
+Base.@constprop :aggressive function Base.getproperty(graph::AnyGraph, property::Symbol)  # NOFLOSS
     return graph_property(graph, Val(property))
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:fig})::PlotlyFigure
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:fig})::PlotlyFigure
     return graph_to_figure(graph)
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:json})::AbstractString
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:json})::AbstractString
     return Core.invokelatest(graph_to_json, graph)::String  # NOFLOSS
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:scripted_json})::AbstractString
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:scripted_json})::AbstractString
     return Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure)::String  # NOFLOSS
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:html})::String
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:html})::String
     return graph_to_html(graph)
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:standalone_html})::String
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:standalone_html})::String
     return graph_to_html(graph; standalone = true)
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:svg})::AbstractString
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:svg})::AbstractString
     return String(graph_to_image(graph; format = "svg"))
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:png})::Vector{UInt8}
+Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:png})::Vector{UInt8}
     return graph_to_image(graph; format = "png")
 end
 
 # Any other property is a field, of whatever type it has. It specializes on the graph, so it infers the field's type.
-function graph_property(graph::Graph, ::Val{name}) where {name}  # NOFLOSS
+function graph_property(graph::AnyGraph, ::Val{name}) where {name}  # NOFLOSS
     return getfield(graph, name)
 end
 
@@ -325,7 +329,7 @@ Save the graph to a file. Unlike the Plotly `savefig` function, this function wi
 page are named by the file's name, without its `.html` (or `.standalone.html`, for a standalone page).
 """
 Base.@nospecializeinfer function save_graph(
-    @nospecialize(graph::Graph);
+    @nospecialize(graph::AnyGraph);
     output_file::AbstractString,
     standalone::Bool = false,
 )::Nothing
@@ -474,7 +478,7 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
     Plotly ignores the graph's figure `size` when rendering the figure, so whoever displays this JSON is
     responsible for applying them (they are also included in the JSON `layout`).
 """
-function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString  # NOFLOSS
+function graph_to_json(graph::AnyGraph; kind::FigureKind = PlainFigure)::AbstractString  # NOFLOSS
     return figure_json(graph_to_figure(graph; kind))
 end
 

@@ -10,6 +10,7 @@ import JSON
 using ..Common
 using ..SchemaConverter
 
+import ..Common.AnyGraph
 import ..ExportDriver.export_call
 import ..ExportDriver.plotly_js_path
 import ..Images.page_message
@@ -50,7 +51,7 @@ const JSON_ESCAPES = Dict{Char, String}(
 )
 
 Base.@nospecializeinfer function Common.graph_to_html(
-    @nospecialize(graph::Graph);
+    @nospecialize(graph::AnyGraph);
     standalone::Bool = false,
     base_path::Maybe{AbstractString} = nothing,
 )::String

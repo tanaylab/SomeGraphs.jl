@@ -1418,6 +1418,12 @@ nested_test("series_bars") do
                 nested_test("fractions") do
                     graph.configuration.stacking = StackFractions
                     test_html(graph, "series_bars.$(orientation_name).fractions.html")
+
+                    # The figure doesn't change floating point values of the graph.
+                    float_values = Float64.(foos)
+                    graph.data.series[1].values.vector = float_values
+                    graph_to_figure(graph)
+                    @test float_values == Float64.(foos)
                     return nothing
                 end
 
