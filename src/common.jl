@@ -651,6 +651,9 @@ end
 Return a new graph with the axes flipped (X <-> Y for scatter/line graphs, rows <-> columns for heatmap graphs). The
 returned graph shares storage of arrays and configuration objects from the original graph where possible. Matrices are
 transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
+
+The diagonal bands of a scatter/line graph flip across the X = Y line. The low and high bands swap. Each offset is
+negated, or inverted on a log scale.
 """
 Base.@nospecializeinfer function flip_axes(  # NOT COMPILED
     @nospecialize(_graph::Graph),  # NOLINT
@@ -661,6 +664,7 @@ Base.@nospecializeinfer function flip_axes(  # NOT COMPILED
 
 Flip the axes of the given graph in-place (X <-> Y for scatter/line graphs, rows <-> columns for heatmap graphs) and
 return it. Matrices are transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
+The diagonal bands flip as in [`flip_axes`](@ref).
 """
 Base.@nospecializeinfer function flip_axes!(  # NOT COMPILED
     @nospecialize(_graph::Graph),  # NOLINT

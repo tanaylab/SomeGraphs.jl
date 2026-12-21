@@ -4465,7 +4465,46 @@ function flipped_points(points::PointsData)::PointsData
     )
 end
 
+# The diagonal bands' data flipped across the X = Y line. A band's line is Y = X + offset. The low band is below its
+# line, and the high band above it, so the two swap. Each offset is flipped (see `flipped_offset`).
+function flipped_diagonal_bands_data(bands::BandsData, is_log::Bool)::BandsData
+    return BandsData(;
+        low_offset = flipped_offset(bands.high_offset, is_log),
+        middle_offset = flipped_offset(bands.middle_offset, is_log),
+        high_offset = flipped_offset(bands.low_offset, is_log),
+    )
+end
+
+# The diagonal bands' configuration flipped across the X = Y line (see `flipped_diagonal_bands_data`). Each band keeps
+# its line.
+function flipped_diagonal_bands_configuration(bands::BandsConfiguration, is_log::Bool)::BandsConfiguration
+    return BandsConfiguration(;
+        low = BandConfiguration(; offset = flipped_offset(bands.high.offset, is_log), line = bands.high.line),
+        middle = BandConfiguration(; offset = flipped_offset(bands.middle.offset, is_log), line = bands.middle.line),
+        high = BandConfiguration(; offset = flipped_offset(bands.low.offset, is_log), line = bands.low.line),
+    )
+end
+
+# The offset of a diagonal band after swapping X and Y: negated on a linear scale, and inverted on a log scale, where it
+# is a fold. It is `0 - offset` rather than `-offset`, so an offset of 0 stays 0 rather than -0.
+function flipped_offset(offset::Maybe{Float32}, is_log::Bool)::Maybe{Float32}
+    if offset === nothing
+        return nothing
+    elseif is_log
+        return 1 / offset
+    else
+        return 0 - offset
+    end
+end
+
+# Whether the diagonal bands of a graph whose X axis has the `x_axis` configuration are on a log scale. Diagonal bands
+# need both axes on the same scale.
+function is_log_diagonal_bands(x_axis::AxisConfiguration)::Bool
+    return x_axis.scale.log_base !== nothing
+end
+
 function Common.flip_axes(graph::PointsGraph)::PointsGraph
+    is_log = is_log_diagonal_bands(graph.configuration.x_axis)
     return PointsGraph(
         PointsGraphData(;
             figure_title = graph.data.figure_title,
@@ -4476,7 +4515,7 @@ function Common.flip_axes(graph::PointsGraph)::PointsGraph
             edges = graph.data.edges,
             vertical_bands = graph.data.horizontal_bands,
             horizontal_bands = graph.data.vertical_bands,
-            diagonal_bands = graph.data.diagonal_bands,
+            diagonal_bands = flipped_diagonal_bands_data(graph.data.diagonal_bands, is_log),
             selection = flipped_selection(graph.data.selection),
         ),
         PointsGraphConfiguration(;
@@ -4493,12 +4532,13 @@ function Common.flip_axes(graph::PointsGraph)::PointsGraph
             edges_over_points = graph.configuration.edges_over_points,
             vertical_bands = graph.configuration.horizontal_bands,
             horizontal_bands = graph.configuration.vertical_bands,
-            diagonal_bands = graph.configuration.diagonal_bands,
+            diagonal_bands = flipped_diagonal_bands_configuration(graph.configuration.diagonal_bands, is_log),
         ),
     )
 end
 
 function Common.flip_axes(graph::LineGraph)::LineGraph
+    is_log = is_log_diagonal_bands(graph.configuration.x_axis)
     return LineGraph(
         LineGraphData(;
             figure_title = graph.data.figure_title,
@@ -4507,7 +4547,7 @@ function Common.flip_axes(graph::LineGraph)::LineGraph
             points = graph.data.points,
             vertical_bands = graph.data.horizontal_bands,
             horizontal_bands = graph.data.vertical_bands,
-            diagonal_bands = graph.data.diagonal_bands,
+            diagonal_bands = flipped_diagonal_bands_data(graph.data.diagonal_bands, is_log),
         ),
         LineGraphConfiguration(;
             figure = graph.configuration.figure,
@@ -4521,12 +4561,13 @@ function Common.flip_axes(graph::LineGraph)::LineGraph
             points_title = graph.configuration.points_title,
             vertical_bands = graph.configuration.horizontal_bands,
             horizontal_bands = graph.configuration.vertical_bands,
-            diagonal_bands = graph.configuration.diagonal_bands,
+            diagonal_bands = flipped_diagonal_bands_configuration(graph.configuration.diagonal_bands, is_log),
         ),
     )
 end
 
 function Common.flip_axes(graph::LinesGraph)::LinesGraph
+    is_log = is_log_diagonal_bands(graph.configuration.x_axis)
     return LinesGraph(
         LinesGraphData(;
             figure_title = graph.data.figure_title,
@@ -4548,7 +4589,7 @@ function Common.flip_axes(graph::LinesGraph)::LinesGraph
             order = graph.data.order,
             vertical_bands = graph.data.horizontal_bands,
             horizontal_bands = graph.data.vertical_bands,
-            diagonal_bands = graph.data.diagonal_bands,
+            diagonal_bands = flipped_diagonal_bands_data(graph.data.diagonal_bands, is_log),
         ),
         LinesGraphConfiguration(;
             figure = graph.configuration.figure,
@@ -4562,7 +4603,7 @@ function Common.flip_axes(graph::LinesGraph)::LinesGraph
             points_title = graph.configuration.points_title,
             vertical_bands = graph.configuration.horizontal_bands,
             horizontal_bands = graph.configuration.vertical_bands,
-            diagonal_bands = graph.configuration.diagonal_bands,
+            diagonal_bands = flipped_diagonal_bands_configuration(graph.configuration.diagonal_bands, is_log),
             legend = graph.configuration.legend,
             stacking = graph.configuration.stacking,
         ),
@@ -4570,9 +4611,12 @@ function Common.flip_axes(graph::LinesGraph)::LinesGraph
 end
 
 function Common.flip_axes!(graph::PointsGraph)::PointsGraph
+    is_log = is_log_diagonal_bands(graph.configuration.x_axis)
+
     data = graph.data
     data.x, data.y = data.y, data.x
     data.vertical_bands, data.horizontal_bands = data.horizontal_bands, data.vertical_bands
+    data.diagonal_bands = flipped_diagonal_bands_data(data.diagonal_bands, is_log)
     data.selection = flipped_selection(data.selection)
     data.points.label_directions = flipped_label_directions(data.points.label_directions)
 
@@ -4580,34 +4624,43 @@ function Common.flip_axes!(graph::PointsGraph)::PointsGraph
     configuration.x_axis, configuration.y_axis = configuration.y_axis, configuration.x_axis
     configuration.vertical_bands, configuration.horizontal_bands =
         configuration.horizontal_bands, configuration.vertical_bands
+    configuration.diagonal_bands = flipped_diagonal_bands_configuration(configuration.diagonal_bands, is_log)
 
     return graph
 end
 
 function Common.flip_axes!(graph::LineGraph)::LineGraph
+    is_log = is_log_diagonal_bands(graph.configuration.x_axis)
+
     data = graph.data
     data.x, data.y = data.y, data.x
     data.vertical_bands, data.horizontal_bands = data.horizontal_bands, data.vertical_bands
+    data.diagonal_bands = flipped_diagonal_bands_data(data.diagonal_bands, is_log)
 
     configuration = graph.configuration
     configuration.x_axis, configuration.y_axis = configuration.y_axis, configuration.x_axis
     configuration.vertical_bands, configuration.horizontal_bands =
         configuration.horizontal_bands, configuration.vertical_bands
+    configuration.diagonal_bands = flipped_diagonal_bands_configuration(configuration.diagonal_bands, is_log)
 
     return graph
 end
 
 function Common.flip_axes!(graph::LinesGraph)::LinesGraph
+    is_log = is_log_diagonal_bands(graph.configuration.x_axis)
+
     data = graph.data
     for line in data.lines
         line.x, line.y = line.y, line.x
     end
     data.vertical_bands, data.horizontal_bands = data.horizontal_bands, data.vertical_bands
+    data.diagonal_bands = flipped_diagonal_bands_data(data.diagonal_bands, is_log)
 
     configuration = graph.configuration
     configuration.x_axis, configuration.y_axis = configuration.y_axis, configuration.x_axis
     configuration.vertical_bands, configuration.horizontal_bands =
         configuration.horizontal_bands, configuration.vertical_bands
+    configuration.diagonal_bands = flipped_diagonal_bands_configuration(configuration.diagonal_bands, is_log)
 
     return graph
 end

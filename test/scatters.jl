@@ -35,6 +35,43 @@ nested_test("points") do
         @test graph.data.points.label_directions[1:5] == flipped_directions
     end
 
+    # Swapping X and Y swaps the low and high diagonal bands, and negates each offset (inverts it on a log scale).
+    nested_test("flip_diagonal_bands") do
+        nested_test("linear") do
+            graph.data.diagonal_bands.low_offset = -10
+            graph.data.diagonal_bands.middle_offset = 0
+            graph.data.diagonal_bands.high_offset = 20
+            graph.configuration.diagonal_bands.low.offset = -5
+            graph.configuration.diagonal_bands.high.offset = 8
+            low_line = graph.configuration.diagonal_bands.low.line
+            high_line = graph.configuration.diagonal_bands.high.line
+
+            for flipped in (flip_axes(graph), flip_axes!(graph))
+                @test flipped.data.diagonal_bands.low_offset == -20
+                @test flipped.data.diagonal_bands.middle_offset === 0.0f0
+                @test flipped.data.diagonal_bands.high_offset == 10
+                @test flipped.configuration.diagonal_bands.low.offset == -8
+                @test flipped.configuration.diagonal_bands.middle.offset === nothing
+                @test flipped.configuration.diagonal_bands.high.offset == 5
+                @test flipped.configuration.diagonal_bands.low.line === high_line
+                @test flipped.configuration.diagonal_bands.high.line === low_line
+            end
+        end
+
+        nested_test("log") do
+            graph.configuration.x_axis.scale.log_base = Log10Base
+            graph.configuration.y_axis.scale.log_base = Log10Base
+            graph.data.diagonal_bands.low_offset = 0.5
+            graph.data.diagonal_bands.high_offset = 4
+            graph.configuration.diagonal_bands.middle.offset = 2
+
+            flipped = flip_axes(graph)
+            @test flipped.data.diagonal_bands.low_offset == 0.25
+            @test flipped.data.diagonal_bands.high_offset == 2
+            @test flipped.configuration.diagonal_bands.middle.offset == 0.5
+        end
+    end
+
     # Angles are counterclockwise from the right; points are in pixels from the top left of a 200 x 100 plot area.
     nested_test("label_angles") do
         angle = SomeGraphs.Scatters.label_direction_angle
