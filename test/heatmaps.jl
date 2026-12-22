@@ -3008,6 +3008,16 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # Numbers which aren't integers order the columns the same way.
+        nested_test("fractional") do
+            graph.data.columns.arrangement.groups.vector = Float32.(groups) .+ 0.5f0
+            graph.data.columns.arrangement.subgroups.vector = Float32.(subgroups) .* 0.5f0
+            columns_order = graph_placement(graph).columns.order
+            @test labels_in_order(columns_order, groups) == [1, 2]
+            @test labels_in_order(columns_order, subgroups) == [4, 5, 6, 1, 2, 3]
+            return nothing
+        end
+
         # A target order only orders the columns within their numbered groups and subgroups.
         nested_test("given") do
             graph.data.columns.arrangement.subgroups.vector = subgroups

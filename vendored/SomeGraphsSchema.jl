@@ -7315,9 +7315,9 @@ describe. Indices become 1-based, and trees become `Hclust`.
 A vector or a matrix sent as a buffer keeps the buffer's dtype. A matrix in column-major order is a `reshape` of the
 buffer's values, and one in row-major order is a `PermutedDimsArray` of them. A vector or a matrix sent inline (as a
 JSON array, of rows for a matrix) gets the default dtype of its field: `Float32` for numbers, `Int32` for integers and
-indices. An inline vector or matrix of numbers or strings is all `Float32` numbers or all `String`s, as its first
-element is. A number field is a `Float32`. The references which read a buffer the same way get the same vector or
-matrix.
+indices. Numbers which are all integers that fit in an `Int32` are `Int32`, as TS and Python read them. An inline
+vector or matrix of numbers or strings is all numbers or all `String`s, as its first element is. A number field is a
+`Float32`. The references which read a buffer the same way get the same vector or matrix.
 
 Fails with an `ArgumentError` naming the path (starting with the `name`) of anything which doesn't fit the type, if the
 message is of another version of the schema, and if a buffer isn't described or isn't referenced.
@@ -7935,17 +7935,25 @@ function checked_number(value, path::AbstractString)::Float32
 end
 
 # The value of a field of a vector or a matrix of numbers. No dtype holds 64-bit integers, since JS holds every
-# number as a double. So a vector or a matrix of them becomes one of `Float64`. This fails unless each magnitude is at
-# most 2^53. Any other value is left for the field to check.
+# number as a double. So a vector or a matrix of them becomes one of `Int32` if each value fits in an `Int32`, and else
+# one of `Float64`. The latter fails unless each magnitude is at most 2^53. Any other value is left for the field to
+# check.
 function checked_numbers(value, ::AbstractString)
     return value
 end
 
-function checked_numbers(values::AbstractArray{<:Union{Int64, UInt64}}, path::AbstractString)::Array{Float64}
-    return Float64[
-        exact_float64(values[index], finite_element_path(path, Tuple(index), false)) for
-        index in CartesianIndices(values)
-    ]
+function checked_numbers(
+    values::AbstractArray{<:Union{Int64, UInt64}},
+    path::AbstractString,
+)::Union{Array{Int32}, Array{Float64}}
+    if all(value -> typemin(Int32) <= value <= typemax(Int32), values)
+        return Int32.(values)
+    else
+        return Float64[
+            exact_float64(values[index], finite_element_path(path, Tuple(index), false)) for
+            index in CartesianIndices(values)
+        ]
+    end
 end
 
 # The value of a field of a vector or a matrix of integers or of indices. A vector or a matrix of 64-bit integers
@@ -8208,7 +8216,7 @@ Base.@nospecializeinfer function read_bufferable(
     if json isa Dict{String, Any}
         return read_buffer(json, reader, path, element)
     elseif element == :number
-        return read_scalars(Float32, read_float32, json, path)
+        return read_numbers(json, path, read_float32)
     elseif element == :integer
         return read_scalars(Int32, read_int32, json, path)
     elseif element == :index
@@ -8223,9 +8231,29 @@ Base.@nospecializeinfer function read_bufferable(
         if first_element isa String
             return read_scalars(String, read_mixed_string, json, path)
         else
-            return read_scalars(Float32, read_mixed_float32, json, path)
+            return read_numbers(json, path, read_mixed_float32)
         end
     end
+end
+
+# An inline vector of numbers: of `Int32` if each element is an integer which fits in one, as TS and Python read it, and
+# else of `Float32`, each element read by `read_float(element_json, element_path)`.
+Base.@nospecializeinfer function read_numbers(
+    @nospecialize(json),
+    path::AbstractString,
+    read_float::F,
+)::AbstractVector where {F}
+    if is_int32_jsons(json)
+        return read_scalars(Int32, read_int32, json, path)
+    else
+        return read_scalars(Float32, read_float, json, path)
+    end
+end
+
+# Whether a JSON array holds only integers which fit in an `Int32`.
+Base.@nospecializeinfer function is_int32_jsons(@nospecialize(json))::Bool
+    return json isa Vector{Any} &&
+           all(element -> element isa Int64 && typemin(Int32) <= element <= typemax(Int32), json)
 end
 
 # A matrix of elements of some `element` kind, given either inline (as a list of rows) or as a reference to a binary
@@ -8240,7 +8268,7 @@ Base.@nospecializeinfer function read_bufferable_matrix(
     if json isa Dict{String, Any}
         return read_matrix_buffer(json, reader, path, element)
     elseif element == :number
-        return read_rows(Float32, read_float32, json, path)
+        return read_number_rows(json, path, read_float32)
     elseif element == :integer
         return read_rows(Int32, read_int32, json, path)
     elseif element == :boolean
@@ -8254,8 +8282,22 @@ Base.@nospecializeinfer function read_bufferable_matrix(
         if first_element isa String
             return read_rows(String, read_mixed_string, json, path)
         else
-            return read_rows(Float32, read_mixed_float32, json, path)
+            return read_number_rows(json, path, read_mixed_float32)
         end
+    end
+end
+
+# An inline matrix of numbers: of `Int32` if each element is an integer which fits in one, as TS and Python read it, and
+# else of `Float32`, each element read by `read_float(element_json, element_path)`.
+Base.@nospecializeinfer function read_number_rows(
+    @nospecialize(json),
+    path::AbstractString,
+    read_float::F,
+)::AbstractMatrix where {F}
+    if json isa Vector{Any} && all(is_int32_jsons, json)
+        return read_rows(Int32, read_int32, json, path)
+    else
+        return read_rows(Float32, read_float, json, path)
     end
 end
 
