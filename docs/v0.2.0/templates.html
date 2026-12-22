@@ -341,7 +341,10 @@
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">TemplateNames(names::AbstractVector{&lt;:AbstractString}, counted::AbstractString)
+<code class="language-julia hljs">@kwdef struct TemplateNames
+    names::AbstractVector{&lt;:AbstractString}
+    counted::AbstractString
+end
 </code>
 </pre>
 <p>A list of 
@@ -371,10 +374,10 @@
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">TemplatePart(
-    templates::AbstractDict{TemplatePurpose, &lt;:AbstractString},
-    parameters::AbstractDict{&lt;:AbstractString},
-)
+<code class="language-julia hljs">@kwdef struct TemplatePart
+    templates::AbstractDict{TemplatePurpose, &lt;:AbstractString}
+    parameters::AbstractDict{&lt;:AbstractString}
+end
 </code>
 </pre>
 <p>A part with its own 
@@ -427,7 +430,7 @@
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 
-types = TemplateNames([&quot;T1&quot;, &quot;T2&quot;, &quot;T3&quot;], &quot;types&quot;)
+types = TemplateNames(; names = [&quot;T1&quot;, &quot;T2&quot;, &quot;T3&quot;], counted = &quot;types&quot;)
 parameters = Dict(&quot;gene&quot; =&gt; &quot;Foxa2&quot;, &quot;types&quot; =&gt; types)
 println(fill_template(&quot;{gene}[ in {types}]&quot;; parameters, purpose = TitlePurpose))
 println(fill_template(&quot;{gene}[_{types}]&quot;; parameters, purpose = FileNamePurpose, axis = &quot;metacell&quot;))

@@ -50,26 +50,29 @@ What a filled template is for
 @enum TemplatePurpose FileNamePurpose TitlePurpose DescriptionPurpose
 
 """
-    TemplateNames(names::AbstractVector{<:AbstractString}, counted::AbstractString)
+    @kwdef struct TemplateNames
+        names::AbstractVector{<:AbstractString}
+        counted::AbstractString
+    end
 
 A list of `names`, such as the types of the shown entries. Up to 2 are named, and more are counted by the word
 `counted`, such as `types` in `3 types`.
 """
-struct TemplateNames
+@kwdef struct TemplateNames
     names::AbstractVector{<:AbstractString}
     counted::AbstractString
 end
 
 """
-    TemplatePart(
-        templates::AbstractDict{TemplatePurpose, <:AbstractString},
-        parameters::AbstractDict{<:AbstractString},
-    )
+    @kwdef struct TemplatePart
+        templates::AbstractDict{TemplatePurpose, <:AbstractString}
+        parameters::AbstractDict{<:AbstractString}
+    end
 
 A part with its own `templates`, such as a gene selection or an entry filter. It has a template for each
 [`TemplatePurpose`](@ref), and the values of their `parameters`.
 """
-struct TemplatePart
+@kwdef struct TemplatePart
     templates::AbstractDict{TemplatePurpose, <:AbstractString}
     parameters::AbstractDict{<:AbstractString}
 end
@@ -88,7 +91,7 @@ only for a file name. A template which can't be filled is an `ArgumentError`.
 ```jldoctest
 using SomeGraphs
 
-types = TemplateNames(["T1", "T2", "T3"], "types")
+types = TemplateNames(; names = ["T1", "T2", "T3"], counted = "types")
 parameters = Dict("gene" => "Foxa2", "types" => types)
 println(fill_template("{gene}[ in {types}]"; parameters, purpose = TitlePurpose))
 println(fill_template("{gene}[_{types}]"; parameters, purpose = FileNamePurpose, axis = "metacell"))

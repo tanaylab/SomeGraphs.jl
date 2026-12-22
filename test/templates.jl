@@ -11,10 +11,10 @@ function template_value(value::Any)::Any
     if value isa AbstractVector
         return TemplatePart[template_value(part) for part in value]
     elseif value isa AbstractDict && haskey(value, "names")
-        return TemplateNames(Vector{String}(value["names"]), value["counted"])
+        return TemplateNames(; names = Vector{String}(value["names"]), counted = value["counted"])
     elseif value isa AbstractDict
         templates = Dict(TEMPLATE_PURPOSES[name] => template for (name, template) in value["templates"])
-        return TemplatePart(templates, template_parameters(value["parameters"]))
+        return TemplatePart(; templates, parameters = template_parameters(value["parameters"]))
     else
         return value
     end
