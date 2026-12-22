@@ -1086,6 +1086,14 @@ function vector_sink_error(leaf::VectorDataLeaf)::ArgumentError
     return ArgumentError("can't put a value per matrix entry into a vector sink: $(typeof(leaf))")
 end
 
+# Check that the `value_per_entry` of a put of vector data aren't Booleans, which a caller puts as strings.
+function check_not_booleans(value_per_entry::AbstractVector)::Nothing
+    if eltype(value_per_entry) <: Bool
+        throw(ArgumentError("can't put Booleans as vector data (put them as strings)"))
+    end
+    return nothing
+end
+
 """
     put_vector_data!(
         sinks::VectorDataSinks,
@@ -1096,7 +1104,8 @@ end
     )::Nothing
 
 Put a `value_per_entry` into the `sinks`: as the values of a role, and as a hover line on the entities, unless it isn't
-`is_hovered` (e.g. values which only arrange the entries, whose numbers mean nothing to the viewer).
+`is_hovered` (e.g. values which only arrange the entries, whose numbers mean nothing to the viewer). Booleans aren't
+accepted. Put them as strings instead.
 
 The `title` prefixes the hover line, as `title: value`. The `hover_format` (if any) turns each value into its text in
 the hover line (e.g. [`percent_format`](@ref)). It doesn't change the values of the role. Without it, a floating point
@@ -1111,6 +1120,7 @@ Base.@nospecializeinfer function put_vector_data!(
     hover_format::Maybe{HoverFormat} = nothing,
     is_hovered::Bool = true,
 )::Nothing
+    check_not_booleans(value_per_entry)
     visit_data_sinks(sinks) do sink
         return put_vector_data!(sink, value_per_entry; title, hover_format, is_hovered)
     end
@@ -1124,6 +1134,7 @@ function put_vector_data!(
     hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
     is_hovered::Bool = true,  # NOLINT
 )::Nothing
+    check_not_booleans(value_per_entry)
     values.vector = value_per_entry
     return nothing
 end
@@ -1135,6 +1146,7 @@ function put_vector_data!(
     hover_format::Maybe{HoverFormat} = nothing,
     is_hovered::Bool = true,
 )::Nothing
+    check_not_booleans(value_per_entry)
     if is_hovered
         add_hover_line!(entities, VectorHoverValues(; values = value_per_entry, title, hover_format))
     end

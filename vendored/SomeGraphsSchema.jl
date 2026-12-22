@@ -6576,6 +6576,15 @@ function Base.propertynames(part::PartFields, private::Bool = false)::Tuple
     return (:graph, :data, :index, names...)
 end
 
+# The part at a (1-based) `index` of the `parts` of a graph, whose `path` names them in the error. Fail with an
+# `ArgumentError` if there is no part at the index.
+function part_at(parts::AbstractVector{PartType}, index::Integer, path::AbstractString)::PartType where {PartType}
+    if !(1 <= index <= length(parts))
+        throw(ArgumentError("no $(path)[$(index)] (there are $(length(parts)))"))
+    end
+    return parts[index]
+end
+
 """
     struct HeatmapSide
         graph::HeatmapGraph
@@ -6770,11 +6779,11 @@ end
 
 The lines. Each line has its own points.
 
-The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
-at the index.
+The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with an `ArgumentError` if there is no
+part at the index.
 """
 function line_part_fields(graph::LinesGraph; index::Integer)::PartFields{LinesGraph, LineData}
-    line::LineData = graph.data.lines[index]
+    line::LineData = part_at(graph.data.lines, index, "LinesGraph.data.lines")
     return PartFields(graph, Int(index), line)
 end
 
@@ -6835,11 +6844,11 @@ end
 
 The annotations of the bars, which share the entities of the bars.
 
-The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
-at the index.
+The view of the colors of the annotation at the (1-based) `index`. Fails with an `ArgumentError` if there is no
+annotation at the index.
 """
 function annotations_colors_vector_fields(graph::BarsGraph; index::Integer)::ColorsVectorFields
-    annotation::AnnotationData = graph.data.annotations[index]
+    annotation::AnnotationData = part_at(graph.data.annotations, index, "BarsGraph.data.annotations")
     return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
 end
 
@@ -6859,11 +6868,11 @@ end
 The series of bars. The entities of a series are the bars of that series alone, rather than the bars shared by all of
 them.
 
-The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
-at the index.
+The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with an `ArgumentError` if there is no
+part at the index.
 """
 function series_part_fields(graph::SeriesBarsGraph; index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
-    series::SeriesData = graph.data.series[index]
+    series::SeriesData = part_at(graph.data.series, index, "SeriesBarsGraph.data.series")
     return PartFields(graph, Int(index), series)
 end
 
@@ -6902,11 +6911,11 @@ end
 
 The annotations of the bars, which share the entities of the bars (the ones shared by all the series).
 
-The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
-at the index.
+The view of the colors of the annotation at the (1-based) `index`. Fails with an `ArgumentError` if there is no
+annotation at the index.
 """
 function annotations_colors_vector_fields(graph::SeriesBarsGraph; index::Integer)::ColorsVectorFields
-    annotation::AnnotationData = graph.data.annotations[index]
+    annotation::AnnotationData = part_at(graph.data.annotations, index, "SeriesBarsGraph.data.annotations")
     return VectorFields(annotation.values, graph.data.bars, ColorsConfigurationFields(annotation.colors))
 end
 
@@ -6950,14 +6959,14 @@ end
 
 The distributions. Each distribution has its own points.
 
-The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with a `BoundsError` if there is no part
-at the index.
+The view of the part at the (1-based) `index` (see [`PartFields`](@ref)). Fails with an `ArgumentError` if there is no
+part at the index.
 """
 function distribution_part_fields(
     graph::DistributionsGraph;
     index::Integer,
 )::PartFields{DistributionsGraph, DistributionData}
-    distribution::DistributionData = graph.data.distributions[index]
+    distribution::DistributionData = part_at(graph.data.distributions, index, "DistributionsGraph.data.distributions")
     return PartFields(graph, Int(index), distribution)
 end
 
@@ -7067,11 +7076,11 @@ end
 
 The annotations of the rows, which share the entities of the rows.
 
-The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
-at the index.
+The view of the colors of the annotation at the (1-based) `index`. Fails with an `ArgumentError` if there is no
+annotation at the index.
 """
 function rows_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
-    rows_annotation::AnnotationData = graph.data.rows.annotations[index]
+    rows_annotation::AnnotationData = part_at(graph.data.rows.annotations, index, "HeatmapGraph.data.rows.annotations")
     return VectorFields(
         rows_annotation.values,
         graph.data.rows.entities,
@@ -7094,11 +7103,12 @@ end
 
 The annotations of the columns, which share the entities of the columns.
 
-The view of the colors of the annotation at the (1-based) `index`. Fails with a `BoundsError` if there is no annotation
-at the index.
+The view of the colors of the annotation at the (1-based) `index`. Fails with an `ArgumentError` if there is no
+annotation at the index.
 """
 function columns_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
-    columns_annotation::AnnotationData = graph.data.columns.annotations[index]
+    columns_annotation::AnnotationData =
+        part_at(graph.data.columns.annotations, index, "HeatmapGraph.data.columns.annotations")
     return VectorFields(
         columns_annotation.values,
         graph.data.columns.entities,

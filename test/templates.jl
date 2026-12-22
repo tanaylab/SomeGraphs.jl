@@ -20,7 +20,11 @@ function template_value(value::Any)::Any
     end
 end
 
-# The fixture of SomeGraphs.js's template filler: each case fills a template, and gives the exact text or an error.
+# The exception of each kind of error in the template filler's fixture. A caller's mistake is `invalid`.
+const ERROR_EXCEPTIONS = Dict("invalid" => ArgumentError)
+
+# The fixture of SomeGraphs.js's template filler: each case fills a template, and gives the exact text or the kind of
+# its error.
 nested_test("templates") do
     fixtures_directory = joinpath(@__DIR__, "fixtures", "template_filler")
     for file_name in readdir(fixtures_directory)
@@ -31,8 +35,8 @@ nested_test("templates") do
             parameters = template_parameters(inputs["parameters"])
             purpose = TEMPLATE_PURPOSES[inputs["purpose"]]
             axis = inputs["axis"]
-            if get(fixture, "error", false)
-                @test_throws ArgumentError fill_template(template; parameters, purpose, axis)
+            if haskey(fixture, "error")
+                @test_throws ERROR_EXCEPTIONS[fixture["error"]] fill_template(template; parameters, purpose, axis)
             else
                 @test fill_template(template; parameters, purpose, axis) == fixture["expected"]
             end

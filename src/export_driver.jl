@@ -55,6 +55,12 @@ const PAGE_READY_SECONDS = 10.0
 # How often a command checks for its reply, a failure or a silence, in seconds.
 const POLL_SECONDS = 0.01
 
+# How many times a killed Chrome's profile directory is deleted, until its child processes stop writing into it.
+const N_PROFILE_DELETES = 10
+
+# How long to wait between the deletes of a killed Chrome's profile directory, in seconds.
+const PROFILE_DELETE_SECONDS = 0.1
+
 # A failure of a call which the driver recovers from: the tab crashed, Chrome exited, or the page was silent too long.
 struct ChromeFailure <: Exception
     message::String
@@ -461,8 +467,20 @@ end
 function kill_chrome(chrome::Chrome)::Nothing
     kill(chrome.process, Base.SIGKILL)
     wait(chrome.process)
-    rm(chrome.profile_directory; recursive = true, force = true)
-    return nothing
+    # Chrome's child processes may still write into its profile directory for a moment after it is killed.
+    delete_index = 1
+    while true
+        try
+            rm(chrome.profile_directory; recursive = true, force = true)
+            return nothing
+        catch exception
+            if !(exception isa Base.IOError) || delete_index >= N_PROFILE_DELETES  # UNTESTED
+                rethrow()  # UNTESTED
+            end
+        end
+        sleep(PROFILE_DELETE_SECONDS)  # UNTESTED
+        delete_index += 1  # UNTESTED
+    end
 end
 
 end  # module

@@ -544,6 +544,16 @@ nested_test("sources") do
             return nothing
         end
 
+        # Booleans are put as strings, whether through a view or into a single leaf.
+        nested_test("booleans") do
+            message = "can't put Booleans as vector data (put them as strings)"
+            @test_throws message put_vector_data!(x_axis_vector_fields(points), [true, false, true])
+            @test_throws message put_vector_data!(points.data.x, BitVector([true, false, true]))
+            @test_throws message put_vector_data!(points.data.points.entities, [true, false, true])
+            @test points.data.x.vector === nothing
+            return nothing
+        end
+
         nested_test("matrix_names") do
             put_matrix_names_data!(
                 entries_matrix_fields(heatmap).data;
