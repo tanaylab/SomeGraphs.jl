@@ -21,7 +21,7 @@ end
 # Whether the placement of the rows and of the columns of the `previous_graph` can be reused for the `graph`. A side
 # said to be reusable must indeed be placed as before.
 function reusable_sides(previous_graph::HeatmapGraph, graph::HeatmapGraph)::Tuple{Bool, Bool}
-    reusable = SomeGraphs.Heatmaps.reusable_placement_sides(some_graphs_graph(previous_graph), some_graphs_graph(graph))
+    reusable = SomeGraphs.Heatmaps.reusable_placement_sides(previous_graph, graph)
     if reusable.is_rows_reusable
         @test is_same_side_placement(graph_placement(previous_graph).rows, graph_placement(graph).rows)
     end
@@ -35,17 +35,11 @@ end
 # without reusing anything.
 function test_reused_placement(previous_graph::HeatmapGraph, graph::HeatmapGraph)::HeatmapGraphPlacement
     graph_placement(previous_graph)
-    computed_placement =
-        SchemaConverter.schema_value(SomeGraphs.Heatmaps.compute_heatmap_placement(some_graphs_graph(graph)))
+    computed_placement = SomeGraphs.Heatmaps.compute_heatmap_placement(graph)
     reuse_placement!(graph, previous_graph)
     @test is_same_side_placement(computed_placement.rows, graph_placement(graph).rows)
     @test is_same_side_placement(computed_placement.columns, graph_placement(graph).columns)
     return graph_placement(graph)
-end
-
-# The placement cached for the `graph`, if it has one.
-function cached_placement(graph::HeatmapGraph)::Maybe{HeatmapGraphPlacement}
-    return get(SchemaConverter.PLACEMENT_PER_CONFIGURATION, graph.configuration, nothing)
 end
 
 # Whether two placements of a side put the entries in the same order, by the same tree if any.
@@ -62,22 +56,23 @@ function is_same_side_placement(previous_placement::SidePlacement, placement::Si
 end
 
 nested_test("heatmaps") do
-    graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+    graph = heatmap_graph(; entries = MatrixValuesData([
         0 1 2 3;
         7 6 5 4;
         8 9 10 11;
     ]))
 
-    # The smallest figure leaves the least net data area beside what the graph spends on the dendogram and the gaps, and
-    # a configured size below it is an error.
+    # The figure's sizes are kept for the graph. The smallest figure leaves the least net data area beside what the
+    # graph spends on the dendogram and the gaps, and a configured size below it is an error.
     nested_test("sizes") do
         nested_test("()") do
             sizes = graph.sizes
             @test (sizes.figure.width, sizes.figure.height) == (700, 450)
             @test sizes.plot.left > 0 && sizes.plot.left + sizes.plot.width < 700
             @test sizes.plot.top > 0 && sizes.plot.top + sizes.plot.height < 450
-            @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
+            @test sizes.data == sizes.plot
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 100
+            @test graph.configuration.figure.final_sizes === sizes
             return nothing
         end
 
@@ -142,7 +137,7 @@ nested_test("heatmaps") do
 
         # A side may have at most 10 shown entries per pixel by default.
         nested_test("entries") do
-            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = rand(Float32, 3, 1500)))
+            graph = heatmap_graph(; entries = MatrixValuesData(rand(Float32, 3, 1500)))
             sizes = graph.sizes
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 150
             graph.configuration.columns.max_entries_per_pixel = 5
@@ -223,7 +218,7 @@ nested_test("heatmaps") do
         @test fields.configuration.scale === graph.configuration.entries.colors.scale
         @test fields.configuration.colors === graph.configuration.entries.colors
 
-        annotation = AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0], title = "score"))
+        annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0], "score"))
         @test add_rows_annotation!(graph, annotation) == 1
         @test graph.data.rows.annotations[1] === annotation
         fields = rows_annotations_colors_vector_fields(graph; index = 1)
@@ -235,7 +230,7 @@ nested_test("heatmaps") do
         rows_annotations_colors_vector_fields(graph; index = 2).data.values.vector = [0, 1, 0]
         @test graph.data.rows.annotations[2].values.vector == [0, 1, 0]
 
-        annotation = AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))
+        annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))
         @test add_columns_annotation!(graph, annotation) == 1
         @test graph.data.columns.annotations[1] === annotation
         fields = columns_annotations_colors_vector_fields(graph; index = 1)
@@ -278,15 +273,14 @@ nested_test("heatmaps") do
 
         # The names `Clustering.hclust` knows the linkages and the branch orders by.
         hclust_linkage = SomeGraphs.Heatmaps.hclust_linkage
-        hclust_branchorder = SomeGraphs.Heatmaps.hclust_branchorder
-        @test hclust_linkage(some_graphs_value(SingleLinkage)) == :single
-        @test hclust_linkage(some_graphs_value(AverageLinkage)) == :average
-        @test hclust_linkage(some_graphs_value(CompleteLinkage)) == :complete
-        @test hclust_linkage(some_graphs_value(WardLinkage)) == :ward
-        @test hclust_linkage(some_graphs_value(WardPreSquaredLinkage)) == :ward_presquared
-        @test hclust_branchorder(some_graphs_value(RCompatibleTreeReorder)) == :r
-        @test hclust_branchorder(some_graphs_value(GruvaeusWainerTreeReorder)) == :gruvaeus_wainer
-        @test hclust_branchorder(some_graphs_value(BandedAntiRobinsonTreeReorder)) == :banded_anti_robinson
+        @test hclust_linkage(SingleLinkage) == :single
+        @test hclust_linkage(AverageLinkage) == :average
+        @test hclust_linkage(CompleteLinkage) == :complete
+        @test hclust_linkage(WardLinkage) == :ward
+        @test hclust_linkage(WardPreSquaredLinkage) == :ward_presquared
+        @test SomeGraphs.Heatmaps.hclust_branchorder(RCompatibleTreeReorder) == :r
+        @test SomeGraphs.Heatmaps.hclust_branchorder(GruvaeusWainerTreeReorder) == :gruvaeus_wainer
+        @test SomeGraphs.Heatmaps.hclust_branchorder(BandedAntiRobinsonTreeReorder) == :banded_anti_robinson
 
         for (side, data, configuration, placement) in (
             (rows_side(graph), graph.data.rows, graph.configuration.rows, graph_placement(graph).rows),
@@ -294,8 +288,7 @@ nested_test("heatmaps") do
         )
             @test side_data(side) === data
             @test side_configuration(side) === configuration
-            @test side_placement(side).order == placement.order
-            @test side_placement(side).hclust === placement.hclust === nothing
+            @test side_placement(side) === placement
         end
         return nothing
     end
@@ -328,7 +321,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("tree") do
-                graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                graph = heatmap_graph(; entries = MatrixValuesData([
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -354,7 +347,7 @@ nested_test("heatmaps") do
 
             # A side copying the other one is cut as the side it copies.
             nested_test("include_hidden") do
-                graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                graph = heatmap_graph(; entries = MatrixValuesData([
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -392,7 +385,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("same") do
-                graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                graph = heatmap_graph(; entries = MatrixValuesData([
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -408,7 +401,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("cycle") do
-                graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                graph = heatmap_graph(; entries = MatrixValuesData([
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -441,7 +434,7 @@ nested_test("heatmaps") do
 
             nested_test("pre_squared") do
                 nested_test("entries") do
-                    graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                    graph = heatmap_graph(; entries = MatrixValuesData([
                         0 1 2;
                         7 -6 5;
                     ]))
@@ -455,7 +448,7 @@ nested_test("heatmaps") do
 
                 # With a log color scale, the logs of the entries must not be negative.
                 nested_test("log") do
-                    graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                    graph = heatmap_graph(; entries = MatrixValuesData([
                         1 2 4;
                         8 0.5 2;
                     ]))
@@ -497,10 +490,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("annotation") do
-            push!(
-                graph.data.rows.annotations,
-                AnnotationData(; values = VectorValuesData(; vector = ["red", "green", "Oobleck"])),
-            )
+            push!(graph.data.rows.annotations, AnnotationData(; values = VectorValuesData(["red", "green", "Oobleck"])))
             @test_throws "ArgumentError: invalid graph.data.rows.annotations[1].values.vector[3]: Oobleck" validate(
                 ValidationContext(["graph"]),
                 graph,
@@ -508,7 +498,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("~annotations_order") do
-            push!(graph.data.rows.annotations, AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0])))
+            push!(graph.data.rows.annotations, AnnotationData(; values = VectorValuesData([1, 0.5, 0])))
             graph.data.rows.annotations_order = [1, 2]
             @test_throws chomp("""
                                ArgumentError: invalid length of graph.data.rows.annotations_order: 2
@@ -610,8 +600,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("annotation") do
-                graph.data.rows.annotations =
-                    [AnnotationData(; values = VectorValuesData(; vector = Float32[1, -Inf, 0]))]
+                graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData(Float32[1, -Inf, 0]))]
                 @test_throws "ArgumentError: non-finite graph.data.rows.annotations[1].values.vector[2]: -Inf" validate(
                     ValidationContext(["graph"]),
                     graph,
@@ -666,7 +655,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("metric") do
-                graph.configuration.columns.metric = EuclideanMetric
+                graph.configuration.columns.metric = Euclidean()
                 @test_throws chomp("""
                                    can't specify heatmap graph.configuration.columns.metric
                                    without graph.configuration.columns.tree_source: ClusteredTree or OrderTree
@@ -1132,12 +1121,8 @@ nested_test("heatmaps") do
         # A gap's width in pixels becomes a width in data units, so that the entries (each 1 unit wide) and the gaps
         # fill the axis: 4 entries and a gap of 5 pixels on 105 pixels give each entry 25 pixels, so the gap is 0.2.
         nested_test("positions") do
-            gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
-                [1, 2, 3, 4],
-                [1, 1, 2, 2],
-                nothing,
-                some_graphs_value(graph.configuration.columns),
-            )
+            gap_pixels_per_entry =
+                SomeGraphs.Heatmaps.entries_gap_pixels([1, 2, 3, 4], [1, 1, 2, 2], nothing, graph.configuration.columns)
             @test gap_pixels_per_entry == [0, 0, 5, 0]
             gap_per_entry = SomeGraphs.Heatmaps.entries_gaps(gap_pixels_per_entry; pixel_length = 105)
             @test gap_per_entry == Float32[0, 0, 0.2, 0]
@@ -1192,8 +1177,8 @@ nested_test("heatmaps") do
         nested_test("values") do
             push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = graph.data.entries.matrix, title = "V"))
             flipped = flip_graph_axes(graph)
-            @test hover_lines_texts(some_graphs_value(flipped.data.cells.hover_lines)) ==
-                  permutedims(hover_lines_texts(some_graphs_value(graph.data.cells.hover_lines)))
+            @test hover_lines_texts(flipped.data.cells.hover_lines) ==
+                  permutedims(hover_lines_texts(graph.data.cells.hover_lines))
             return nothing
         end
     end
@@ -1253,14 +1238,13 @@ nested_test("heatmaps") do
     nested_test("annotations") do
         graph.data.rows.annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is"),
+                values = VectorValuesData(["yes", "maybe", "no"], "is"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
             ),
         ]
-        graph.data.columns.annotations =
-            [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))]
+        graph.data.columns.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
 
         nested_test("()") do
             test_html(graph, "heatmap.annotations.html")
@@ -1271,7 +1255,7 @@ nested_test("heatmaps") do
         nested_test("columns") do
             graph.data.columns.annotations = [
                 AnnotationData(;
-                    values = VectorValuesData(; vector = ["A", "B", "C", "D"], title = "letter"),
+                    values = VectorValuesData(["A", "B", "C", "D"], "letter"),
                     colors = ColorsConfiguration(;
                         palette = OrderedDict("A" => "red", "B" => "green", "C" => "blue", "D" => "black"),
                     ),
@@ -1295,7 +1279,7 @@ nested_test("heatmaps") do
 
             # The empty value is drawn in the empty color, and has no legend entry.
             nested_test("empty") do
-                graph.data.rows.annotations[1].values = VectorValuesData(; vector = ["yes", "", "no"], title = "is")
+                graph.data.rows.annotations[1].values = VectorValuesData(["yes", "", "no"], "is")
 
                 nested_test("()") do
                     test_html(graph, "heatmap.annotations.automatic.empty.html")
@@ -1439,7 +1423,7 @@ nested_test("heatmaps") do
         nested_test("range") do
             push!(
                 graph.data.columns.annotations,
-                AnnotationData(; values = VectorValuesData(; vector = [0.5, 0.6, 0.7, 0.5], title = "other score")),
+                AnnotationData(; values = VectorValuesData([0.5, 0.6, 0.7, 0.5], "other score")),
             )
             for annotation in graph.data.columns.annotations
                 annotation.colors.scale.minimum = 0.25
@@ -1450,10 +1434,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("arrangement") do
-            push!(
-                graph.data.columns.annotations,
-                AnnotationData(; values = VectorValuesData(; vector = [0, 1, 1, 0], title = "mark")),
-            )
+            push!(graph.data.columns.annotations, AnnotationData(; values = VectorValuesData([0, 1, 1, 0], "mark")))
 
             nested_test("()") do
                 test_html(graph, "heatmap.annotations.arrangement.html")
@@ -1755,7 +1736,7 @@ nested_test("heatmaps") do
                 # A side which slants the entries on its own slants them against the final order of the other side.
                 nested_test("follow") do
                     nested_test("()") do
-                        graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [0 1; 1 0]))
+                        graph = heatmap_graph(; entries = MatrixValuesData([0 1; 1 0]))
                         graph.data.columns.entities.order = [2, 1]
                         graph.configuration.rows.order_source = SlantedOrder
                         @test graph_placement(graph).rows.order == [1, 2]
@@ -1772,7 +1753,7 @@ nested_test("heatmaps") do
                         ]
 
                         nested_test("rows") do
-                            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = matrix))
+                            graph = heatmap_graph(; entries = MatrixValuesData(matrix))
                             graph.data.columns.entities.order = [3, 2, 1]
                             graph.configuration.rows.order_source = SlantedOrder
                             graph.configuration.columns.tree_source = SameTree
@@ -1793,7 +1774,7 @@ nested_test("heatmaps") do
                         end
 
                         nested_test("columns") do
-                            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = permutedims(matrix)))
+                            graph = heatmap_graph(; entries = MatrixValuesData(permutedims(matrix)))
                             graph.data.rows.entities.order = [3, 2, 1]
                             graph.configuration.columns.tree_source = ClusteredTree
                             graph.configuration.columns.order_source = SlantedOrder
@@ -1807,7 +1788,7 @@ nested_test("heatmaps") do
 
                 # A side which slants its own `arrange_by` doesn't follow the other side.
                 nested_test("arrange_by") do
-                    graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [0 1; 1 0]))
+                    graph = heatmap_graph(; entries = MatrixValuesData([0 1; 1 0]))
                     graph.data.rows.arrangement.arrange_by = [1 0; 0 1]
                     graph.data.columns.arrangement.arrange_by = [1 0; 0 1]
                     graph.configuration.rows.order_source = SlantedOrder
@@ -1857,7 +1838,7 @@ nested_test("heatmaps") do
     end
 
     nested_test("same") do
-        graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+        graph = heatmap_graph(; entries = MatrixValuesData([
             0 1 2;
             7 6 5;
             8 9 10;
@@ -1899,11 +1880,10 @@ nested_test("heatmaps") do
             "YA" "YB" "YC" "YD";
             "ZA" "ZB" "ZC" "ZD";
         ]]
-        graph.data.rows.annotations =
-            [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0], title = "score"))]
+        graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0], "score"))]
         graph.data.columns.annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no", "yes"], title = "is"),
+                values = VectorValuesData(["yes", "maybe", "no", "yes"], "is"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
@@ -1988,7 +1968,7 @@ nested_test("heatmaps") do
 
             # A side copying the order of the other one copies all of it.
             nested_test("same") do
-                graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+                graph = heatmap_graph(; entries = MatrixValuesData([
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -2073,7 +2053,7 @@ nested_test("heatmaps") do
                 @test sort(graph_placement(graph).columns.order) == 1:4
                 @test graph_placement(graph).columns.hclust.order == graph_placement(graph).columns.order
 
-                other_graph = heatmap_graph(; entries = MatrixValuesData(; matrix = graph.data.entries.matrix))
+                other_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
                 other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
                 @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
                 return nothing
@@ -2094,7 +2074,7 @@ nested_test("heatmaps") do
                 @test graph_placement(graph).columns.order[end] == 2
                 @test graph_placement(graph).columns.hclust.order == graph_placement(graph).columns.order
 
-                other_graph = heatmap_graph(; entries = MatrixValuesData(; matrix = graph.data.entries.matrix))
+                other_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
                 other_graph.data.columns.entities.mask = graph.data.columns.entities.mask
                 other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
                 @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
@@ -2275,13 +2255,10 @@ nested_test("heatmaps") do
         end
 
         nested_test("only") do
-            @test cached_placement(graph) === nothing
+            graph_placement(graph)
+            @test graph.configuration.final_placement === graph_placement(graph)
             graph.fig
-            placement = cached_placement(graph)
-            @test placement !== nothing
-            @test graph_placement(graph) === placement
-            graph.fig
-            @test graph_placement(graph) === placement
+            @test graph.configuration.final_placement === graph_placement(graph)
             return nothing
         end
 
@@ -2373,7 +2350,7 @@ nested_test("heatmaps") do
             @test graph_placement(graph).columns.order == grouped_order
 
             reset_placement!(graph)
-            @test cached_placement(graph) === nothing
+            @test graph.configuration.final_placement === nothing
             @test graph_placement(graph).columns.order != grouped_order
             return nothing
         end
@@ -2384,7 +2361,7 @@ nested_test("heatmaps") do
             @test graph_placement(graph).columns.hclust !== nothing
 
             nested_test("vector") do
-                other_graph = heatmap_graph(; entries = MatrixValuesData(; matrix = graph.data.entries.matrix))
+                other_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = graph_placement(graph).columns.order
                 @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
                 # The same figure of other data, so only the revision of the view differs.
@@ -2393,8 +2370,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("hclust") do
-                other_graph =
-                    heatmap_graph(; entries = MatrixValuesData(; matrix = reverse(graph.data.entries.matrix; dims = 1)))
+                other_graph = heatmap_graph(; entries = MatrixValuesData(reverse(graph.data.entries.matrix; dims = 1)))
                 other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
                 @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
                 return nothing
@@ -2405,11 +2381,11 @@ nested_test("heatmaps") do
             nested_test("origin") do
                 columns_order = graph_placement(graph).columns.order
                 graph.configuration.origin = HeatmapTopLeft
-                reset_placement!(graph)
+                graph.configuration.final_placement = nothing
                 @test graph_placement(graph).columns.order == columns_order
                 @test graph_placement(graph).rows.order == 1:3
 
-                other_graph = heatmap_graph(; entries = MatrixValuesData(; matrix = graph.data.entries.matrix))
+                other_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = columns_order
                 other_graph.configuration.origin = HeatmapTopLeft
                 # The same figure of other data, so only the revision of the view differs.
@@ -2424,22 +2400,18 @@ nested_test("heatmaps") do
             side_configuration = HeatmapSideConfiguration()
 
             nested_test("constant") do
-                side_configuration.metric = CorrelationMetric
-                distances, _ = SomeGraphs.Heatmaps.side_distances(
-                    some_graphs_value(side_configuration),
-                    Float32[0 5 1 7; 1 5 2 7; 2 5 0 7],
-                )
+                side_configuration.metric = CorrDist()
+                distances, _ =
+                    SomeGraphs.Heatmaps.side_distances(side_configuration, Float32[0 5 1 7; 1 5 2 7; 2 5 0 7])
                 @test distances[2, 4] == distances[4, 2] == 0
                 @test distances[1, 2] == distances[2, 3] == distances[3, 4] == 1
                 return nothing
             end
 
             nested_test("zero") do
-                side_configuration.metric = CosineMetric
-                distances, _ = SomeGraphs.Heatmaps.side_distances(
-                    some_graphs_value(side_configuration),
-                    Float32[0 0 1 0; 1 0 2 0; 2 0 0 0],
-                )
+                side_configuration.metric = CosineDist()
+                distances, _ =
+                    SomeGraphs.Heatmaps.side_distances(side_configuration, Float32[0 0 1 0; 1 0 2 0; 2 0 0 0])
                 @test distances[2, 4] == distances[4, 2] == 0
                 @test distances[1, 2] == distances[2, 3] == distances[3, 4] == 1
                 return nothing
@@ -2449,7 +2421,7 @@ nested_test("heatmaps") do
             nested_test("placement") do
                 graph.data.entries.matrix = Float32[0 5 1 7; 1 5 2 7; 2 5 0 7]
                 graph.configuration.columns.tree_source = ClusteredTree
-                graph.configuration.columns.metric = CorrelationMetric
+                graph.configuration.columns.metric = CorrDist()
                 order = graph_placement(graph).columns.order
                 @test abs(findfirst(==(2), order) - findfirst(==(4), order)) == 1
                 @test all(isfinite, graph_placement(graph).columns.hclust.heights)
@@ -2485,7 +2457,7 @@ nested_test("heatmaps") do
         # Whether the placement of each side of the graph can be reused for a changed graph, by what the side reads (see
         # the table in `HeatmapSideConfiguration`). Data is compared by identity, so both graphs share their data.
         nested_test("reuse") do
-            new_graph = heatmap_graph(; entries = MatrixValuesData(; matrix = graph.data.entries.matrix))
+            new_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
 
             nested_test("()") do
                 @test reusable_sides(graph, new_graph) == (true, true)
@@ -2523,7 +2495,7 @@ nested_test("heatmaps") do
 
             # An equal copy of the data counts as a change.
             nested_test("order") do
-                order = Int32[4, 3, 2, 1]
+                order = [4, 3, 2, 1]
                 graph.data.columns.entities.order = order
 
                 nested_test("same") do
@@ -2565,7 +2537,7 @@ nested_test("heatmaps") do
                 end
 
                 nested_test("metric") do
-                    new_graph.configuration.columns.metric = ManhattanMetric
+                    new_graph.configuration.columns.metric = Cityblock()
                     @test reusable_sides(graph, new_graph) == (true, false)
                     return nothing
                 end
@@ -2699,7 +2671,7 @@ nested_test("heatmaps") do
             end
 
             nested_test("square") do
-                matrix = Float32[
+                matrix = [
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -2742,7 +2714,7 @@ nested_test("heatmaps") do
         nested_test("reuse!") do
             graph.configuration.rows.tree_source = ClusteredTree
             graph.configuration.columns.tree_source = ClusteredTree
-            new_graph = heatmap_graph(; entries = MatrixValuesData(; matrix = graph.data.entries.matrix))
+            new_graph = heatmap_graph(; entries = MatrixValuesData(graph.data.entries.matrix))
             new_graph.configuration.rows.tree_source = ClusteredTree
             new_graph.configuration.columns.tree_source = ClusteredTree
 
@@ -2756,13 +2728,13 @@ nested_test("heatmaps") do
                 new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
                 graph_placement(graph)
                 reuse_placement!(new_graph, graph)
-                @test cached_placement(new_graph) === nothing
+                @test new_graph.configuration.final_placement === nothing
                 return nothing
             end
 
             nested_test("!previous") do
                 reuse_placement!(new_graph, graph)
-                @test cached_placement(new_graph) === nothing
+                @test new_graph.configuration.final_placement === nothing
                 return nothing
             end
 
@@ -2821,7 +2793,7 @@ nested_test("heatmaps") do
 
             # The rows copy the tree of the reused columns, without their hidden entries.
             nested_test("same") do
-                matrix = Float32[
+                matrix = [
                     0 1 2;
                     7 6 5;
                     8 9 10;
@@ -2856,22 +2828,19 @@ nested_test("heatmaps") do
     # Copying a side of one heatmap onto a side of another, which lays it out the same way even for other values.
     nested_test("fill") do
         # Columns 1 and 3 are close, as are 2 and 4, so a clustering pairs them.
-        base = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[0 5 1 6; 0 5 1 6; 0 5 1 6]))
+        base = heatmap_graph(; entries = MatrixValuesData(Float32[0 5 1 6; 0 5 1 6; 0 5 1 6]))
         base.data.columns.entities.names = ["A", "B", "C", "D"]
         base.data.columns.entities.hover_lines = [["a", "b", "c", "d"]]
         base.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
         base.data.columns.arrangement.subgroups.vector = ["P", "Q", "R", "S"]
         base.data.columns.arrangement.arrange_by = Float32[0 5 1 6]
-        push!(
-            base.data.columns.annotations,
-            AnnotationData(; values = VectorValuesData(; vector = [1, 2, 3, 4], title = "score")),
-        )
+        push!(base.data.columns.annotations, AnnotationData(; values = VectorValuesData([1, 2, 3, 4], "score")))
         base.configuration.columns.tree_source = ClusteredTree
         base.configuration.columns.order_source = GruvaeusWainerTreeReorder
         base.configuration.columns.linkage = CompleteLinkage
         base.configuration.columns.dendogram_size = 40
 
-        other = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[9 8 7 6; 5 4 3 2; 1 0 1 0]))
+        other = heatmap_graph(; entries = MatrixValuesData(Float32[9 8 7 6; 5 4 3 2; 1 0 1 0]))
 
         nested_test("side") do
             fill_side!(columns_side(other), columns_side(base))
@@ -2912,7 +2881,7 @@ nested_test("heatmaps") do
 
         # A side is copied onto the other side of the same (square) graph.
         nested_test("same") do
-            square = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[0 5 1; 0 5 1; 0 5 1]))
+            square = heatmap_graph(; entries = MatrixValuesData(Float32[0 5 1; 0 5 1; 0 5 1]))
             square.configuration.columns.order_source = GruvaeusWainerTreeReorder
             columns_order = graph_placement(square).columns.order
             fill_side!(rows_side(square), columns_side(square))
@@ -2927,7 +2896,7 @@ nested_test("heatmaps") do
             push!(base.data.columns.entities.hover_lines, VectorHoverValues(; values = counts, title = "n"))
             fill_entities!(columns_side(other), columns_side(base))
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
-            @test hover_lines_texts(some_graphs_value(other.data.columns.entities.hover_lines)) ==
+            @test hover_lines_texts(other.data.columns.entities.hover_lines) ==
                   ["a<br>n: 1", "b<br>n: 2", "c<br>n: 3", "d<br>n: 4"]
             @test other.data.columns.entities.hover_lines[2].values !== counts
             @test other.data.columns.entities.order == [4, 3, 2, 1]
@@ -3013,7 +2982,7 @@ nested_test("heatmaps") do
         subgroups = repeat(1:6; inner = 2)
         groups = [subgroup <= 3 ? 2 : 1 for subgroup in subgroups]
 
-        graph = heatmap_graph(; entries = MatrixValuesData(; matrix = vcat(values, values .* 2)))
+        graph = heatmap_graph(; entries = MatrixValuesData(vcat(values, values .* 2)))
         graph.data.columns.arrangement.groups.vector = groups
         graph.data.columns.arrangement.subgroups.vector = ["S$(subgroup)" for subgroup in subgroups]
         graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
@@ -3063,7 +3032,7 @@ nested_test("heatmaps") do
         # positions of the columns of other groups don't weigh in.
         nested_test("ranks") do
             values = Float64[0 1 3 7 100 101 103 107]
-            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = vcat(values, values .* 2)))
+            graph = heatmap_graph(; entries = MatrixValuesData(vcat(values, values .* 2)))
             graph.data.columns.arrangement.groups.vector = [1, 1, 1, 1, 2, 2, 2, 2]
             graph.data.columns.entities.order = [1, 5, 6, 7, 3, 4, 8, 2]
             graph.configuration.columns.tree_source = ClusteredTree

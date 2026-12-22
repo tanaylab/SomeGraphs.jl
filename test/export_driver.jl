@@ -207,7 +207,7 @@ nested_test("export_driver") do
 
         nested_test("side_placement") do
             start_export_driver()
-            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+            graph = heatmap_graph(; entries = MatrixValuesData([
                 0 1 2 3;
                 7 6 5 4;
                 8 9 10 11;

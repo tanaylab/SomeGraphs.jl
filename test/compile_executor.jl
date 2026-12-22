@@ -24,7 +24,7 @@ function Base.getindex(canary::CanaryVector, index::Int)::Float32
 end
 
 # The case which must always compile: a public function given a `CanaryVector`.
-const CANARY = WorkloadCase("canary", "points", _ -> VectorValuesData(; vector = CanaryVector(Float32[1, 2, 3])))
+const CANARY = WorkloadCase("canary", "points", _ -> VectorValuesData(CanaryVector(Float32[1, 2, 3])))
 
 # Apply the `call` to the `arguments`, and print what it compiled, if anything, as the case named `case_name`. This
 # isn't specialized on the `call` and the `arguments`. Otherwise, everything the call reaches without a dynamic dispatch

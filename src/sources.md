@@ -8,8 +8,8 @@ end
 
 ```@docs
 SomeGraphs.Sources
-SomeGraphs.SomeGraphsSchema.AbstractFields
-SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields
+SomeGraphs.Sources.AbstractFields
+SomeGraphs.Sources.AbstractConfigurationFields
 ```
 
 ## Vectors
@@ -17,14 +17,14 @@ SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields
 ## Types
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.VectorFields
-SomeGraphs.SomeGraphsSchema.AxisVectorFields
-SomeGraphs.SomeGraphsSchema.ColorsVectorFields
-SomeGraphs.SomeGraphsSchema.SizesVectorFields
-SomeGraphs.SomeGraphsSchema.VectorDataFields
-SomeGraphs.SomeGraphsSchema.AxisConfigurationFields
-SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields
-SomeGraphs.SomeGraphsSchema.SizesConfigurationFields
+SomeGraphs.Sources.VectorFields
+SomeGraphs.Sources.AxisVectorFields
+SomeGraphs.Sources.ColorsVectorFields
+SomeGraphs.Sources.SizesVectorFields
+SomeGraphs.Sources.VectorDataFields
+SomeGraphs.Sources.AxisConfigurationFields
+SomeGraphs.Sources.ColorsConfigurationFields
+SomeGraphs.Sources.SizesConfigurationFields
 ```
 
 ### Accessors
@@ -32,41 +32,41 @@ SomeGraphs.SomeGraphsSchema.SizesConfigurationFields
 #### Vector Data Fields
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.rows_groups_vector_data_fields
-SomeGraphs.SomeGraphsSchema.rows_subgroups_vector_data_fields
-SomeGraphs.SomeGraphsSchema.rows_order_by_vector_data_fields
-SomeGraphs.SomeGraphsSchema.columns_groups_vector_data_fields
-SomeGraphs.SomeGraphsSchema.columns_subgroups_vector_data_fields
-SomeGraphs.SomeGraphsSchema.columns_order_by_vector_data_fields
+SomeGraphs.Sources.rows_groups_vector_data_fields
+SomeGraphs.Sources.rows_subgroups_vector_data_fields
+SomeGraphs.Sources.rows_order_by_vector_data_fields
+SomeGraphs.Sources.columns_groups_vector_data_fields
+SomeGraphs.Sources.columns_subgroups_vector_data_fields
+SomeGraphs.Sources.columns_order_by_vector_data_fields
 ```
 
 #### Axis Vector Fields
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.x_axis_vector_fields
-SomeGraphs.SomeGraphsSchema.y_axis_vector_fields
-SomeGraphs.SomeGraphsSchema.values_axis_vector_fields
-SomeGraphs.SomeGraphsSchema.distribution_axis_vector_fields
+SomeGraphs.Sources.x_axis_vector_fields
+SomeGraphs.Sources.y_axis_vector_fields
+SomeGraphs.Sources.values_axis_vector_fields
+SomeGraphs.Sources.distribution_axis_vector_fields
 ```
 
 #### Colors Vector Fields
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.points_colors_vector_fields
-SomeGraphs.SomeGraphsSchema.borders_colors_vector_fields
-SomeGraphs.SomeGraphsSchema.edges_colors_vector_fields
-SomeGraphs.SomeGraphsSchema.colors_vector_fields
-SomeGraphs.SomeGraphsSchema.annotations_colors_vector_fields
-SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields
-SomeGraphs.SomeGraphsSchema.columns_annotations_colors_vector_fields
+SomeGraphs.Sources.points_colors_vector_fields
+SomeGraphs.Sources.borders_colors_vector_fields
+SomeGraphs.Sources.edges_colors_vector_fields
+SomeGraphs.Sources.colors_vector_fields
+SomeGraphs.Sources.annotations_colors_vector_fields
+SomeGraphs.Sources.rows_annotations_colors_vector_fields
+SomeGraphs.Sources.columns_annotations_colors_vector_fields
 ```
 
 ### Sizes Vector Fields
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.points_sizes_vector_fields
-SomeGraphs.SomeGraphsSchema.borders_sizes_vector_fields
-SomeGraphs.SomeGraphsSchema.edges_sizes_vector_fields
+SomeGraphs.Sources.points_sizes_vector_fields
+SomeGraphs.Sources.borders_sizes_vector_fields
+SomeGraphs.Sources.edges_sizes_vector_fields
 ```
 
 #### Entities
@@ -75,14 +75,14 @@ The entities are shared by all the roles of the same thing, so writing them thro
 directly to add a hover line, or to hide entities with a mask, without filling any role.
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.points_entities
-SomeGraphs.SomeGraphsSchema.edges_entities
-SomeGraphs.SomeGraphsSchema.bars_entities
-SomeGraphs.SomeGraphsSchema.distribution_entities
-SomeGraphs.SomeGraphsSchema.rows_entities
-SomeGraphs.SomeGraphsSchema.columns_entities
-SomeGraphs.SomeGraphsSchema.rows_arrangement
-SomeGraphs.SomeGraphsSchema.columns_arrangement
+SomeGraphs.Sources.points_entities
+SomeGraphs.Sources.edges_entities
+SomeGraphs.Sources.bars_entities
+SomeGraphs.Sources.distribution_entities
+SomeGraphs.Sources.rows_entities
+SomeGraphs.Sources.columns_entities
+SomeGraphs.Sources.rows_arrangement
+SomeGraphs.Sources.columns_arrangement
 ```
 
 #### Sides
@@ -90,12 +90,12 @@ SomeGraphs.SomeGraphsSchema.columns_arrangement
 A side of a heatmap stands for its data, configuration and placement together, for copying one side onto another.
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.HeatmapSide
-SomeGraphs.SomeGraphsSchema.rows_side
-SomeGraphs.SomeGraphsSchema.columns_side
-SomeGraphs.SomeGraphsSchema.side_data
-SomeGraphs.SomeGraphsSchema.side_configuration
-SomeGraphs.SomeGraphsSchema.side_placement
+SomeGraphs.Sources.HeatmapSide
+SomeGraphs.Sources.rows_side
+SomeGraphs.Sources.columns_side
+SomeGraphs.Sources.side_data
+SomeGraphs.Sources.side_configuration
+SomeGraphs.Sources.side_placement
 ```
 
 ## Matrices
@@ -103,15 +103,15 @@ SomeGraphs.SomeGraphsSchema.side_placement
 ### Types
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.MatrixFields
-SomeGraphs.SomeGraphsSchema.MatrixDataFields
-SomeGraphs.SomeGraphsSchema.MatrixConfigurationFields
+SomeGraphs.Sources.MatrixFields
+SomeGraphs.Sources.MatrixDataFields
+SomeGraphs.Sources.MatrixConfigurationFields
 ```
 
 ### Accessors
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.entries_matrix_fields
+SomeGraphs.Sources.entries_matrix_fields
 ```
 
 ## Parts
@@ -119,26 +119,26 @@ SomeGraphs.SomeGraphsSchema.entries_matrix_fields
 ### Types
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.PartFields
+SomeGraphs.Sources.PartFields
 ```
 
 ### Creators
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.add_series!
-SomeGraphs.SomeGraphsSchema.add_line!
-SomeGraphs.SomeGraphsSchema.add_distribution!
-SomeGraphs.SomeGraphsSchema.add_annotation!
-SomeGraphs.SomeGraphsSchema.add_rows_annotation!
-SomeGraphs.SomeGraphsSchema.add_columns_annotation!
+SomeGraphs.Sources.add_series!
+SomeGraphs.Sources.add_line!
+SomeGraphs.Sources.add_distribution!
+SomeGraphs.Sources.add_annotation!
+SomeGraphs.Sources.add_rows_annotation!
+SomeGraphs.Sources.add_columns_annotation!
 ```
 
 ### Accessors
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.series_part_fields
-SomeGraphs.SomeGraphsSchema.distribution_part_fields
-SomeGraphs.SomeGraphsSchema.line_part_fields
+SomeGraphs.Sources.series_part_fields
+SomeGraphs.Sources.distribution_part_fields
+SomeGraphs.Sources.line_part_fields
 ```
 
 ## Sinks
@@ -239,12 +239,7 @@ is as Julia prints it. A `hover_format` given to a put (see [`put_vector_data!`]
 percent to match a percent axis.
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.HoverFormat
-SomeGraphs.SomeGraphsSchema.BaseHoverFormat
-SomeGraphs.SomeGraphsSchema.NumberFormat
-SomeGraphs.SomeGraphsSchema.PercentFormat
-SomeGraphs.SomeGraphsSchema.ScientificFormat
-SomeGraphs.SomeGraphsSchema.LogFormat
+SomeGraphs.Common.HoverFormat
 SomeGraphs.Common.DEFAULT_HOVER_FORMAT
 SomeGraphs.Common.number_format
 SomeGraphs.Common.percent_format

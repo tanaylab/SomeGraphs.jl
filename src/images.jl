@@ -11,7 +11,6 @@ using ..Common
 using ..ExportDriver
 using ..SchemaConverter
 
-import ..Common.AnyGraph
 import ..SomeGraphsSchema
 
 # The drawing format of the export page, by the format of an image.
@@ -22,7 +21,7 @@ const DRAWING_FORMAT_PER_IMAGE_FORMAT = Dict{String, SomeGraphsSchema.DrawingFor
 )
 
 Base.@nospecializeinfer function Common.graph_to_image(
-    @nospecialize(graph::AnyGraph);
+    @nospecialize(graph::Graph);
     format::AbstractString,
 )::Vector{UInt8}
     drawing_format = get(DRAWING_FORMAT_PER_IMAGE_FORMAT, format, nothing)
@@ -41,7 +40,7 @@ end
 
 # The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and
 # its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
-Base.@nospecializeinfer function page_message(@nospecialize(graph::AnyGraph))::String
+Base.@nospecializeinfer function page_message(@nospecialize(graph::Graph))::String
     message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
     return page_message(message, buffers)
 end

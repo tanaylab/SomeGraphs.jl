@@ -38,9 +38,9 @@ Some views are of one entry of a vector of structs: a series of bars, a line, a 
 # The same arrays for the same data
 
 A put stores the arrays it is given as they are. So two graph objects built from the same arrays share them.
-[`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) compares the data of two graph objects by identity
-(`===`), not by value. So a get should return the same array object for the same data, and a new one only when the data
-changed. Then building a graph object again after a change of looks only gives one which shares the old one's arrays.
+[`reuse_placement!`](@ref) compares the data of two graph objects by identity (`===`), not by value. So a get should
+return the same array object for the same data, and a new one only when the data changed. Then building a graph
+object again after a change of looks only gives one which shares the old one's arrays.
 
 A graph object doesn't own its arrays. Changing an array in place isn't noticed, so write a new array instead.
 
@@ -49,6 +49,8 @@ array of the titled hovers.
 """
 module Sources
 
+export AbstractFields
+export AbstractConfigurationFields
 export AnyContainer
 export AnyLeaf
 export AnySink
@@ -58,6 +60,7 @@ export ConfigurationSink
 export DataContainer
 export DataLeaf
 export DataSink
+export HeatmapSide
 export MatrixDataLeaf
 export MatrixDataSinks
 export Sinks
@@ -68,7 +71,62 @@ export vector_sink_error
 export visit_configuration_sinks
 export visit_data_sinks
 export visit_graph_parts
+export AxisConfigurationFields
+export AxisVectorFields
+export ColorsConfigurationFields
+export ColorsVectorFields
+export MatrixConfigurationFields
+export MatrixDataFields
+export MatrixFields
+export PartFields
+export SizesConfigurationFields
+export SizesVectorFields
+export VectorDataFields
+export VectorFields
+export add_annotation!
+export add_columns_annotation!
+export add_distribution!
 export add_hovers!
+export add_line!
+export add_rows_annotation!
+export add_series!
+export annotations_colors_vector_fields
+export bars_entities
+export borders_colors_vector_fields
+export borders_sizes_vector_fields
+export columns_arrangement
+export columns_entities
+export columns_side
+export distribution_entities
+export edges_entities
+export points_entities
+export rows_arrangement
+export rows_entities
+export rows_side
+export side_configuration
+export side_data
+export side_placement
+export colors_vector_fields
+export columns_annotations_colors_vector_fields
+export columns_groups_vector_data_fields
+export columns_order_by_vector_data_fields
+export columns_subgroups_vector_data_fields
+export distribution_axis_vector_fields
+export distribution_part_fields
+export edges_colors_vector_fields
+export edges_sizes_vector_fields
+export entries_matrix_fields
+export line_part_fields
+export points_colors_vector_fields
+export points_sizes_vector_fields
+export rows_annotations_colors_vector_fields
+export rows_groups_vector_data_fields
+export rows_order_by_vector_data_fields
+export rows_subgroups_vector_data_fields
+export series_part_fields
+export values_axis_vector_fields
+export x_axis_vector_fields
+export y_axis_vector_fields
 export fill_annotations!
 export fill_arrangement!
 export fill_configuration!
@@ -85,7 +143,12 @@ export put_vector_names_data!
 export put_vector_order_data!
 export put_vector_tree_data!
 
-using ..SomeGraphsSchema
+using ..Bars
+using ..Common
+using ..Distributions
+using ..Heatmaps
+using ..Scatters
+using ..Validations
 
 import Clustering.Hclust
 import TanayLabUtilities
@@ -93,7 +156,6 @@ import ..Common.hover_line_entries
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
 import ..Common.visit_graph_parts
-import ..Heatmaps.reset_placement!
 import ..Validations.Maybe
 
 """
@@ -118,7 +180,7 @@ function add_hovers!(
     hovers::AbstractVector{<:AbstractString};
     title::Maybe{AbstractString} = nothing,
 )::Nothing
-    add_hover_line!(entities, VectorHoverTexts(titled_hovers(hovers, title)))
+    add_hover_line!(entities, titled_hovers(hovers, title))
     return nothing
 end
 
@@ -127,7 +189,7 @@ function add_hovers!(
     hovers::AbstractMatrix{<:AbstractString};
     title::Maybe{AbstractString} = nothing,
 )::Nothing
-    add_hover_line!(entities, MatrixHoverTexts(titled_hovers(hovers, title)))
+    add_hover_line!(entities, titled_hovers(hovers, title))
     return nothing
 end
 
@@ -181,22 +243,53 @@ function is_same_size(first::AbstractArray, second::AbstractArray)::Bool
     return size(first) == size(second)
 end
 
-# The entries of a hover line.
-function hover_line_entries(line::Union{VectorHoverTexts, MatrixHoverTexts})::AbstractArray
-    return line.texts
+"""
+    struct VectorDataFields
+        values::VectorValuesData
+        entities::VectorEntitiesData
+    end
+
+The data half of a view (see [`VectorFields`](@ref)): the [`VectorValuesData`](@ref) of one role of a graph
+(the X coordinates of its points, their colors, ...) and the [`VectorEntitiesData`](@ref) of the entities these values
+belong to. Both are the graph's own objects, so writing into them changes the graph. Several roles of the same entities
+(say, the X, Y, colors and sizes of points) share one `entities`, so hovers added through any of them are seen by all.
+
+A source which only writes values, a title and hovers takes a `VectorDataFields`. The data half of every
+[`VectorFields`](@ref) is one, and so is a view of a role that has no configuration to speak of (the names of the bars,
+the groups of the rows of a heatmap), so such a source applies to all of them alike.
+"""
+struct VectorDataFields
+    values::VectorValuesData
+    entities::VectorEntitiesData
 end
 
-function hover_line_entries(line::Union{VectorHoverValues, MatrixHoverValues})::AbstractArray
-    return line.values
-end
-
-Base.@nospecializeinfer function visit_graph_parts(
-    visitor::Function,
-    @nospecialize(part::Union{VectorDataFields, AxisConfigurationFields, VectorFields, MatrixFields}),
-    visited::Base.IdSet,
-)::Nothing
+function visit_graph_parts(visitor::Function, part::VectorDataFields, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
+end
+
+"""
+    struct MatrixDataFields
+        values::MatrixValuesData
+        entities::MatrixEntitiesData
+        rows_entities::VectorEntitiesData
+        columns_entities::VectorEntitiesData
+    end
+
+The data half of a [`MatrixFields`](@ref) view: the [`MatrixValuesData`](@ref) of the entries of a graph (a
+heatmap), the [`MatrixEntitiesData`](@ref) of its cells, and the [`VectorEntitiesData`](@ref) of each of its two axes.
+All are the graph's own objects, so writing into them changes the graph.
+
+A matrix source knows the two axes its data is indexed by, so it can fill what belongs to them: the names of the rows
+and of the columns, shown as their tick labels, and a hover per row and per column on top of the hover of each cell.
+The axis entities are the same ones the row and column views hand out (`rows_annotations_colors_vector_fields`, ...),
+so whatever is written through either path is seen by both.
+"""
+struct MatrixDataFields
+    values::MatrixValuesData
+    entities::MatrixEntitiesData
+    rows_entities::VectorEntitiesData
+    columns_entities::VectorEntitiesData
 end
 
 # A matrix is walked into its entries only (see `visit_data_sinks`).
@@ -209,9 +302,68 @@ function visit_graph_parts(visitor::Function, part::MatrixDataFields, visited::B
     return nothing
 end
 
+"""
+Abstract interface for the configuration half of `AbstractFields`. Every concrete type says how the values are mapped
+to the range they are shown in, and most have additional fields as appropriate for the specific configuration. A role
+drawn along an axis has an `axis::AxisConfiguration`; a role shown as colors or sizes is not drawn along an axis, so it
+has a `scale::ScaleConfiguration` (and the colors or sizes configuration it is the scale of).
+"""
+abstract type AbstractConfigurationFields end
+
 # A function is compiled once for all the kinds of configuration halves. Only no-op methods take one directly.
 function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AbstractConfigurationFields})::Bool
     return true
+end
+
+"""
+    struct AxisConfigurationFields <: AbstractConfigurationFields
+        axis::AxisConfiguration
+    end
+
+The configuration half of an `AxisVectorFields` view (see [`VectorFields`](@ref)): the
+[`AxisConfiguration`](@ref) the values are shown along.
+"""
+struct AxisConfigurationFields <: AbstractConfigurationFields
+    axis::AxisConfiguration
+end
+
+function visit_graph_parts(visitor::Function, part::AxisConfigurationFields, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+"""
+    struct ColorsConfigurationFields <: AbstractConfigurationFields
+        scale::ScaleConfiguration
+        colors::ColorsConfiguration
+    end
+
+The configuration half of a `ColorsVectorFields` view (see [`VectorFields`](@ref)): the
+[`ColorsConfiguration`](@ref) the values are colored by, and its `scale`. Colors are not drawn along an axis, so there
+are no ticks here; the title of the values takes precedence over the `title` of the colors configuration.
+"""
+struct ColorsConfigurationFields <: AbstractConfigurationFields
+    scale::ScaleConfiguration
+    colors::ColorsConfiguration
+end
+
+function ColorsConfigurationFields(colors::ColorsConfiguration)::ColorsConfigurationFields
+    return ColorsConfigurationFields(colors.scale, colors)
+end
+
+"""
+    struct SizesConfigurationFields <: AbstractConfigurationFields
+        scale::ScaleConfiguration
+        sizes::SizesConfiguration
+    end
+
+The configuration half of a `SizesVectorFields` view (see [`VectorFields`](@ref)): the
+[`SizesConfiguration`](@ref) the values are sized by, and its `scale`. Sizes are not drawn along an axis, so there are
+no ticks here; the title of the values takes precedence over the `title` of the sizes configuration.
+"""
+struct SizesConfigurationFields <: AbstractConfigurationFields
+    scale::ScaleConfiguration
+    sizes::SizesConfiguration
 end
 
 # The `scale` is the one in the `sizes`, so the `sizes` are all that is visited.
@@ -221,6 +373,24 @@ function visit_graph_parts(visitor::Function, part::SizesConfigurationFields, vi
         visit_graph_parts(visitor, part.sizes, visited)
     end
     return nothing
+end
+
+function SizesConfigurationFields(sizes::SizesConfiguration)::SizesConfigurationFields
+    return SizesConfigurationFields(sizes.scale, sizes)
+end
+
+"""
+    struct MatrixConfigurationFields <: AbstractConfigurationFields
+        scale::ScaleConfiguration
+        colors::ColorsConfiguration
+    end
+
+The configuration half of a [`MatrixFields`](@ref) view: the [`ColorsConfiguration`](@ref) the entries are
+colored by, and its `scale`.
+"""
+struct MatrixConfigurationFields <: AbstractConfigurationFields
+    scale::ScaleConfiguration
+    colors::ColorsConfiguration
 end
 
 # The `scale` is the one in the `colors`, so the `colors` are all that is visited.
@@ -237,10 +407,497 @@ Base.@nospecializeinfer function visit_graph_parts(
     return nothing
 end
 
-# As a sink, a side reaches the entities and the arrangement of the side. It doesn't reach the annotations. Each
-# annotation is a role of its own, reached through its own view (e.g. `rows_annotations_colors_vector_fields`), so a
-# source given the side doesn't write into all of them. The side holds the whole graph, so only its entities and
-# arrangement are visited, not its fields.
+function MatrixConfigurationFields(colors::ColorsConfiguration)::MatrixConfigurationFields
+    return MatrixConfigurationFields(colors.scale, colors)
+end
+
+"""
+The fields of a view: its `data` half and its `configuration` half. The concrete types of each depend on the role in the
+graph. A put writes them the same way, whatever role they play in the graph.
+"""
+abstract type AbstractFields end
+
+"""
+    struct VectorFields{Configuration} <: AbstractFields
+        data::VectorDataFields
+        configuration::Configuration
+    end
+
+    AxisVectorFields = VectorFields{AxisConfigurationFields}
+    ColorsVectorFields = VectorFields{ColorsConfigurationFields}
+    SizesVectorFields = VectorFields{SizesConfigurationFields}
+
+A view of one role of a graph whose entities are a vector: the `data` (a [`VectorDataFields`](@ref)) and the
+`configuration` (an [`AxisConfigurationFields`](@ref), [`ColorsConfigurationFields`](@ref) or
+[`SizesConfigurationFields`](@ref)). A function writing into such a view fills the role from some source of data, and
+works the same on the X coordinates of points, the values of bars, the colors of either, and so on. The views are
+`AxisVectorFields` for values shown along an axis, `ColorsVectorFields` for values shown as colors (see
+[`ColorsConfigurationFields`](@ref)) and `SizesVectorFields` for values shown as sizes (see
+[`SizesConfigurationFields`](@ref)). They are obtained from a graph by the accessor functions (`x_axis_vector_fields`,
+`colors_vector_fields`, ...), whose names follow the path of the values in the data of the graph.
+"""
+struct VectorFields{Configuration} <: AbstractFields
+    data::VectorDataFields
+    configuration::Configuration
+end
+
+function visit_graph_parts(visitor::Function, part::VectorFields, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+"""
+A [`VectorFields`](@ref) of values shown along an axis.
+"""
+const AxisVectorFields = VectorFields{AxisConfigurationFields}
+
+"""
+A [`VectorFields`](@ref) of values shown as colors.
+"""
+const ColorsVectorFields = VectorFields{ColorsConfigurationFields}
+
+"""
+A [`VectorFields`](@ref) of values shown as sizes.
+"""
+const SizesVectorFields = VectorFields{SizesConfigurationFields}
+
+function VectorFields(values::VectorValuesData, entities::VectorEntitiesData, configuration::Any)::VectorFields
+    return VectorFields(VectorDataFields(values, entities), configuration)
+end
+
+# The name of the field of a part which holds its `VectorEntitiesData` (`:bars` for a series of bars, `:points` for a
+# line or a distribution). This is what lets a `PartFields` offer them all as `entities`. Each kind of part implements
+# it in its own module.
+function entities_field end
+
+"""
+    struct PartFields{GraphType, PartType <: AbstractPartData}
+        graph::GraphType
+        index::Int
+        data::PartType
+    end
+
+The view of one part of a graph built from several such parts (a series of bars, a line, a distribution).
+This allows a put to set the part regardless of the role it plays in the graph. Since parts may have multiple
+instances, they are identified by their `index` in the `graph`. Parts are different from simple vector data in that they
+have scalar properties (e.g., name, hover) and may contain multiple vector data (e.g., both x and y coordinates for a
+line part). The part `data` acts as a view that allows accessing the relevant fields depending on the `PartType`.
+
+A part is not a sink, since it may play several roles (a line has an `x` and a `y`). A put is given one of its
+roles (e.g. `part.x`) or its `entities` instead.
+"""
+struct PartFields{GraphType, PartType <: AbstractPartData}
+    graph::GraphType
+    index::Int
+    data::PartType
+end
+
+# The roles a part plays in a graph. A part has either one `values` role (a series of bars, a distribution) or an `x`
+# and a `y` role (a line), never both.
+const PART_ROLES = (:x, :y, :values)
+
+# Build the view of one role of a part. Each kind of part implements this for the roles it has, since only
+# it knows which axis of the graph its values are shown along. Asking a part for a role it does not have lands here.
+function part_role_fields(part::PartFields, ::Val{role})::VectorFields where {role}
+    return throw(ArgumentError("no $(role) role for $(typeof(getfield(part, :data)))"))
+end
+
+function Base.getproperty(part::PartFields, name::Symbol)
+    if name in (:graph, :data, :index)
+        return getfield(part, name)
+    elseif name in PART_ROLES
+        return part_role_fields(part, Val(name))
+    end
+    data = getfield(part, :data)
+    return getproperty(data, name === :entities ? entities_field(data) : name)
+end
+
+function Base.setproperty!(part::PartFields, name::Symbol, value::Any)::Any
+    if name in (:graph, :data, :index)
+        throw(ArgumentError("can't set $(name) of a PartFields"))
+    elseif name in PART_ROLES
+        throw(ArgumentError("can't set the $(name) role of a PartFields\nset its .data.$(name) instead"))
+    end
+    data = getfield(part, :data)
+    return setproperty!(data, name === :entities ? entities_field(data) : name, value)
+end
+
+function Base.propertynames(part::PartFields, private::Bool = false)::Tuple
+    data = getfield(part, :data)
+    names = Tuple(name === entities_field(data) ? :entities : name for name in propertynames(data, private))
+    return (:graph, :data, :index, names...)
+end
+
+"""
+    struct MatrixFields <: AbstractFields
+        data::MatrixDataFields
+        configuration::MatrixConfigurationFields
+    end
+
+The view of the entries of a graph whose entities are arranged in rows and columns (the entries of a
+heatmap), shown as colors.
+"""
+struct MatrixFields <: AbstractFields
+    data::MatrixDataFields
+    configuration::MatrixConfigurationFields
+end
+
+function visit_graph_parts(visitor::Function, part::MatrixFields, visited::Base.IdSet)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
+end
+
+function MatrixFields(
+    values::MatrixValuesData,
+    entities::MatrixEntitiesData,
+    rows_entities::VectorEntitiesData,
+    columns_entities::VectorEntitiesData,
+    colors::ColorsConfiguration,
+)::MatrixFields
+    return MatrixFields(
+        MatrixDataFields(values, entities, rows_entities, columns_entities),
+        MatrixConfigurationFields(colors),
+    )
+end
+
+"""
+    x_axis_vector_fields(graph)::AxisVectorFields
+
+The view of the X coordinates of a graph (of its points). For one line of a multi-line graph, use the `x`
+of its [`PartFields`](@ref).
+"""
+function x_axis_vector_fields end
+
+"""
+    y_axis_vector_fields(graph)::AxisVectorFields
+
+The view of the Y coordinates of a graph (of its points). For one line of a multi-line graph, use the `y`
+of its [`PartFields`](@ref).
+"""
+function y_axis_vector_fields end
+
+"""
+    points_colors_vector_fields(graph)::ColorsVectorFields
+
+The view of the colors of the points of a graph.
+"""
+function points_colors_vector_fields end
+
+"""
+    points_sizes_vector_fields(graph)::SizesVectorFields
+
+The view of the sizes of the points of a graph.
+"""
+function points_sizes_vector_fields end
+
+"""
+    borders_colors_vector_fields(graph)::ColorsVectorFields
+
+The view of the colors of the borders of the points of a graph. The borders share the entities of the
+points.
+"""
+function borders_colors_vector_fields end
+
+"""
+    borders_sizes_vector_fields(graph)::SizesVectorFields
+
+The view of the sizes of the borders of the points of a graph. The borders share the entities of the points.
+"""
+function borders_sizes_vector_fields end
+
+"""
+    edges_colors_vector_fields(graph)::ColorsVectorFields
+
+The view of the colors of the edges of a graph.
+"""
+function edges_colors_vector_fields end
+
+"""
+    edges_sizes_vector_fields(graph)::SizesVectorFields
+
+The view of the sizes (widths) of the edges of a graph.
+"""
+function edges_sizes_vector_fields end
+
+"""
+    values_axis_vector_fields(graph)::AxisVectorFields
+
+The view of the values of a graph (of its bars).
+"""
+function values_axis_vector_fields end
+
+"""
+    colors_vector_fields(graph)::ColorsVectorFields
+
+The view of the colors of a graph (of its bars).
+"""
+function colors_vector_fields end
+
+"""
+    annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
+
+The view of one annotation of a graph, given the `index` of the annotation. The annotation shares the
+entities of the axis it annotates (the bars).
+"""
+function annotations_colors_vector_fields end
+
+"""
+    distribution_axis_vector_fields(graph)::AxisVectorFields
+
+The view of the values of the distribution of a graph.
+"""
+function distribution_axis_vector_fields end
+
+"""
+    distribution_part_fields(graph; index::Integer)::PartFields
+
+The view of one distribution of a graph, given the `index` of the distribution (see [`PartFields`](@ref)).
+"""
+function distribution_part_fields end
+
+"""
+    line_part_fields(graph; index::Integer)::PartFields
+
+The view of one line of a graph, given the `index` of the line (see [`PartFields`](@ref)).
+"""
+function line_part_fields end
+
+"""
+    series_part_fields(graph; index::Integer)::PartFields
+
+The view of one series of bars of a graph, given the `index` of the series (see [`PartFields`](@ref)).
+"""
+function series_part_fields end
+
+"""
+    entries_matrix_fields(graph)::MatrixFields
+
+The view of the entries of a graph (of a heatmap).
+"""
+function entries_matrix_fields end
+
+"""
+    points_entities(graph)::VectorEntitiesData
+
+The entities of the points of a graph, shared by all their roles. Use this to add a hover line, or to hide points with
+a mask, without filling any role. For one line of a multi-line graph, use the `entities` of its [`PartFields`](@ref).
+"""
+function points_entities end
+
+"""
+    edges_entities(graph)::VectorEntitiesData
+
+The entities of the edges of a graph, shared by all their roles.
+"""
+function edges_entities end
+
+"""
+    bars_entities(graph)::VectorEntitiesData
+
+The entities of the bars of a graph, shared by all their roles. In a multiple series graph these are the bars shared by
+all the series; for the bars of one series, use the `entities` of its [`PartFields`](@ref).
+"""
+function bars_entities end
+
+"""
+    distribution_entities(graph)::VectorEntitiesData
+
+The entities of the points of the distribution of a graph. For one distribution of a multiple distributions graph, use
+the `entities` of its [`PartFields`](@ref).
+"""
+function distribution_entities end
+
+"""
+    rows_entities(graph)::VectorEntitiesData
+
+The entities of the rows of a graph (of a heatmap), shared by all their roles.
+"""
+function rows_entities end
+
+"""
+    columns_entities(graph)::VectorEntitiesData
+
+The entities of the columns of a graph (of a heatmap), shared by all their roles.
+"""
+function columns_entities end
+
+"""
+    rows_arrangement(graph)::ArrangementData
+
+The arrangement of the rows of a graph (of a heatmap): the tree, groups and matrix they are arranged by.
+"""
+function rows_arrangement end
+
+"""
+    columns_arrangement(graph)::ArrangementData
+
+The arrangement of the columns of a graph (of a heatmap): the tree, groups and matrix they are arranged by.
+"""
+function columns_arrangement end
+
+"""
+    rows_side(graph)::HeatmapSide
+
+The rows side of a graph (of a heatmap): its data, configuration and placement (see [`HeatmapSide`](@ref)).
+"""
+function rows_side end
+
+"""
+    columns_side(graph)::HeatmapSide
+
+The columns side of a graph (of a heatmap): its data, configuration and placement (see [`HeatmapSide`](@ref)).
+"""
+function columns_side end
+
+"""
+    side_data(side::HeatmapSide)::HeatmapSideData
+
+The data of a `side` of a heatmap: the entities, the arrangement and the annotations of its entries.
+"""
+function side_data end
+
+"""
+    side_configuration(side::HeatmapSide)::HeatmapSideConfiguration
+
+The configuration of a `side` of a heatmap.
+"""
+function side_configuration end
+
+"""
+    side_placement(side::HeatmapSide)::SidePlacement
+
+The computed placement of a `side` of a heatmap: the final order of its entries, and the tree they were placed by, if
+one was needed. Computing it once (see `graph_placement`) serves both sides.
+"""
+function side_placement end
+
+"""
+    rows_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
+
+The view of one annotation of the rows of a graph, given the `index` of the annotation. The annotation
+shares the entities of the rows.
+"""
+function rows_annotations_colors_vector_fields end
+
+"""
+    columns_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
+
+The view of one annotation of the columns of a graph, given the `index` of the annotation. The annotation
+shares the entities of the columns.
+"""
+function columns_annotations_colors_vector_fields end
+
+"""
+    rows_groups_vector_data_fields(graph)::VectorDataFields
+
+The view of the groups of the rows of a graph. The groups have no title.
+"""
+function rows_groups_vector_data_fields end
+
+"""
+    rows_subgroups_vector_data_fields(graph)::VectorDataFields
+
+The view of the subgroups of the rows of a graph. The subgroups have no title.
+"""
+function rows_subgroups_vector_data_fields end
+
+"""
+    rows_order_by_vector_data_fields(graph)::VectorDataFields
+
+The view of the values to order the rows of a graph by. The values have no title.
+"""
+function rows_order_by_vector_data_fields end
+
+"""
+    columns_groups_vector_data_fields(graph)::VectorDataFields
+
+The view of the groups of the columns of a graph. The groups have no title.
+"""
+function columns_groups_vector_data_fields end
+
+"""
+    columns_subgroups_vector_data_fields(graph)::VectorDataFields
+
+The view of the subgroups of the columns of a graph. The subgroups have no title.
+"""
+function columns_subgroups_vector_data_fields end
+
+"""
+    columns_order_by_vector_data_fields(graph)::VectorDataFields
+
+The view of the values to order the columns of a graph by. The values have no title.
+"""
+function columns_order_by_vector_data_fields end
+
+"""
+    add_series!(graph, [series::SeriesData = SeriesData()])::PartFields
+
+Append a series to a graph (of series of bars) and return its view (see [`PartFields`](@ref)). Whatever the `series`
+leaves at its defaults can be set later, through the view or directly.
+"""
+function add_series! end
+
+"""
+    add_line!(graph, [line::LineData = LineData()])::PartFields
+
+Append a line to a graph (of lines) and return its view (see [`PartFields`](@ref)). Whatever the `line` leaves at its
+defaults can be set later, through the view or directly.
+"""
+function add_line! end
+
+"""
+    add_distribution!(graph, [distribution::DistributionData = DistributionData()])::PartFields
+
+Append a distribution to a graph (of distributions) and return its view (see [`PartFields`](@ref)). Whatever the
+`distribution` leaves at its defaults can be set later, through the view or directly.
+"""
+function add_distribution! end
+
+"""
+    add_annotation!(graph, [annotation::AnnotationData = AnnotationData()])::Int
+
+Append an annotation to the entities of a graph (the bars) and return its index (for
+`annotations_colors_vector_fields`). Whatever the `annotation` leaves at its defaults can be set later, through the
+view.
+"""
+function add_annotation! end
+
+"""
+    add_rows_annotation!(graph, [annotation::AnnotationData = AnnotationData()])::Int
+
+Append an annotation to the rows of a graph and return its index (for `rows_annotations_colors_vector_fields`). Whatever
+the `annotation` leaves at its defaults can be set later, through the view.
+"""
+function add_rows_annotation! end
+
+"""
+    add_columns_annotation!(graph, [annotation::AnnotationData = AnnotationData()])::Int
+
+Append an annotation to the columns of a graph and return its index (for `columns_annotations_colors_vector_fields`).
+Whatever the `annotation` leaves at its defaults can be set later, through the view.
+"""
+function add_columns_annotation! end
+
+"""
+    struct HeatmapSide
+        graph::HeatmapGraph
+        is_rows::Bool
+    end
+
+One side (the rows or the columns) of a heatmap graph, as returned by [`rows_side`](@ref) and [`columns_side`](@ref).
+It stands for the three things a side has: its data ([`side_data`](@ref)), its configuration
+([`side_configuration`](@ref)) and its computed placement ([`side_placement`](@ref)).
+
+As a sink, it reaches the entities and the arrangement of the side. It doesn't reach the annotations. Each annotation is
+a role of its own, reached through its own view (e.g. [`rows_annotations_colors_vector_fields`](@ref)), so a source
+given the side doesn't write into all of them. As a source, it is what the fills copying one side onto another take.
+"""
+struct HeatmapSide
+    graph::HeatmapGraph
+    is_rows::Bool
+end
+
+# The side holds the whole graph, so only its entities and arrangement are visited, not its fields.
 function visit_graph_parts(visitor::Function, part::HeatmapSide, visited::Base.IdSet)::Nothing
     if !is_graph_part_visited(part, visited)
         visitor(part)
@@ -442,10 +1099,10 @@ Put a `value_per_entry` into the `sinks`: as the values of a role, and as a hove
 `is_hovered` (e.g. values which only arrange the entries, whose numbers mean nothing to the viewer).
 
 The `title` prefixes the hover line, as `title: value`. The `hover_format` (if any) turns each value into its text in
-the hover line (e.g. [`percent_format`](@ref SomeGraphs.Common.percent_format)). It doesn't change the values of the
-role. Without it, a floating point value is shown with 3 significant digits, and any other value as is. Nothing is
-configured here, because how to show a value depends on what it is. The configuration put of each kind of values says
-that. That put should match the `hover_format` (e.g., a percent axis and a percent hover).
+the hover line (e.g. [`percent_format`](@ref)). It doesn't change the values of the role. Without it, a floating point
+value is shown with 3 significant digits, and any other value as is. Nothing is configured here,
+because how to show a value depends on what it is. The configuration put of each kind of values says that. That put
+should match the `hover_format` (e.g., a percent axis and a percent hover).
 """
 Base.@nospecializeinfer function put_vector_data!(
     @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
@@ -454,10 +1111,8 @@ Base.@nospecializeinfer function put_vector_data!(
     hover_format::Maybe{HoverFormat} = nothing,
     is_hovered::Bool = true,
 )::Nothing
-    # Each sink holds the same array, which the schema keeps as it is (see `checked_numbers`).
-    stored_value_per_entry = SomeGraphsSchema.checked_numbers(value_per_entry, "value_per_entry")
     visit_data_sinks(sinks) do sink
-        return put_vector_data!(sink, stored_value_per_entry; title, hover_format, is_hovered)
+        return put_vector_data!(sink, value_per_entry; title, hover_format, is_hovered)
     end
     return nothing
 end
@@ -469,7 +1124,7 @@ function put_vector_data!(
     hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
     is_hovered::Bool = true,  # NOLINT
 )::Nothing
-    values.vector = value_per_entry  # NOJET
+    values.vector = value_per_entry
     return nothing
 end
 
@@ -677,11 +1332,8 @@ Base.@nospecializeinfer function put_matrix_data!(
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{HoverFormat} = nothing,
 )::Nothing
-    # Each sink holds the same matrix, which the schema keeps as it is (see `checked_numbers`).
-    stored_value_per_row_per_column =
-        SomeGraphsSchema.checked_numbers(value_per_row_per_column, "value_per_row_per_column")
     visit_data_sinks(sinks) do sink
-        return put_matrix_data!(sink, stored_value_per_row_per_column; title, hover_format)
+        return put_matrix_data!(sink, value_per_row_per_column; title, hover_format)
     end
     return nothing
 end
@@ -897,8 +1549,8 @@ function fill_entities!(entities::VectorEntitiesData, source::VectorEntitiesData
 end
 
 # A copy of a hover `line`, so the filled graph does not share its texts or values with the source.
-function copy_hover_line(line::VectorHoverTexts)::VectorHoverTexts
-    return VectorHoverTexts(copy(line.texts))
+function copy_hover_line(line::AbstractVector{<:AbstractString})::AbstractVector{<:AbstractString}
+    return copy(line)
 end
 
 function copy_hover_line(line::VectorHoverValues)::VectorHoverValues
@@ -1072,10 +1724,7 @@ Base.@nospecializeinfer function reset_sides_placement!(
 end
 
 # Forget the cached placement of the graph of a heatmap `side`.
-function reset_side_placement!(side::HeatmapSide)::Nothing
-    reset_placement!(side.graph)
-    return nothing
-end
+function reset_side_placement! end
 
 # The `sinks` as a collection: a single sink (or a whole graph) on its own. A collection is asserted rather than typed,
 # because a literal vector of several kinds of sink is a `Vector{Any}`.
@@ -1094,5 +1743,7 @@ function assert_sinks(sinks::Union{Tuple, AbstractVector})::Nothing
     end
     return nothing
 end
+
+include("data_views.jl")
 
 end  # module

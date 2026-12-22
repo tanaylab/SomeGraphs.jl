@@ -196,9 +196,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapGraph">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapGraph">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraph
+<summary id="SomeGraphs.Heatmaps.HeatmapGraph">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapGraph">
+<code>SomeGraphs.Heatmaps.HeatmapGraph
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -206,30 +206,16 @@
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">HeatmapGraph = Graph{HeatmapGraphData, HeatmapGraphConfiguration}
-</code>
-</pre>
 <p>A graph showing a heatmap. See 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphData">
 <code>HeatmapGraphData
 </code>
 </a> and 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphConfiguration">
 <code>HeatmapGraphConfiguration
 </code>
 </a>.
 </p>
-<ul>
-<li>
-<code>data
-</code>: What to display.
-</li>
-<li>
-<code>configuration
-</code>: How to display it.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -258,15 +244,15 @@
 </code>
 </pre>
 <p>Create a 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraph">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraph">
 <code>HeatmapGraph
 </code>
 </a> by initializing only the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphData">
 <code>HeatmapGraphData
 </code>
 </a> fields (with an optional 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphConfiguration">
 <code>HeatmapGraphConfiguration
 </code>
 </a>).
@@ -277,9 +263,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraphData
+<summary id="SomeGraphs.Heatmaps.HeatmapGraphData">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapGraphData">
+<code>SomeGraphs.Heatmaps.HeatmapGraphData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -310,7 +296,7 @@ end
 </code> and 
 <code>columns
 </code> hold the data of each side (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideData">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideData">
 <code>HeatmapSideData
 </code>
 </a>). A cell is shown if both its row and its column are shown; there is no mask of its own. The values of the hidden cells still take part in the range of the colors scale, unless 
@@ -324,11 +310,11 @@ end
 </code> of the entities of each side and the 
 <code>hclust
 </code> of its arrangement (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ArrangementData">
+<a href="common.html#SomeGraphs.Common.ArrangementData">
 <code>ArrangementData
 </code>
 </a>) take part in the layout of the side as described in 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideConfiguration">
 <code>HeatmapSideConfiguration
 </code>
 </a>. The 
@@ -339,37 +325,15 @@ end
 <code>ClusteredTree
 </code>. They can still be specified to denote gaps in the heatmap, even when they do not impact the tree and/or order.
 </p>
-<ul>
-<li>
-<code>figure_title
-</code>: The title of the figure.
-</li>
-<li>
-<code>entries
-</code>: The value of each entry, a row per row and a column per column; their title is the colors legend title.
-</li>
-<li>
-<code>cells
-</code>: The hovers of the entries.
-</li>
-<li>
-<code>rows
-</code>: The data of the rows.
-</li>
-<li>
-<code>columns
-</code>: The data of the columns.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapSideData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapSideData">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapSideData
+<summary id="SomeGraphs.Heatmaps.HeatmapSideData">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapSideData">
+<code>SomeGraphs.Heatmaps.HeatmapSideData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -381,18 +345,20 @@ end
 <code class="language-julia hljs">@kwdef mutable struct HeatmapSideData
     entities::VectorEntitiesData = VectorEntitiesData()
     arrangement::ArrangementData = ArrangementData()
-    annotations::AbstractVector{&lt;:AnnotationData} = AnnotationData[]
-    annotations_order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    annotations::Vector{AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{Vector{Int32}} = nothing
 end
 </code>
 </pre>
 <p>The data of one side (the rows or the columns) of a 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphData">
 <code>HeatmapGraphData
 </code>
 </a>. The 
 <code>entities
-</code> hold the names, hovers, mask and order of the entries; their names are shown as the tick labels, titled by the 
+</code> hold the names, hovers, mask and order of the entries; their names are shown as the tick labels (unless the 
+<code>ticks_source
+</code> of the side configuration says otherwise), titled by the 
 <code>title
 </code> of the side configuration. The 
 <code>arrangement
@@ -405,46 +371,28 @@ end
 </code>.
 </p>
 <p>Hidden entries (see the mask of 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
-</a>) are not drawn, but they are still part of the data: the clustering sees them (unless the side is cut, see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
-<code>HeatmapSideConfiguration
-</code>
-</a>), and the order (a permutation or a tree) always describes all the entries, hidden ones included. This way the order computed for one graph (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
-<code>HeatmapGraphPlacement
+</a>) are not drawn, but they are still part of the data: the clustering sees them (unless the 
+<code>include_hidden
+</code> of the side configuration is 
+<code>false
+</code>), and the order (a permutation or a tree) always describes all the entries, hidden ones included. This way the order computed for one graph (see 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.graph_placement">
+<code>graph_placement
 </code>
 </a>) can be given to another graph of the same data, whether or not the two hide the same entries. At least one entry must be shown.
 </p>
-<ul>
-<li>
-<code>entities
-</code>: The names (shown as the tick labels), hovers, mask and order of the entries.
-</li>
-<li>
-<code>arrangement
-</code>: What else the entries are arranged by.
-</li>
-<li>
-<code>annotations
-</code>: Annotations shown next to the entries.
-</li>
-<li>
-<code>annotations_order
-</code>: The order to show the annotations in.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration
+<summary id="SomeGraphs.Heatmaps.HeatmapGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapGraphConfiguration">
+<code>SomeGraphs.Heatmaps.HeatmapGraphConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -459,17 +407,18 @@ end
     rows::HeatmapSideConfiguration = HeatmapSideConfiguration()
     columns::HeatmapSideConfiguration = HeatmapSideConfiguration()
     origin::HeatmapOrigin = HeatmapBottomLeft
+    final_placement::Maybe{HeatmapGraphPlacement} = nothing
 end
 </code>
 </pre>
 <p>Configure a graph showing a heatmap.
 </p>
-<p>This displays a matrix of values using a rectangle at each position. Due to Plotly&#39;s limitations, you still have to manually tweak the graph size for best results; there&#39;s no way to directly control the width and height of the rectangles.
+<p>This displays a matrix of values using a rectangle at each position. Due to Plotly&#39;s limitations, you still to manually tweak the graph size for best results; there&#39;s no way to directly control the width and height of the rectangles.
 </p>
 <p>The 
 <code>entries
 </code> configure the entries (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.EntriesConfiguration">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.EntriesConfiguration">
 <code>EntriesConfiguration
 </code>
 </a>); the 
@@ -477,42 +426,62 @@ end
 </code> and 
 <code>columns
 </code> configure each side (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideConfiguration">
 <code>HeatmapSideConfiguration
 </code>
 </a>).
 </p>
-<ul>
-<li>
-<code>figure
-</code>: How to size the overall figure.
-</li>
-<li>
-<code>entries
-</code>: How to show the entries.
-</li>
-<li>
-<code>rows
-</code>: How to show the rows.
-</li>
-<li>
-<code>columns
-</code>: How to show the columns.
-</li>
-<li>
-<code>origin
-</code>: Where the first entry of the matrix is shown.
-</li>
-</ul>
+<p>The 
+<code>final_placement
+</code> caches the computed placement of the rows and the columns; access it through the graph&#39;s 
+<code>placement
+</code> (e.g., for generating other graphs in an identical placement). It is computed once, whether the graph&#39;s figure is generated or its placement is asked for first.
+</p>
+<div class="admonition is-info" id="Note-efa495c9b0131bc7">
+<header class="admonition-header">Note
+<a class="admonition-anchor" href="#Note-efa495c9b0131bc7" title="Permalink">
+</a>
+</header>
+<div class="admonition-body">
+<p>Nothing detects that the cache went stale. Call 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.reset_placement!">
+<code>reset_placement!
+</code>
+</a> if anything it was computed from is changed after it was computed - that is, the 
+<code>tree_source
+</code>, 
+<code>order_source
+</code>, 
+<code>linkage
+</code>, 
+<code>metric
+</code>, 
+<code>dendogram_size
+</code> and 
+<code>include_hidden
+</code> of the sides configuration, and the 
+<code>entries.matrix
+</code>, the 
+<code>order
+</code> (and, when not 
+<code>include_hidden
+</code>, the 
+<code>mask
+</code>) of the sides entities and their 
+<code>arrangement
+</code>. The groups are easy to forget: they constrain the clustering, so saving the same graph twice, grouped differently each time, silently reuses the placement of the first grouping unless the cache is reset in between.
+</p>
+</div>
+</div>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.EntriesConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.EntriesConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.EntriesConfiguration
+<summary id="SomeGraphs.Heatmaps.EntriesConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.EntriesConfiguration">
+<code>SomeGraphs.Heatmaps.EntriesConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -521,7 +490,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct EntriesConfiguration
+<code class="language-julia hljs">@kwdef mutable struct EntriesConfiguration &lt;: Validated
     colors::ColorsConfiguration = ColorsConfiguration()
 end
 </code>
@@ -532,21 +501,15 @@ end
 <code>fixed
 </code> color can&#39;t be specified.
 </p>
-<ul>
-<li>
-<code>colors
-</code>: How to color the entries (only continuous palettes are supported).
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration
+<summary id="SomeGraphs.Heatmaps.HeatmapSideConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapSideConfiguration">
+<code>SomeGraphs.Heatmaps.HeatmapSideConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -555,7 +518,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct HeatmapSideConfiguration
+<code class="language-julia hljs">@kwdef mutable struct HeatmapSideConfiguration &lt;: Validated
     title::Maybe{String} = nothing
     title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
     show_ticks::Bool = true
@@ -568,7 +531,7 @@ end
     tree_source::Maybe{TreeSource} = nothing
     order_source::Maybe{OrderSource} = nothing
     linkage::Maybe{HeatmapLinkage} = nothing
-    metric::Maybe{HeatmapMetric} = nothing
+    metric::Maybe{PreMetric} = nothing
     include_hidden::Bool = true
     groups_gap::Int = 5
     subgroups_gap::Int = 0
@@ -591,35 +554,23 @@ end
 <p>A side may have at most 
 <code>max_entries_per_pixel
 </code> shown entries per pixel of its net data area (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
+<a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>
 </a>). A figure too small for this is an error, and a figure whose size isn&#39;t specified grows to fit it.
 </p>
-<p>By default, the entries are labelled by their names from the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideData">
+<p>The entries are labelled by their names from the 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideData">
 <code>HeatmapSideData
 </code>
-</a>, if they have any. A 
-<code>ticks_source
-</code> of 
-<code>GroupsTicks
-</code> or 
-<code>SubgroupsTicks
-</code> labels their groups or their subgroups instead (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.TicksSource">
-<code>TicksSource
-</code>
-</a>). This requires the groups or the subgroups, and 
-<code>show_ticks
-</code>. Set 
+</a>, if they have any. Set 
 <code>show_ticks
 </code> to 
 <code>false
-</code> to leave the side unlabelled, which is what a side holding thousands of entries wants; the names are still the first line of each hover. By default the labels are shown horizontally, and 
+</code> to leave them unlabelled, which is what a side holding thousands of entries wants; the names are still the first line of each hover. By default the labels are shown horizontally, and 
 <code>ticks_angle
 </code> rotates them (relative to the axis, as in 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
+<a href="common.html#SomeGraphs.Common.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a>). The titles of the other side&#39;s annotations line up with these labels, so they follow a set 
@@ -630,20 +581,38 @@ end
 </p>
 <p>If 
 <code>alternate_names
-</code> is set, every other label is on the opposite side of the heatmap. In the shown order, the 1st, 3rd, ... are on the usual side (left of the rows, below the columns), and the 2nd, 4th, ... on the opposite side (right of the rows, above the columns), outside the dendogram. Each label stays next to its entry, so labels have twice the room of an entry. The labels of the groups or the subgroups alternate the same way. This requires 
+</code> is set, every other label is on the opposite side of the heatmap. In the shown order, the 1st, 3rd, ... are on the usual side (left of the rows, below the columns), and the 2nd, 4th, ... on the opposite side (right of the rows, above the columns), outside the dendogram. Each label stays next to its entry, so labels have twice the room of an entry. This requires 
+<code>show_ticks
+</code>.
+</p>
+<p>The 
+<code>ticks_source
+</code> may label the groups or the subgroups of the entries instead of their names (see 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.TicksSource">
+<code>TicksSource
+</code>
+</a>). The names are still the first line of each hover. The 
+<code>show_ticks
+</code>, 
+<code>ticks_angle
+</code>, 
+<code>ticks_font
+</code> and 
+<code>alternate_names
+</code> apply to these labels too. Labelling the groups or the subgroups requires 
 <code>show_ticks
 </code>.
 </p>
 <p>The layout of the side is an order, and optionally a tree for the dendogram. The 
 <code>tree_source
 </code> says where the tree comes from (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.TreeSource">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.TreeSource">
 <code>TreeSource
 </code>
 </a>) and the 
 <code>order_source
 </code> says where the order comes from (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.OrderSource">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.OrderSource">
 <code>OrderSource
 </code>
 </a>). A tree is needed when any field depends on one: the dendogram is shown, a 
@@ -676,7 +645,7 @@ end
 <code>order
 </code>
 </th>
-<th style="text-align: left">final tree
+<th style="text-align: left">final tree, when needed
 </th>
 <th style="text-align: left">final order
 </th>
@@ -706,9 +675,9 @@ end
 </td>
 <td style="text-align: left">forbidden
 </td>
-<td style="text-align: left">given
+<td style="text-align: left">INVALID: Clustering.jl has no public way to reorder the branches of an existing tree
 </td>
-<td style="text-align: left">leaves, reordered
+<td style="text-align: left">
 </td>
 </tr>
 <tr>
@@ -752,9 +721,9 @@ end
 </td>
 <td style="text-align: left">forbidden
 </td>
-<td style="text-align: left">the other side&#39;s
+<td style="text-align: left">INVALID, as for Given
 </td>
-<td style="text-align: left">leaves, reordered
+<td style="text-align: left">
 </td>
 </tr>
 <tr>
@@ -861,16 +830,24 @@ end
 </code> of the entities, or the order given by the 
 <code>order_by
 </code> values of the arrangement (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ArrangementData">
+<a href="common.html#SomeGraphs.Common.ArrangementData">
 <code>ArrangementData
 </code>
 </a>). The invalid remainder is 
 <code>GivenTreeOrder
-</code> without a given or same tree, and 
+</code> without a given or same tree, 
 <code>OrderTree
 </code> with 
 <code>GivenTreeOrder
-</code> or a tree-reorder, which is circular.
+</code> or a tree-reorder, which is circular, and a tree-reorder of a given or same tree, which is not implemented.
+</p>
+<p>A 
+<code>SameTree
+</code> copying the tree of a side which slants the entries on its own is also circular, if that side has an 
+<code>OrderTree
+</code>, or if this side has 
+<code>GivenTreeOrder
+</code>.
 </p>
 <p>
 <code>SameOrder
@@ -881,18 +858,6 @@ end
 </code> it builds this side&#39;s tree around the other&#39;s order; with 
 <code>ClusteredTree
 </code> it clusters toward it.
-</p>
-<p>A 
-<code>SameTree
-</code> is the other side&#39;s final tree, after the other side reordered its branches. This side then reorders the branches by its own order source. A slant of the entries of the other side alone follows this side&#39;s final order. Then a 
-<code>SameTree
-</code> with any order source other than 
-<code>SameOrder
-</code> is circular if the other side builds an 
-<code>OrderTree
-</code> around that slant, or if this side&#39;s order source is 
-<code>GivenTreeOrder
-</code>. Otherwise it copies the other side&#39;s tree as it was built (given or clustered).
 </p>
 <p>Both sources default to 
 <code>nothing
@@ -1039,48 +1004,24 @@ end
 </code>) and the 
 <code>metric
 </code> (by default, 
-<code>EuclideanMetric
-</code>). A 
-<code>BandedAntiRobinsonTreeReorder
-</code> or a 
-<code>GruvaeusWainerTreeReorder
-</code> of a 
+<code>Euclidean
+</code>). Neither applies to a 
 <code>GivenTree
 </code> or a 
 <code>SameTree
-</code> also uses the 
-<code>metric
-</code> (and the 
-<code>arrange_by
-</code> of the arrangement, if given) for the distances between the leaves. Otherwise neither applies to a 
-<code>GivenTree
-</code> or a 
-<code>SameTree
-</code>, so specifying them for one is an error. Any linkage works with any metric. Ward&#39;s linkage keeps its tree consistent for any distances, although only Euclidean distances give it its meaning of the least increase of the variance.
+</code>, so specifying them for one is an error.
 </p>
-<p>By default (
-<code>include_hidden
-</code> is 
-<code>true
-</code>), hiding entries is purely visual: the placement sees all the entries of the side, so hiding some does not move the rest. Set 
+<p>By default, a computed clustering sees all the entries of the side, hidden ones included, so hiding some entries does not move the rest. Set 
 <code>include_hidden
 </code> to 
 <code>false
-</code> to leave the hidden entries out of every computation of the placement: out of this side&#39;s clustering or slant, and out of the data of the other side (whose features they are). Either way the resulting order and tree (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
-<code>HeatmapGraphPlacement
+</code> to cluster the shown entries only. Either way the resulting order and tree (see 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.graph_placement">
+<code>graph_placement
 </code>
-</a>) describe all the entries. When the hidden entries were left out of a computed order, they come last, in their own order, each joined to the root of the tree at the height of the root. A given order (without a tree) isn&#39;t moved by hiding. A tree given in the 
-<code>hclust
-</code> of the arrangement always keeps all the entries of its side. If its side doesn&#39;t copy the other side, the given tree is used as is, and its side&#39;s hidden entries stay in the other side&#39;s data. A side which copies the other side (by 
-<code>SameOrder
-</code> or 
-<code>SameTree
-</code>) uses the mask and the 
-<code>include_hidden
-</code> of the other side, so it can&#39;t specify its own 
-<code>include_hidden
-</code>. Its given tree, if any, is then ordered toward the other side&#39;s final order of all the entries.
+</a>) describe all the entries; when the hidden ones were left out of the clustering, they come last, joined to the root of the tree. This has no effect on an 
+<code>Hclust
+</code> given in the data, which is used as is. It also doesn&#39;t move a given order or the entry order of a side without a tree, which are used as is.
 </p>
 <p>The placement of a side (its order, and its tree if it has one) is computed from these, and from nothing else:
 </p>
@@ -1092,15 +1033,15 @@ end
 </th>
 </tr>
 <tr>
-<td style="text-align: left">its sources, as resolved
+<td style="text-align: left">its 
+<code>tree_source
+</code>, 
+<code>order_source
+</code> and 
+<code>dendogram_size
+</code>
 </td>
-<td style="text-align: left">always (see above)
-</td>
-</tr>
-<tr>
-<td style="text-align: left">its number of entries
-</td>
-<td style="text-align: left">always
+<td style="text-align: left">always, since they decide its sources (see the tables above)
 </td>
 </tr>
 <tr>
@@ -1128,6 +1069,8 @@ end
 <tr>
 <td style="text-align: left">its 
 <code>linkage
+</code> and 
+<code>metric
 </code>
 </td>
 <td style="text-align: left">when it builds a tree (
@@ -1135,14 +1078,6 @@ end
 </code> or 
 <code>OrderTree
 </code>)
-</td>
-</tr>
-<tr>
-<td style="text-align: left">its 
-<code>metric
-</code>
-</td>
-<td style="text-align: left">when it builds a tree, or reorders it by distances
 </td>
 </tr>
 <tr>
@@ -1156,151 +1091,129 @@ end
 <tr>
 <td style="text-align: left">its 
 <code>arrange_by
-</code>, else the 
-<code>entries
+</code>, or else the 
+<code>matrix
 </code>
 </td>
-<td style="text-align: left">when it builds a tree, reorders it by distances, or is slanted
+<td style="text-align: left">when it builds a tree, or slants the entries
 </td>
 </tr>
 <tr>
-<td style="text-align: left">its cut, and its 
+<td style="text-align: left">its 
 <code>mask
-</code> if it is cut
+</code> and 
+<code>include_hidden
+</code>
 </td>
-<td style="text-align: left">when it doesn&#39;t copy the other side
+<td style="text-align: left">when it has a 
+<code>mask
+</code> and no 
+<code>hclust
+</code>, and doesn&#39;t copy the other side
 </td>
 </tr>
 <tr>
-<td style="text-align: left">the other side&#39;s cut
+<td style="text-align: left">the other side&#39;s 
+<code>mask
+</code>, 
+<code>include_hidden
+</code> and 
+<code>hclust
+</code>
 </td>
 <td style="text-align: left">when it reads the 
-<code>entries
-</code>
+<code>matrix
+</code>, and the other side has a 
+<code>mask
+</code> and doesn&#39;t copy this side
 </td>
 </tr>
 <tr>
-<td style="text-align: left">the other side&#39;s cut
-</td>
-<td style="text-align: left">when it copies the other side
-</td>
-</tr>
-<tr>
-<td style="text-align: left">whether the other has an 
+<td style="text-align: left">the other side&#39;s 
 <code>arrange_by
+</code>, or else the 
+<code>matrix
 </code>
 </td>
-<td style="text-align: left">when both sides are slanted, and it has no 
-<code>arrange_by
-</code>
+<td style="text-align: left">when both sides slant the entries together
 </td>
 </tr>
 <tr>
-<td style="text-align: left">the other side&#39;s final order and tree
+<td style="text-align: left">the other side&#39;s final order, and final tree if any
 </td>
-<td style="text-align: left">when it copies them, or follows the other side
+<td style="text-align: left">when it copies them (
+<code>SameOrder
+</code>, 
+<code>SameTree
+</code>), or slants against the other&#39;s final order
 </td>
 </tr>
 <tr>
-<td style="text-align: left">the other side&#39;s tree as built
+<td style="text-align: left">the other side&#39;s tree as built, before its order
 </td>
 <td style="text-align: left">when it copies it (
 <code>SameTree
-</code>), and the other side follows this side
+</code>), and the other side slants against this side&#39;s final order
 </td>
 </tr>
 <tr>
 <td style="text-align: left">the other side&#39;s sources
 </td>
-<td style="text-align: left">when they tie the sides (by 
+<td style="text-align: left">when they decide how the sides are tied: by a 
 <code>SameOrder
-</code>, 
+</code> or a 
 <code>SameTree
-</code> or slanting)
+</code>, or by slanting
 </td>
 </tr>
 </table>
-<p>In this table, the sources of a side are those resolved from its 
-<code>tree_source
-</code>, its 
-<code>order_source
-</code> and what is given (see above). Its 
-<code>dendogram_size
-</code> only decides them, so it isn&#39;t read otherwise. The 
-<code>order
-</code> and the 
-<code>mask
-</code> belong to the entities of a side. Its 
-<code>hclust
-</code>, groups, subgroups, 
-<code>order_by
-</code> values and 
-<code>arrange_by
-</code> belong to its arrangement (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ArrangementData">
+<p>The 
+<code>matrix
+</code> is read as its colors show it (see 
+<a href="common.html#SomeGraphs.Common.ArrangementData">
 <code>ArrangementData
 </code>
-</a>). The 
-<code>entries
-</code> are the values of the heatmap (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
-<code>HeatmapGraphData
-</code>
-</a>). A side reads them as their colors show them (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ArrangementData">
-<code>ArrangementData
-</code>
-</a>). So with a 
+</a>). With a 
 <code>log_base
 </code> in the colors 
 <code>scale
-</code>, reading the 
-<code>entries
+</code>, a side reads the log of each value plus the 
+<code>log_regularization
+</code>. So reading the 
+<code>matrix
 </code> also reads the 
 <code>log_base
 </code> and the 
 <code>log_regularization
-</code> of the 
+</code> of the colors 
 <code>scale
 </code>.
 </p>
-<p>Both sides slant the entries together when both are slanted, and neither has an 
-<code>arrange_by
-</code>. They must then be slanted the same way (
+<p>Both sides slant the entries together when both are slanted the same way (
 <code>SlantedOrder
 </code> or 
 <code>SlantedPreSquaredOrder
-</code>). Otherwise a slanted side with no 
+</code>) by the same values: both by the 
+<code>matrix
+</code>, or both by the same 
 <code>arrange_by
-</code> follows the other side, unless the other side copies its order. A side which follows the other side slants against the other side&#39;s final order.
+</code>. Otherwise a slanted side with no 
+<code>arrange_by
+</code> slants against the final order of the other side, unless the other side copies its order, or slants the entries on its own too.
 </p>
 <p>A side is cut when it has a 
 <code>mask
 </code>, 
 <code>include_hidden
-</code> is 
-<code>false
-</code>, and it has no 
+</code> is false, and it has no 
 <code>hclust
-</code>, whatever its sources. So the cut of a side depends on its 
-<code>mask
-</code>, its 
+</code>, whatever its sources. A side copying the other one is cut as the side it copies, so it can&#39;t specify its own 
 <code>include_hidden
-</code> and its 
-<code>hclust
-</code>. A side copying the other one is cut as the side it copies. A cut copying side still keeps its given tree whole. The hidden entries of a cut side are left out of the placement of both sides (their clustering, their slanting, and the distances of a 
-<code>BandedAntiRobinsonTreeReorder
-</code> or a 
-<code>GruvaeusWainerTreeReorder
-</code>).
+</code>. The hidden entries of a cut side are left out of the placement of both sides (their clustering and slanting).
 </p>
-<p>So a side keeps its placement as long as nothing it reads changes. A side which copies or follows the other one reads the other side&#39;s results, and not how they are computed. It also reads the other side&#39;s sources and cut, and whether the other side has an 
-<code>arrange_by
-</code>. Changing it alone doesn&#39;t change the other side, unless the change alters its sources, its cut, or whether it has an 
-<code>arrange_by
-</code>. The sources of a side decide what the other side computes: for example, a slanted side computes its order with the other side when the other side copies it.
+<p>So a side keeps its placement as long as nothing it reads changes. A side which copies or follows the other one only reads the other side&#39;s results. Changing it alone doesn&#39;t change the other side, unless the change alters its sources. The sources of a side decide what the other side computes: for example, a slanted side computes its order with the other side when the other side copies it.
 </p>
-<p>Some combinations are forbidden because a side would read something computed from itself. Both sides can&#39;t copy each other. A side with an 
+<p>Apart from a tree-reorder of a given or same tree, which is not implemented, the forbidden combinations are those in which a side would read something computed from itself. Both sides can&#39;t copy each other. A side with an 
 <code>OrderTree
 </code> can&#39;t take its order from its tree (
 <code>GivenTreeOrder
@@ -1313,7 +1226,7 @@ end
 </code> (the leaves of the copied tree).
 </p>
 <p>If groups are specified for the entries in the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideData">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideData">
 <code>HeatmapSideData
 </code>
 </a>, they can be used to constrain the clustering, and/or to create visible gaps in the heatmap (between entries of different groups). The 
@@ -1326,17 +1239,17 @@ end
 <code>subgroups_gap
 </code> requires subgroups.
 </p>
-<p>Groups (or subgroups) which have no effect are rejected: if the side is not clustered, they must be shown with a gap, or by the tick labels. The labels of the subgroups also show the groups, as a subgroup&#39;s run ends where its group&#39;s run ends. Likewise, an 
+<p>Groups (or subgroups) which have no effect are rejected. If the side is not clustered, they must be shown with a gap, or by the tick labels. The labels of the subgroups also show the groups. Likewise, an 
 <code>arrange_by
 </code> matrix (in the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideData">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideData">
 <code>HeatmapSideData
 </code>
 </a>) must have an effect.
 </p>
 <p>The gaps are exact when the figure&#39;s size is set. Otherwise they are converted using Plotly&#39;s default size, and then grow and shrink with the plot when it is resized, as the entries do.
 </p>
-<p>Each level is placed independently: a level specified by numbers is laid out in the order of these numbers, and a level specified by names is laid out by the clustering, or toward the target order if there is one. Numbering both levels therefore lays the entries out in the order of their (group, subgroup) pair, and numbering just the groups keeps the groups in a fixed order while clustering the subgroups inside each of them. A target order never moves a numbered level. It orders only what the numbers leave free.
+<p>Each level is placed independently: a level specified by numbers is laid out in the order of these numbers, and a level specified by names is laid out by the clustering. Numbering both levels therefore lays the entries out in the order of their (group, subgroup) pair, and numbering just the groups keeps the groups in a fixed order while clustering the subgroups inside each of them.
 </p>
 <p>If you specify a positive 
 <code>dendogram_size
@@ -1348,93 +1261,15 @@ end
 <code>is_filled
 </code> field shouldn&#39;t be set as it has no meaning here.
 </p>
-<ul>
-<li>
-<code>title
-</code>: The title of the axis.
-</li>
-<li>
-<code>title_font
-</code>: The font of the title.
-</li>
-<li>
-<code>show_ticks
-</code>: Show the tick labels (by default, the names of the entries).
-</li>
-<li>
-<code>ticks_angle
-</code>: Rotate the tick labels by this angle, in degrees.
-</li>
-<li>
-<code>ticks_font
-</code>: The font of the tick labels.
-</li>
-<li>
-<code>alternate_names
-</code>: Show every other tick label on the opposite side of the heatmap.
-</li>
-<li>
-<code>ticks_source
-</code>: What the tick labels show: the names of the entries, their groups, or their subgroups.
-</li>
-<li>
-<code>annotations
-</code>: The size of the annotations shown next to the entries.
-</li>
-<li>
-<code>annotations_font
-</code>: The font of the titles of the annotations.
-</li>
-<li>
-<code>tree_source
-</code>: Where the tree of the entries comes from, if one is needed; by default, inferred from what is given.
-</li>
-<li>
-<code>order_source
-</code>: Where the order of the entries comes from; by default, inferred from what is given.
-</li>
-<li>
-<code>linkage
-</code>: The linkage used when clustering the entries.
-</li>
-<li>
-<code>metric
-</code>: The distance metric used when clustering the entries, or ordering the branches of their tree by Gruvaeus and Wainer.
-</li>
-<li>
-<code>include_hidden
-</code>: Whether entries hidden by the mask take part in the placement. If so (the default), hiding is purely visual. If not, they are left out of this side&#39;s clustering or slant, and out of the other side&#39;s data, and they come last in a computed order. A given order isn&#39;t moved.
-</li>
-<li>
-<code>groups_gap
-</code>: The gap between groups of entries, in pixels; 0 is no gap.
-</li>
-<li>
-<code>subgroups_gap
-</code>: The gap between subgroups of entries, in pixels; 0 is no gap.
-</li>
-<li>
-<code>dendogram_size
-</code>: The size of the dendogram, in pixels; 0 is no dendogram.
-</li>
-<li>
-<code>dendogram_line
-</code>: How to draw the dendogram.
-</li>
-<li>
-<code>max_entries_per_pixel
-</code>: The most shown entries per pixel of the net data area; a smaller figure is an error.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.TicksSource">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.TicksSource">
-<code>SomeGraphs.SomeGraphsSchema.TicksSource
+<summary id="SomeGraphs.Heatmaps.TicksSource">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.TicksSource">
+<code>SomeGraphs.Heatmaps.TicksSource
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1442,27 +1277,23 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum TicksSource EntriesTicks GroupsTicks SubgroupsTicks
-</code>
-</pre>
 <p>Specify what the tick labels of a heatmap side show.
 </p>
 <ul>
 <li>
 <code>EntriesTicks
-</code> shows the name of each shown entry, if the entries have names (the default).
+</code> shows the names of the entries, if they have any.
 </li>
 <li>
 <code>GroupsTicks
-</code> shows the group of the entries, by its name or number.
+</code> shows the groups of the entries. This requires the groups.
 </li>
 <li>
 <code>SubgroupsTicks
-</code> shows the subgroup of the entries, by its name or number.
+</code> shows the subgroups of the entries. This requires the subgroups.
 </li>
 </ul>
-<p>A group (or a subgroup) gets a label for each run of its entries in the shown order. The label is at the middle between the centers of the first and the last entries of the run. A clustered side keeps each group in one run, and each subgroup in one run within its group. A side with a given order may split a group into several runs. Hidden entries aren&#39;t shown, so they don&#39;t split a run, and a group whose entries are all hidden gets no label. The names of the entries are still the first line of each hover.
+<p>A group (or a subgroup) gets one label for each run of its adjacent shown entries. The label is in the middle of the run, between the centers of its first and last entries. A run of a subgroup also ends where the run of its group ends, since a subgroup of one group is unrelated to the same subgroup of another. A numbered group is labelled by its number, so a whole number has no decimal point.
 </p>
 </div>
 </section>
@@ -1470,9 +1301,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.TreeSource">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.TreeSource">
-<code>SomeGraphs.SomeGraphsSchema.TreeSource
+<summary id="SomeGraphs.Heatmaps.TreeSource">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.TreeSource">
+<code>SomeGraphs.Heatmaps.TreeSource
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1480,10 +1311,6 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum TreeSource GivenTree ClusteredTree OrderTree SameTree
-</code>
-</pre>
 <p>Specify where the tree of a heatmap side comes from.
 </p>
 <ul>
@@ -1507,7 +1334,9 @@ end
 </li>
 <li>
 <code>OrderTree
-</code> builds a tree around the target order, so the leaves are exactly the target order.
+</code> builds a tree around the target order (using 
+<code>ehclust
+</code>), so the leaves are exactly the target order.
 </li>
 <li>
 <code>SameTree
@@ -1530,9 +1359,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.OrderSource">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.OrderSource">
-<code>SomeGraphs.SomeGraphsSchema.OrderSource
+<summary id="SomeGraphs.Heatmaps.OrderSource">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.OrderSource">
+<code>SomeGraphs.Heatmaps.OrderSource
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1540,20 +1369,6 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum OrderSource begin
-    GivenTreeOrder
-    BandedAntiRobinsonTreeReorder
-    GruvaeusWainerTreeReorder
-    RCompatibleTreeReorder
-    GivenOrder
-    EntryOrder
-    SlantedOrder
-    SlantedPreSquaredOrder
-    SameOrder
-end
-</code>
-</pre>
 <p>Specify where the order of a heatmap side comes from.
 </p>
 <ul>
@@ -1567,43 +1382,19 @@ end
 <code>GruvaeusWainerTreeReorder
 </code> and 
 <code>RCompatibleTreeReorder
-</code> are tree-reorders. They reorder the branches of the tree and use its leaves.
-</li>
-<li>
+</code> are tree-reorders. They reorder the branches of the tree and use its leaves. 
 <code>GruvaeusWainerTreeReorder
-</code> uses the heuristic of Gruvaeus and Wainer (1972), as R&#39;s 
-<code>gclus::reorder.hclust
-</code> does. At each merge, it flips the branches so the two leaves where they meet are the nearest of the 4 choices. It starts from the order 
-<code>RCompatibleTreeReorder
-</code> gives, so switching between the two never mirrors the side. This is the order of Slanter&#39;s 
-<code>ehclust
-</code> with 
-<code>branchorder = :optimal
-</code>. It is not the exact optimal leaf order.
-</li>
-<li>
+</code> uses the Gruvaeus and Wainer method. 
 <code>BandedAntiRobinsonTreeReorder
-</code> improves the order 
-<code>GruvaeusWainerTreeReorder
-</code> gives by the banded anti-Robinson method of Earle and Hurley (2015), as R&#39;s 
-<code>DendSer
-</code> does. It reverses and swaps the branches of merges to lower the cost of the whole order. The cost adds the distance of each 2 leaves at most a fifth of the leaves apart, weighted more the nearer they are. This is the order of Slanter&#39;s 
+</code> improves on it by the (slower) banded anti-Robinson method (see 
 <code>ehclust
-</code> with 
-<code>branchorder = :banded_anti_robinson
-</code>. It is slower than 
-<code>GruvaeusWainerTreeReorder
-</code>.
-</li>
-<li>
+</code>). 
 <code>RCompatibleTreeReorder
-</code> orders the branches the way R&#39;s 
+</code> reorders them the same (bad) way that 
+<code>R
+</code>&#39;s 
 <code>hclust
-</code> does. The tighter branch of each merge goes first: a leaf before a merge, the lower index of two leaves, and the lower height of two merges. This is also Julia&#39;s 
-<code>Clustering.hclust
-</code> with 
-<code>branchorder = :r
-</code>.
+</code> does.
 </li>
 <li>
 <code>GivenOrder
@@ -1619,30 +1410,30 @@ end
 <code>SlantedOrder
 </code> and 
 <code>SlantedPreSquaredOrder
-</code> slant the data. The data is the 
+</code> slant the data (using 
+<code>slanted_orders
+</code>). If both sides slant the entries the same way, they are slanted together; they can&#39;t slant the entries in different ways. A side which slants the entries on its own slants them against the final order of the other side. If the other side has 
+<code>SameOrder
+</code>, both get the same slant of the entries, so the slanted side can&#39;t have an 
 <code>arrange_by
-</code> of the arrangement, or the entries. A slant orders the data so its mass lies near the diagonal. Under 
+</code>. 
 <code>SlantedOrder
-</code> the data is squared, so negative values count as mass. 
+</code> squares the data, so a negative value weighs as much as its absolute value. The data of 
 <code>SlantedPreSquaredOrder
-</code> uses the data itself as the mass, so it must be at least 0. With a log color scale, the entries are taken as their logs (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ArrangementData">
+</code> can&#39;t be negative. With a log color scale, the data are the logs of the values (see 
+<a href="common.html#SomeGraphs.Common.ArrangementData">
 <code>ArrangementData
 </code>
-</a>). Entries far from the diagonal are discounted in a second pass. A one-sided slant of the entries follows the other side&#39;s displayed order. A slant with a 
-<code>SameOrder
-</code> on the other side gives both sides one order, so it must slant the entries. When both sides slant the entries, they slant them together, so they can&#39;t mix 
-<code>SlantedOrder
-</code> and 
-<code>SlantedPreSquaredOrder
-</code>.
+</a>).
 </li>
 <li>
 <code>SameOrder
 </code> uses the order of the other side. This can only be applied to square matrices and can&#39;t be specified for both sides.
 </li>
 </ul>
-<p>The last five name a target order. When a tree is needed, the branches of a given, same or clustered tree are reordered toward the target, so the final order only approximates the target. On a clustered side, numbered groups and subgroups still come in the order of their numbers. The target orders only the entries inside each of them. An 
+<p>The last five name a target order. When a tree is needed, the branches of a given, same or clustered tree are reordered toward the target (using 
+<code>reorder_hclust
+</code>), so the final order only approximates the target. A clustered tree keeps its numbered groups and subgroups in the order of their numbers, so the target only orders the entries within them, by their order among the entries of the same numbered group and subgroup. An 
 <code>OrderTree
 </code> is built around the target, so the final order is the target.
 </p>
@@ -1652,9 +1443,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement
+<summary id="SomeGraphs.Heatmaps.HeatmapGraphPlacement">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapGraphPlacement">
+<code>SomeGraphs.Heatmaps.HeatmapGraphPlacement
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1663,24 +1454,22 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct HeatmapGraphPlacement
+<code class="language-julia hljs">struct HeatmapGraphPlacement
     rows::SidePlacement
     columns::SidePlacement
 end
 </code>
 </pre>
-<p>The computed placement of the rows and of the columns of a heatmap graph, as returned by drawing the graph.
+<p>The computed 
+<a href="common.html#SomeGraphs.Common.SidePlacement">
+<code>SidePlacement
+</code>
+</a> of the rows and of the columns of a heatmap graph, as returned by 
+<a href="heatmaps.html#SomeGraphs.Heatmaps.graph_placement">
+<code>graph_placement
+</code>
+</a>.
 </p>
-<ul>
-<li>
-<code>rows
-</code>: The placement of the rows.
-</li>
-<li>
-<code>columns
-</code>: The placement of the columns.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -1702,7 +1491,7 @@ end
 </code>
 </pre>
 <p>Return the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphPlacement">
 <code>HeatmapGraphPlacement
 </code>
 </a> of a heatmap 
@@ -1755,10 +1544,12 @@ other_graph.configuration.columns.dendogram_size = 60
 </code>
 </pre>
 <p>Forget the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphPlacement">
 <code>HeatmapGraphPlacement
 </code>
-</a> cached for the graph, so that 
+</a> cached in the graph&#39;s 
+<code>final_placement
+</code>, so that 
 <a href="heatmaps.html#SomeGraphs.Heatmaps.graph_placement">
 <code>graph_placement
 </code>
@@ -1791,7 +1582,7 @@ other_graph.configuration.columns.dendogram_size = 60
 </code> which would be placed the same way. This saves clustering or slanting a side again when the graph changed only in other ways (for example, its colors or its titles).
 </p>
 <p>A side is placed the same way if nothing its placement reads has changed (see the table in 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideConfiguration">
 <code>HeatmapSideConfiguration
 </code>
 </a>). A side which copies the other side, or slants with or against it, also needs the other side to be unchanged.
@@ -1907,9 +1698,9 @@ cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width,
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapLinkage">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapLinkage">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapLinkage
+<summary id="SomeGraphs.Heatmaps.HeatmapLinkage">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapLinkage">
+<code>SomeGraphs.Heatmaps.HeatmapLinkage
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1917,11 +1708,11 @@ cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width,
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum HeatmapLinkage SingleLinkage AverageLinkage CompleteLinkage WardLinkage WardPreSquaredLinkage
-</code>
-</pre>
-<p>Specify the linkage to use when performing hierarchical clustering. The default is 
+<p>Specify the linkage to use when performing hierarchical clustering (
+<code>hclust
+</code> / 
+<code>ehclust
+</code>). The default is 
 <code>WardLinkage
 </code>.
 </p>
@@ -1931,9 +1722,9 @@ cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width,
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapMetric">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapMetric">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapMetric
+<summary id="SomeGraphs.Heatmaps.HeatmapOrigin">
+<a class="docstring-binding" href="#SomeGraphs.Heatmaps.HeatmapOrigin">
+<code>SomeGraphs.Heatmaps.HeatmapOrigin
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1941,60 +1732,6 @@ cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width,
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum HeatmapMetric EuclideanMetric CorrelationMetric CosineMetric ManhattanMetric
-</code>
-</pre>
-<p>Specify the distance metric to use when clustering a heatmap side:
-</p>
-<ul>
-<li>
-<code>EuclideanMetric
-</code> is the straight-line distance (the default).
-</li>
-<li>
-<code>CorrelationMetric
-</code> is 1 minus the Pearson correlation.
-</li>
-<li>
-<code>CosineMetric
-</code> is 1 minus the cosine similarity.
-</li>
-<li>
-<code>ManhattanMetric
-</code> is the sum of the absolute differences.
-</li>
-</ul>
-<p>A constant entry has no correlation, and an all-zero entry has no cosine similarity. Two constant entries (for 
-<code>CorrelationMetric
-</code>), or two all-zero entries (for 
-<code>CosineMetric
-</code>), are at distance 0. Such an entry is at distance 1 from any other entry. So these entries cluster together. Only the values which take part in the placement count: when the other side is cut, its hidden entries are left out (see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
-<code>HeatmapSideConfiguration
-</code>
-</a>).
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.HeatmapOrigin">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapOrigin">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapOrigin
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@enum HeatmapOrigin HeatmapTopLeft HeatmapTopRight HeatmapBottomLeft HeatmapBottomRight
-</code>
-</pre>
 <p>Specify where the origin (row 1 column 1) should be displayed. The Plotly default is 
 <code>HeatmapBottomLeft
 </code>.
@@ -2003,24 +1740,6 @@ cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width,
 </section>
 </details>
 </article>
-<div class="admonition is-info" id="Note-f58293cf0009a153">
-<header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-f58293cf0009a153" title="Permalink">
-</a>
-</header>
-<div class="admonition-body">
-<p>Nothing detects that the cached placement went stale. Call 
-<a href="heatmaps.html#SomeGraphs.Heatmaps.reset_placement!">
-<code>reset_placement!
-</code>
-</a> after changing anything it was computed from (see the table in 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
-<code>HeatmapSideConfiguration
-</code>
-</a>). The groups are easy to forget. They constrain the clustering, so saving the same graph twice, grouped differently each time, reuses the placement of the first grouping, unless the cache is reset in between.
-</p>
-</div>
-</div>
 <p>
 <strong>Examples:
 </strong>
@@ -2030,7 +1749,7 @@ cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width,
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2043,13 +1762,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Mh8yfO8a9o' class='' style=';'>
+<div id='uyuLfelBk5' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Mh8yfO8a9o")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["B\u003cbr>X","B\u003cbr>Y","B\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"f3d811764b4bb367","xaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("uyuLfelBk5")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["B\u003cbr>X","B\u003cbr>Y","B\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8464450e6695970a","xaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2065,7 +1784,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2079,13 +1798,13 @@ using PlotlyDocumenter
 to_documenter(flipped.fig)
 </code>
 </pre>
-<div id='QJOQ5tjUcs' class='' style=';'>
+<div id='QC3bBm2dKq' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("QJOQ5tjUcs")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["X\u003cbr>A","X\u003cbr>B","X\u003cbr>C","X\u003cbr>D"],["Y\u003cbr>A","Y\u003cbr>B","Y\u003cbr>C","Y\u003cbr>D"],["Z\u003cbr>A","Z\u003cbr>B","Z\u003cbr>C","Z\u003cbr>D"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5,4.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAgD8AAKBAAABAQAAAAEAAAIBAAAAAQAAAQEAAAEBAAACAPwAAgEAAAABA","dtype":"f4","shape":"4,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":23,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"27255c7ea0340c7a","xaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("QC3bBm2dKq")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["X\u003cbr>A","X\u003cbr>B","X\u003cbr>C","X\u003cbr>D"],["Y\u003cbr>A","Y\u003cbr>B","Y\u003cbr>C","Y\u003cbr>D"],["Z\u003cbr>A","Z\u003cbr>B","Z\u003cbr>C","Z\u003cbr>D"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5,4.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAgD8AAKBAAABAQAAAAEAAAIBAAAAAQAAAQEAAAEBAAACAPwAAgEAAAABA","dtype":"f4","shape":"4,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":23,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"60b8c0a53b7d4a84","xaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2101,7 +1820,7 @@ to_documenter(flipped.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2115,13 +1834,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Ns2Rk5Can9' class='' style=';'>
+<div id='B9YW9B8uGq' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Ns2Rk5Can9")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["X\u003cbr>A","X\u003cbr>B","X\u003cbr>C","X\u003cbr>D"],["Y\u003cbr>A","Y\u003cbr>B","Y\u003cbr>C","Y\u003cbr>D"],["Z\u003cbr>A","Z\u003cbr>B","Z\u003cbr>C","Z\u003cbr>D"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5,4.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAgD8AAKBAAABAQAAAAEAAAIBAAAAAQAAAQEAAAEBAAACAPwAAgEAAAABA","dtype":"f4","shape":"4,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":23,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"27255c7ea0340c7a","xaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("B9YW9B8uGq")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["X\u003cbr>A","X\u003cbr>B","X\u003cbr>C","X\u003cbr>D"],["Y\u003cbr>A","Y\u003cbr>B","Y\u003cbr>C","Y\u003cbr>D"],["Z\u003cbr>A","Z\u003cbr>B","Z\u003cbr>C","Z\u003cbr>D"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5,4.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAgD8AAKBAAABAQAAAAEAAAIBAAAAAQAAAQEAAAEBAAACAPwAAgEAAAABA","dtype":"f4","shape":"4,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":23,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"60b8c0a53b7d4a84","xaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2137,7 +1856,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2145,13 +1864,13 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = &quot;score&quot;))],
+        annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], &quot;score&quot;))],
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;X&quot;, &quot;Y&quot;, &quot;Z&quot;]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = [&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;], title = &quot;is_special&quot;),
+                values = VectorValuesData([&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;], &quot;is_special&quot;),
                 colors = ColorsConfiguration(;
                     palette = Dict(&quot;yes&quot; =&gt; &quot;black&quot;, &quot;maybe&quot; =&gt; &quot;darkgray&quot;, &quot;no&quot; =&gt; &quot;lightgray&quot;),
                 ),
@@ -2163,13 +1882,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='9TDYypgqmq' class='' style=';'>
+<div id='aQJE5DE1MJ' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("9TDYypgqmq")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["B\u003cbr>X","B\u003cbr>Y","B\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"xaxis":"x2","y":[0.5,1.5,2.5,3.5,4.5],"yaxis":"y2","z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}},{"customdata":["X","Y","Z"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["black","darkgray","lightgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","uid":"7c40762d7cc32875","x":["1","2","3"],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","uid":"fbdcd3c197d1dd23","x":[1.0,1.0,1.0,1.0],"y":["1","2","3","4"],"yaxis":"y2"}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":63,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8125fa83c32a3f4b","xaxis":{"automargin":true,"domain":[0.0,0.02551834098994732],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.028708133613690734,1.0],"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,1.0],"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("aQJE5DE1MJ")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["B\u003cbr>X","B\u003cbr>Y","B\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"xaxis":"x2","y":[0.5,1.5,2.5,3.5,4.5],"yaxis":"y2","z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}},{"customdata":["X","Y","Z"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["black","darkgray","lightgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","uid":"7c40762d7cc32875","x":["1","2","3"],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","uid":"fbdcd3c197d1dd23","x":[1.0,1.0,1.0,1.0],"y":["1","2","3","4"],"yaxis":"y2"}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":63,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"6f6dca1f6197246d","xaxis":{"automargin":true,"domain":[0.0,0.02551834098994732],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.028708133613690734,1.0],"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,1.0],"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2185,7 +1904,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2193,13 +1912,13 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = &quot;score&quot;))],
+        annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], &quot;score&quot;))],
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;X&quot;, &quot;Y&quot;, &quot;Z&quot;]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = [&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;], title = &quot;is_special&quot;),
+                values = VectorValuesData([&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;], &quot;is_special&quot;),
                 colors = ColorsConfiguration(;
                     palette = Dict(&quot;yes&quot; =&gt; &quot;black&quot;, &quot;maybe&quot; =&gt; &quot;darkgray&quot;, &quot;no&quot; =&gt; &quot;lightgray&quot;),
                 ),
@@ -2213,13 +1932,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='80yiMP1hJe' class='' style=';'>
+<div id='8xhDkeftf5' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("80yiMP1hJe")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>Y","A\u003cbr>X","A\u003cbr>Z"],["B\u003cbr>Y","B\u003cbr>X","B\u003cbr>Z"],["C\u003cbr>Y","C\u003cbr>X","C\u003cbr>Z"],["D\u003cbr>Y","D\u003cbr>X","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"xaxis":"x2","y":[0.5,1.5,2.5,3.5,4.5],"yaxis":"y2","z":{"bdata":"AACAPwAAAEAAAEBAAACAQAAAgEAAAEBAAAAAQAAAgD8AAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}},{"customdata":["Y","X","Z"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["darkgray","black","lightgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","uid":"7c40762d7cc32875","x":["1","2","3"],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","uid":"fbdcd3c197d1dd23","x":[1.0,1.0,1.0,1.0],"y":["1","2","3","4"],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"a85c1702f621f556","x":[0.0,1.7320508,1.7320508,0.0,null,0.0,1.7320508,1.7320508,0.0,null,1.7320508,4.8989797,4.8989797,1.7320508,null],"xaxis":"x3","y":[1.0,1.0,2.0,2.0,null,3.0,3.0,4.0,4.0,null,1.5,1.5,3.5,3.5,null],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"9b2861c9229bcf8f","x":[2.0,2.0,3.0,3.0,null,1.0,1.0,2.5,2.5,null],"xaxis":"x2","y":[0.0,2.0,2.0,0.0,null,0.0,5.2915025,5.2915025,2.0,null],"yaxis":"y3"}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":63,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"33b268e10cfb2fc9","xaxis":{"automargin":true,"domain":[0.0,0.02551834098994732],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.028708133613690734,0.8724083006381989],"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["Y","X","Z"],"tickvals":[1,2,3],"zeroline":false},"xaxis3":{"automargin":true,"domain":[0.8724083006381989,1.0],"fixedrange":true,"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,0.7994987517595291],"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis3":{"automargin":true,"domain":[0.7994987517595291,1.0],"fixedrange":true,"range":[0.0,5.2915025],"showgrid":false,"showticklabels":false,"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("8xhDkeftf5")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>Y","A\u003cbr>X","A\u003cbr>Z"],["B\u003cbr>Y","B\u003cbr>X","B\u003cbr>Z"],["C\u003cbr>Y","C\u003cbr>X","C\u003cbr>Z"],["D\u003cbr>Y","D\u003cbr>X","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"xaxis":"x2","y":[0.5,1.5,2.5,3.5,4.5],"yaxis":"y2","z":{"bdata":"AACAPwAAAEAAAEBAAACAQAAAgEAAAEBAAAAAQAAAgD8AAKBAAACAQAAAQEAAAABA","dtype":"f4","shape":"3,4"}},{"customdata":["Y","X","Z"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["darkgray","black","lightgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","uid":"7c40762d7cc32875","x":["1","2","3"],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","uid":"fbdcd3c197d1dd23","x":[1.0,1.0,1.0,1.0],"y":["1","2","3","4"],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"a85c1702f621f556","x":[0.0,1.7320508,1.7320508,0.0,null,0.0,1.7320508,1.7320508,0.0,null,1.7320508,4.8989797,4.8989797,1.7320508,null],"xaxis":"x3","y":[1.0,1.0,2.0,2.0,null,3.0,3.0,4.0,4.0,null,1.5,1.5,3.5,3.5,null],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"9b2861c9229bcf8f","x":[2.0,2.0,3.0,3.0,null,1.0,1.0,2.5,2.5,null],"xaxis":"x2","y":[0.0,2.0,2.0,0.0,null,0.0,5.2915025,5.2915025,2.0,null],"yaxis":"y3"}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":63,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"d3f17d6505fd8382","xaxis":{"automargin":true,"domain":[0.0,0.02551834098994732],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.028708133613690734,0.8724083006381989],"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["Y","X","Z"],"tickvals":[1,2,3],"zeroline":false},"xaxis3":{"automargin":true,"domain":[0.8724083006381989,1.0],"fixedrange":true,"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,0.7994987517595291],"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false},"yaxis3":{"automargin":true,"domain":[0.7994987517595291,1.0],"fixedrange":true,"range":[0.0,5.2915025],"showgrid":false,"showticklabels":false,"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2235,7 +1954,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2243,20 +1962,20 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = &quot;score&quot;))],
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = [1, 1, 2, 2])),
+        annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], &quot;score&quot;))],
+        arrangement = ArrangementData(; groups = VectorValuesData([1, 1, 2, 2])),
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;X&quot;, &quot;Y&quot;, &quot;Z&quot;]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = [&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;], title = &quot;is_special&quot;),
+                values = VectorValuesData([&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;], &quot;is_special&quot;),
                 colors = ColorsConfiguration(;
                     palette = Dict(&quot;yes&quot; =&gt; &quot;black&quot;, &quot;maybe&quot; =&gt; &quot;darkgray&quot;, &quot;no&quot; =&gt; &quot;lightgray&quot;),
                 ),
             ),
         ],
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = [&quot;L&quot;, &quot;M&quot;, &quot;M&quot;])),
+        arrangement = ArrangementData(; groups = VectorValuesData([&quot;L&quot;, &quot;M&quot;, &quot;M&quot;])),
     ),
 )
 graph.configuration.rows.dendogram_size = 80
@@ -2265,13 +1984,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='EO3phkQuQe' class='' style=';'>
+<div id='BKzmrhBmeN' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("EO3phkQuQe")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","","A\u003cbr>Z","A\u003cbr>Y"],["B\u003cbr>X","","B\u003cbr>Z","B\u003cbr>Y"],["","","",""],["C\u003cbr>X","","C\u003cbr>Z","C\u003cbr>Y"],["D\u003cbr>X","","D\u003cbr>Z","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,1.528626,2.528626,3.528626],"xaxis":"x2","y":[0.5,1.5,2.5,2.5675676,3.5675676,4.5675673],"yaxis":"y2","z":{"bdata":"AACAQAAAQEAAAMB/AAAAQAAAgD8AAMB/AADAfwAAwH8AAMB/AADAfwAAoEAAAIBAAADAfwAAQEAAAABAAACAPwAAAEAAAMB/AABAQAAAgEA=","dtype":"f4","shape":"4,5"}},{"customdata":["X","Z","Y"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["black","lightgray","darkgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","uid":"7c40762d7cc32875","width":1,"x":[1.0,2.028626,3.028626],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","uid":"fbdcd3c197d1dd23","width":1,"x":[1.0,1.0,1.0,1.0],"y":[1.0,2.0,3.0675676,4.067568],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"a85c1702f621f556","x":[0.0,1.7320508,1.7320508,0.0,null,0.0,1.7320508,1.7320508,0.0,null,1.7320508,4.8989797,4.8989797,1.7320508,null],"xaxis":"x3","y":[1.0,1.0,2.0,2.0,null,3.0675676,3.0675676,4.067568,4.067568,null,1.5,1.5,3.5675678,3.5675678,null],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"9b2861c9229bcf8f","x":[2.028626,2.028626,3.028626,3.028626,null,1.0,1.0,2.528626,2.528626,null],"xaxis":"x2","y":[0.0,4.8989797,4.8989797,0.0,null,0.0,4.8989797,4.8989797,4.8989797,null],"yaxis":"y3"}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":63,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":1.5,"x1":1.5286259539425373,"xref":"x2","y0":0.0,"y1":0.7994987517595291,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":0.0,"x1":0.8724083006381989,"xref":"paper","y0":2.5,"y1":2.567567564547062,"yref":"y2"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"73cd004ba55cbf53","xaxis":{"automargin":true,"domain":[0.0,0.02551834098994732],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.028708133613690734,0.8724083006381989],"range":[0.5,3.528626],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Z","Y"],"tickvals":[1.0,2.028626,3.028626],"zeroline":false},"xaxis3":{"automargin":true,"domain":[0.8724083006381989,1.0],"fixedrange":true,"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,0.7994987517595291],"range":[0.5,4.567568],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1.0,2.0,3.0675676,4.067568],"zeroline":false},"yaxis3":{"automargin":true,"domain":[0.7994987517595291,1.0],"fixedrange":true,"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("BKzmrhBmeN")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","","A\u003cbr>Z","A\u003cbr>Y"],["B\u003cbr>X","","B\u003cbr>Z","B\u003cbr>Y"],["","","",""],["C\u003cbr>X","","C\u003cbr>Z","C\u003cbr>Y"],["D\u003cbr>X","","D\u003cbr>Z","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,1.528626,2.528626,3.528626],"xaxis":"x2","y":[0.5,1.5,2.5,2.5675676,3.5675676,4.5675673],"yaxis":"y2","z":{"bdata":"AACAQAAAQEAAAMB/AAAAQAAAgD8AAMB/AADAfwAAwH8AAMB/AADAfwAAoEAAAIBAAADAfwAAQEAAAABAAACAPwAAAEAAAMB/AABAQAAAgEA=","dtype":"f4","shape":"4,5"}},{"customdata":["X","Z","Y"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":["black","lightgray","darkgray"]},"name":"is_special","orientation":"v","showlegend":false,"type":"bar","uid":"7c40762d7cc32875","width":1,"x":[1.0,2.028626,3.028626],"xaxis":"x2","y":[1.0,1.0,1.0]},{"customdata":["A","B","C","D"],"hovertemplate":"%{customdata}\u003cextra>\u003c/extra>","marker":{"color":[1.0,0.5,0.0,1.0],"coloraxis":"coloraxis2"},"name":"score","orientation":"h","showlegend":false,"type":"bar","uid":"fbdcd3c197d1dd23","width":1,"x":[1.0,1.0,1.0,1.0],"y":[1.0,2.0,3.0675676,4.067568],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"a85c1702f621f556","x":[0.0,1.7320508,1.7320508,0.0,null,0.0,1.7320508,1.7320508,0.0,null,1.7320508,4.8989797,4.8989797,1.7320508,null],"xaxis":"x3","y":[1.0,1.0,2.0,2.0,null,3.0675676,3.0675676,4.067568,4.067568,null,1.5,1.5,3.5675678,3.5675678,null],"yaxis":"y2"},{"hoverinfo":"skip","line":{"color":"black"},"mode":"lines","name":"","showlegend":false,"type":"scatter","uid":"9b2861c9229bcf8f","x":[2.028626,2.028626,3.028626,3.028626,null,1.0,1.0,2.528626,2.528626,null],"xaxis":"x2","y":[0.0,4.8989797,4.8989797,0.0,null,0.0,4.8989797,4.8989797,4.8989797,null],"yaxis":"y3"}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"is_special","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","textangle":-90,"x":0.5,"xanchor":"center","xref":"x domain","y":0,"yanchor":"top","yref":"y domain"}],"bargap":0,"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"coloraxis2":{"cmax":1.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":41,"l":63,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":1.5,"x1":1.5286259539425373,"xref":"x2","y0":0.0,"y1":0.7994987517595291,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":0.0,"x1":0.8724083006381989,"xref":"paper","y0":2.5,"y1":2.567567564547062,"yref":"y2"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"dcb4ca288c5cb594","xaxis":{"automargin":true,"domain":[0.0,0.02551834098994732],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"domain":[0.028708133613690734,0.8724083006381989],"range":[0.5,3.528626],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Z","Y"],"tickvals":[1.0,2.028626,3.028626],"zeroline":false},"xaxis3":{"automargin":true,"domain":[0.8724083006381989,1.0],"fixedrange":true,"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.04010025039315224],"fixedrange":true,"range":[0.0,1.0],"showgrid":false,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.04511278169229627,0.7994987517595291],"range":[0.5,4.567568],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1.0,2.0,3.0675676,4.067568],"zeroline":false},"yaxis3":{"automargin":true,"domain":[0.7994987517595291,1.0],"fixedrange":true,"range":[0.0,4.8989797],"showgrid":false,"showticklabels":false,"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2287,7 +2006,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5 2 4 1;
         3 2 4 3 3 2;
         2 3 3 4 2 3;
@@ -2297,8 +2016,8 @@ graph = heatmap_graph(;
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;U&quot;, &quot;V&quot;, &quot;W&quot;, &quot;X&quot;, &quot;Y&quot;, &quot;Z&quot;]),
         arrangement = ArrangementData(;
-            groups = VectorValuesData(; vector = [1, 1, 1, 2, 2, 2]),
-            subgroups = VectorValuesData(; vector = [&quot;P&quot;, &quot;Q&quot;, &quot;P&quot;, &quot;R&quot;, &quot;R&quot;, &quot;S&quot;]),
+            groups = VectorValuesData([1, 1, 1, 2, 2, 2]),
+            subgroups = VectorValuesData([&quot;P&quot;, &quot;Q&quot;, &quot;P&quot;, &quot;R&quot;, &quot;R&quot;, &quot;S&quot;]),
         ),
     ),
 )
@@ -2308,13 +2027,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='aOTugg23YF' class='' style=';'>
+<div id='nMNAk4beEV' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("aOTugg23YF")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>W","A\u003cbr>U","","A\u003cbr>V","","A\u003cbr>Z","","A\u003cbr>X","A\u003cbr>Y"],["B\u003cbr>W","B\u003cbr>U","","B\u003cbr>V","","B\u003cbr>Z","","B\u003cbr>X","B\u003cbr>Y"],["C\u003cbr>W","C\u003cbr>U","","C\u003cbr>V","","C\u003cbr>Z","","C\u003cbr>X","C\u003cbr>Y"],["D\u003cbr>W","D\u003cbr>U","","D\u003cbr>V","","D\u003cbr>Z","","D\u003cbr>X","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,2.5091186,3.5091186,3.5547113,4.5547113,4.56383,5.56383,6.56383],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACgQAAAgEAAAEBAAAAAQAAAgEAAAEBAAAAAQAAAgD8AAMB/AADAfwAAwH8AAMB/AACAPwAAAEAAAEBAAACAQAAAwH8AAMB/AADAfwAAwH8AAIA/AAAAQAAAQEAAAIBAAADAfwAAwH8AAMB/AADAfwAAAEAAAEBAAACAQAAAoEAAAIBAAABAQAAAAEAAAIA/","dtype":"f4","shape":"9,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":2.5,"x1":2.5091185411438346,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":3.5091185411438346,"x1":3.55471124779433,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":4.55471124779433,"x1":4.563829788938165,"y0":0.0,"y1":1.0,"yref":"paper"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"7206b6ae413a94fb","xaxis":{"automargin":true,"range":[0.5,6.56383],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["W","U","V","Z","X","Y"],"tickvals":[1.0,2.0,3.0091186,4.0547113,5.06383,6.06383],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("nMNAk4beEV")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>W","A\u003cbr>U","","A\u003cbr>V","","A\u003cbr>Z","","A\u003cbr>X","A\u003cbr>Y"],["B\u003cbr>W","B\u003cbr>U","","B\u003cbr>V","","B\u003cbr>Z","","B\u003cbr>X","B\u003cbr>Y"],["C\u003cbr>W","C\u003cbr>U","","C\u003cbr>V","","C\u003cbr>Z","","C\u003cbr>X","C\u003cbr>Y"],["D\u003cbr>W","D\u003cbr>U","","D\u003cbr>V","","D\u003cbr>Z","","D\u003cbr>X","D\u003cbr>Y"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,2.5091186,3.5091186,3.5547113,4.5547113,4.56383,5.56383,6.56383],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACgQAAAgEAAAEBAAAAAQAAAgEAAAEBAAAAAQAAAgD8AAMB/AADAfwAAwH8AAMB/AACAPwAAAEAAAEBAAACAQAAAwH8AAMB/AADAfwAAwH8AAIA/AAAAQAAAQEAAAIBAAADAfwAAwH8AAMB/AADAfwAAAEAAAEBAAACAQAAAoEAAAIBAAABAQAAAAEAAAIA/","dtype":"f4","shape":"9,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":2.5,"x1":2.5091185411438346,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":3.5091185411438346,"x1":3.55471124779433,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":4.55471124779433,"x1":4.563829788938165,"y0":0.0,"y1":1.0,"yref":"paper"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8e921780f21aa17c","xaxis":{"automargin":true,"range":[0.5,6.56383],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["W","U","V","Z","X","Y"],"tickvals":[1.0,2.0,3.0091186,4.0547113,5.06383,6.06383],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2330,7 +2049,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5 2 4 1;
         3 2 4 3 3 2;
         2 3 3 4 2 3;
@@ -2339,7 +2058,7 @@ graph = heatmap_graph(;
     rows = HeatmapSideData(; entities = VectorEntitiesData(; names = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;])),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = [&quot;U&quot;, &quot;V&quot;, &quot;W&quot;, &quot;X&quot;, &quot;Y&quot;, &quot;Z&quot;]),
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = [&quot;L&quot;, &quot;L&quot;, &quot;L&quot;, &quot;M&quot;, &quot;M&quot;, &quot;N&quot;])),
+        arrangement = ArrangementData(; groups = VectorValuesData([&quot;L&quot;, &quot;L&quot;, &quot;L&quot;, &quot;M&quot;, &quot;M&quot;, &quot;N&quot;])),
     ),
 )
 graph.configuration.columns.ticks_source = GroupsTicks
@@ -2347,13 +2066,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='iMQGq3ffdy' class='' style=';'>
+<div id='CXXZEUX623' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("iMQGq3ffdy")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>U","A\u003cbr>V","A\u003cbr>W","","A\u003cbr>X","A\u003cbr>Y","","A\u003cbr>Z"],["B\u003cbr>U","B\u003cbr>V","B\u003cbr>W","","B\u003cbr>X","B\u003cbr>Y","","B\u003cbr>Z"],["C\u003cbr>U","C\u003cbr>V","C\u003cbr>W","","C\u003cbr>X","C\u003cbr>Y","","C\u003cbr>Z"],["D\u003cbr>U","D\u003cbr>V","D\u003cbr>W","","D\u003cbr>X","D\u003cbr>Y","","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5,3.5458016,4.5458016,5.5458016,5.5916033,6.5916033],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABAAADAfwAAwH8AAMB/AADAfwAAAEAAAEBAAACAQAAAoEAAAIBAAABAQAAAAEAAAIA/AADAfwAAwH8AAMB/AADAfwAAgD8AAABAAABAQAAAgEA=","dtype":"f4","shape":"8,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":3.5,"x1":3.545801527798176,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":5.545801527798176,"x1":5.591603055596352,"y0":0.0,"y1":1.0,"yref":"paper"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"b449defdd9eaddd8","xaxis":{"automargin":true,"range":[0.5,6.5916033],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["L","M","N"],"tickvals":[2.0,4.5458016,6.0916033],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("CXXZEUX623")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>U","A\u003cbr>V","A\u003cbr>W","","A\u003cbr>X","A\u003cbr>Y","","A\u003cbr>Z"],["B\u003cbr>U","B\u003cbr>V","B\u003cbr>W","","B\u003cbr>X","B\u003cbr>Y","","B\u003cbr>Z"],["C\u003cbr>U","C\u003cbr>V","C\u003cbr>W","","C\u003cbr>X","C\u003cbr>Y","","C\u003cbr>Z"],["D\u003cbr>U","D\u003cbr>V","D\u003cbr>W","","D\u003cbr>X","D\u003cbr>Y","","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5,3.5458016,4.5458016,5.5458016,5.5916033,6.5916033],"y":[0.5,1.5,2.5,3.5,4.5],"z":{"bdata":"AACAQAAAQEAAAABAAACAPwAAgD8AAABAAABAQAAAgEAAAKBAAACAQAAAQEAAAABAAADAfwAAwH8AAMB/AADAfwAAAEAAAEBAAACAQAAAoEAAAIBAAABAQAAAAEAAAIA/AADAfwAAwH8AAMB/AADAfwAAgD8AAABAAABAQAAAgEA=","dtype":"f4","shape":"8,4"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":3.5,"x1":3.545801527798176,"y0":0.0,"y1":1.0,"yref":"paper"},{"fillcolor":"white","layer":"above","line":{"width":0},"type":"rect","x0":5.545801527798176,"x1":5.591603055596352,"y0":0.0,"y1":1.0,"yref":"paper"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"ed662ec02f5ac294","xaxis":{"automargin":true,"range":[0.5,6.5916033],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["L","M","N"],"tickvals":[2.0,4.5458016,6.0916033],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,4.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","B","C","D"],"tickvals":[1,2,3,4],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2375,7 +2094,7 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -2390,13 +2109,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='N0tXhAUkFh' class='' style=';'>
+<div id='mAa4w6MoxV' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("N0tXhAUkFh")
-    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAAEAAAIA/AACAPwAAQEAAAIBAAACgQAAAQEAAAABA","dtype":"f4","shape":"3,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"18dd06fc3b6e97e4","xaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","C","D"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("mAa4w6MoxV")
+    const plot_obj = {"data": [{"coloraxis":"coloraxis","hoverongaps":false,"hovertemplate":"%{text}\u003cextra>\u003c/extra>","name":"","text":[["A\u003cbr>X","A\u003cbr>Y","A\u003cbr>Z"],["C\u003cbr>X","C\u003cbr>Y","C\u003cbr>Z"],["D\u003cbr>X","D\u003cbr>Y","D\u003cbr>Z"]],"transpose":true,"type":"heatmap","uid":"cc554b0eca93dbff","x":[0.5,1.5,2.5,3.5],"y":[0.5,1.5,2.5,3.5],"z":{"bdata":"AACAQAAAAEAAAIA/AACAPwAAQEAAAIBAAACgQAAAQEAAAABA","dtype":"f4","shape":"3,3"}}], "layout": {"coloraxis":{"cmax":5.0,"cmin":1.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":25,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"164f378cbd40a0ef","xaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["X","Y","Z"],"tickvals":[1,2,3],"zeroline":false},"yaxis":{"automargin":true,"range":[0.5,3.5],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticktext":["A","C","D"],"tickvals":[1,2,3],"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2423,80 +2142,74 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.EntriesConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.EntriesConfiguration
+<a href="heatmaps.html#SomeGraphs.Heatmaps.EntriesConfiguration">
+<code>SomeGraphs.Heatmaps.EntriesConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraph">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraph
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraph">
+<code>SomeGraphs.Heatmaps.HeatmapGraph
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphConfiguration">
+<code>SomeGraphs.Heatmaps.HeatmapGraphConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphData">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraphData
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphData">
+<code>SomeGraphs.Heatmaps.HeatmapGraphData
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapGraphPlacement">
+<code>SomeGraphs.Heatmaps.HeatmapGraphPlacement
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapLinkage">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapLinkage
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapLinkage">
+<code>SomeGraphs.Heatmaps.HeatmapLinkage
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapMetric">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapMetric
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapOrigin">
+<code>SomeGraphs.Heatmaps.HeatmapOrigin
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapOrigin">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapOrigin
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideConfiguration">
+<code>SomeGraphs.Heatmaps.HeatmapSideConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration
+<a href="heatmaps.html#SomeGraphs.Heatmaps.HeatmapSideData">
+<code>SomeGraphs.Heatmaps.HeatmapSideData
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideData">
-<code>SomeGraphs.SomeGraphsSchema.HeatmapSideData
+<a href="heatmaps.html#SomeGraphs.Heatmaps.OrderSource">
+<code>SomeGraphs.Heatmaps.OrderSource
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.OrderSource">
-<code>SomeGraphs.SomeGraphsSchema.OrderSource
+<a href="heatmaps.html#SomeGraphs.Heatmaps.TicksSource">
+<code>SomeGraphs.Heatmaps.TicksSource
 </code>
 </a>
 </li>
 <li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.TicksSource">
-<code>SomeGraphs.SomeGraphsSchema.TicksSource
-</code>
-</a>
-</li>
-<li>
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.TreeSource">
-<code>SomeGraphs.SomeGraphsSchema.TreeSource
+<a href="heatmaps.html#SomeGraphs.Heatmaps.TreeSource">
+<code>SomeGraphs.Heatmaps.TreeSource
 </code>
 </a>
 </li>

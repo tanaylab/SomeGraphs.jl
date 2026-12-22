@@ -9,27 +9,18 @@ end
 
 ```@docs
 SomeGraphs.Scatters
-SomeGraphs.SomeGraphsSchema.PointsGraph
+SomeGraphs.Scatters.PointsGraph
 SomeGraphs.Scatters.points_graph
-SomeGraphs.SomeGraphsSchema.PointsGraphData
-SomeGraphs.SomeGraphsSchema.PointsData
-SomeGraphs.SomeGraphsSchema.BordersData
-SomeGraphs.SomeGraphsSchema.EdgesData
-SomeGraphs.SomeGraphsSchema.Edge
-SomeGraphs.SomeGraphsSchema.SelectionData
-SomeGraphs.SomeGraphsSchema.Box
-SomeGraphs.SomeGraphsSchema.Point
-SomeGraphs.SomeGraphsSchema.PointsGraphConfiguration
-SomeGraphs.SomeGraphsSchema.ScattersConfiguration
-SomeGraphs.SomeGraphsSchema.LabelsConfiguration
-SomeGraphs.SomeGraphsSchema.LabelDirection
+SomeGraphs.Scatters.PointsGraphData
+SomeGraphs.Scatters.PointsData
+SomeGraphs.Scatters.BordersData
+SomeGraphs.Scatters.EdgesData
+SomeGraphs.Scatters.SelectionData
+SomeGraphs.Scatters.PointsGraphConfiguration
+SomeGraphs.Scatters.ScattersConfiguration
+SomeGraphs.Scatters.LabelsConfiguration
+SomeGraphs.Scatters.LabelDirection
 ```
-
-**Selecting points:**
-
-In the rendered figure, the points may be split between several traces (e.g., one per category of colors). Each trace
-holds the (1-based) index of the entity of each of its points in its `customdata`. This maps a selection in an
-interactive figure back to the entities.
 
 **Examples:**
 
@@ -37,10 +28,7 @@ Default (serves as a baseline to compare with when modifying options):
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -49,10 +37,7 @@ Flip axes (non-mutating):
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 flipped = flip_graph_axes(graph)
 using PlotlyDocumenter
 to_documenter(flipped.fig)
@@ -62,10 +47,7 @@ Flip axes (in-place):
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 flip_graph_axes!(graph)
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -75,10 +57,7 @@ Borders:
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 graph.configuration.borders.colors.fixed = "black"
 graph.configuration.borders.sizes.fixed = 1
 using PlotlyDocumenter
@@ -90,8 +69,8 @@ Edges:
 ```@example
 using SomeGraphs
 graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
+    x = VectorValuesData(collect(0:10) .* 10),
+    y = VectorValuesData(collect(0:10) .^ 2),
     edges = EdgesData(; points = [(1, 8), (2, 9), (3, 10), (4, 11)]),
 )
 using PlotlyDocumenter
@@ -103,8 +82,8 @@ Selection (box):
 ```@example
 using SomeGraphs
 graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
+    x = VectorValuesData(collect(0:10) .* 10),
+    y = VectorValuesData(collect(0:10) .^ 2),
     selection = SelectionData(; box = (25, 75, 5, 50)),
 )
 using PlotlyDocumenter
@@ -116,8 +95,8 @@ Selection (polygon):
 ```@example
 using SomeGraphs
 graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
+    x = VectorValuesData(collect(0:10) .* 10),
+    y = VectorValuesData(collect(0:10) .^ 2),
     selection = SelectionData(; polygon = [(10, 0), (90, 40), (70, 90), (0, 30)]),
 )
 using PlotlyDocumenter
@@ -128,10 +107,7 @@ Diagonal bands (linear scales):
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 graph.configuration.diagonal_bands.low.offset = -25
 graph.configuration.diagonal_bands.middle.offset = 0
 graph.configuration.diagonal_bands.high.offset = +25
@@ -143,10 +119,7 @@ Diagonal bands (log scales):
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 graph.configuration.x_axis.scale.log_base = Log10Base
 graph.configuration.y_axis.scale.log_base = Log10Base
 graph.configuration.x_axis.scale.log_regularization = 1
@@ -162,10 +135,7 @@ Labels (away from the rising diagonal):
 
 ```@example
 using SomeGraphs
-graph = points_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 graph.data.points.entities.names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
 graph.data.points.label_directions = [
     nothing,
@@ -252,10 +222,10 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.LineGraph
+SomeGraphs.Scatters.LineGraph
 SomeGraphs.Scatters.line_graph
-SomeGraphs.SomeGraphsSchema.LineGraphData
-SomeGraphs.SomeGraphsSchema.LineGraphConfiguration
+SomeGraphs.Scatters.LineGraphData
+SomeGraphs.Scatters.LineGraphConfiguration
 ```
 
 **Examples:**
@@ -264,10 +234,7 @@ Default (serves as a baseline to compare with when modifying options):
 
 ```@example
 using SomeGraphs
-graph = line_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = line_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -276,10 +243,7 @@ With points:
 
 ```@example
 using SomeGraphs
-graph = line_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = line_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 graph.configuration.show_points = true
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -289,21 +253,18 @@ Filled:
 
 ```@example
 using SomeGraphs
-graph = line_graph(;
-    x = VectorValuesData(; vector = collect(0:10) .* 10),
-    y = VectorValuesData(; vector = collect(0:10) .^ 2),
-)
+graph = line_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 graph.configuration.line.is_filled = true
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.SomeGraphsSchema.LinesGraph
+SomeGraphs.Scatters.LinesGraph
 SomeGraphs.Scatters.lines_graph
-SomeGraphs.SomeGraphsSchema.LinesGraphData
-SomeGraphs.SomeGraphsSchema.LineData
-SomeGraphs.SomeGraphsSchema.LinesGraphConfiguration
+SomeGraphs.Scatters.LinesGraphData
+SomeGraphs.Scatters.LineData
+SomeGraphs.Scatters.LinesGraphConfiguration
 ```
 
 **Examples:**
@@ -314,11 +275,8 @@ Default (serves as a baseline to compare with when modifying options):
 using SomeGraphs
 graph = lines_graph(;
     lines = [
-        LineData(;
-            x = VectorValuesData(; vector = collect(0:10) .* 10),
-            y = VectorValuesData(; vector = collect(0:10) .^ 2),
-        ),
-        LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+        LineData(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2)),
+        LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0])),
     ],
 )
 using PlotlyDocumenter
@@ -331,11 +289,8 @@ Filled:
 using SomeGraphs
 graph = lines_graph(;
     lines = [
-        LineData(;
-            x = VectorValuesData(; vector = collect(0:10) .* 10),
-            y = VectorValuesData(; vector = collect(0:10) .^ 2),
-        ),
-        LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+        LineData(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2)),
+        LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0])),
     ],
 )
 graph.configuration.line.is_filled = true
@@ -349,11 +304,8 @@ Stacked:
 using SomeGraphs
 graph = lines_graph(;
     lines = [
-        LineData(;
-            x = VectorValuesData(; vector = collect(0:10) .* 10),
-            y = VectorValuesData(; vector = collect(0:10) .^ 2),
-        ),
-        LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+        LineData(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2)),
+        LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0])),
     ],
 )
 graph.configuration.line.is_filled = true
@@ -368,11 +320,8 @@ Fractions:
 using SomeGraphs
 graph = lines_graph(;
     lines = [
-        LineData(;
-            x = VectorValuesData(; vector = collect(0:10) .* 10),
-            y = VectorValuesData(; vector = collect(0:10) .^ 2),
-        ),
-        LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+        LineData(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2)),
+        LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0])),
     ],
 )
 graph.configuration.line.is_filled = true
@@ -387,11 +336,8 @@ Percents:
 using SomeGraphs
 graph = lines_graph(;
     lines = [
-        LineData(;
-            x = VectorValuesData(; vector = collect(0:10) .* 10),
-            y = VectorValuesData(; vector = collect(0:10) .^ 2),
-        ),
-        LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+        LineData(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2)),
+        LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0])),
     ],
 )
 graph.configuration.line.is_filled = true

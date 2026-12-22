@@ -63,12 +63,9 @@ worktree:
 remove_worktree:
 	deps/remove_worktree.sh $(TAG) $(if $(FORCE),--force)
 
-# The formatter rewrites the Julia files. Then it checks that the lines of every text file which `ascii` checks fit the
-# width, unless `reflow.py` allows them to be longer.
 .PHONY: format
 format: deps/.did.format
-deps/.did.format: *.md */*.jl $(shell deps/text_files.sh) deps/format.sh deps/format.jl deps/reflow.py \
-    deps/text_files.sh
+deps/.did.format: *.md */*.jl deps/format.sh deps/format.jl deps/reflow.py
 	@$(call RUN_LOGGED,deps/format.sh,format)
 	@touch deps/.did.format
 

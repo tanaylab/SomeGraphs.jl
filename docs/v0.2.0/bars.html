@@ -196,9 +196,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BarsGraph">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsGraph">
-<code>SomeGraphs.SomeGraphsSchema.BarsGraph
+<summary id="SomeGraphs.Bars.BarsGraph">
+<a class="docstring-binding" href="#SomeGraphs.Bars.BarsGraph">
+<code>SomeGraphs.Bars.BarsGraph
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -206,30 +206,16 @@
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">BarsGraph = Graph{BarsGraphData, BarsGraphConfiguration}
-</code>
-</pre>
 <p>A graph showing a single series of bars. See 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<a href="bars.html#SomeGraphs.Bars.BarsGraphData">
 <code>BarsGraphData
 </code>
 </a> and 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<a href="bars.html#SomeGraphs.Bars.BarsGraphConfiguration">
 <code>BarsGraphConfiguration
 </code>
 </a>.
 </p>
-<ul>
-<li>
-<code>data
-</code>: What to display.
-</li>
-<li>
-<code>configuration
-</code>: How to display it.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -260,15 +246,15 @@
 </code>
 </pre>
 <p>Create a 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraph">
+<a href="bars.html#SomeGraphs.Bars.BarsGraph">
 <code>BarsGraph
 </code>
 </a> by initializing only the 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<a href="bars.html#SomeGraphs.Bars.BarsGraphData">
 <code>BarsGraphData
 </code>
 </a> fields (with an optional 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<a href="bars.html#SomeGraphs.Bars.BarsGraphConfiguration">
 <code>BarsGraphConfiguration
 </code>
 </a>).
@@ -279,9 +265,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BarsGraphData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsGraphData">
-<code>SomeGraphs.SomeGraphsSchema.BarsGraphData
+<summary id="SomeGraphs.Bars.BarsGraphData">
+<a class="docstring-binding" href="#SomeGraphs.Bars.BarsGraphData">
+<code>SomeGraphs.Bars.BarsGraphData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -295,8 +281,8 @@
     values::VectorValuesData = VectorValuesData()
     bars::VectorEntitiesData = VectorEntitiesData()
     colors::VectorValuesData = VectorValuesData()
-    annotations::AbstractVector{&lt;:AnnotationData} = AnnotationData[]
-    annotations_order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    annotations::Vector{AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{Vector{Int32}} = nothing
     value_bands::BandsData = BandsData()
 end
 </code>
@@ -317,45 +303,15 @@ end
 <code>is_shown
 </code>.
 </p>
-<ul>
-<li>
-<code>figure_title
-</code>: The title of the figure.
-</li>
-<li>
-<code>values
-</code>: The value of each bar; their title is the value axis title.
-</li>
-<li>
-<code>bars
-</code>: The names, hovers and mask of the bars.
-</li>
-<li>
-<code>colors
-</code>: The color of each bar; their title is the color scale title.
-</li>
-<li>
-<code>annotations
-</code>: Annotations shown next to the bars.
-</li>
-<li>
-<code>annotations_order
-</code>: The order to show the annotations in.
-</li>
-<li>
-<code>value_bands
-</code>: Override the offsets of the value bands.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration
+<summary id="SomeGraphs.Bars.BarsGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Bars.BarsGraphConfiguration">
+<code>SomeGraphs.Bars.BarsGraphConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -390,7 +346,7 @@ end
 </code>. The 
 <code>bars
 </code> configure the bars themselves (see 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsConfiguration">
+<a href="bars.html#SomeGraphs.Bars.BarsConfiguration">
 <code>BarsConfiguration
 </code>
 </a>). The 
@@ -411,10 +367,14 @@ end
 <code>show_grid
 </code> and 
 <code>grid_color
-</code> have no effect, and specifying them is an error. The names are always at the plot&#39;s edge. Its 
+</code> have no effect, and specifying them is an error (see 
+<a href="common.html#SomeGraphs.Common.is_relevant_field">
+<code>is_relevant_field
+</code>
+</a>). The names are always at the plot&#39;s edge. Its 
 <code>position
 </code> (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisPosition">
+<a href="common.html#SomeGraphs.Common.AxisPosition">
 <code>AxisPosition
 </code>
 </a>) draws a line across the bars: by default (
@@ -439,53 +399,15 @@ end
 <code>position_value
 </code> have no effect.
 </p>
-<ul>
-<li>
-<code>figure
-</code>: How to size the overall figure.
-</li>
-<li>
-<code>value_axis
-</code>: The axis showing the values of the bars.
-</li>
-<li>
-<code>bar_axis
-</code>: The axis listing the bars.
-</li>
-<li>
-<code>value_bands
-</code>: Bands partitioning the graph by the value axis.
-</li>
-<li>
-<code>values_orientation
-</code>: Whether the values are shown in the vertical or the horizontal axis.
-</li>
-<li>
-<code>colors
-</code>: How to color the bars.
-</li>
-<li>
-<code>bars
-</code>: How to show the bars.
-</li>
-<li>
-<code>annotations
-</code>: The size of the annotations shown next to the bars.
-</li>
-<li>
-<code>annotations_font
-</code>: The font of the titles of the annotations.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BarsConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BarsConfiguration
+<summary id="SomeGraphs.Bars.BarsConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Bars.BarsConfiguration">
+<code>SomeGraphs.Bars.BarsConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -494,7 +416,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct BarsConfiguration
+<code class="language-julia hljs">@kwdef mutable struct BarsConfiguration &lt;: Validated
     gap::Int = 2
 end
 </code>
@@ -502,17 +424,11 @@ end
 <p>Configure the bars of a bars graph. The 
 <code>gap
 </code> is the pixels between adjacent bars. The gaps are part of the data area, so many bars need a wide enough plot (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>).
 </p>
-<ul>
-<li>
-<code>gap
-</code>: The gap between adjacent bars, in pixels.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -525,18 +441,18 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = bars_graph(; values = VectorValuesData(; vector = collect(0:10) .* 10))
+graph = bars_graph(; values = VectorValuesData(collect(0:10) .* 10))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='JeNSisaD3F' class='' style=';'>
+<div id='L6twxFDhzF' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("JeNSisaD3F")
-    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"51bef3aeb9129388","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]}], "layout": {"bargap":0.033639144,"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":36,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"6cc163afc1ba6801","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("L6twxFDhzF")
+    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"51bef3aeb9129388","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0]}], "layout": {"bargap":0.033639144,"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":36,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"46e957b414802ccc","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -551,19 +467,19 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = bars_graph(; values = VectorValuesData(; vector = collect(0:10) .* 10))
-graph.data.annotations = [AnnotationData(; values = VectorValuesData(; vector = collect(0:10) .% 3, title = &quot;score&quot;))]
+graph = bars_graph(; values = VectorValuesData(collect(0:10) .* 10))
+graph.data.annotations = [AnnotationData(; values = VectorValuesData(collect(0:10) .% 3, &quot;score&quot;))]
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='FcoHwTK55N' class='' style=';'>
+<div id='JI4KQS1Fgn' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("FcoHwTK55N")
-    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"51bef3aeb9129388","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","uid":"6cffbcd1ccf46c4e","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"fb56ffb6e93678bc","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"fixedrange":true,"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.05238095438107848,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("JI4KQS1Fgn")
+    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"51bef3aeb9129388","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","uid":"6cffbcd1ccf46c4e","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"c92b1ffc07dbd8de","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"fixedrange":true,"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.05238095438107848,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -576,9 +492,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
-<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraph
+<summary id="SomeGraphs.Bars.SeriesBarsGraph">
+<a class="docstring-binding" href="#SomeGraphs.Bars.SeriesBarsGraph">
+<code>SomeGraphs.Bars.SeriesBarsGraph
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -586,30 +502,16 @@ to_documenter(graph.fig)
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">SeriesBarsGraph = Graph{SeriesBarsGraphData, SeriesBarsGraphConfiguration}
-</code>
-</pre>
 <p>A graph showing multiple series of bars. See 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphData">
 <code>SeriesBarsGraphData
 </code>
 </a> and 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphConfiguration">
 <code>SeriesBarsGraphConfiguration
 </code>
 </a>.
 </p>
-<ul>
-<li>
-<code>data
-</code>: What to display.
-</li>
-<li>
-<code>configuration
-</code>: How to display it.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -639,15 +541,15 @@ to_documenter(graph.fig)
 </code>
 </pre>
 <p>Create a 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraph">
 <code>SeriesBarsGraph
 </code>
 </a> by initializing only the 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphData">
 <code>SeriesBarsGraphData
 </code>
 </a> fields (with an optional 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphConfiguration">
 <code>SeriesBarsGraphConfiguration
 </code>
 </a>).
@@ -658,9 +560,9 @@ to_documenter(graph.fig)
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
-<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData
+<summary id="SomeGraphs.Bars.SeriesBarsGraphData">
+<a class="docstring-binding" href="#SomeGraphs.Bars.SeriesBarsGraphData">
+<code>SomeGraphs.Bars.SeriesBarsGraphData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -671,16 +573,16 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct SeriesBarsGraphData &lt;: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    series::AbstractVector{&lt;:SeriesData} = SeriesData[]
-    order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    series::Vector{SeriesData} = SeriesData[]
+    order::Maybe{Vector{Int32}} = nothing
     bars::VectorEntitiesData = VectorEntitiesData()
-    annotations::AbstractVector{&lt;:AnnotationData} = AnnotationData[]
-    annotations_order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    annotations::Vector{AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{Vector{Int32}} = nothing
 end
 </code>
 </pre>
 <p>The data for a graph of multiple series of bars, a 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesData">
+<a href="bars.html#SomeGraphs.Bars.SeriesData">
 <code>SeriesData
 </code>
 </a> per series.
@@ -705,41 +607,15 @@ end
 <code>hover
 </code> of the series, then the shared hover of the bar, then the hover of the bar in the series, skipping whichever is not specified.
 </p>
-<ul>
-<li>
-<code>figure_title
-</code>: The title of the figure.
-</li>
-<li>
-<code>series
-</code>: The series of bars.
-</li>
-<li>
-<code>order
-</code>: The order to show the series in.
-</li>
-<li>
-<code>bars
-</code>: The names, hovers and mask of the bars, shared by all the series.
-</li>
-<li>
-<code>annotations
-</code>: Annotations shown next to the bars.
-</li>
-<li>
-<code>annotations_order
-</code>: The order to show the annotations in.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SeriesData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesData">
-<code>SomeGraphs.SomeGraphsSchema.SeriesData
+<summary id="SomeGraphs.Bars.SeriesData">
+<a class="docstring-binding" href="#SomeGraphs.Bars.SeriesData">
+<code>SomeGraphs.Bars.SeriesData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -759,7 +635,7 @@ end
 </code>
 </pre>
 <p>One series of a 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphData">
 <code>SeriesBarsGraphData
 </code>
 </a>. The 
@@ -778,41 +654,15 @@ end
 <code>nothing
 </code> means the color is chosen automatically by Plotly.
 </p>
-<ul>
-<li>
-<code>values
-</code>: The value of each bar of the series; their title is the value axis title shared by all the series.
-</li>
-<li>
-<code>bars
-</code>: The names, hovers and mask of the bars of this series alone.
-</li>
-<li>
-<code>name
-</code>: The name of the series.
-</li>
-<li>
-<code>hover
-</code>: Prefixed to the hover of each bar of the series.
-</li>
-<li>
-<code>is_shown
-</code>: Whether to show the series at all.
-</li>
-<li>
-<code>color
-</code>: The color of all the bars of the series.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration
+<summary id="SomeGraphs.Bars.SeriesBarsGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Bars.SeriesBarsGraphConfiguration">
+<code>SomeGraphs.Bars.SeriesBarsGraphConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -838,7 +688,7 @@ end
 <p>Configure a graph for showing multiple series of bars.
 </p>
 <p>This is similar to 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<a href="bars.html#SomeGraphs.Bars.BarsGraphConfiguration">
 <code>BarsGraphConfiguration
 </code>
 </a>, without the 
@@ -850,7 +700,7 @@ end
 </code> for stacking the bars of the different series on top of each other. Alternatively, setting 
 <code>sub_graphs.separate
 </code> will plot each series in its own separate sub-graph (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
+<a href="common.html#SomeGraphs.Common.SubGraphsConfiguration">
 <code>SubGraphsConfiguration
 </code>
 </a>); stacking can&#39;t be combined with separate sub-graphs. If neither is specified, then the bars will be shown in groups (adjacent to each other) with the 
@@ -864,7 +714,7 @@ end
 </code> and the 
 <code>value_axis
 </code> are as in 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<a href="bars.html#SomeGraphs.Bars.BarsGraphConfiguration">
 <code>BarsGraphConfiguration
 </code>
 </a>. With a 
@@ -881,48 +731,6 @@ end
 <code>sub_graphs.gap
 </code> separates the pairs.
 </p>
-<ul>
-<li>
-<code>figure
-</code>: How to size the overall figure.
-</li>
-<li>
-<code>value_axis
-</code>: The axis showing the values of the bars.
-</li>
-<li>
-<code>bar_axis
-</code>: The axis listing the bars.
-</li>
-<li>
-<code>values_orientation
-</code>: Whether the values are shown in the vertical or the horizontal axis.
-</li>
-<li>
-<code>bars
-</code>: How to show the bars.
-</li>
-<li>
-<code>annotations
-</code>: The size of the annotations shown next to the bars.
-</li>
-<li>
-<code>annotations_font
-</code>: The font of the titles of the annotations.
-</li>
-<li>
-<code>sub_graphs
-</code>: Whether each series (or mirrored pair) has a sub-graph of its own, the gap between them, and their minimal size.
-</li>
-<li>
-<code>stacking
-</code>: Stack the series on top of each other.
-</li>
-<li>
-<code>mirrored
-</code>: Show the series in pairs, the 1st of each pair growing away from the bar axis in the opposite direction.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -937,21 +745,21 @@ end
 <code class="language-julia hljs">using SomeGraphs
 graph = series_bars_graph(;
     series = [
-        SeriesData(; values = VectorValuesData(; vector = collect(0:10) .* 5)),
-        SeriesData(; values = VectorValuesData(; vector = collect(0:10) .^ 2)),
+        SeriesData(; values = VectorValuesData(collect(0:10) .* 5)),
+        SeriesData(; values = VectorValuesData(collect(0:10) .^ 2)),
     ],
 )
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='qIuz4GPHg4' class='' style=';'>
+<div id='8EuFwWdX7z' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("qIuz4GPHg4")
-    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"f6b7d49a5a6fdafc","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0]},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"3d2bfde8f10fdae5","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"bargap":0.033639144,"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":36,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"f90596a0ecb03ce0","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("8EuFwWdX7z")
+    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"f6b7d49a5a6fdafc","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0]},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"3d2bfde8f10fdae5","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"bargap":0.033639144,"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":36,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"b7e60a3a23a66e06","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -968,22 +776,22 @@ to_documenter(graph.fig)
 <code class="language-julia hljs">using SomeGraphs
 graph = series_bars_graph(;
     series = [
-        SeriesData(; values = VectorValuesData(; vector = collect(0:10) .* 5)),
-        SeriesData(; values = VectorValuesData(; vector = collect(0:10) .^ 2)),
+        SeriesData(; values = VectorValuesData(collect(0:10) .* 5)),
+        SeriesData(; values = VectorValuesData(collect(0:10) .^ 2)),
     ],
 )
-graph.data.annotations = [AnnotationData(; values = VectorValuesData(; vector = collect(0:10) .% 3, title = &quot;score&quot;))]
+graph.data.annotations = [AnnotationData(; values = VectorValuesData(collect(0:10) .% 3, &quot;score&quot;))]
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='w1dl2NcJer' class='' style=';'>
+<div id='MTTIacP9Ff' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("w1dl2NcJer")
-    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"f6b7d49a5a6fdafc","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0],"yaxis":"y2"},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"3d2bfde8f10fdae5","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","uid":"6cffbcd1ccf46c4e","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"f419f119ad23ea50","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"fixedrange":true,"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.05238095438107848,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("MTTIacP9Ff")
+    const plot_obj = {"data": [{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"f6b7d49a5a6fdafc","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0],"yaxis":"y2"},{"hoverinfo":"none","orientation":"v","showlegend":false,"type":"bar","uid":"3d2bfde8f10fdae5","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0],"yaxis":"y2"},{"hoverinfo":"none","marker":{"color":[0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0,2.0,0.0,1.0],"coloraxis":"coloraxis"},"name":"score","orientation":"v","showlegend":false,"type":"bar","uid":"6cffbcd1ccf46c4e","x":["1","2","3","4","5","6","7","8","9","10","11"],"y":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}], "layout": {"annotations":[{"font":{"size":12,"style":"normal","weight":"bold"},"showarrow":false,"text":"score","x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"}],"bargap":0.033898305,"coloraxis":{"cmax":2.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":14,"l":41,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"13a508838e8a3d79","xaxis":{"automargin":true,"showgrid":false,"showticklabels":false},"yaxis":{"automargin":true,"domain":[0.0,0.03809523954987526],"fixedrange":true,"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis2":{"automargin":true,"domain":[0.05238095438107848,1.0],"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":true}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1010,50 +818,50 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BarsConfiguration
+<a href="bars.html#SomeGraphs.Bars.BarsConfiguration">
+<code>SomeGraphs.Bars.BarsConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraph">
-<code>SomeGraphs.SomeGraphsSchema.BarsGraph
+<a href="bars.html#SomeGraphs.Bars.BarsGraph">
+<code>SomeGraphs.Bars.BarsGraph
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration
+<a href="bars.html#SomeGraphs.Bars.BarsGraphConfiguration">
+<code>SomeGraphs.Bars.BarsGraphConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphData">
-<code>SomeGraphs.SomeGraphsSchema.BarsGraphData
+<a href="bars.html#SomeGraphs.Bars.BarsGraphData">
+<code>SomeGraphs.Bars.BarsGraphData
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
-<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraph
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraph">
+<code>SomeGraphs.Bars.SeriesBarsGraph
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphConfiguration">
+<code>SomeGraphs.Bars.SeriesBarsGraphConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
-<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData
+<a href="bars.html#SomeGraphs.Bars.SeriesBarsGraphData">
+<code>SomeGraphs.Bars.SeriesBarsGraphData
 </code>
 </a>
 </li>
 <li>
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesData">
-<code>SomeGraphs.SomeGraphsSchema.SeriesData
+<a href="bars.html#SomeGraphs.Bars.SeriesData">
+<code>SomeGraphs.Bars.SeriesData
 </code>
 </a>
 </li>

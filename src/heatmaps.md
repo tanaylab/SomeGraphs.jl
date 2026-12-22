@@ -9,33 +9,25 @@ end
 
 ```@docs
 SomeGraphs.Heatmaps
-SomeGraphs.SomeGraphsSchema.HeatmapGraph
+SomeGraphs.Heatmaps.HeatmapGraph
 SomeGraphs.Heatmaps.heatmap_graph
-SomeGraphs.SomeGraphsSchema.HeatmapGraphData
-SomeGraphs.SomeGraphsSchema.HeatmapSideData
-SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration
-SomeGraphs.SomeGraphsSchema.EntriesConfiguration
-SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration
-SomeGraphs.SomeGraphsSchema.TicksSource
-SomeGraphs.SomeGraphsSchema.TreeSource
-SomeGraphs.SomeGraphsSchema.OrderSource
-SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement
+SomeGraphs.Heatmaps.HeatmapGraphData
+SomeGraphs.Heatmaps.HeatmapSideData
+SomeGraphs.Heatmaps.HeatmapGraphConfiguration
+SomeGraphs.Heatmaps.EntriesConfiguration
+SomeGraphs.Heatmaps.HeatmapSideConfiguration
+SomeGraphs.Heatmaps.TicksSource
+SomeGraphs.Heatmaps.TreeSource
+SomeGraphs.Heatmaps.OrderSource
+SomeGraphs.Heatmaps.HeatmapGraphPlacement
 SomeGraphs.Heatmaps.graph_placement
 SomeGraphs.Heatmaps.reset_placement!
 SomeGraphs.Heatmaps.reuse_placement!
 SomeGraphs.Heatmaps.heatmap_data_size
 SomeGraphs.Heatmaps.heatmap_cell_size
-SomeGraphs.SomeGraphsSchema.HeatmapLinkage
-SomeGraphs.SomeGraphsSchema.HeatmapMetric
-SomeGraphs.SomeGraphsSchema.HeatmapOrigin
+SomeGraphs.Heatmaps.HeatmapLinkage
+SomeGraphs.Heatmaps.HeatmapOrigin
 ```
-
-!!! note
-
-    Nothing detects that the cached placement went stale. Call [`reset_placement!`](@ref) after changing anything it
-    was computed from (see the table in [`HeatmapSideConfiguration`](@ref)). The groups are easy to forget. They
-    constrain the clustering, so saving the same graph twice, grouped differently each time, reuses the placement of
-    the first grouping, unless the cache is reset in between.
 
 **Examples:**
 
@@ -44,7 +36,7 @@ Default (serves as a baseline to compare with when modifying options):
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -62,7 +54,7 @@ Flip axes (non-mutating):
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -81,7 +73,7 @@ Flip axes (in-place):
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -100,7 +92,7 @@ Annotations:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -108,13 +100,13 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["A", "B", "C", "D"]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))],
+        annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))],
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["X", "Y", "Z"]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is_special"),
+                values = VectorValuesData(["yes", "maybe", "no"], "is_special"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
@@ -131,7 +123,7 @@ Dendograms:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -139,13 +131,13 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["A", "B", "C", "D"]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))],
+        annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))],
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["X", "Y", "Z"]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is_special"),
+                values = VectorValuesData(["yes", "maybe", "no"], "is_special"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
@@ -164,7 +156,7 @@ Gaps:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;
@@ -172,20 +164,20 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["A", "B", "C", "D"]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))],
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = [1, 1, 2, 2])),
+        annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))],
+        arrangement = ArrangementData(; groups = VectorValuesData([1, 1, 2, 2])),
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["X", "Y", "Z"]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is_special"),
+                values = VectorValuesData(["yes", "maybe", "no"], "is_special"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
             ),
         ],
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = ["L", "M", "M"])),
+        arrangement = ArrangementData(; groups = VectorValuesData(["L", "M", "M"])),
     ),
 )
 graph.configuration.rows.dendogram_size = 80
@@ -201,7 +193,7 @@ inside its group:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5 2 4 1;
         3 2 4 3 3 2;
         2 3 3 4 2 3;
@@ -211,8 +203,8 @@ graph = heatmap_graph(;
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["U", "V", "W", "X", "Y", "Z"]),
         arrangement = ArrangementData(;
-            groups = VectorValuesData(; vector = [1, 1, 1, 2, 2, 2]),
-            subgroups = VectorValuesData(; vector = ["P", "Q", "P", "R", "R", "S"]),
+            groups = VectorValuesData([1, 1, 1, 2, 2, 2]),
+            subgroups = VectorValuesData(["P", "Q", "P", "R", "R", "S"]),
         ),
     ),
 )
@@ -227,7 +219,7 @@ Label the groups of the columns instead of their names. The names are still show
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5 2 4 1;
         3 2 4 3 3 2;
         2 3 3 4 2 3;
@@ -236,7 +228,7 @@ graph = heatmap_graph(;
     rows = HeatmapSideData(; entities = VectorEntitiesData(; names = ["A", "B", "C", "D"])),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["U", "V", "W", "X", "Y", "Z"]),
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = ["L", "L", "L", "M", "M", "N"])),
+        arrangement = ArrangementData(; groups = VectorValuesData(["L", "L", "L", "M", "M", "N"])),
     ),
 )
 graph.configuration.columns.ticks_source = GroupsTicks
@@ -250,7 +242,7 @@ Hide some rows. The hidden ones are still part of the data, so they still count 
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixValuesData([
         4 1 5;
         3 2 4;
         2 3 3;

@@ -196,9 +196,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.Graph">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.Graph">
-<code>SomeGraphs.SomeGraphsSchema.Graph
+<summary id="SomeGraphs.Common.Graph">
+<a class="docstring-binding" href="#SomeGraphs.Common.Graph">
+<code>SomeGraphs.Common.Graph
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -206,66 +206,83 @@
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">mutable struct Graph{D &lt;: AbstractGraphData, C &lt;: AbstractGraphConfiguration}
-    data::D
-    configuration::C
-end
-</code>
-</pre>
 <p>The type of a figure we can display. This is a combination of some 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AbstractGraphData">
+<a href="common.html#SomeGraphs.Common.AbstractGraphData">
 <code>AbstractGraphData
 </code>
 </a> and 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration">
+<a href="common.html#SomeGraphs.Common.AbstractGraphConfiguration">
 <code>AbstractGraphConfiguration
 </code>
-</a>.
+</a>. Accessing the 
+<code>.fig
+</code> property of the graph will return it as a 
+<code>PlotlyFigure
+</code>, which can be displayed in interactive environments (such as Jupyter notebooks or a Plotly-aware IDE). Accessing the 
+<code>.json
+</code> property will return the same figure as a JSON string, for handing the graph over to another programming language (e.g., to display it in a Python or R Jupyter notebook), and the 
+<code>.scripted_json
+</code> property a 
+<code>ScriptedFigure
+</code> (see 
+<a href="common.html#SomeGraphs.Common.FigureKind">
+<code>FigureKind
+</code>
+</a>), for a front end which runs 
+<a href="common.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
+<code>SOME_GRAPHS_SCRIPT
+</code>
+</a>. Accessing the 
+<code>.html
+</code> property will return it as an HTML page, which loads plotly.js and SomeGraphs.js from the internet, and the 
+<code>.standalone_html
+</code> property as a page which includes them, so it works offline (see 
+<a href="common.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a>). Accessing the 
+<code>.svg
+</code> or 
+<code>.png
+</code> property will return the graph as a static image (see 
+<a href="common.html#SomeGraphs.Common.graph_to_image">
+<code>graph_to_image
+</code>
+</a>). Accessing the 
+<code>.sizes
+</code> property will return the sizes of its figure in pixels, including the smallest figure it fits in (see 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
+</code>
+</a>).
 </p>
-<p>Each kind of graph is an alias: 
-<a href="scatters.html#SomeGraphs.SomeGraphsSchema.PointsGraph">
-<code>PointsGraph
+<div class="admonition is-info" id="Note-eea3905189ecf497">
+<header class="admonition-header">Note
+<a class="admonition-anchor" href="#Note-eea3905189ecf497" title="Permalink">
+</a>
+</header>
+<div class="admonition-body">
+<p>You should call 
+<a href="common.html#SomeGraphs.Common.save_graph">
+<code>save_graph
 </code>
-</a>, 
-<a href="scatters.html#SomeGraphs.SomeGraphsSchema.LineGraph">
-<code>LineGraph
-</code>
-</a>, 
-<a href="scatters.html#SomeGraphs.SomeGraphsSchema.LinesGraph">
-<code>LinesGraph
-</code>
-</a>, 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraph">
-<code>BarsGraph
-</code>
-</a>, 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
-<code>SeriesBarsGraph
-</code>
-</a>, 
-<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraph">
-<code>DistributionGraph
-</code>
-</a>, 
-<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
-<code>DistributionsGraph
-</code>
-</a> and 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraph">
-<code>HeatmapGraph
-</code>
-</a>.
+</a> to save the graph to a file, instead of calling 
+<code>savefig
+</code> on the 
+<code>.fig
+</code>, because the latter does&#39;t obey the graph size, because Plotly.
 </p>
+</div>
+</div>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration
+<summary id="SomeGraphs.Common.AbstractGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.AbstractGraphConfiguration">
+<code>SomeGraphs.Common.AbstractGraphConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -273,12 +290,8 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">abstract type AbstractGraphConfiguration end
-</code>
-</pre>
 <p>A configuration of a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.Graph">
+<a href="common.html#SomeGraphs.Common.Graph">
 <code>Graph
 </code>
 </a> specifies how to display the data while being (as much as possible) independent of the data itself. That is, it should be possible to apply the same configuration to multiple sets of data to generate multiple similar graphs. In some cases (e.g., colors) you can specify a default in the configuration and override it for specific entities in the data.
@@ -289,9 +302,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AbstractGraphData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AbstractGraphData">
-<code>SomeGraphs.SomeGraphsSchema.AbstractGraphData
+<summary id="SomeGraphs.Common.AbstractGraphData">
+<a class="docstring-binding" href="#SomeGraphs.Common.AbstractGraphData">
+<code>SomeGraphs.Common.AbstractGraphData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -299,15 +312,11 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">abstract type AbstractGraphData end
-</code>
-</pre>
 <p>Some data of a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.Graph">
+<a href="common.html#SomeGraphs.Common.Graph">
 <code>Graph
 </code>
-</a> specifies what to display the data while being (as much as possible) independent of how to display it. That is, it should be possible to apply multiple sets of data to the same configuration to generate multiple similar graphs. In some cases (e.g., colors) you can specify a default in the configuration and override it for specific entities in the data.
+</a> specifies what to display the data while being (as much as possible) independent of how to display it. That is, it should be possible to apply multiple sets of data to the same configuration to to generate multiple similar graphs. In some cases (e.g., colors) you can specify a default in the configuration and override it for specific entities in the data.
 </p>
 </div>
 </section>
@@ -315,9 +324,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AbstractPartData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AbstractPartData">
-<code>SomeGraphs.SomeGraphsSchema.AbstractPartData
+<summary id="SomeGraphs.Common.AbstractPartData">
+<a class="docstring-binding" href="#SomeGraphs.Common.AbstractPartData">
+<code>SomeGraphs.Common.AbstractPartData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -325,10 +334,6 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">abstract type AbstractPartData end
-</code>
-</pre>
 <p>One of the several parts a graph can be built from: a series of bars, a line, a distribution. Every part has its own 
 <code>name
 </code> (shown in the legend), a 
@@ -343,7 +348,7 @@ end
 <code>bars
 </code> of a series of bars, the 
 <code>points
-</code> of a line). In addition it holds whatever other data is needed for the part - 
+</code> of a line). In addition it holds whatever other data is needed forthe part - 
 <code>values
 </code> or 
 <code>x
@@ -412,98 +417,6 @@ end
 </code> (or 
 <code>.standalone.html
 </code>, for a standalone page).
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.DrawingFormat">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DrawingFormat">
-<code>SomeGraphs.SomeGraphsSchema.DrawingFormat
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@enum DrawingFormat PngFormat SvgFormat PdfFormat HtmlFormat StandaloneHtmlFormat
-</code>
-</pre>
-<p>The format of a drawing of a graph:
-</p>
-<ul>
-<li>
-<code>PngFormat
-</code> is a PNG image.
-</li>
-<li>
-<code>SvgFormat
-</code> is an SVG image.
-</li>
-<li>
-<code>PdfFormat
-</code> is a PDF document.
-</li>
-<li>
-<code>HtmlFormat
-</code> is a small page, which loads its scripts from the web.
-</li>
-<li>
-<code>StandaloneHtmlFormat
-</code> is a standalone page, which holds its scripts.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.FILE_SUFFIXES">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.FILE_SUFFIXES">
-<code>SomeGraphs.SomeGraphsSchema.FILE_SUFFIXES
-</code>
-</a> — 
-<span class="docstring-category">Constant
-</span>
-</summary>
-<section>
-<div>
-<p>The suffix of the file of a drawing, by its format, a value of the 
-<code>DrawingFormat
-</code> (e.g. 
-<code>.png
-</code> for 
-<code>PngFormat
-</code>).
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS">
-<code>SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS
-</code>
-</a> — 
-<span class="docstring-category">Constant
-</span>
-</summary>
-<section>
-<div>
-<p>The default base path of the files of a graph, by the name of its graph kind: the name in snake case, without its 
-<code>Graph
-</code> (e.g. 
-<code>heatmap
-</code> for 
-<code>HeatmapGraph
-</code>).
 </p>
 </div>
 </section>
@@ -812,7 +725,7 @@ end
 </code> function, this obeys the 
 <code>size
 </code> of the graph&#39;s figure configuration: the image is exactly that size. A graph which doesn&#39;t set them gets Plotly&#39;s default size (700 by 450 pixels), as an interactive graph does, unless its content needs a larger figure (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
+<a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>
 </a>). Rendering an image starts a headless Chrome, which is slow the first time (see 
@@ -824,7 +737,7 @@ end
 <p>An SVG or a PNG image also holds where the graph&#39;s data is drawn in it (the 
 <code>used_data
 </code> of its 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
+<a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>
 </a>), so tools can align the data areas of several graphs. An SVG holds it as the attributes 
@@ -963,97 +876,11 @@ end
 </section>
 </details>
 </article>
-<p>
-<strong>Graph properties:
-</strong>
-</p>
-<p>A graph has these properties beside its 
-<code>data
-</code> and its 
-<code>configuration
-</code>:
-</p>
-<ul>
-<li>
-<code>.fig
-</code> is the figure, as a 
-<code>PlotlyFigure
-</code> (see 
-<a href="common.html#SomeGraphs.Common.graph_to_figure">
-<code>graph_to_figure
-</code>
-</a>). Interactive environments (such as Jupyter notebooks or a Plotly-aware IDE) display it.
-</li>
-<li>
-<code>.json
-</code> is the same figure as a JSON string. It hands the graph over to another programming language (e.g., to display it in a Python or R Jupyter notebook).
-</li>
-<li>
-<code>.scripted_json
-</code> is a 
-<code>ScriptedFigure
-</code> (see 
-<a href="common.html#SomeGraphs.Common.FigureKind">
-<code>FigureKind
-</code>
-</a>), for a front end which runs 
-<a href="common.html#SomeGraphs.Common.SOME_GRAPHS_SCRIPT">
-<code>SOME_GRAPHS_SCRIPT
-</code>
-</a>.
-</li>
-<li>
-<code>.html
-</code> is an HTML page, which loads plotly.js and SomeGraphs.js from the internet. 
-<code>.standalone_html
-</code> is a page which includes them, so it works offline (see 
-<a href="common.html#SomeGraphs.Common.graph_to_html">
-<code>graph_to_html
-</code>
-</a>).
-</li>
-<li>
-<code>.svg
-</code> and 
-<code>.png
-</code> are static images of the graph (see 
-<a href="common.html#SomeGraphs.Common.graph_to_image">
-<code>graph_to_image
-</code>
-</a>).
-</li>
-<li>
-<code>.sizes
-</code> is the 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
-<code>GraphSizes
-</code>
-</a> of the graph&#39;s figure, in pixels. Reading it lays out the figure.
-</li>
-</ul>
-<div class="admonition is-info" id="Note-ea412d1d0cb59c4f">
-<header class="admonition-header">Note
-<a class="admonition-anchor" href="#Note-ea412d1d0cb59c4f" title="Permalink">
-</a>
-</header>
-<div class="admonition-body">
-<p>Call 
-<a href="common.html#SomeGraphs.Common.save_graph">
-<code>save_graph
-</code>
-</a> to save the graph to a file. Calling 
-<code>savefig
-</code> on the 
-<code>.fig
-</code> doesn&#39;t obey the graph&#39;s size.
-</p>
-</div>
-</div>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.FigureConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.FigureConfiguration
+<summary id="SomeGraphs.Common.FigureConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.FigureConfiguration">
+<code>SomeGraphs.Common.FigureConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1062,22 +889,21 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct FigureConfiguration
+<code class="language-julia hljs">@kwdef mutable struct FigureConfiguration &lt;: Validated
     margins::MarginsConfiguration = MarginsConfiguration()
     size::MaybePixelSize = MaybePixelSize()
     data_size::MaybePixelSize = MaybePixelSize()
-    minimal_net_data_size::PixelSize = PixelSize(; width = 100, height = 100)
+    minimal_net_data_size::PixelSize = PixelSize(100, 100)
     background_color::String = &quot;white&quot;
     paper_color::String = &quot;white&quot;
     title_font::FontConfiguration = FontConfiguration(; size = 17, is_bold = true)
     legends_gap::Int = 10
-    font_family::String = &quot;Arial, \&quot;Liberation Sans\&quot;, Arimo, Helvetica, \&quot;Nimbus Sans\&quot;, sans-serif&quot;
-    fonts::AbstractVector{&lt;:BundledFont} = BundledFont[]
+    final_sizes::Maybe{GraphSizes} = nothing
 end
 </code>
 </pre>
 <p>Generic configuration that applies to the whole figure. Each complete 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration">
+<a href="common.html#SomeGraphs.Common.AbstractGraphConfiguration">
 <code>AbstractGraphConfiguration
 </code>
 </a> contains a 
@@ -1101,10 +927,10 @@ end
 </code> of the 
 <code>data_size
 </code> (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
+<a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>
-</a>). The figure&#39;s size is then whatever holds this data area, beside the margins, annotations and dendrograms. This gives graphs whose margins, legends or annotations differ data areas of the same size, so they can be compared on the same page. Specifying both the 
+</a>). The figure&#39;s size is then whatever holds this data area, beside the margins, annotations and dendograms. This gives graphs whose margins, legends or annotations differ data areas of the same size, so they can be compared on the same page. Specifying both the 
 <code>size
 </code> and the 
 <code>data_size
@@ -1122,22 +948,8 @@ end
 <code>&lt;br&gt;
 </code>, and the top margin grows to hold them.
 </p>
-<p>All the figure&#39;s texts, hover labels included, are in the 
-<code>font_family
-</code>. This is a CSS font-family list: comma-separated names, each quoted or a sequence of plain words, or a generic family such as 
-<code>sans-serif
-</code>. The browser draws each text in the first of these it has. The layout is measured in that same font, so it fits whatever font is drawn. The default list prefers fonts with Arial&#39;s metrics, which most machines have, so the figure looks about the same everywhere. For an identical look, the figure can bundle its 
-<code>fonts
-</code> (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BundledFont">
-<code>BundledFont
-</code>
-</a>), and name their families in the 
-<code>font_family
-</code>.
-</p>
 <p>The legends and color scales of a graph (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.LegendConfiguration">
+<a href="common.html#SomeGraphs.Common.LegendConfiguration">
 <code>LegendConfiguration
 </code>
 </a>) are in a side panel to the right of the plot. The panel is placed in columns, each as wide as its widest legend, and the right margin is the panel&#39;s width plus the 
@@ -1149,7 +961,7 @@ end
 <p>A legend taller than the plot is split into adjacent columns, from left to right. Each column but the last is as tall as the plot, and only the first column has the legend&#39;s title. Other legends and color scales may be placed below the last column. The split is computed for the graph&#39;s height, so an interactive graph shown shorter scrolls the entries of each column.
 </p>
 <p>A size too small for the graph&#39;s content is an error. The net data area (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
+<a href="common.html#SomeGraphs.Common.GraphSizes">
 <code>GraphSizes
 </code>
 </a>) must be at least the 
@@ -1162,65 +974,25 @@ end
 <code>minimal_net_data_size
 </code>. A size which isn&#39;t specified is Plotly&#39;s default size (700 by 450 pixels), grown if needed to fit.
 </p>
-<ul>
-<li>
-<code>margins
-</code>: The margins around the graph.
-</li>
-<li>
-<code>size
-</code>: The size of the figure in pixels (either dimension may be 
-<code>nothing
-</code>).
-</li>
-<li>
-<code>data_size
-</code>: The size of the data area in pixels, from which the figure&#39;s size is derived (either dimension may be 
-<code>nothing
-</code>).
-</li>
-<li>
-<code>minimal_net_data_size
-</code>: The least size of the net data area in pixels.
-</li>
-<li>
-<code>background_color
-</code>: The color of the area behind the graph itself.
-</li>
-<li>
-<code>paper_color
-</code>: The color of the area around the graph.
-</li>
-<li>
-<code>title_font
-</code>: The font of the figure&#39;s title.
-</li>
-<li>
-<code>legends_gap
-</code>: The gap in pixels between the graph and the side panel of legends, between its columns, and between the legends of a column.
-</li>
-<li>
-<code>font_family
-</code>: The CSS font-family list of all the figure&#39;s texts.
-</li>
-<li>
-<code>fonts
-</code>: The fonts the figure bundles, a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BundledFont">
-<code>BundledFont
+<p>The 
+<code>final_sizes
+</code> holds the sizes of the graph&#39;s last figure (see 
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>GraphSizes
 </code>
-</a> each.
-</li>
-</ul>
+</a>). Every figure refreshes it; access it through the graph&#39;s 
+<code>sizes
+</code>.
+</p>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.Stacking">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.Stacking">
-<code>SomeGraphs.SomeGraphsSchema.Stacking
+<summary id="SomeGraphs.Common.Stacking">
+<a class="docstring-binding" href="#SomeGraphs.Common.Stacking">
+<code>SomeGraphs.Common.Stacking
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1228,30 +1000,24 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum Stacking StackValues StackFractions
-</code>
-</pre>
 <p>If stacking elements, how to do so:
 </p>
-<ul>
-<li>
+<p>
 <code>StackValues
-</code> just adds the raw values on top of each other. In a series bars graph, only the lowest series of each value axis may have negative values.
-</li>
-<li>
+</code> just adds the raw values on top of each other.
+</p>
+<p>
 <code>StackFractions
 </code> normalizes the values so their sum is 1. This can be combined with setting the 
 <code>percent
 </code> of the 
 <code>scale
 </code> of the relevant 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
+<a href="common.html#SomeGraphs.Common.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a> to display percents.
-</li>
-</ul>
+</p>
 </div>
 </section>
 </details>
@@ -1264,19 +1030,18 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='qlORI5yN1x' class='' style=';'>
+<div id='2tvj0UKYSu' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("qlORI5yN1x")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("2tvj0UKYSu")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1291,21 +1056,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.size.width = 300
 graph.configuration.figure.size.height = 300
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='T2zpN4yDAI' class='' style=';'>
+<div id='dp5xDumj73' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("T2zpN4yDAI")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"height":300,"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","width":300,"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("dp5xDumj73")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"height":300,"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","width":300,"xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1320,21 +1084,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.background_color = &quot;lightyellow&quot;
 graph.configuration.figure.paper_color = &quot;lightgrey&quot;
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='fcS8JlgLFu' class='' style=';'>
+<div id='tbVjDje7YS' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("fcS8JlgLFu")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"lightgrey","plot_bgcolor":"lightyellow","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("tbVjDje7YS")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"lightgrey","plot_bgcolor":"lightyellow","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1347,9 +1110,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MarginsConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MarginsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.MarginsConfiguration
+<summary id="SomeGraphs.Common.MarginsConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.MarginsConfiguration">
+<code>SomeGraphs.Common.MarginsConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1358,7 +1121,7 @@ to_documenter(graph.fig)
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct MarginsConfiguration
+<code class="language-julia hljs">@kwdef mutable struct MarginsConfiguration &lt;: Validated
     left::Int = 10
     bottom::Int = 10
     right::Int = 10
@@ -1368,24 +1131,6 @@ end
 </pre>
 <p>Configure the margins of the graph. Sizes are in pixels (1/96th of an inch). Each margin is the space beyond what lies on its side of the plot&#39;s area: the tick labels and titles of the axes, the titles of the annotations, the figure&#39;s title (above) and the side panel (to the right). The space these take is estimated from their texts, for the widest labels Plotly may draw. If an estimate falls short and something is clipped, increase that side&#39;s margin.
 </p>
-<ul>
-<li>
-<code>left
-</code>: The left margin.
-</li>
-<li>
-<code>bottom
-</code>: The bottom margin.
-</li>
-<li>
-<code>right
-</code>: The right margin.
-</li>
-<li>
-<code>top
-</code>: The top margin.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -1398,8 +1143,7 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.margins.left = 100
 graph.configuration.figure.margins.right = 200
 graph.configuration.figure.margins.top = 150
@@ -1408,13 +1152,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='gvdOH2xbSa' class='' style=';'>
+<div id='HrZO5XzhKk' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("gvdOH2xbSa")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":269,"l":104,"r":204,"t":150},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("HrZO5XzhKk")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":269,"l":104,"r":204,"t":150},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1427,9 +1171,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.FontConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.FontConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.FontConfiguration
+<summary id="SomeGraphs.Common.FontConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.FontConfiguration">
+<code>SomeGraphs.Common.FontConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1438,7 +1182,7 @@ to_documenter(graph.fig)
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct FontConfiguration
+<code class="language-julia hljs">@kwdef mutable struct FontConfiguration &lt;: Validated
     size::Int = 12
     is_bold::Bool = false
     is_italic::Bool = false
@@ -1451,112 +1195,10 @@ end
 <code>is_bold
 </code> and whether it 
 <code>is_italic
-</code>. Every text is written in the figure&#39;s 
-<code>font_family
-</code> (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
-<code>FigureConfiguration
-</code>
-</a>). Its width is measured in the face it is drawn in. Each field holding a font has its own default 
+</code>. Every text is written in Lato. Its width is estimated from the Lato face it is drawn in. Each field holding a font has its own default 
 <code>size
 </code>. By default the titles (of the figure, the axes, the legends and the annotations) and the labels of points are bold, and the tick labels, the names of entries and the entries of legends are not.
 </p>
-<ul>
-<li>
-<code>size
-</code>: The size of the text, in pixels.
-</li>
-<li>
-<code>is_bold
-</code>: Whether the text is bold.
-</li>
-<li>
-<code>is_italic
-</code>: Whether the text is italic.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BundledFont">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BundledFont">
-<code>SomeGraphs.SomeGraphsSchema.BundledFont
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct BundledFont
-    family::String
-    url::String
-    integrity::String
-    is_bold::Bool = false
-    is_italic::Bool = false
-end
-</code>
-</pre>
-<p>A font face which a figure bundles, so its texts look the same on every machine. The 
-<code>family
-</code> is the name the figure&#39;s 
-<code>font_family
-</code> uses for it. The 
-<code>url
-</code> is where the font file is: an 
-<code>http:
-</code> or an 
-<code>https:
-</code> URL. The 
-<code>integrity
-</code> is a Subresource Integrity hash of the file (e.g. 
-<code>sha384-...
-</code>, with a 
-<code>sha256
-</code>, 
-<code>sha384
-</code> or 
-<code>sha512
-</code> digest in base64).
-</p>
-<p>The file holds one face of the family: whether it 
-<code>is_bold
-</code> and whether it 
-<code>is_italic
-</code>, as in a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FontConfiguration">
-<code>FontConfiguration
-</code>
-</a>. A family with several faces is bundled as one font per face, all with the same 
-<code>family
-</code>. Bundling the same face of a family (ignoring the case of its name) from two different URLs is an error. The figure loads only the faces its texts use. A text in a face which the figure doesn&#39;t bundle is drawn in a face which the browser synthesizes from the nearest bundled face.
-</p>
-<ul>
-<li>
-<code>family
-</code>: The name of the font&#39;s family.
-</li>
-<li>
-<code>url
-</code>: The URL of the font file.
-</li>
-<li>
-<code>integrity
-</code>: The Subresource Integrity hash of the font file.
-</li>
-<li>
-<code>is_bold
-</code>: Whether the face is bold.
-</li>
-<li>
-<code>is_italic
-</code>: Whether the face is italic.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -1569,8 +1211,7 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.ticks_font.is_bold = true
 graph.configuration.value_axis.title = &quot;Values&quot;
 graph.configuration.value_axis.title_font.is_italic = true
@@ -1578,13 +1219,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='R6bY8Kqd2R' class='' style=';'>
+<div id='8t216FT6yy' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("R6bY8Kqd2R")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"bold"},"title":{"font":{"size":14,"style":"italic","weight":"bold"},"standoff":10,"text":"Values"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("8t216FT6yy")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"bold"},"title":{"font":{"size":14,"style":"italic","weight":"bold"},"standoff":10,"text":"Values"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1597,9 +1238,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AxisConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.AxisConfiguration
+<summary id="SomeGraphs.Common.AxisConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.AxisConfiguration">
+<code>SomeGraphs.Common.AxisConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1608,7 +1249,7 @@ to_documenter(graph.fig)
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct AxisConfiguration
+<code class="language-julia hljs">@kwdef mutable struct AxisConfiguration &lt;: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
     position::AxisPosition = EdgePosition
     position_value::Maybe{Float32} = nothing
@@ -1625,7 +1266,7 @@ end
 <p>Generic configuration for a drawn graph axis. The 
 <code>scale
 </code> says how the values are mapped to the range they are shown in (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ScaleConfiguration">
+<a href="common.html#SomeGraphs.Common.ScaleConfiguration">
 <code>ScaleConfiguration
 </code>
 </a>); the rest says how the axis is drawn.
@@ -1641,7 +1282,7 @@ end
 <p>The 
 <code>position
 </code> is where the line of the axis is drawn, with its ticks and their labels, across the other axis (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisPosition">
+<a href="common.html#SomeGraphs.Common.AxisPosition">
 <code>AxisPosition
 </code>
 </a>); the 
@@ -1654,7 +1295,11 @@ end
 <code>ticks_font
 </code> if the 
 <code>show_ticks
-</code> isn&#39;t set) has no effect, and specifying it is an error.
+</code> isn&#39;t set) has no effect, and specifying it is an error (see 
+<a href="common.html#SomeGraphs.Common.is_relevant_field">
+<code>is_relevant_field
+</code>
+</a>).
 </p>
 <p>The 
 <code>show_ticks
@@ -1680,59 +1325,15 @@ end
 <code>title_font
 </code>. However, in some cases the correct title depends on the data set, so you can override this in the data.
 </p>
-<ul>
-<li>
-<code>scale
-</code>: How to scale the values shown in the axis.
-</li>
-<li>
-<code>position
-</code>: Where the line of the axis is drawn, across the other axis.
-</li>
-<li>
-<code>position_value
-</code>: The value of the other axis where the line of the axis is drawn, for a 
-<code>ValuePosition
-</code>.
-</li>
-<li>
-<code>show_ticks
-</code>: Show the tick labels.
-</li>
-<li>
-<code>ticks_angle
-</code>: Rotate the tick labels by this angle, in degrees.
-</li>
-<li>
-<code>ticks_font
-</code>: The font of the tick labels.
-</li>
-<li>
-<code>show_grid
-</code>: Show the grid lines.
-</li>
-<li>
-<code>grid_color
-</code>: The color of the grid lines.
-</li>
-<li>
-<code>title
-</code>: The title of the axis.
-</li>
-<li>
-<code>title_font
-</code>: The font of the title.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AxisPosition">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AxisPosition">
-<code>SomeGraphs.SomeGraphsSchema.AxisPosition
+<summary id="SomeGraphs.Common.AxisPosition">
+<a class="docstring-binding" href="#SomeGraphs.Common.AxisPosition">
+<code>SomeGraphs.Common.AxisPosition
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1740,41 +1341,35 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum AxisPosition EdgePosition MinimumPosition ZeroPosition ValuePosition
-</code>
-</pre>
 <p>Where the line of an axis is drawn, with its ticks and their labels, across the other axis:
 </p>
-<ul>
-<li>
+<p>
 <code>EdgePosition
-</code> draws no line. The ticks and labels are at the edge of the plot.
-</li>
-<li>
+</code> - No line. The ticks and labels are at the edge of the plot.
+</p>
+<p>
 <code>MinimumPosition
-</code> draws it at the minimum of the other axis&#39; values.
-</li>
-<li>
+</code> - At the minimum of the other axis&#39; values.
+</p>
+<p>
 <code>ZeroPosition
-</code> draws it at the other axis&#39; 0, which is forced into its range. If 0 can&#39;t be shown (a log axis, or an explicit range which excludes it), it is drawn at the minimum of the other axis&#39; values.
-</li>
-<li>
+</code> - At the other axis&#39; 0, which is forced into its range. If 0 can&#39;t be shown (a log axis, or an explicit range which excludes it), at the minimum of the other axis&#39; values.
+</p>
+<p>
 <code>ValuePosition
-</code> draws it at the 
+</code> - At the 
 <code>position_value
 </code> of the other axis, which must be in its range.
-</li>
-</ul>
+</p>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.ScaleConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ScaleConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.ScaleConfiguration
+<summary id="SomeGraphs.Common.ScaleConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.ScaleConfiguration">
+<code>SomeGraphs.Common.ScaleConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1783,7 +1378,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct ScaleConfiguration
+<code class="language-julia hljs">@kwdef mutable struct ScaleConfiguration &lt;: Validated
     minimum::Maybe{Float32} = nothing
     maximum::Maybe{Float32} = nothing
     include_hidden::Bool = true
@@ -1795,7 +1390,7 @@ end
 </code>
 </pre>
 <p>How to map data values to the range they are shown in. This is the numeric half of an 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
+<a href="common.html#SomeGraphs.Common.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a>, and is also what colors and sizes are mapped through, since neither of these is a drawn axis.
@@ -1805,7 +1400,7 @@ end
 </code> and 
 <code>maximum
 </code> are computed automatically from the data. Entities hidden by a mask (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a>) still take part in this computation, so hiding some of them does not move the range. Set 
@@ -1819,7 +1414,7 @@ end
 </code> is specified, then the 
 <code>log_regularization
 </code> is added to the value to avoid zero values, and the values are shown according to the 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.LogBase">
+<a href="common.html#SomeGraphs.Common.LogBase">
 <code>LogBase
 </code>
 </a>. Otherwise, 
@@ -1848,36 +1443,6 @@ end
 </p>
 <p>The minimum/maximum, data values, color palette values etc. are all in the original scale. That is, you should be able to control log scale and/or percent scaling without changing anything else.
 </p>
-<ul>
-<li>
-<code>minimum
-</code>: The minimal value shown.
-</li>
-<li>
-<code>maximum
-</code>: The maximal value shown.
-</li>
-<li>
-<code>include_hidden
-</code>: Whether entities hidden by a mask still take part in the automatic range.
-</li>
-<li>
-<code>log_base
-</code>: Scale the values by a logarithm of this base.
-</li>
-<li>
-<code>log_regularization
-</code>: Added to the values before taking their logarithm.
-</li>
-<li>
-<code>percent
-</code>: Show the values as percents.
-</li>
-<li>
-<code>ticks_digits
-</code>: The digits after the decimal point of the tick labels (on a log10 scale, only of its powers of 10; on a log2 scale, of the exponents).
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -1972,20 +1537,19 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.show_ticks = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Mi3efuLDKQ' class='' style=';'>
+<div id='gvHjk8LVrV' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Mi3efuLDKQ")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":10,"l":10,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("gvHjk8LVrV")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":10,"l":10,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":false,"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2000,20 +1564,19 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.show_grid = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BMs8dM9TsX' class='' style=';'>
+<div id='XniyPcbSzb' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BMs8dM9TsX")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"range":[0.0,3.0],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("XniyPcbSzb")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"range":[0.0,3.0],"showgrid":false,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2028,20 +1591,19 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.grid_color = &quot;red&quot;
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='LF3fubZ1sa' class='' style=';'>
+<div id='devK27rbXQ' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("LF3fubZ1sa")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"red","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("devK27rbXQ")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"red","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2056,21 +1618,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.minimum = 1
 graph.configuration.value_axis.scale.maximum = 4
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='SYRn6N2Egl' class='' style=';'>
+<div id='YrUh4xB8fz' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("SYRn6N2Egl")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"e7f67e814aeb93b2","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[1.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("YrUh4xB8fz")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"e50d48ba2e316a50","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[1.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2085,20 +1646,19 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.percent = 1
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='e1A2Ox3cWM' class='' style=';'>
+<div id='MRv3t8wTxH' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("e1A2Ox3cWM")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,100.0,100.0,100.0,300.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":26,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"73cc1310c999b840","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,300.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticksuffix":"\u003csub>%\u003c/sub>","zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("MRv3t8wTxH")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,100.0,100.0,100.0,300.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":19,"r":26,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"225953fc87e2bc53","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,300.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticksuffix":"\u003csub>%\u003c/sub>","zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2111,9 +1671,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.LogBase">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.LogBase">
-<code>SomeGraphs.SomeGraphsSchema.LogBase
+<summary id="SomeGraphs.Common.LogBase">
+<a class="docstring-binding" href="#SomeGraphs.Common.LogBase">
+<code>SomeGraphs.Common.LogBase
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2121,20 +1681,20 @@ to_documenter(graph.fig)
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum LogBase Log10Base Log2Base
-</code>
-</pre>
 <p>Supported bases for taking the log of values (when log scaling is enabled):
 </p>
 <ul>
 <li>
+<p>
 <code>Log10Base
 </code> converts values to their log (base 10). The ticks show the real values (such as 1, 10, 100 or 1, 2, 5, 10), using SI suffixes (such as 10k or 1M). Plotly picks the ticks, so they adapt to the size of the graph and to zooming.
+</p>
 </li>
 <li>
+<p>
 <code>Log2Base
 </code> converts values to their log (base 2). The ticks show the log values, with a subscript 2 prefix.
+</p>
 </li>
 </ul>
 <p>Stacking can&#39;t be combined with a log scale.
@@ -2151,21 +1711,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.log_base = Log2Base
 graph.configuration.value_axis.scale.log_regularization = 1
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='InLNBVTRPI' class='' style=';'>
+<div id='dzAofRSOUK' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("InLNBVTRPI")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,2.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":17,"r":17,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"d892e17c393004c9","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,2.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"tickprefix":"\u003csub>2\u003c/sub>","zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("dzAofRSOUK")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,2.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":17,"r":17,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"d5bc228039b8bb87","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,2.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"tickprefix":"\u003csub>2\u003c/sub>","zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2180,21 +1739,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.log_base = Log10Base
 graph.configuration.value_axis.scale.log_regularization = 1e-5
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='BSZ8kpIffZ' class='' style=';'>
+<div id='KJQz42jK3O' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("BSZ8kpIffZ")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[-5.0,-5.0,4.3488208e-6,4.3488208e-6,4.3488208e-6,0.4771227]},{"hoverinfo":"skip","showlegend":false,"type":"scatter","uid":"60f284e3bdf8c756","xaxis":"x2","yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":33,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"34463777489b8262","xaxis":{"automargin":true,"range":[-5.0,0.4771227],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"exponentformat":"SI","gridcolor":"lightgrey","overlaying":"x","range":[-5.0,0.4771227],"showgrid":true,"showticklabels":true,"side":"bottom","tickfont":{"size":12,"style":"normal","weight":"normal"},"tickmode":"auto","type":"log","zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("KJQz42jK3O")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[-5.0,-5.0,4.3488208e-6,4.3488208e-6,4.3488208e-6,0.4771227]},{"hoverinfo":"skip","showlegend":false,"type":"scatter","uid":"60f284e3bdf8c756","xaxis":"x2","yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":33,"r":10,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"ab57f3c2a3b8b351","xaxis":{"automargin":true,"range":[-5.0,0.4771227],"showgrid":false,"showticklabels":false,"zeroline":false},"xaxis2":{"automargin":true,"exponentformat":"SI","gridcolor":"lightgrey","overlaying":"x","range":[-5.0,0.4771227],"showgrid":true,"showticklabels":true,"side":"bottom","tickfont":{"size":12,"style":"normal","weight":"normal"},"tickmode":"auto","type":"log","zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -2207,9 +1765,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.LegendConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.LegendConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.LegendConfiguration
+<summary id="SomeGraphs.Common.LegendConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.LegendConfiguration">
+<code>SomeGraphs.Common.LegendConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2218,7 +1776,7 @@ to_documenter(graph.fig)
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct LegendConfiguration
+<code class="language-julia hljs">@kwdef mutable struct LegendConfiguration &lt;: Validated
     show::Bool = false
     width::Maybe{Int} = nothing
     height::Maybe{Float32} = nothing
@@ -2242,7 +1800,7 @@ end
 </code> is a fraction of the plot&#39;s height. A legend with a specified 
 <code>height
 </code> isn&#39;t split into columns (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>), so Plotly scrolls the entries that don&#39;t fit. The 
@@ -2265,45 +1823,15 @@ end
 <code>font
 </code>&#39;s size.
 </p>
-<ul>
-<li>
-<code>show
-</code>: Show the legend.
-</li>
-<li>
-<code>width
-</code>: The width of the legend in pixels (computed from its content by default).
-</li>
-<li>
-<code>height
-</code>: The height of the legend as a fraction of the plot&#39;s height.
-</li>
-<li>
-<code>column
-</code>: The (1-based) column of the side panel the legend is in.
-</li>
-<li>
-<code>order
-</code>: The order of the legend in its column.
-</li>
-<li>
-<code>font
-</code>: The font of the entries (or of the tick labels of a color scale).
-</li>
-<li>
-<code>title_font
-</code>: The font of the title.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SizesConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SizesConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.SizesConfiguration
+<summary id="SomeGraphs.Common.SizesConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.SizesConfiguration">
+<code>SomeGraphs.Common.SizesConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2312,7 +1840,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct SizesConfiguration
+<code class="language-julia hljs">@kwdef mutable struct SizesConfiguration &lt;: Validated
     fixed::Maybe{Float32} = nothing
     scale::ScaleConfiguration = ScaleConfiguration()
     smallest::Float32 = 6
@@ -2358,8 +1886,12 @@ end
 <code>legend
 </code> is shown, it is to the side of the graph and shows some sizes and the values they stand for (it requires sizes data, so it can&#39;t be combined with 
 <code>fixed
-</code>). The entries are chosen automatically. The legend takes its place in the side panel (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+</code>). The entries are chosen as described in 
+<a href="utilities.html#SomeGraphs.Utilities.sizes_legend_entries">
+<code>sizes_legend_entries
+</code>
+</a>. The legend takes its place in the side panel (see 
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>). It is a Plotly legend, which can only draw a point up to 21 pixels, a border up to 10 pixels, and an edge up to 10 pixels; larger sizes are drawn at these limits (with the right labels).
@@ -2368,43 +1900,15 @@ end
 <code>title
 </code> is specified, it will be used when showing the legend. However, in some cases the correct title depends on the data set, so you can override this in the data.
 </p>
-<ul>
-<li>
-<code>fixed
-</code>: Use this fixed size for everything, instead of scaling the data.
-</li>
-<li>
-<code>scale
-</code>: How to scale the data values.
-</li>
-<li>
-<code>smallest
-</code>: The size of the smallest data value.
-</li>
-<li>
-<code>span
-</code>: Added to the 
-<code>smallest
-</code> size for the largest data value.
-</li>
-<li>
-<code>legend
-</code>: The legend of the sizes.
-</li>
-<li>
-<code>title
-</code>: The title to use when showing the legend.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.LineConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.LineConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.LineConfiguration
+<summary id="SomeGraphs.Common.LineConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.LineConfiguration">
+<code>SomeGraphs.Common.LineConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2413,7 +1917,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct LineConfiguration
+<code class="language-julia hljs">@kwdef mutable struct LineConfiguration &lt;: Validated
     width::Maybe{Float32} = nothing
     style::Maybe{LineStyle} = SolidLine
     is_filled::Bool = false
@@ -2429,8 +1933,8 @@ end
 <code>nothing
 </code> no line is drawn. If 
 <code>is_filled
-</code> then the region defined by the line (below it in a lines graph) is filled. A line with no style and no fill is not drawn but can still be used to define a region (e.g., for a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BandsConfiguration">
+</code> then the region defined by the line (below it in a lines graph) is filled. A line with no style and no filled is not drawn but can still be used to define a region (e.g., for a 
+<a href="common.html#SomeGraphs.Common.BandsConfiguration">
 <code>BandsConfiguration
 </code>
 </a>).
@@ -2439,35 +1943,15 @@ end
 <code>color
 </code> is chosen automatically.
 </p>
-<ul>
-<li>
-<code>width
-</code>: The width of the line in pixels.
-</li>
-<li>
-<code>style
-</code>: The style of the line, or 
-<code>nothing
-</code> not to show it at all.
-</li>
-<li>
-<code>is_filled
-</code>: Fill the area below (or to the left of) the line.
-</li>
-<li>
-<code>color
-</code>: The color of the line.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.LineStyle">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.LineStyle">
-<code>SomeGraphs.SomeGraphsSchema.LineStyle
+<summary id="SomeGraphs.Common.LineStyle">
+<a class="docstring-binding" href="#SomeGraphs.Common.LineStyle">
+<code>SomeGraphs.Common.LineStyle
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2475,28 +1959,32 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum LineStyle SolidLine DashLine DotLine DashDotLine
-</code>
-</pre>
-<p>Styles of drawing a line:
+<p>Styles of drawing a line
 </p>
 <ul>
 <li>
+<p>
 <code>SolidLine
 </code> draws a solid line (the default).
+</p>
 </li>
 <li>
+<p>
 <code>DashLine
 </code> draws a dashed line.
+</p>
 </li>
 <li>
+<p>
 <code>DotLine
 </code> draws a dotted line.
+</p>
 </li>
 <li>
+<p>
 <code>DashDotLine
 </code> draws a dash-dotted line.
+</p>
 </li>
 </ul>
 </div>
@@ -2505,9 +1993,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.ValuesOrientation">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ValuesOrientation">
-<code>SomeGraphs.SomeGraphsSchema.ValuesOrientation
+<summary id="SomeGraphs.Common.ValuesOrientation">
+<a class="docstring-binding" href="#SomeGraphs.Common.ValuesOrientation">
+<code>SomeGraphs.Common.ValuesOrientation
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2515,22 +2003,16 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@enum ValuesOrientation HorizontalValues VerticalValues
-</code>
-</pre>
 <p>The orientation of the values axis in a distribution(s) or bars graph:
 </p>
-<ul>
-<li>
+<p>
 <code>HorizontalValues
-</code> shows the values in the horizontal (X) axis.
-</li>
-<li>
+</code> - The values are the X axis
+</p>
+<p>
 <code>VerticalValues
-</code> shows the values in the vertical (Y) axis.
-</li>
-</ul>
+</code> - The values are the Y axis.
+</p>
 <p>The default depends on the graph (see its configuration).
 </p>
 </div>
@@ -2539,9 +2021,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BandsConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BandsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BandsConfiguration
+<summary id="SomeGraphs.Common.BandsConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.BandsConfiguration">
+<code>SomeGraphs.Common.BandsConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2550,7 +2032,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct BandsConfiguration
+<code class="language-julia hljs">@kwdef mutable struct BandsConfiguration &lt;: Validated
     low::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DotLine))
     middle::BandConfiguration = BandConfiguration()
     high::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DashLine))
@@ -2565,29 +2047,15 @@ end
 <code>middle
 </code> band is for the &quot;inner&quot; region between them (so its line is inside it, solid by default).
 </p>
-<ul>
-<li>
-<code>low
-</code>: The band separating the low region.
-</li>
-<li>
-<code>middle
-</code>: The band in the middle region.
-</li>
-<li>
-<code>high
-</code>: The band separating the high region.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BandConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BandConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BandConfiguration
+<summary id="SomeGraphs.Common.BandConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.BandConfiguration">
+<code>SomeGraphs.Common.BandConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2596,7 +2064,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct BandConfiguration
+<code class="language-julia hljs">@kwdef mutable struct BandConfiguration &lt;: Validated
     offset::Maybe{Float32} = nothing
     line::LineConfiguration = LineConfiguration()
 end
@@ -2607,7 +2075,7 @@ end
 <p>The 
 <code>offset
 </code> specifies the band&#39;s defining line position. We allow up to three bands in a complete 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BandsConfiguration">
+<a href="common.html#SomeGraphs.Common.BandsConfiguration">
 <code>BandsConfiguration
 </code>
 </a>. A band exists only if its 
@@ -2620,27 +2088,15 @@ end
 <code>offset
 </code> defines the center line of the band; the band can still be filled even if this offset is not specified.
 </p>
-<ul>
-<li>
-<code>offset
-</code>: The offset of the band, or 
-<code>nothing
-</code> not to show it at all.
-</li>
-<li>
-<code>line
-</code>: How to draw the boundary line of the band.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.BandsData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BandsData">
-<code>SomeGraphs.SomeGraphsSchema.BandsData
+<summary id="SomeGraphs.Common.BandsData">
+<a class="docstring-binding" href="#SomeGraphs.Common.BandsData">
+<code>SomeGraphs.Common.BandsData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2658,29 +2114,15 @@ end
 </pre>
 <p>Specify data for bands.
 </p>
-<ul>
-<li>
-<code>low_offset
-</code>: The offset of the band separating the low region.
-</li>
-<li>
-<code>middle_offset
-</code>: The offset of the band in the middle region.
-</li>
-<li>
-<code>high_offset
-</code>: The offset of the band separating the high region.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.ColorsConfiguration
+<summary id="SomeGraphs.Common.ColorsConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.ColorsConfiguration">
+<code>SomeGraphs.Common.ColorsConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -2689,8 +2131,8 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct ColorsConfiguration
-    palette::Maybe{Palette} = nothing
+<code class="language-julia hljs">@kwdef mutable struct ColorsConfiguration &lt;: Validated
+    palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
     fixed::Maybe{String} = nothing
     scale::ScaleConfiguration = ScaleConfiguration()
     legend::LegendConfiguration = LegendConfiguration()
@@ -2808,11 +2250,7 @@ end
 <code>nothing
 </code>
 </td>
-<td style="text-align: left">
-<a href="common.html#SomeGraphs.SomeGraphsSchema.NamedPalette">
-<code>NamedPalette
-</code>
-</a>
+<td style="text-align: left">palette name
 </td>
 <td style="text-align: left">num[]
 </td>
@@ -2828,11 +2266,7 @@ end
 <code>nothing
 </code>
 </td>
-<td style="text-align: left">
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ContinuousPalette">
-<code>ContinuousPalette
-</code>
-</a>
+<td style="text-align: left">(value::num, color::str)[]
 </td>
 <td style="text-align: left">num[]
 </td>
@@ -2848,11 +2282,7 @@ end
 <code>nothing
 </code>
 </td>
-<td style="text-align: left">
-<a href="common.html#SomeGraphs.SomeGraphsSchema.CategoricalPalette">
-<code>CategoricalPalette
-</code>
-</a>
+<td style="text-align: left">Dict{value::str =&gt; color::str}
 </td>
 <td style="text-align: left">str[]
 </td>
@@ -2869,10 +2299,8 @@ end
 </code>
 </td>
 <td style="text-align: left">
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
-<code>AutomaticColors
+<code>AutomaticColors()
 </code>
-</a>
 </td>
 <td style="text-align: left">str[]
 </td>
@@ -2912,7 +2340,7 @@ end
 </p>
 <p>
 <strong>Named data (3):
-</strong> The colors data contains explicit color names. Each name of a shown entity must be a valid color, so it can&#39;t be empty.
+</strong> The colors data contains explicit color names. An empty color name of a shown entity is a validation error.
 </p>
 <p>
 <strong>Auto scale (4):
@@ -2924,9 +2352,11 @@ end
 <strong>Named scale (5):
 </strong> The colors data (transformed by the 
 <code>scale
-</code>) will be shown using the named color scale (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.NamedPalette">
-<code>NamedPalette
+</code>) will be shown using the named standard Plotly 
+<a href="https://plotly.com/python/builtin-colorscales/">color scale
+</a> (see 
+<a href="common.html#SomeGraphs.Common.NAMED_COLOR_SCALES">
+<code>NAMED_COLOR_SCALES
 </code>
 </a>).
 </p>
@@ -2940,73 +2370,43 @@ end
 </p>
 <p>
 <strong>Categorical (7):
-</strong> The colors data contains values of the categorical palette. Each value of a shown entity must be a key of the palette. An entity whose value is empty is drawn in the color of the palette&#39;s empty key. The legend has no entry for the empty value.
+</strong> The colors data contains valid value keys of the categorical colors dictionary. An empty value is drawn in the color of the empty key of the dictionary.
 </p>
 <p>
 <strong>Automatic (8):
 </strong> The colors data contains categorical keys, whose colors are picked automatically (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
+<a href="common.html#SomeGraphs.Common.AutomaticColors">
 <code>AutomaticColors
 </code>
-</a>). An entity whose value is empty is drawn in the 
+</a>). An empty value is drawn in the 
 <code>empty_color
 </code> of the 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
-<code>AutomaticColors
-</code>
-</a>, which is 
-<code>grey
-</code> by default. The empty value takes none of the automatic colors. The legend has no entry for it. A 
-<code>nothing
-</code> 
-<code>empty_color
-</code> rejects an empty value of a shown entity.
+<code>palette
+</code>. If it has none, an empty value of a shown entity is a validation error.
 </p>
 <p>If the 
 <code>legend
 </code> is shown, categorical colors (cases 7 and 8 above) will be shown in a legend; numerical colors will be shown in a color scale. Either takes its place in the side panel (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>). A color scale is half the plot&#39;s height by default.
 </p>
-<p>A categorical legend has an entry per category of the shown entities, except the empty one, so it lists only what is drawn. The legend of an annotation lists its entries in the order of the palette. A legend without entries isn&#39;t shown at all.
+<p>A categorical legend has an entry per category of the shown entities, except the empty one, so it lists only what is drawn. For annotations, its entries are in the order of the palette. A legend without entries isn&#39;t shown at all.
 </p>
 <p>If 
 <code>title
 </code> is specified, it will be used when showing the legend (whatever it is). However, in some cases the correct title depends on the data set, so you can override this in the data.
 </p>
-<ul>
-<li>
-<code>palette
-</code>: How to map the colors data to actual colors.
-</li>
-<li>
-<code>fixed
-</code>: Give all the entities this same color.
-</li>
-<li>
-<code>scale
-</code>: How to scale the (numeric) colors data.
-</li>
-<li>
-<code>legend
-</code>: The legend (or color scale) of the colors.
-</li>
-<li>
-<code>title
-</code>: The title to use when showing the legend.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.Palette">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.Palette">
-<code>SomeGraphs.SomeGraphsSchema.Palette
+<summary id="SomeGraphs.Common.ContinuousColors">
+<a class="docstring-binding" href="#SomeGraphs.Common.ContinuousColors">
+<code>SomeGraphs.Common.ContinuousColors
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3014,177 +2414,43 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">abstract type Palette end
-</code>
-</pre>
-<p>How to map colors data to colors (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
-<code>ColorsConfiguration
-</code>
-</a>): 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
-<code>AutomaticColors
-</code>
-</a>, a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.NamedPalette">
-<code>NamedPalette
-</code>
-</a>, a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ContinuousPalette">
-<code>ContinuousPalette
-</code>
-</a> or a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.CategoricalPalette">
-<code>CategoricalPalette
-</code>
-</a>.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.NamedPalette">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.NamedPalette">
-<code>SomeGraphs.SomeGraphsSchema.NamedPalette
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct NamedPalette &lt;: Palette
-    name::String
-end
-</code>
-</pre>
-<p>A named color scale. The builtin color scales are from 
-<a href="https://plotly.com/python/builtin-colorscales/">Plotly
-</a>, both linear: 
-<code>Blackbody
-</code>, 
-<code>Bluered
-</code>, 
-<code>Blues
-</code>, 
-<code>Cividis
-</code>, 
-<code>Earth
-</code>, 
-<code>Electric
-</code>, 
-<code>Greens
-</code>, 
-<code>Greys
-</code>, 
-<code>Hot
-</code>, 
-<code>Jet
-</code>, 
-<code>Picnic
-</code>, 
-<code>Portland
-</code>, 
-<code>Rainbow
-</code>, 
-<code>RdBu
-</code>, 
-<code>Reds
-</code>, 
-<code>Viridis
-</code>, 
-<code>YlGnBu
-</code>, 
-<code>YlOrRd
-</code> and cyclical: 
-<code>Twilight
-</code>, 
-<code>IceFire
-</code>, 
-<code>Edge
-</code>, 
-<code>Phase
-</code>, 
-<code>HSV
-</code>, 
-<code>mrybm
-</code>, 
-<code>mygbm
-</code>. In addition, 
-<code>BuWtRd
-</code> is useful for showing +/- diff values and 
-<code>WtYlOrRdDm
-</code> is useful for showing absolute values.
-</p>
-<p>A 
-<code>_r
-</code> suffix specifies reversing the order of the scale.
-</p>
-<p>You can also append a final 
-<code>_z:&lt;value_fraction&gt;:&lt;color_fraction&gt;
-</code> suffix to the name. This will map values in the bottom 0..
-<code>value_fraction
-</code> of the range to white, and map the rest of the values to the top 
-<code>color_fraction
-</code>..1 range of the scale. For example, 
-<code>Blues_z:0.3:0.2
-</code> will color the bottom 30% of the values in white, and color the top 70% of the values to the top 80% of the 
-<code>Blues
-</code> scale.
-</p>
-<p>A 
-<code>_c:&lt;value_fraction&gt;:&lt;color_fraction&gt;
-</code> works similarly to the 
-<code>_z
-</code> suffix, except that the fractions are centered on 0.5 (the middle) of the values and color ranges. This is meant to be applied when the values range is +/-Diff, and the scale has white in the middle. For example 
-<code>RdBu_c:0.3:0.2
-</code> will color the 30% of the values near the 0 middle in white, and color the rest of the values using the top and bottom 40% of the 
-<code>RdBu
-</code> scale.
-</p>
-<p>An 
-<code>_o:&lt;value_fraction&gt;:&lt;color&gt;
-</code> suffix maps the scale to the range 0..
-<code>1-value_fraction
-</code>, and all the values above this to the 
-<code>color
-</code>, to denote overflow (too high) values. For example, 
-<code>Blues_o:0.01:magenta
-</code> will color all the values in the bottom 99% of the values range to 
-<code>Blues
-</code>, and the top 1% of the range to magenta. A 
-<code>_u
-</code> suffix works similarly but applies to the bottom range of the values.
-</p>
-<p>You can combine multiple suffixes together, for example 
-<code>Reds_z:0.2:0.2_o:0.01:magenta
-</code> or 
-<code>RdBu_r_c:0.2:0.2_o:0.01:magenta_u:0.01:darkgreen
+<p>A continuous colors palette, mapping numeric values to colors. We also allow specifying tuples instead of pairs to make it easy to invoke the API from other languages such as Python which do not have the concept of a 
+<code>Pair
 </code>.
 </p>
-<p>The suffixes use 
-<code>1e-6
-</code> as a color difference &quot;too small to matter&quot;. Don&#39;t use fractions this small in them.
-</p>
-<ul>
-<li>
-<code>name
-</code>: The name of the color scale, with its suffixes (if any).
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.ContinuousPalette">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ContinuousPalette">
-<code>SomeGraphs.SomeGraphsSchema.ContinuousPalette
+<summary id="SomeGraphs.Common.CategoricalColors">
+<a class="docstring-binding" href="#SomeGraphs.Common.CategoricalColors">
+<code>SomeGraphs.Common.CategoricalColors
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<p>A categorical colors palette, mapping string values to colors. An empty string color means the entity will not be shown (as if it was masked or never included in the data). As a convenience, a named vector of strings can be specified instead of a dictionary.
+</p>
+<p>The legend lists the values in the order of the palette. A 
+<code>Dict
+</code> has no order of its own, so use an 
+<code>OrderedDict
+</code> (or a named vector) to control it.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.AutomaticColors">
+<a class="docstring-binding" href="#SomeGraphs.Common.AutomaticColors">
+<code>SomeGraphs.Common.AutomaticColors
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3193,101 +2459,27 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct ContinuousPalette &lt;: Palette
-    values::AbstractVector{&lt;:Real}
-    colors::AbstractVector{&lt;:AbstractString}
+<code class="language-julia hljs">@kwdef struct AutomaticColors
+    empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
 end
 </code>
 </pre>
-<p>A continuous palette, mapping numeric values to colors. The values must be in non-decreasing order, and the overall range of values must not be empty.
-</p>
-<ul>
-<li>
-<code>values
-</code>: The values, in non-decreasing order.
-</li>
-<li>
-<code>colors
-</code>: The color of each value.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.CategoricalPalette">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.CategoricalPalette">
-<code>SomeGraphs.SomeGraphsSchema.CategoricalPalette
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct CategoricalPalette &lt;: Palette
-    keys::AbstractVector{&lt;:AbstractString}
-    colors::AbstractVector{&lt;:AbstractString}
-end
-</code>
-</pre>
-<p>A categorical palette, mapping string values to colors. An entity whose value is empty is drawn in the color of the empty key, so the palette needs one if a shown entity has the empty value. The legend lists the values in the order of the palette, except the empty value, which has no entry in it.
-</p>
-<ul>
-<li>
-<code>keys
-</code>: The values, in the order of the legend.
-</li>
-<li>
-<code>colors
-</code>: The color of each value.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AutomaticColors">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AutomaticColors">
-<code>SomeGraphs.SomeGraphsSchema.AutomaticColors
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct AutomaticColors &lt;: Palette
-    empty_color::Maybe{String} = &quot;grey&quot;
-end
-</code>
-</pre>
-<p>The 
+<p>A marker for the 
 <code>palette
 </code> of a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
+<a href="common.html#SomeGraphs.Common.ColorsConfiguration">
 <code>ColorsConfiguration
 </code>
-</a> specifying that string color values are categorical keys (rather than explicit color names), to be shown as separate series whose colors are picked automatically (the same way colors are picked for any other series). This is the only way to have separate auto-colored series without specifying the colors at all. An entity whose value is empty is drawn in the 
-<code>empty_color
-</code>. The empty value takes none of the automatic colors. The legend has no entry for it.
+</a> specifying that string color values are categorical keys (rather than explicit color names), to be shown as separate series whose colors are picked automatically (the same way colors are picked for any other series). This is the only way to have separate auto-colored series without specifying the colors at all.
 </p>
-<ul>
-<li>
+<p>The entities whose value is empty are drawn in the 
 <code>empty_color
-</code>: The color of the entities whose value is empty. The default 
-<code>grey
-</code> is none of the automatic colors. If it is 
+</code> instead. They take none of the automatic colors, keep their hovers, and have no legend entry. If the 
+<code>empty_color
+</code> is 
 <code>nothing
 </code>, the value of a shown entity can&#39;t be empty.
-</li>
-</ul>
+</p>
 </div>
 </section>
 </details>
@@ -3305,7 +2497,7 @@ end
 <section>
 <div>
 <p>The color of the entities whose categorical value is empty, by default (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
+<a href="common.html#SomeGraphs.Common.AutomaticColors">
 <code>AutomaticColors
 </code>
 </a> and 
@@ -3570,17 +2762,11 @@ end
 </section>
 </details>
 </article>
-<p>
-<strong>Categorical legends:
-</strong>
-</p>
-<p>A categorical legend has an entry per category of the shown entities, except the empty one, so it lists only what is drawn. For annotations, its entries are in the order of the palette. A legend without entries isn&#39;t shown at all.
-</p>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AnnotationData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AnnotationData">
-<code>SomeGraphs.SomeGraphsSchema.AnnotationData
+<summary id="SomeGraphs.Common.AnnotationData">
+<a class="docstring-binding" href="#SomeGraphs.Common.AnnotationData">
+<code>SomeGraphs.Common.AnnotationData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3589,7 +2775,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct AnnotationData
+<code class="language-julia hljs">@kwdef mutable struct AnnotationData &lt;: Validated
     values::VectorValuesData = VectorValuesData()
     colors::ColorsConfiguration = ColorsConfiguration()
     is_shown::Bool = true
@@ -3597,18 +2783,24 @@ end
 </code>
 </pre>
 <p>An annotation to attach to an axis. This applies to discrete axes (bars axis for a 
-<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraph">
+<a href="bars.html#SomeGraphs.Bars.BarsGraph">
 <code>BarsGraph
 </code>
 </a> or the rows and/or columns of a 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapGraph">
 <code>HeatmapGraph
-</code>
-</a>). The 
+</code>). The 
 <code>values
 </code> are required, one per entry of the axis. Hovering an annotation shows the hovers of the axis entries, as hovering the entries does. Putting the 
 <code>values
-</code> through the annotation&#39;s view adds a line of the value to these hovers. Setting the 
+</code> through the annotation&#39;s view (e.g. 
+<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
+<code>put_vector_data!
+</code>
+</a> into 
+<a href="sources.html#SomeGraphs.Sources.rows_annotations_colors_vector_fields">
+<code>rows_annotations_colors_vector_fields
+</code>
+</a>) adds a line of the value to these hovers. Setting the 
 <code>values
 </code> directly adds no such line. An annotation which is not 
 <code>is_shown
@@ -3624,33 +2816,27 @@ end
 <code>colors
 </code> configuration is part of the data, because the color of annotations (in particular, categorical ones) is tightly coupled with the data.
 </p>
+<div class="admonition is-info" id="Note-8e4650290f41f9c1">
+<header class="admonition-header">Note
+<a class="admonition-anchor" href="#Note-8e4650290f41f9c1" title="Permalink">
+</a>
+</header>
+<div class="admonition-body">
 <p>If you want to show the color scale of some annotation(s) using 
 <code>legend.show
 </code>, keep in mind Plotly places a limit of at most two color scales in a graph, because &quot;reasons&quot;.
 </p>
-<ul>
-<li>
-<code>values
-</code>: A value per annotated entity, either numbers or category names; their title is the title of the annotation.
-</li>
-<li>
-<code>colors
-</code>: How to color the annotation values.
-</li>
-<li>
-<code>is_shown
-</code>: Whether to show the annotation.
-</li>
-</ul>
+</div>
+</div>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.AnnotationSize">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AnnotationSize">
-<code>SomeGraphs.SomeGraphsSchema.AnnotationSize
+<summary id="SomeGraphs.Common.AnnotationSize">
+<a class="docstring-binding" href="#SomeGraphs.Common.AnnotationSize">
+<code>SomeGraphs.Common.AnnotationSize
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3659,7 +2845,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct AnnotationSize
+<code class="language-julia hljs">@kwdef mutable struct AnnotationSize &lt;: Validated
     size::Int = 16
     gap::Int = 2
 end
@@ -3667,25 +2853,15 @@ end
 </pre>
 <p>Specify the sizes of annotations shown to the side of an axis, with a gap between each other and the graph itself, in pixels. By default, an annotation is as tall as its title (a 12 pixels font with 2 pixels of padding on each side), and the gap is a hairline, so the annotations read as one block.
 </p>
-<ul>
-<li>
-<code>size
-</code>: The size of each annotation, in pixels.
-</li>
-<li>
-<code>gap
-</code>: The gap between annotations, in pixels.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration
+<summary id="SomeGraphs.Common.SubGraphsConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.Common.SubGraphsConfiguration">
+<code>SomeGraphs.Common.SubGraphsConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3694,7 +2870,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct SubGraphsConfiguration
+<code class="language-julia hljs">@kwdef mutable struct SubGraphsConfiguration &lt;: Validated
     separate::Bool = false
     gap::Int = 10
     minimal_size::Int = 10
@@ -3708,7 +2884,7 @@ end
 </code> between the sub-graphs is in pixels; if zero, they are adjacent. Each sub-graph is at least 
 <code>minimal_size
 </code> pixels along the axis they are laid out on. That is, the least net data area along that axis (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>) is at least the number of sub-graphs times the 
@@ -3721,29 +2897,15 @@ end
 <code>minimal_size
 </code> must be left at their defaults.
 </p>
-<ul>
-<li>
-<code>separate
-</code>: Whether each part is shown in its own sub-graph.
-</li>
-<li>
-<code>gap
-</code>: The gap between the sub-graphs, in pixels.
-</li>
-<li>
-<code>minimal_size
-</code>: The least size of each sub-graph, in pixels, along the axis the sub-graphs are placed along.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.VectorValuesData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorValuesData">
-<code>SomeGraphs.SomeGraphsSchema.VectorValuesData
+<summary id="SomeGraphs.Common.VectorValuesData">
+<a class="docstring-binding" href="#SomeGraphs.Common.VectorValuesData">
+<code>SomeGraphs.Common.VectorValuesData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3762,25 +2924,15 @@ end
 <code>vector
 </code>. Whether string values are allowed depends on the role.
 </p>
-<ul>
-<li>
-<code>vector
-</code>: The values, one per entity; either numbers or strings, depending on the role.
-</li>
-<li>
-<code>title
-</code>: The title of the values.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
-<code>SomeGraphs.SomeGraphsSchema.VectorEntitiesData
+<summary id="SomeGraphs.Common.VectorEntitiesData">
+<a class="docstring-binding" href="#SomeGraphs.Common.VectorEntitiesData">
+<code>SomeGraphs.Common.VectorEntitiesData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3791,8 +2943,8 @@ end
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct VectorEntitiesData
     names::Maybe{AbstractVector{&lt;:AbstractString}} = nothing
-    hover_lines::AbstractVector{&lt;:VectorHoverLine} = VectorHoverLine[]
-    mask::Maybe{AbstractVector{&lt;:Bool}} = nothing
+    hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
+    mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
     order::Maybe{AbstractVector{&lt;:Integer}} = nothing
 end
 </code>
@@ -3806,10 +2958,14 @@ end
 </code> are whatever you wish to say about an entity 
 <em>in addition
 </em> to its name. Each line is a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverLine">
+<a href="common.html#SomeGraphs.Common.VectorHoverLine">
 <code>VectorHoverLine
 </code>
-</a>, with an entry per entity. They are joined when the figure is built, in their order, and a line which the hover of an entity already has is not repeated. Putting values into the graph adds a line. Hovers are only shown in interactive graphs (or when saving an HTML file). Without any hover lines or names, an entity has no hover at all.
+</a>, with an entry per entity. They are joined when the figure is built, in their order, and a line which the hover of an entity already has is not repeated. A put adds a line (see 
+<a href="sources.html#SomeGraphs.Sources.add_hovers!">
+<code>add_hovers!
+</code>
+</a>). Hovers are only shown in interactive graphs (or when saving an HTML file). Without any hover lines or names, an entity has no hover at all.
 </p>
 <p>The name line of a hover is titled by the graph&#39;s configuration, as 
 <code>title: name
@@ -3820,7 +2976,7 @@ end
 <p>The mask hides an arbitrary subset of the entities. Hidden entities are still part of the data: they take part in whatever is computed from it (axis ranges, clustering), unless the relevant configuration says otherwise (see 
 <code>include_hidden
 </code> in 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ScaleConfiguration">
+<a href="common.html#SomeGraphs.Common.ScaleConfiguration">
 <code>ScaleConfiguration
 </code>
 </a>). They are just not drawn.
@@ -3829,33 +2985,15 @@ end
 <code>order
 </code> is a permutation of the entities. What it means depends on the graph: the order the points of a scatter graph are drawn in, the order of the bars of a bars graph along the bar axis, or the layout of an axis of a heatmap. It describes all the entities, hidden ones included. A graph which has no use for an order of some entities rejects it rather than ignoring it.
 </p>
-<ul>
-<li>
-<code>names
-</code>: The name of each entity.
-</li>
-<li>
-<code>hover_lines
-</code>: The lines of the hover of each entity, joined when the figure is built.
-</li>
-<li>
-<code>mask
-</code>: Which entities to show.
-</li>
-<li>
-<code>order
-</code>: The order of the entities. What it means depends on the graph: the draw order of points and edges, the order of bars along the bar axis, the layout of a heatmap axis. It is rejected where it has no meaning.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.VectorHoverLine">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorHoverLine">
-<code>SomeGraphs.SomeGraphsSchema.VectorHoverLine
+<summary id="SomeGraphs.Common.VectorHoverLine">
+<a class="docstring-binding" href="#SomeGraphs.Common.VectorHoverLine">
+<code>SomeGraphs.Common.VectorHoverLine
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3863,20 +3001,12 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">abstract type VectorHoverLine end
-</code>
-</pre>
 <p>A line of the hover of each of some 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
-</a>: either the text of each entity (
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverTexts">
-<code>VectorHoverTexts
-</code>
-</a>), or 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverValues">
+</a>: either the text of each entity, or 
+<a href="common.html#SomeGraphs.Common.VectorHoverValues">
 <code>VectorHoverValues
 </code>
 </a> to show as text.
@@ -3887,9 +3017,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.VectorHoverValues">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorHoverValues">
-<code>SomeGraphs.SomeGraphsSchema.VectorHoverValues
+<summary id="SomeGraphs.Common.VectorHoverValues">
+<a class="docstring-binding" href="#SomeGraphs.Common.VectorHoverValues">
+<code>SomeGraphs.Common.VectorHoverValues
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3898,15 +3028,15 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct VectorHoverValues &lt;: VectorHoverLine
-    values::Union{AbstractVector{&lt;:Real}, AbstractVector{&lt;:AbstractString}}
+<code class="language-julia hljs">@kwdef struct VectorHoverValues
+    values::AbstractVector
     title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 </code>
 </pre>
 <p>A line of the hover of each of some 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a>: its entry of the 
@@ -3919,67 +3049,19 @@ end
 <code>title: value
 </code>. Without a 
 <code>hover_format
-</code>, a floating point value is shown with 3 significant digits, an integer value is shown in full, and a string is shown as is. The text is made when the figure is built, so the line holds the 
+</code>, a floating point value has 3 significant digits, and any other value is as Julia prints it. The text is made when the figure is built, so the line holds the 
 <code>values
 </code> themselves.
 </p>
-<ul>
-<li>
-<code>values
-</code>: The value of each entity.
-</li>
-<li>
-<code>title
-</code>: The title of the line.
-</li>
-<li>
-<code>hover_format
-</code>: How to show each value.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.VectorHoverTexts">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorHoverTexts">
-<code>SomeGraphs.SomeGraphsSchema.VectorHoverTexts
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct VectorHoverTexts &lt;: VectorHoverLine
-    texts::AbstractVector{&lt;:AbstractString}
-end
-</code>
-</pre>
-<p>A line of the hover of each of some 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
-<code>VectorEntitiesData
-</code>
-</a>: the text of each entity.
-</p>
-<ul>
-<li>
-<code>texts
-</code>: The text of each entity.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.ArrangementData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ArrangementData">
-<code>SomeGraphs.SomeGraphsSchema.ArrangementData
+<summary id="SomeGraphs.Common.ArrangementData">
+<a class="docstring-binding" href="#SomeGraphs.Common.ArrangementData">
+<code>SomeGraphs.Common.ArrangementData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4019,7 +3101,9 @@ end
 <code>arrange_by
 </code> must have the same number of rows, and the columns 
 <code>arrange_by
-</code> the same number of columns); the other dimension holds whatever features you want to cluster by, and need not match. For example, to reorder the entries of a log-scaled matrix by its linear values, specify the 
+</code> the same number of columns); the other dimension holds whatever features you want to cluster by, and need not match. For efficiency the rows 
+<code>arrange_by
+</code> matrix should be in row-major layout, but that&#39;s not critical. For example, to reorder the entries of a log-scaled matrix by its linear values, specify the 
 <code>entries.matrix
 </code> itself as the 
 <code>arrange_by
@@ -4030,10 +3114,8 @@ end
 </code>, and/or the 
 <code>order
 </code> of the entities; see 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration">
 <code>HeatmapSideConfiguration
-</code>
-</a> for how they take part in the layout.
+</code> for how they take part in the layout.
 </p>
 <p>If 
 <code>groups
@@ -4065,41 +3147,15 @@ end
 <code>OrderTree
 </code>), if there is one.
 </p>
-<ul>
-<li>
-<code>hclust
-</code>: A clustering tree of the entries (for example, from the 
-<code>SidePlacement
-</code> of a previously generated graph).
-</li>
-<li>
-<code>groups
-</code>: The group of each entry, either numbers (such as an age, which may have a fraction) or names. The groups have no title.
-</li>
-<li>
-<code>subgroups
-</code>: The subgroup of each entry, nested in its group, either numbers (which may have a fraction) or names. A subgroup of one group is unrelated to the same subgroup of another group, so the subgroups need not be unique. The subgroups have no title.
-</li>
-<li>
-<code>order_by
-</code>: The numbers to order the entries by, in ascending order, instead of the 
-<code>order
-</code> of the entities. Entries with the same number keep their order. The values have no title.
-</li>
-<li>
-<code>arrange_by
-</code>: The features to cluster the entries by, instead of the entries values.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.SidePlacement">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SidePlacement">
-<code>SomeGraphs.SomeGraphsSchema.SidePlacement
+<summary id="SomeGraphs.Common.SidePlacement">
+<a class="docstring-binding" href="#SomeGraphs.Common.SidePlacement">
+<code>SomeGraphs.Common.SidePlacement
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4108,41 +3164,45 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct SidePlacement
+<code class="language-julia hljs">struct SidePlacement
     order::AbstractVector{&lt;:Integer}
     hclust::Maybe{Hclust}
 end
 </code>
 </pre>
-<p>Where the entries of one side of a heatmap were put: their final order, and the tree they were put by, if one was needed. These describe the order of the data, not the order it is displayed in. Applying the 
-<code>origin
-</code> is up to whoever shows the graph, as is skipping the hidden entries (the order and the tree include them).
+<p>Where the entries of one side of a heatmap were put: their final 
+<code>order
+</code>, and the tree they were put by, if one was needed.
 </p>
 <ul>
 <li>
 <code>order
-</code>: The order of the entries of the data, that is, the index of the original entry shown at each position. This is always a permutation of the indices of the entries, which for a side that isn&#39;t reordered at all is the identity.
+</code> is the order of the entries of the data, that is, the index of the original entry shown at each position. This is always a permutation of 
+<code>1:n_entries
+</code>, which for a side that isn&#39;t reordered at all is the identity.
 </li>
 <li>
 <code>hclust
-</code>: The tree of the entries, or 
+</code> is the tree of the entries, or 
 <code>nothing
-</code> if no tree was needed (see the 
-<a href="heatmaps.html#SomeGraphs.SomeGraphsSchema.TreeSource">
+</code> if no tree was needed (see 
 <code>TreeSource
-</code>
-</a>).
+</code>).
 </li>
 </ul>
+<p>These describe the order of the data, not the order it is displayed in; applying the 
+<code>origin
+</code> is up to whoever shows the graph, as is skipping the hidden entries (the order and the tree include them).
+</p>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.GraphSizes">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.GraphSizes">
-<code>SomeGraphs.SomeGraphsSchema.GraphSizes
+<summary id="SomeGraphs.Common.GraphSizes">
+<a class="docstring-binding" href="#SomeGraphs.Common.GraphSizes">
+<code>SomeGraphs.Common.GraphSizes
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4151,7 +3211,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct GraphSizes
+<code class="language-julia hljs">@kwdef struct GraphSizes
     figure::PixelSize
     plot::PixelRectangle
     data::PixelRectangle
@@ -4161,16 +3221,16 @@ end
 end
 </code>
 </pre>
-<p>The sizes of the figure of a graph, in pixels, as the figure was laid out when it was drawn. Along each axis the figure holds the margins, the plot&#39;s area they leave, and within it the data area, beside the annotations and the dendrogram (if any).
+<p>The sizes of the figure of a graph, in pixels, as its last figure was laid out. Along each axis the figure holds the margins, the plot&#39;s area they leave, and within it the data area, beside the annotations and the dendogram (if any).
 </p>
 <ul>
 <li>
 <code>figure
-</code>: The size of the whole figure.
+</code> is the size of the whole figure.
 </li>
 <li>
 <code>plot
-</code>: The plot&#39;s area, which the margins leave in the figure. Its 
+</code> is the plot&#39;s area, which the margins leave in the figure. Its 
 <code>left
 </code> and 
 <code>top
@@ -4178,30 +3238,40 @@ end
 </li>
 <li>
 <code>data
-</code>: The data area, which is the plot&#39;s area less what the graph spends beside it on annotations and dendrograms. It includes the gaps between groups of entries or between sub-graphs. The annotations between the two sides of a mirrored series bars graph are such a gap. A configured 
+</code> is the data area, which is the plot&#39;s area less what the graph spends beside it on annotations and dendograms. It includes the gaps between groups of entries or between sub-graphs. The annotations between the two sides of a mirrored series bars graph are such a gap. A configured 
 <code>data_size
 </code> (see 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>) is the size of this area.
 </li>
 <li>
 <code>used_data
-</code>: The part of the data area which the data is drawn in. Usually this is all of it. A scatter graph with the 
+</code> is the part of the data area which the data is drawn in. Usually this is all of it. A scatter graph with the 
 <code>same_scale
-</code> and explicit ranges on both axes is the exception, when its figure&#39;s size is known (an image&#39;s always is). Its data is drawn in a part of the data area, so that a unit has the same length on both axes. This part starts at the data area&#39;s left and top. SVG and PNG images and HTML pages hold it.
+</code> and explicit ranges on both axes is the exception, when its figure&#39;s size is known (an image&#39;s always is). Its data is drawn in a part of the data area, so that a unit has the same length on both axes. This part starts at the data area&#39;s left and top. SVG and PNG images and HTML pages hold the 
+<code>used_data
+</code> (see 
+<a href="common.html#SomeGraphs.Common.graph_to_image">
+<code>graph_to_image
+</code>
+</a> and 
+<a href="common.html#SomeGraphs.Common.graph_to_html">
+<code>graph_to_html
+</code>
+</a>).
 </li>
 <li>
 <code>net_data
-</code>: The size of the net data area, which is the data area less these gaps.
+</code> is the size of the net data area, which is the data area less these gaps.
 </li>
 <li>
 <code>minimal
-</code>: The size of the smallest figure whose net data area is large enough (see the 
+</code> is the size of the smallest figure whose net data area is large enough (see the 
 <code>minimal_net_data_size
-</code> of the 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+</code> of 
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>, the 
@@ -4211,15 +3281,19 @@ end
 </code> of a scatter graph).
 </li>
 </ul>
+<p>Access it through the graph&#39;s 
+<code>sizes
+</code>. Every figure of the graph refreshes it, and asking for it first makes the figure.
+</p>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.PixelRectangle">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.PixelRectangle">
-<code>SomeGraphs.SomeGraphsSchema.PixelRectangle
+<summary id="SomeGraphs.Common.PixelRectangle">
+<a class="docstring-binding" href="#SomeGraphs.Common.PixelRectangle">
+<code>SomeGraphs.Common.PixelRectangle
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4228,7 +3302,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct PixelRectangle
+<code class="language-julia hljs">@kwdef struct PixelRectangle
     left::Int
     top::Int
     width::Int
@@ -4242,24 +3316,6 @@ end
 <code>top
 </code> are measured from the figure&#39;s top-left corner.
 </p>
-<ul>
-<li>
-<code>left
-</code>: The left edge.
-</li>
-<li>
-<code>top
-</code>: The top edge.
-</li>
-<li>
-<code>width
-</code>: The width.
-</li>
-<li>
-<code>height
-</code>: The height.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -4289,7 +3345,15 @@ end
 <code>height
 </code>, of any type 
 <code>T
-</code>.
+</code>. Use the aliases 
+<a href="common.html#SomeGraphs.Common.PixelSize">
+<code>PixelSize
+</code>
+</a> and 
+<a href="common.html#SomeGraphs.Common.MaybePixelSize">
+<code>MaybePixelSize
+</code>
+</a>.
 </p>
 </div>
 </section>
@@ -4297,9 +3361,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.PixelSize">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.PixelSize">
-<code>SomeGraphs.SomeGraphsSchema.PixelSize
+<summary id="SomeGraphs.Common.PixelSize">
+<a class="docstring-binding" href="#SomeGraphs.Common.PixelSize">
+<code>SomeGraphs.Common.PixelSize
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4307,62 +3371,40 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct PixelSize
-    width::Int
-    height::Int
-end
+<p>A 
+<a href="common.html#SomeGraphs.Common.GenericSize">
+<code>GenericSize
 </code>
-</pre>
-<p>A width and a height, in whole pixels, which are 1/96 of an inch.
+</a> in whole pixels, which are 1/96 of an inch.
 </p>
-<ul>
-<li>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.Common.MaybePixelSize">
+<a class="docstring-binding" href="#SomeGraphs.Common.MaybePixelSize">
+<code>SomeGraphs.Common.MaybePixelSize
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<p>A 
+<a href="common.html#SomeGraphs.Common.GenericSize">
+<code>GenericSize
+</code>
+</a> in whole pixels, which may give either or both of the 
 <code>width
-</code>: The width.
-</li>
-<li>
+</code> and 
 <code>height
-</code>: The height.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MaybePixelSize">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MaybePixelSize">
-<code>SomeGraphs.SomeGraphsSchema.MaybePixelSize
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct MaybePixelSize
-    width::Maybe{Int} = nothing
-    height::Maybe{Int} = nothing
-end
-</code>
-</pre>
-<p>A width and a height in whole pixels, which are 1/96 of an inch. Either or both may be given. A dimension which is 
+</code>. A dimension which is 
 <code>nothing
 </code> isn&#39;t given. By default, neither is given.
 </p>
-<ul>
-<li>
-<code>width
-</code>: The width, if given.
-</li>
-<li>
-<code>height
-</code>: The height, if given.
-</li>
-</ul>
 </div>
 </section>
 </details>
@@ -4454,9 +3496,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MatrixValuesData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixValuesData">
-<code>SomeGraphs.SomeGraphsSchema.MatrixValuesData
+<summary id="SomeGraphs.Common.MatrixValuesData">
+<a class="docstring-binding" href="#SomeGraphs.Common.MatrixValuesData">
+<code>SomeGraphs.Common.MatrixValuesData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4473,25 +3515,15 @@ end
 </pre>
 <p>A value per row per column of a graph (the entries of a heatmap), and the title of these values (which becomes the colors title).
 </p>
-<ul>
-<li>
-<code>matrix
-</code>: The values, a row per row and a column per column.
-</li>
-<li>
-<code>title
-</code>: The title of the values.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
-<code>SomeGraphs.SomeGraphsSchema.MatrixEntitiesData
+<summary id="SomeGraphs.Common.MatrixEntitiesData">
+<a class="docstring-binding" href="#SomeGraphs.Common.MatrixEntitiesData">
+<code>SomeGraphs.Common.MatrixEntitiesData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4501,41 +3533,35 @@ end
 <div>
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct MatrixEntitiesData
-    hover_lines::AbstractVector{&lt;:MatrixHoverLine} = MatrixHoverLine[]
+    hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
 end
 </code>
 </pre>
 <p>The hovers of the entities of a graph which are arranged in rows and columns (the cells of a heatmap). Each line is a 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixHoverLine">
+<a href="common.html#SomeGraphs.Common.MatrixHoverLine">
 <code>MatrixHoverLine
 </code>
 </a>, with an entry per cell. They are joined as the lines of 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a> are. Hovers are only shown in interactive graphs (or when saving an HTML file).
 </p>
 <p>There&#39;s no mask here, unlike 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a>. A cell always occupies the slot of its row and its column, so there&#39;s nothing to hide; to drop a cell, hide its whole row or column.
 </p>
-<ul>
-<li>
-<code>hover_lines
-</code>: The lines of the hover of each entity, joined when the figure is built.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MatrixHoverLine">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixHoverLine">
-<code>SomeGraphs.SomeGraphsSchema.MatrixHoverLine
+<summary id="SomeGraphs.Common.MatrixHoverLine">
+<a class="docstring-binding" href="#SomeGraphs.Common.MatrixHoverLine">
+<code>SomeGraphs.Common.MatrixHoverLine
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4543,20 +3569,12 @@ end
 </summary>
 <section>
 <div>
-<pre>
-<code class="language-julia hljs">abstract type MatrixHoverLine end
-</code>
-</pre>
 <p>A line of the hover of each of the cells of 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
+<a href="common.html#SomeGraphs.Common.MatrixEntitiesData">
 <code>MatrixEntitiesData
 </code>
-</a>: either the text of each cell (
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixHoverTexts">
-<code>MatrixHoverTexts
-</code>
-</a>), or 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixHoverValues">
+</a>: either the text of each cell, or 
+<a href="common.html#SomeGraphs.Common.MatrixHoverValues">
 <code>MatrixHoverValues
 </code>
 </a> to show as text.
@@ -4567,9 +3585,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MatrixHoverValues">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixHoverValues">
-<code>SomeGraphs.SomeGraphsSchema.MatrixHoverValues
+<summary id="SomeGraphs.Common.MatrixHoverValues">
+<a class="docstring-binding" href="#SomeGraphs.Common.MatrixHoverValues">
+<code>SomeGraphs.Common.MatrixHoverValues
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -4578,103 +3596,27 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct MatrixHoverValues &lt;: MatrixHoverLine
-    values::Union{AbstractMatrix{&lt;:Real}, AbstractMatrix{&lt;:AbstractString}}
+<code class="language-julia hljs">@kwdef struct MatrixHoverValues
+    values::AbstractMatrix
     title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 </code>
 </pre>
 <p>The 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverValues">
+<a href="common.html#SomeGraphs.Common.VectorHoverValues">
 <code>VectorHoverValues
 </code>
 </a> of a matrix, a line of the hover of each of the cells of 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
+<a href="common.html#SomeGraphs.Common.MatrixEntitiesData">
 <code>MatrixEntitiesData
 </code>
 </a>.
 </p>
-<ul>
-<li>
-<code>values
-</code>: The value of each cell.
-</li>
-<li>
-<code>title
-</code>: The title of the line.
-</li>
-<li>
-<code>hover_format
-</code>: How to show each value.
-</li>
-</ul>
 </div>
 </section>
 </details>
 </article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.SomeGraphsSchema.MatrixHoverTexts">
-<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixHoverTexts">
-<code>SomeGraphs.SomeGraphsSchema.MatrixHoverTexts
-</code>
-</a> — 
-<span class="docstring-category">Type
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">@kwdef mutable struct MatrixHoverTexts &lt;: MatrixHoverLine
-    texts::AbstractMatrix{&lt;:AbstractString}
-end
-</code>
-</pre>
-<p>A line of the hover of each of the cells of 
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
-<code>MatrixEntitiesData
-</code>
-</a>: the text of each cell.
-</p>
-<ul>
-<li>
-<code>texts
-</code>: The text of each cell.
-</li>
-</ul>
-</div>
-</section>
-</details>
-</article>
-<p>
-<strong>Puts and hovers:
-</strong>
-</p>
-<p>A put through the view of an annotation adds a line of its values to the hovers of the axis entries. For example, 
-<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
-<code>put_vector_data!
-</code>
-</a> into 
-<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields">
-<code>rows_annotations_colors_vector_fields
-</code>
-</a> does this. Setting the 
-<code>values
-</code> of the annotation directly adds no such line. 
-<a href="sources.html#SomeGraphs.Sources.add_hovers!">
-<code>add_hovers!
-</code>
-</a> adds a hover line to any entities.
-</p>
-<p>
-<strong>Arranging by a matrix:
-</strong>
-</p>
-<p>A rows 
-<code>arrange_by
-</code> matrix is read by rows. It is faster in row-major layout (e.g., the transpose of a column-major matrix), but any layout works.
-</p>
 <h2 id="Index">
 <a class="docs-heading-anchor" href="#Index">Index
 </a>
@@ -4715,20 +3657,110 @@ end
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS">
-<code>SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS
+<a href="common.html#SomeGraphs.Common.AbstractGraphConfiguration">
+<code>SomeGraphs.Common.AbstractGraphConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FILE_SUFFIXES">
-<code>SomeGraphs.SomeGraphsSchema.FILE_SUFFIXES
+<a href="common.html#SomeGraphs.Common.AbstractGraphData">
+<code>SomeGraphs.Common.AbstractGraphData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.AbstractPartData">
+<code>SomeGraphs.Common.AbstractPartData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.AnnotationData">
+<code>SomeGraphs.Common.AnnotationData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.AnnotationSize">
+<code>SomeGraphs.Common.AnnotationSize
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.ArrangementData">
+<code>SomeGraphs.Common.ArrangementData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.AutomaticColors">
+<code>SomeGraphs.Common.AutomaticColors
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.AxisConfiguration">
+<code>SomeGraphs.Common.AxisConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.AxisPosition">
+<code>SomeGraphs.Common.AxisPosition
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.BandConfiguration">
+<code>SomeGraphs.Common.BandConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.BandsConfiguration">
+<code>SomeGraphs.Common.BandsConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.BandsData">
+<code>SomeGraphs.Common.BandsData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.CategoricalColors">
+<code>SomeGraphs.Common.CategoricalColors
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.ColorsConfiguration">
+<code>SomeGraphs.Common.ColorsConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.ContinuousColors">
+<code>SomeGraphs.Common.ContinuousColors
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.FigureConfiguration">
+<code>SomeGraphs.Common.FigureConfiguration
 </code>
 </a>
 </li>
 <li>
 <a href="common.html#SomeGraphs.Common.FigureKind">
 <code>SomeGraphs.Common.FigureKind
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.FontConfiguration">
+<code>SomeGraphs.Common.FontConfiguration
 </code>
 </a>
 </li>
@@ -4745,8 +3777,92 @@ end
 </a>
 </li>
 <li>
+<a href="common.html#SomeGraphs.Common.Graph">
+<code>SomeGraphs.Common.Graph
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.GraphSizes">
+<code>SomeGraphs.Common.GraphSizes
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.LegendConfiguration">
+<code>SomeGraphs.Common.LegendConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.LineConfiguration">
+<code>SomeGraphs.Common.LineConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.LineStyle">
+<code>SomeGraphs.Common.LineStyle
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.LogBase">
+<code>SomeGraphs.Common.LogBase
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.MarginsConfiguration">
+<code>SomeGraphs.Common.MarginsConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.MatrixEntitiesData">
+<code>SomeGraphs.Common.MatrixEntitiesData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.MatrixHoverLine">
+<code>SomeGraphs.Common.MatrixHoverLine
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.MatrixHoverValues">
+<code>SomeGraphs.Common.MatrixHoverValues
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.MatrixValuesData">
+<code>SomeGraphs.Common.MatrixValuesData
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.MaybePixelSize">
+<code>SomeGraphs.Common.MaybePixelSize
+</code>
+</a>
+</li>
+<li>
 <a href="common.html#SomeGraphs.Common.MaybeRange">
 <code>SomeGraphs.Common.MaybeRange
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.PixelRectangle">
+<code>SomeGraphs.Common.PixelRectangle
+</code>
+</a>
+</li>
+<li>
+<a href="common.html#SomeGraphs.Common.PixelSize">
+<code>SomeGraphs.Common.PixelSize
 </code>
 </a>
 </li>
@@ -4763,284 +3879,62 @@ end
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration
+<a href="common.html#SomeGraphs.Common.ScaleConfiguration">
+<code>SomeGraphs.Common.ScaleConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AbstractGraphData">
-<code>SomeGraphs.SomeGraphsSchema.AbstractGraphData
+<a href="common.html#SomeGraphs.Common.SidePlacement">
+<code>SomeGraphs.Common.SidePlacement
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AbstractPartData">
-<code>SomeGraphs.SomeGraphsSchema.AbstractPartData
+<a href="common.html#SomeGraphs.Common.SizesConfiguration">
+<code>SomeGraphs.Common.SizesConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AnnotationData">
-<code>SomeGraphs.SomeGraphsSchema.AnnotationData
+<a href="common.html#SomeGraphs.Common.Stacking">
+<code>SomeGraphs.Common.Stacking
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AnnotationSize">
-<code>SomeGraphs.SomeGraphsSchema.AnnotationSize
+<a href="common.html#SomeGraphs.Common.SubGraphsConfiguration">
+<code>SomeGraphs.Common.SubGraphsConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ArrangementData">
-<code>SomeGraphs.SomeGraphsSchema.ArrangementData
+<a href="common.html#SomeGraphs.Common.ValuesOrientation">
+<code>SomeGraphs.Common.ValuesOrientation
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
-<code>SomeGraphs.SomeGraphsSchema.AutomaticColors
+<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
+<code>SomeGraphs.Common.VectorEntitiesData
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.AxisConfiguration
+<a href="common.html#SomeGraphs.Common.VectorHoverLine">
+<code>SomeGraphs.Common.VectorHoverLine
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisPosition">
-<code>SomeGraphs.SomeGraphsSchema.AxisPosition
+<a href="common.html#SomeGraphs.Common.VectorHoverValues">
+<code>SomeGraphs.Common.VectorHoverValues
 </code>
 </a>
 </li>
 <li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BandConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BandConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BandsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.BandsConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BandsData">
-<code>SomeGraphs.SomeGraphsSchema.BandsData
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.BundledFont">
-<code>SomeGraphs.SomeGraphsSchema.BundledFont
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.CategoricalPalette">
-<code>SomeGraphs.SomeGraphsSchema.CategoricalPalette
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.ColorsConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ContinuousPalette">
-<code>SomeGraphs.SomeGraphsSchema.ContinuousPalette
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.DrawingFormat">
-<code>SomeGraphs.SomeGraphsSchema.DrawingFormat
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.FigureConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.FontConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.FontConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.Graph">
-<code>SomeGraphs.SomeGraphsSchema.Graph
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.GraphSizes">
-<code>SomeGraphs.SomeGraphsSchema.GraphSizes
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.LegendConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.LegendConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.LineConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.LineConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.LineStyle">
-<code>SomeGraphs.SomeGraphsSchema.LineStyle
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.LogBase">
-<code>SomeGraphs.SomeGraphsSchema.LogBase
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MarginsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.MarginsConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
-<code>SomeGraphs.SomeGraphsSchema.MatrixEntitiesData
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixHoverLine">
-<code>SomeGraphs.SomeGraphsSchema.MatrixHoverLine
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixHoverTexts">
-<code>SomeGraphs.SomeGraphsSchema.MatrixHoverTexts
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixHoverValues">
-<code>SomeGraphs.SomeGraphsSchema.MatrixHoverValues
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixValuesData">
-<code>SomeGraphs.SomeGraphsSchema.MatrixValuesData
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.MaybePixelSize">
-<code>SomeGraphs.SomeGraphsSchema.MaybePixelSize
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.NamedPalette">
-<code>SomeGraphs.SomeGraphsSchema.NamedPalette
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.Palette">
-<code>SomeGraphs.SomeGraphsSchema.Palette
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.PixelRectangle">
-<code>SomeGraphs.SomeGraphsSchema.PixelRectangle
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.PixelSize">
-<code>SomeGraphs.SomeGraphsSchema.PixelSize
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ScaleConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.ScaleConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.SidePlacement">
-<code>SomeGraphs.SomeGraphsSchema.SidePlacement
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.SizesConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.SizesConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.Stacking">
-<code>SomeGraphs.SomeGraphsSchema.Stacking
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
-<code>SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.ValuesOrientation">
-<code>SomeGraphs.SomeGraphsSchema.ValuesOrientation
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
-<code>SomeGraphs.SomeGraphsSchema.VectorEntitiesData
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverLine">
-<code>SomeGraphs.SomeGraphsSchema.VectorHoverLine
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverTexts">
-<code>SomeGraphs.SomeGraphsSchema.VectorHoverTexts
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorHoverValues">
-<code>SomeGraphs.SomeGraphsSchema.VectorHoverValues
-</code>
-</a>
-</li>
-<li>
-<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorValuesData">
-<code>SomeGraphs.SomeGraphsSchema.VectorValuesData
+<a href="common.html#SomeGraphs.Common.VectorValuesData">
+<code>SomeGraphs.Common.VectorValuesData
 </code>
 </a>
 </li>

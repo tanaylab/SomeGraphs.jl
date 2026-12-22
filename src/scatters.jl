@@ -64,7 +64,6 @@ import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
 import ..Common.visit_graph_fields
-import ..SomeGraphsSchema as Schema
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.FAR_TRACE_RANGE_SPANS
 import ..Utilities.PixelPatches
@@ -91,7 +90,23 @@ import ..Utilities.vector_length
 import ..Utilities.zero_forced_range
 import ..Validations.Maybe
 
-# The hand-written `ScattersConfiguration`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct ScattersConfiguration <: Validated
+        colors::ColorsConfiguration = ColorsConfiguration()
+        sizes::SizesConfiguration = SizesConfiguration()
+        outline_width::Float32 = 1
+        outline_color::String = "white"
+    end
+
+Configure points (or borders, which are just larger points drawn under the actual points) or edges in a scatter graph.
+Point sizes are the diameter of the points. Border sizes are added to the point sizes. Edge sizes are the width of the
+lines. Points without size data are drawn in the middle of their range of sizes (12 pixels by default). Borders and
+edges without size data are drawn at the smallest size.
+
+Each point, border or edge is drawn with an outline of the `outline_width` (in pixels) and the `outline_color`. The
+outline separates overlapping points: each point's outline is drawn over the points drawn before it. An outline of an
+edge is a solid line under it, even if the edge is dashed. An `outline_width` of 0 draws no outlines.
+"""
 @kwdef mutable struct ScattersConfiguration <: Validated
     colors::ColorsConfiguration = ColorsConfiguration()
     sizes::SizesConfiguration = SizesConfiguration()
@@ -119,7 +134,25 @@ function Validations.validate(context::ValidationContext, scatters_configuration
     return nothing
 end
 
-# The hand-written `LabelDirection`, which the layout reads. See the generated one.
+"""
+The general direction of a point's label from the point (see [`LabelsConfiguration`](@ref)). The label is placed near
+this direction, as far as it fits without hiding other labels or points. All directions are on the screen.
+
+`AnyDirection` is for a label whose direction doesn't matter. It is placed wherever it fits best. Among places which
+fit equally well, it prefers those closer to above its point.
+
+`UpDirection`, `UpRightDirection`, `RightDirection`, `DownRightDirection`, `DownDirection`, `DownLeftDirection`,
+`LeftDirection` and `UpLeftDirection` are the same for every point.
+
+The rest depend on where the point is in the rectangle of the shown values. `AwayFromCenterDirection` and
+`TowardsCenterDirection` are relative to the rectangle's center. `AwayFromRisingDiagonalDirection` and
+`TowardsRisingDiagonalDirection` are perpendicular (on the screen) to the rectangle's rising diagonal, from its bottom
+left corner to its top right corner. `AwayFromFallingDiagonalDirection` and `TowardsFallingDiagonalDirection` are
+perpendicular to its falling diagonal, from its top left corner to its bottom right corner. `AwayFromTopLeftDirection`,
+`TowardsTopLeftDirection`, `AwayFromTopRightDirection`, `TowardsTopRightDirection`, `AwayFromBottomLeftDirection`,
+`TowardsBottomLeftDirection`, `AwayFromBottomRightDirection` and `TowardsBottomRightDirection` are relative to one of
+the rectangle's corners. A point exactly at the center, on the diagonal, or at the corner, has its label above it.
+"""
 @enum LabelDirection begin
     AnyDirection
     UpDirection
@@ -146,7 +179,30 @@ end
     TowardsBottomRightDirection
 end
 
-# The hand-written `LabelsConfiguration`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct LabelsConfiguration <: Validated
+        font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
+        color::Maybe{String} = "black"
+        background_color::Maybe{String} = nothing
+        border::LineConfiguration = LineConfiguration(; style = nothing)
+        line::LineConfiguration = LineConfiguration(; width = 1, color = "grey")
+    end
+
+Configure the labels of the points of a [`PointsGraphData`](@ref) which have a direction in its `label_directions`.
+Each label is the name of its point, shown next to the point in the general direction given for it (see
+[`LabelDirection`](@ref)), and connected to it by a `line`. SomeGraphs places the labels so they hide each other and
+the points as little as possible. An interactive figure places them again whenever it is resized or zoomed. Labels of
+points outside the shown range of a zoomed figure are hidden.
+
+The text is in the `font`, in the `color`. If the `color` is `nothing`, each label is in the color of its point.
+
+If the `background_color` is specified, it fills the box of each label. If the `border` has a `style`, it is drawn
+around the box. The `line` connects each label to its point, up to the point's edge. If its `color` is `nothing`, each
+line is in the color of its point. If its `style` is `nothing`, no line is drawn. The `border` and the `line` can only
+be solid, and their `is_filled` must not be set.
+
+The labels are drawn over the plot. Unlike the points, they are not hidden by clicking on a legend.
+"""
 @kwdef mutable struct LabelsConfiguration <: Validated
     font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
     color::Maybe{String} = "black"
@@ -186,7 +242,76 @@ function Validations.validate(context::ValidationContext, labels_configuration::
     return nothing
 end
 
-# The hand-written `PointsGraphConfiguration`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
+        figure::FigureConfiguration = FigureConfiguration()
+        x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        same_scale::Bool = false
+        points::ScattersConfiguration = ScattersConfiguration()
+        points_title::Maybe{String} = nothing
+        labels::LabelsConfiguration = LabelsConfiguration()
+        borders::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
+        edges::ScattersConfiguration = ScattersConfiguration(; sizes = SizesConfiguration(; smallest = 2, span = 8))
+        edges_style::LineStyle = SolidLine
+        edges_over_points::Bool = true
+        vertical_bands::BandsConfiguration = BandsConfiguration()
+        horizontal_bands::BandsConfiguration = BandsConfiguration()
+        diagonal_bands::BandsConfiguration = BandsConfiguration()
+    end
+
+Configure a graph for showing a scatter of points and/or edges.
+
+The `points_title` (if any) titles the names of the points in their hovers, as `title: name`.
+
+The `labels` configure how the labels of the points are shown (see [`LabelsConfiguration`](@ref)).
+
+The sizes of the `borders` and of the `edges` are 2 to 10 pixels by default, which is the most the legend of their sizes
+can draw.
+
+If `edges_over_points` is set, the edges will be plotted above the points; otherwise, the points will be plotted above
+the edges. Edges are plotted using the `edges_style` unless the styles are specified in the data.
+
+The `borders` is used if the [`PointsGraphData`](@ref) contains the `borders` colors, sizes and/or mask, or if the
+`borders` specifies a `fixed` color or size. This allows displaying some additional data per point.
+
+Using the `vertical_bands`, `horizontal_bands` and/or `diagonal_bands` you can partition the graph into regions. The
+`diagonal_bands` can only be used if both axes are linear or both axes are in (the same) log scale, and both axes have
+the same `percent`. They are parallel to
+the X = Y line. For linear axes, the offset is additive, (Y = X + offset). For log scale axes, the offset is
+multiplicative (Y = X * offset), and the offset must be positive. The offset is in the data's units, as given before a
+`percent` scales them. This is a rare case where we must break orthogonality between flags, as switching between linear
+and log scales must be accompanied by patching the diagonal band offsets to match.
+
+If `same_scale` is set, one unit has the same length on both axes, also when the figure is resized interactively. Plotly
+keeps it by widening the range of an axis without an explicit range (only its computed side, if one bound is given), or
+else by shrinking the plot area along an axis with an explicit range (wasting space to the left, or at the bottom). If
+both axes have explicit ranges and the figure's `size` gives both a width and a height, the plot area is laid out at its
+final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. An HTML page
+of the graph (see [`graph_to_html`](@ref)) does the same whatever its width. With explicit ranges on both axes, the
+part of the plot area which the data is drawn in must be at least the `minimal_net_data_size` (see
+[`FigureConfiguration`](@ref)). Like `diagonal_bands`, `same_scale` requires both axes to have the same `log_base` and
+`percent`.
+
+A point outside an explicit `minimum` or `maximum` of an axis is drawn at the edge, as an arrow pointing toward its real
+place.
+
+The points at the extreme values aren't clipped by the plot's border: they extend past it, and the margins grow to hold
+them. The arrow of a point outside an explicit range ends at the plot's border, inside the plot.
+
+Both axes are positioned (see [`AxisConfiguration`](@ref)). By default, the line of each axis is at the minimum of
+the other axis' values.
+
+!!! note
+
+    There is no `legend` here. Instead you probably want to show the `legend` of the colors and/or sizes of the
+    `points`, `borders` and/or `edges`. There's no way to create a legend for edge styles.
+
+!!! note
+
+    Continuous colors for edges are not implemented due to the difficulty of getting Plotly to render them, and given
+    we didn't find (m)any use cases for them.
+"""
 @kwdef mutable struct PointsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
@@ -256,7 +381,26 @@ function validate_matching_scales(
     return nothing
 end
 
-# The hand-written `PointsData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct PointsData
+        colors::VectorValuesData = VectorValuesData()
+        sizes::VectorValuesData = VectorValuesData()
+        entities::VectorEntitiesData = VectorEntitiesData()
+        label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}} = nothing
+    end
+
+The per-point data of a [`PointsGraphData`](@ref), other than the coordinates: the `colors` and `sizes` values, and the
+names, hovers, mask and order of the points (`entities`). The order is the order the points are drawn in. It mirrors
+the `points` of the [`PointsGraphConfiguration`](@ref).
+
+The `label_directions` give the points shown with a label (see [`LabelsConfiguration`](@ref)). Each is the general
+direction of the label of its point (see [`LabelDirection`](@ref)), or `nothing` for no label. The label is the point's
+name, so specifying any direction requires the names. Hidden points have no labels.
+
+In the rendered figure, the points may be split between several traces (e.g., one per category of colors). Each trace
+holds the (1-based) index of the entity of each of its points in its `customdata`. This allows mapping a selection in an
+interactive figure back to the entities.
+"""
 @kwdef mutable struct PointsData
     colors::VectorValuesData = VectorValuesData()
     sizes::VectorValuesData = VectorValuesData()
@@ -269,7 +413,17 @@ function Common.visit_graph_parts(visitor::Function, part::PointsData, visited::
     return nothing
 end
 
-# The hand-written `BordersData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct BordersData
+        colors::VectorValuesData = VectorValuesData()
+        sizes::VectorValuesData = VectorValuesData()
+        mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
+    end
+
+The per-point data of the borders of a [`PointsGraphData`](@ref): the `colors` and `sizes` values, and the `mask` of
+the borders. Borders share the hovers and order of the points. It mirrors the `borders` of the
+[`PointsGraphConfiguration`](@ref).
+"""
 @kwdef mutable struct BordersData
     colors::VectorValuesData = VectorValuesData()
     sizes::VectorValuesData = VectorValuesData()
@@ -281,7 +435,26 @@ function Common.visit_graph_parts(visitor::Function, part::BordersData, visited:
     return nothing
 end
 
-# The hand-written `EdgesData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct EdgesData
+        points::Maybe{AbstractVector{<:Tuple{Integer, Integer}}} = nothing
+        colors::VectorValuesData = VectorValuesData()
+        sizes::VectorValuesData = VectorValuesData()
+        styles::Maybe{AbstractVector{LineStyle}} = nothing
+        entities::VectorEntitiesData = VectorEntitiesData()
+    end
+
+The edges of a [`PointsGraphData`](@ref): straight lines between pairs of `points` (given by their indices). The
+`colors` and `sizes` (widths) override the `edges`, and the `styles` override the `edges_style`, of the
+[`PointsGraphConfiguration`](@ref) per edge. The `entities` hold the names, mask and order of the edges; the order is
+the order the edges are drawn in. The hovers of the edges are ignored. Plotly hovers an edge only at its ends, where its
+points hide it.
+
+!!! note
+
+    Continuous colors for edges are not implemented due to the difficulty of getting Plotly to render them, and given
+    we didn't find (m)any use cases for them.
+"""
 @kwdef mutable struct EdgesData
     points::Maybe{AbstractVector{<:Tuple{Integer, Integer}}} = nothing
     colors::VectorValuesData = VectorValuesData()
@@ -295,7 +468,22 @@ function Common.visit_graph_parts(visitor::Function, part::EdgesData, visited::B
     return nothing
 end
 
-# The hand-written `SelectionData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct SelectionData
+        box::Maybe{Tuple{Float32, Float32, Float32, Float32}} = nothing
+        polygon::Maybe{Vector{Tuple{Float32, Float32}}} = nothing
+    end
+
+The selection of a [`PointsGraphData`](@ref): an area of the graph. The area is either a `box` (the minimal X, maximal
+X, minimal Y and maximal Y), or a `polygon` (the X and Y of each of its vertices), but not both. The coordinates are in
+the same units as the `x` and `y` data, like the offsets of [`BandsData`](@ref).
+
+The area is rendered as a Plotly selection, so Plotly draws its outline and highlights the points inside it. A polygon's
+edges are straight lines in the drawn graph, which they wouldn't be in the original units if an axis is in log scale.
+
+Selecting points in an interactive figure does not change this field; the new selection is available through the
+interactive figure's own API (e.g., Plotly's `FigureWidget.on_selection`).
+"""
 @kwdef mutable struct SelectionData
     box::Maybe{Tuple{Float32, Float32, Float32, Float32}} = nothing
     polygon::Maybe{Vector{Tuple{Float32, Float32}}} = nothing
@@ -306,7 +494,47 @@ function Common.visit_graph_parts(visitor::Function, part::SelectionData, visite
     return nothing
 end
 
-# The hand-written `PointsGraphData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct PointsGraphData <: AbstractGraphData
+        figure_title::Maybe{String} = nothing
+        x::VectorValuesData = VectorValuesData()
+        y::VectorValuesData = VectorValuesData()
+        points::PointsData = PointsData()
+        borders::BordersData = BordersData()
+        edges::EdgesData = EdgesData()
+        vertical_bands::BandsData = BandsData()
+        horizontal_bands::BandsData = BandsData()
+        diagonal_bands::BandsData = BandsData()
+        selection::SelectionData = SelectionData()
+    end
+
+The data for a scatter graph of points.
+
+The `x` and `y` values are required, numeric, and of the same size (the number of points); their titles are the axis
+titles. If specified, the `points` and `borders` colors and sizes values must also be of the same size, as must the
+hovers and masks. Colors can be explicit color names if no `palette` is specified in the configuration; otherwise, they
+are either numeric values or category names depending on the type of palette specified. Sizes are the diameter in
+pixels (1/96th of an inch); border sizes are added to the point sizes. The colors titles are used for the legends, if
+the `legend` of the relevant colors configuration is shown (you can't show it if the colors data contains explicit
+color names). Similarly, the sizes titles are used for the legends of sizes, if the `legend` of the relevant sizes
+configuration is shown.
+
+The `edges` draw straight lines between pairs of points; see [`EdgesData`](@ref).
+
+The `selection` marks an area of the graph and the points inside it; see [`SelectionData`](@ref).
+
+The masks of the points, borders and edges allow disabling an arbitrary subset of them. This is often more convenient
+than excluding the data from the arrays. This is also useful for defining points which are only used to draw edges
+between them and aren't drawn as actual points. The properties of excluded entities, other than their coordinates, are
+ignored (e.g., the colors of masked points need not be valid color names). Numeric values are the exception: they must
+be finite whether the entity is drawn or not.
+
+If the points and/or edges `order` is specified, we reorder the points and/or edges accordingly. This allows
+controlling which points and/or edges will appear on top of the others. Due to Plotly limitations, when using
+categorical colors, all the points (or edges) of one category must all be either above or below all the points of each
+other category. We therefore compute an overall priority for each category as the mean reordered index of all the points
+(or edges) of that category, and reorder the categories based on that.
+"""
 @kwdef mutable struct PointsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     x::VectorValuesData = VectorValuesData()
@@ -448,7 +676,10 @@ function validate_selection(context::ValidationContext, selection::SelectionData
     return nothing
 end
 
-# The hand-written `PointsGraph`, which the layout reads. See the generated one.
+"""
+A graph visualizing scattered points (possibly with edges between them). See [`PointsGraphData`](@ref) and
+[`PointsGraphConfiguration`](@ref).
+"""
 const PointsGraph = Graph{PointsGraphData, PointsGraphConfiguration}
 
 """
@@ -466,25 +697,24 @@ const PointsGraph = Graph{PointsGraphData, PointsGraphConfiguration}
         configuration::PointsGraphConfiguration = PointsGraphConfiguration()]
     )::PointsGraph
 
-Create a [`PointsGraph`](@ref SomeGraphs.SomeGraphsSchema.PointsGraph) by initializing only the
-[`PointsGraphData`](@ref SomeGraphs.SomeGraphsSchema.PointsGraphData) fields (with an optional
-[`PointsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.PointsGraphConfiguration)).
+Create a [`PointsGraph`](@ref) by initializing only the [`PointsGraphData`](@ref) fields (with an optional
+[`PointsGraphConfiguration`](@ref)).
 """
 function points_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    x::Schema.VectorValuesData = Schema.VectorValuesData(),
-    y::Schema.VectorValuesData = Schema.VectorValuesData(),
-    points::Schema.PointsData = Schema.PointsData(),
-    borders::Schema.BordersData = Schema.BordersData(),
-    edges::Schema.EdgesData = Schema.EdgesData(),
-    vertical_bands::Schema.BandsData = Schema.BandsData(),
-    horizontal_bands::Schema.BandsData = Schema.BandsData(),
-    diagonal_bands::Schema.BandsData = Schema.BandsData(),
-    selection::Schema.SelectionData = Schema.SelectionData(),
-    configuration::Schema.PointsGraphConfiguration = Schema.PointsGraphConfiguration(),
-)::Schema.PointsGraph
-    return Schema.PointsGraph(
-        Schema.PointsGraphData(;
+    x::VectorValuesData = VectorValuesData(),
+    y::VectorValuesData = VectorValuesData(),
+    points::PointsData = PointsData(),
+    borders::BordersData = BordersData(),
+    edges::EdgesData = EdgesData(),
+    vertical_bands::BandsData = BandsData(),
+    horizontal_bands::BandsData = BandsData(),
+    diagonal_bands::BandsData = BandsData(),
+    selection::SelectionData = SelectionData(),
+    configuration::PointsGraphConfiguration = PointsGraphConfiguration(),
+)::PointsGraph
+    return PointsGraph(
+        PointsGraphData(;
             figure_title,
             x,
             y,
@@ -1770,7 +2000,30 @@ function push_points_trace!(;
     return nothing
 end
 
-# The hand-written `LineGraphConfiguration`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
+        figure::FigureConfiguration = FigureConfiguration()
+        x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        same_scale::Bool = false
+        line::LineConfiguration = LineConfiguration()
+        show_points::Bool = false
+        points_size::Maybe{Float32} = nothing
+        points_color::Maybe{String} = nothing
+        points_title::Maybe{String} = nothing
+        vertical_bands::BandsConfiguration = BandsConfiguration()
+        horizontal_bands::BandsConfiguration = BandsConfiguration()
+        diagonal_bands::BandsConfiguration = BandsConfiguration()
+    end
+
+Configure a graph for showing a single line.
+
+If `show_points` is set, each point is drawn, using the `points_size` and/or `points_color` if specified. The
+`points_title` (if any) titles the names of the points in their hovers, as `title: name`. The bands and `same_scale` are
+similar to [`PointsGraphConfiguration`](@ref).
+
+Both axes are positioned, as in [`PointsGraphConfiguration`](@ref).
+"""
 @kwdef mutable struct LineGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
@@ -1791,7 +2044,23 @@ function Common.visit_graph_parts(visitor::Function, part::LineGraphConfiguratio
     return nothing
 end
 
-# The hand-written `LineGraphData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct LineGraphData <: AbstractGraphData
+        figure_title::Maybe{String} = nothing
+        x::VectorValuesData = VectorValuesData()
+        y::VectorValuesData = VectorValuesData()
+        points::VectorEntitiesData = VectorEntitiesData()
+        vertical_bands::BandsData = BandsData()
+        horizontal_bands::BandsData = BandsData()
+        diagonal_bands::BandsData = BandsData()
+    end
+
+The data for a single line graph.
+
+The `x` and `y` values are required, numeric, and of the same size (the number of points); their titles are the axis
+titles. The `points` hold the hovers and mask of the points, which must be of the same size if specified. Masked points
+are left out of the line.
+"""
 @kwdef mutable struct LineGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     x::VectorValuesData = VectorValuesData()
@@ -1825,7 +2094,9 @@ function Validations.validate(context::ValidationContext, data::LineGraphData)::
     return nothing
 end
 
-# The hand-written `LineGraph`, which the layout reads. See the generated one.
+"""
+A graph showing a single line. See [`LineGraphData`](@ref) and [`LineGraphConfiguration`](@ref).
+"""
 const LineGraph = Graph{LineGraphData, LineGraphConfiguration}
 
 """
@@ -1840,22 +2111,21 @@ const LineGraph = Graph{LineGraphData, LineGraphConfiguration}
         configuration::LineGraphConfiguration = LineGraphConfiguration()]
     )::LineGraph
 
-Create a [`LineGraph`](@ref SomeGraphs.SomeGraphsSchema.LineGraph) by initializing only the
-[`LineGraphData`](@ref SomeGraphs.SomeGraphsSchema.LineGraphData) fields (with an optional
-[`LineGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.LineGraphConfiguration)).
+Create a [`LineGraph`](@ref) by initializing only the [`LineGraphData`](@ref) fields (with an optional
+[`LineGraphConfiguration`](@ref)).
 """
 function line_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    x::Schema.VectorValuesData = Schema.VectorValuesData(),
-    y::Schema.VectorValuesData = Schema.VectorValuesData(),
-    points::Schema.VectorEntitiesData = Schema.VectorEntitiesData(),
-    vertical_bands::Schema.BandsData = Schema.BandsData(),
-    horizontal_bands::Schema.BandsData = Schema.BandsData(),
-    diagonal_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.LineGraphConfiguration = Schema.LineGraphConfiguration(),
-)::Schema.LineGraph
-    return Schema.LineGraph(
-        Schema.LineGraphData(; figure_title, x, y, points, vertical_bands, horizontal_bands, diagonal_bands),
+    x::VectorValuesData = VectorValuesData(),
+    y::VectorValuesData = VectorValuesData(),
+    points::VectorEntitiesData = VectorEntitiesData(),
+    vertical_bands::BandsData = BandsData(),
+    horizontal_bands::BandsData = BandsData(),
+    diagonal_bands::BandsData = BandsData(),
+    configuration::LineGraphConfiguration = LineGraphConfiguration(),
+)::LineGraph
+    return LineGraph(
+        LineGraphData(; figure_title, x, y, points, vertical_bands, horizontal_bands, diagonal_bands),
         configuration,
     )
 end
@@ -1980,7 +2250,35 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
     return plotly_figure(traces, final_layout)
 end
 
-# The hand-written `LinesGraphConfiguration`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct LinesGraphConfiguration <: AbstractGraphConfiguration
+        figure::FigureConfiguration = FigureConfiguration()
+        x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        y_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
+        same_scale::Bool = false
+        line::LineConfiguration = LineConfiguration()
+        show_points::Bool = false
+        points_size::Maybe{Float32} = nothing
+        points_color::Maybe{String} = nothing
+        points_title::Maybe{String} = nothing
+        vertical_bands::BandsConfiguration = BandsConfiguration()
+        horizontal_bands::BandsConfiguration = BandsConfiguration()
+        diagonal_bands::BandsConfiguration = BandsConfiguration()
+        legend::LegendConfiguration = LegendConfiguration()
+        stacking::Maybe{Stacking} = nothing
+    end
+
+Configure a graph for showing multiple lines.
+
+This is similar to [`LineGraphConfiguration`](@ref), with the addition of the `legend`. If it is shown, then the data
+must specify the `name` of each shown line.
+
+If `stacking` is specified, we stack the values on top of each other. Stacking can't be combined with a log `y_axis`.
+Stacking inserts points into the lines, so the points of the lines can't have names or hovers. With `StackFractions`,
+the (scaled) values must not be negative.
+
+Both axes are positioned, as in [`PointsGraphConfiguration`](@ref).
+"""
 @kwdef mutable struct LinesGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     x_axis::AxisConfiguration = AxisConfiguration(; position = MinimumPosition)
@@ -2061,7 +2359,27 @@ function Validations.validate(  # NOFLOSS
     return nothing
 end
 
-# The hand-written `LineData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct LineData <: AbstractPartData
+        x::VectorValuesData = VectorValuesData()
+        y::VectorValuesData = VectorValuesData()
+        points::VectorEntitiesData = VectorEntitiesData()
+        name::Maybe{String} = nothing
+        hover::Maybe{String} = nothing
+        is_shown::Bool = true
+        color::Maybe{String} = nothing
+        width::Maybe{Float32} = nothing
+        style::Maybe{LineStyle} = nothing
+        points_size::Maybe{Float32} = nothing
+        points_color::Maybe{String} = nothing
+    end
+
+One line of a [`LinesGraphData`](@ref). The `x` and `y` values are required, numeric, and of the same size (the number
+of points of this line). The `points` hold the hovers and mask of these points; masked points are left out of the line.
+The `name` is shown in the legend. The `hover` (if any) is prefixed to the hover of each point. A line which is not
+`is_shown` is left out of the graph. The `color`, `width`, `style`, `points_size` and `points_color` override the
+[`LinesGraphConfiguration`](@ref) for this line; a `nothing` means the configuration default is used.
+"""
 @kwdef mutable struct LineData <: AbstractPartData
     x::VectorValuesData = VectorValuesData()
     y::VectorValuesData = VectorValuesData()
@@ -2112,7 +2430,24 @@ function Validations.validate(context::ValidationContext, line::LineData)::Nothi
     return nothing
 end
 
-# The hand-written `LinesGraphData`, which the layout reads. See the generated one.
+"""
+    @kwdef mutable struct LinesGraphData <: AbstractGraphData
+        figure_title::Maybe{String} = nothing
+        lines::Vector{LineData} = LineData[]
+        order::Maybe{Vector{Int32}} = nothing
+        vertical_bands::BandsData = BandsData()
+        horizontal_bands::BandsData = BandsData()
+        diagonal_bands::BandsData = BandsData()
+    end
+
+The data for a multi-line graph, a [`LineData`](@ref) per line.
+
+The axes titles are the titles of the `x` (and `y`) values of the lines: all the lines that give one must give the
+same. The `name` of every shown line is required if the `legend` of the [`LinesGraphConfiguration`](@ref) is shown.
+
+If `order` is specified, we draw the lines in that order, so later lines appear on top of (or, when stacking, above)
+earlier ones.
+"""
 @kwdef mutable struct LinesGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     lines::Vector{LineData} = LineData[]
@@ -2143,7 +2478,9 @@ function Validations.validate(context::ValidationContext, data::LinesGraphData):
     return nothing
 end
 
-# The hand-written `LinesGraph`, which the layout reads. See the generated one.
+"""
+A graph showing multiple lines. See [`LinesGraphData`](@ref) and [`LinesGraphConfiguration`](@ref).
+"""
 const LinesGraph = Graph{LinesGraphData, LinesGraphConfiguration}
 
 """
@@ -2157,21 +2494,20 @@ const LinesGraph = Graph{LinesGraphData, LinesGraphConfiguration}
         configuration::LinesGraphConfiguration = LinesGraphConfiguration()]
     )::LinesGraph
 
-Create a [`LinesGraph`](@ref SomeGraphs.SomeGraphsSchema.LinesGraph) by initializing only the
-[`LinesGraphData`](@ref SomeGraphs.SomeGraphsSchema.LinesGraphData) fields (with an optional
-[`LinesGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.LinesGraphConfiguration)).
+Create a [`LinesGraph`](@ref) by initializing only the [`LinesGraphData`](@ref) fields (with an optional
+[`LinesGraphConfiguration`](@ref)).
 """
 function lines_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    lines::AbstractVector{Schema.LineData} = Schema.LineData[],
+    lines::AbstractVector{LineData} = LineData[],
     order::Maybe{AbstractVector{<:Integer}} = nothing,
-    vertical_bands::Schema.BandsData = Schema.BandsData(),
-    horizontal_bands::Schema.BandsData = Schema.BandsData(),
-    diagonal_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.LinesGraphConfiguration = Schema.LinesGraphConfiguration(),
-)::Schema.LinesGraph
-    return Schema.LinesGraph(
-        Schema.LinesGraphData(; figure_title, lines, order, vertical_bands, horizontal_bands, diagonal_bands),
+    vertical_bands::BandsData = BandsData(),
+    horizontal_bands::BandsData = BandsData(),
+    diagonal_bands::BandsData = BandsData(),
+    configuration::LinesGraphConfiguration = LinesGraphConfiguration(),
+)::LinesGraph
+    return LinesGraph(
+        LinesGraphData(; figure_title, lines, order, vertical_bands, horizontal_bands, diagonal_bands),
         configuration,
     )
 end
@@ -4070,43 +4406,49 @@ function points_density(;
 end
 
 # The same selection with its X and Y swapped.
-function flipped_selection(selection::Schema.SelectionData)::Schema.SelectionData
+function flipped_selection(selection::SelectionData)::SelectionData
     box = selection.box
     polygon = selection.polygon
     if box !== nothing
-        return Schema.SelectionData(; box = Schema.Box(; x0 = box.y0, x1 = box.y1, y0 = box.x0, y1 = box.x1))
+        x_minimum, x_maximum, y_minimum, y_maximum = box
+        return SelectionData(; box = (y_minimum, y_maximum, x_minimum, x_maximum))
     elseif polygon !== nothing
-        return Schema.SelectionData(;
-            polygon = Schema.Point[Schema.Point(; x = vertex.y, y = vertex.x) for vertex in polygon],
-        )
+        vertex_type = eltype(polygon)
+        flipped_vertex_type = Tuple{fieldtype(vertex_type, 2), fieldtype(vertex_type, 1)}  # NOLINT
+        return SelectionData(; polygon = flipped_polygon(flipped_vertex_type, polygon))
     else
-        return Schema.SelectionData()
+        return SelectionData()
     end
+end
+
+# The `polygon` with the X and Y of each of its vertices swapped, as a vector of `T`.
+function flipped_polygon(::Type{T}, polygon::AbstractVector{<:Tuple{Real, Real}})::Vector{T} where {T <: Tuple}
+    return T[(y, x) for (x, y) in polygon]
 end
 
 # Each label direction mirrored across the rising diagonal, which is what swapping X and Y does to it. Directions not
 # listed are unchanged.
-const FLIPPED_LABEL_DIRECTIONS = Dict{Schema.LabelDirection, Schema.LabelDirection}(
-    Schema.UpDirection => Schema.RightDirection,
-    Schema.RightDirection => Schema.UpDirection,
-    Schema.DownRightDirection => Schema.UpLeftDirection,
-    Schema.UpLeftDirection => Schema.DownRightDirection,
-    Schema.DownDirection => Schema.LeftDirection,
-    Schema.LeftDirection => Schema.DownDirection,
-    Schema.AwayFromTopLeftDirection => Schema.AwayFromBottomRightDirection,
-    Schema.AwayFromBottomRightDirection => Schema.AwayFromTopLeftDirection,
-    Schema.TowardsTopLeftDirection => Schema.TowardsBottomRightDirection,
-    Schema.TowardsBottomRightDirection => Schema.TowardsTopLeftDirection,
+const FLIPPED_LABEL_DIRECTIONS = Dict{LabelDirection, LabelDirection}(
+    UpDirection => RightDirection,
+    RightDirection => UpDirection,
+    DownRightDirection => UpLeftDirection,
+    UpLeftDirection => DownRightDirection,
+    DownDirection => LeftDirection,
+    LeftDirection => DownDirection,
+    AwayFromTopLeftDirection => AwayFromBottomRightDirection,
+    AwayFromBottomRightDirection => AwayFromTopLeftDirection,
+    TowardsTopLeftDirection => TowardsBottomRightDirection,
+    TowardsBottomRightDirection => TowardsTopLeftDirection,
 )
 
 # The `label_directions` with X and Y swapped (see `FLIPPED_LABEL_DIRECTIONS`).
 function flipped_label_directions(
-    label_directions::Maybe{AbstractVector{<:Maybe{Schema.LabelDirection}}},
-)::Maybe{Vector{Maybe{Schema.LabelDirection}}}
+    label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}},
+)::Maybe{Vector{Maybe{LabelDirection}}}
     if label_directions === nothing
         return nothing
     else
-        return Maybe{Schema.LabelDirection}[
+        return Maybe{LabelDirection}[
             direction === nothing ? nothing : get(FLIPPED_LABEL_DIRECTIONS, direction, direction) for
             direction in label_directions
         ]
@@ -4114,8 +4456,8 @@ function flipped_label_directions(
 end
 
 # The `points` data with its label directions flipped (see `flipped_label_directions`), sharing everything else.
-function flipped_points(points::Schema.PointsData)::Schema.PointsData
-    return Schema.PointsData(;
+function flipped_points(points::PointsData)::PointsData
+    return PointsData(;
         colors = points.colors,
         sizes = points.sizes,
         entities = points.entities,
@@ -4125,8 +4467,8 @@ end
 
 # The diagonal bands' data flipped across the X = Y line. A band's line is Y = X + offset. The low band is below its
 # line, and the high band above it, so the two swap. Each offset is flipped (see `flipped_offset`).
-function flipped_diagonal_bands_data(bands::Schema.BandsData, is_log::Bool)::Schema.BandsData
-    return Schema.BandsData(;
+function flipped_diagonal_bands_data(bands::BandsData, is_log::Bool)::BandsData
+    return BandsData(;
         low_offset = flipped_offset(bands.high_offset, is_log),
         middle_offset = flipped_offset(bands.middle_offset, is_log),
         high_offset = flipped_offset(bands.low_offset, is_log),
@@ -4135,14 +4477,11 @@ end
 
 # The diagonal bands' configuration flipped across the X = Y line (see `flipped_diagonal_bands_data`). Each band keeps
 # its line.
-function flipped_diagonal_bands_configuration(bands::Schema.BandsConfiguration, is_log::Bool)::Schema.BandsConfiguration
-    return Schema.BandsConfiguration(;
-        low = Schema.BandConfiguration(; offset = flipped_offset(bands.high.offset, is_log), line = bands.high.line),
-        middle = Schema.BandConfiguration(;
-            offset = flipped_offset(bands.middle.offset, is_log),
-            line = bands.middle.line,
-        ),
-        high = Schema.BandConfiguration(; offset = flipped_offset(bands.low.offset, is_log), line = bands.low.line),
+function flipped_diagonal_bands_configuration(bands::BandsConfiguration, is_log::Bool)::BandsConfiguration
+    return BandsConfiguration(;
+        low = BandConfiguration(; offset = flipped_offset(bands.high.offset, is_log), line = bands.high.line),
+        middle = BandConfiguration(; offset = flipped_offset(bands.middle.offset, is_log), line = bands.middle.line),
+        high = BandConfiguration(; offset = flipped_offset(bands.low.offset, is_log), line = bands.low.line),
     )
 end
 
@@ -4160,14 +4499,14 @@ end
 
 # Whether the diagonal bands of a graph whose X axis has the `x_axis` configuration are on a log scale. Diagonal bands
 # need both axes on the same scale.
-function is_log_diagonal_bands(x_axis::Schema.AxisConfiguration)::Bool
+function is_log_diagonal_bands(x_axis::AxisConfiguration)::Bool
     return x_axis.scale.log_base !== nothing
 end
 
-function Common.flip_graph_axes(graph::Schema.PointsGraph)::Schema.PointsGraph
+function Common.flip_graph_axes(graph::PointsGraph)::PointsGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
-    return Schema.PointsGraph(
-        Schema.PointsGraphData(;
+    return PointsGraph(
+        PointsGraphData(;
             figure_title = graph.data.figure_title,
             x = graph.data.y,
             y = graph.data.x,
@@ -4179,7 +4518,7 @@ function Common.flip_graph_axes(graph::Schema.PointsGraph)::Schema.PointsGraph
             diagonal_bands = flipped_diagonal_bands_data(graph.data.diagonal_bands, is_log),
             selection = flipped_selection(graph.data.selection),
         ),
-        Schema.PointsGraphConfiguration(;
+        PointsGraphConfiguration(;
             figure = graph.configuration.figure,
             x_axis = graph.configuration.y_axis,
             y_axis = graph.configuration.x_axis,
@@ -4198,10 +4537,10 @@ function Common.flip_graph_axes(graph::Schema.PointsGraph)::Schema.PointsGraph
     )
 end
 
-function Common.flip_graph_axes(graph::Schema.LineGraph)::Schema.LineGraph
+function Common.flip_graph_axes(graph::LineGraph)::LineGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
-    return Schema.LineGraph(
-        Schema.LineGraphData(;
+    return LineGraph(
+        LineGraphData(;
             figure_title = graph.data.figure_title,
             x = graph.data.y,
             y = graph.data.x,
@@ -4210,7 +4549,7 @@ function Common.flip_graph_axes(graph::Schema.LineGraph)::Schema.LineGraph
             horizontal_bands = graph.data.vertical_bands,
             diagonal_bands = flipped_diagonal_bands_data(graph.data.diagonal_bands, is_log),
         ),
-        Schema.LineGraphConfiguration(;
+        LineGraphConfiguration(;
             figure = graph.configuration.figure,
             x_axis = graph.configuration.y_axis,
             y_axis = graph.configuration.x_axis,
@@ -4227,13 +4566,13 @@ function Common.flip_graph_axes(graph::Schema.LineGraph)::Schema.LineGraph
     )
 end
 
-function Common.flip_graph_axes(graph::Schema.LinesGraph)::Schema.LinesGraph
+function Common.flip_graph_axes(graph::LinesGraph)::LinesGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
-    return Schema.LinesGraph(
-        Schema.LinesGraphData(;
+    return LinesGraph(
+        LinesGraphData(;
             figure_title = graph.data.figure_title,
-            lines = Schema.LineData[
-                Schema.LineData(;
+            lines = LineData[
+                LineData(;
                     x = line.y,
                     y = line.x,
                     points = line.points,
@@ -4252,7 +4591,7 @@ function Common.flip_graph_axes(graph::Schema.LinesGraph)::Schema.LinesGraph
             horizontal_bands = graph.data.vertical_bands,
             diagonal_bands = flipped_diagonal_bands_data(graph.data.diagonal_bands, is_log),
         ),
-        Schema.LinesGraphConfiguration(;
+        LinesGraphConfiguration(;
             figure = graph.configuration.figure,
             x_axis = graph.configuration.y_axis,
             y_axis = graph.configuration.x_axis,
@@ -4271,7 +4610,7 @@ function Common.flip_graph_axes(graph::Schema.LinesGraph)::Schema.LinesGraph
     )
 end
 
-function Common.flip_graph_axes!(graph::Schema.PointsGraph)::Schema.PointsGraph
+function Common.flip_graph_axes!(graph::PointsGraph)::PointsGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
 
     data = graph.data
@@ -4290,7 +4629,7 @@ function Common.flip_graph_axes!(graph::Schema.PointsGraph)::Schema.PointsGraph
     return graph
 end
 
-function Common.flip_graph_axes!(graph::Schema.LineGraph)::Schema.LineGraph
+function Common.flip_graph_axes!(graph::LineGraph)::LineGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
 
     data = graph.data
@@ -4307,7 +4646,7 @@ function Common.flip_graph_axes!(graph::Schema.LineGraph)::Schema.LineGraph
     return graph
 end
 
-function Common.flip_graph_axes!(graph::Schema.LinesGraph)::Schema.LinesGraph
+function Common.flip_graph_axes!(graph::LinesGraph)::LinesGraph
     is_log = is_log_diagonal_bands(graph.configuration.x_axis)
 
     data = graph.data

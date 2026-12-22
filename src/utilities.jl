@@ -602,8 +602,8 @@ const PLOTLY_CAP_SHIFT = 0.7
 Create a Plotly `Layout` object. If `has_legend`, the legends are shown; each is set by [`set_layout_legend!`](@ref).
 
 The `title` (if any) is drawn below the top of the figure, separated from it by the top margin (see
-[`MarginsConfiguration`](@ref SomeGraphs.SomeGraphsSchema.MarginsConfiguration)). It may have several lines, joined by
-`<br>`. It is added to the `sides_content`. The margins themselves are set by [`set_layout_margins!`](@ref).
+[`MarginsConfiguration`](@ref)). It may have several lines, joined by `<br>`. It is added to the `sides_content`. The
+margins themselves are set by [`set_layout_margins!`](@ref).
 """
 function plotly_layout(
     figure_configuration::FigureConfiguration;
@@ -776,9 +776,9 @@ The `ticks_values` and `ticks_labels` (if any) give explicit ticks. Unless `is_t
 No zero line is drawn.
 
 If `line_place` is given, the line of the axis is drawn across the plot at its `fraction` of it (see
-[`AxisPosition`](@ref SomeGraphs.SomeGraphsSchema.AxisPosition)), with the ticks and labels on it. It is at least
-`least_offset` pixels from the plot's edge, which the margins use. The title then stays at the edge of the plot, as a
-text label of our own, since Plotly moves an axis' title with its line.
+[`AxisPosition`](@ref)), with the ticks and labels on it. It is at least `least_offset` pixels from the plot's edge,
+which the margins use. The title then stays at the edge of the plot, as a text label of our own, since Plotly moves an
+axis' title with its line.
 
 If `is_far_side`, the axis is on the far side of the plot: right of it for a vertical axis, above it for a horizontal
 one (see [`SidesContent`](@ref)).
@@ -2196,9 +2196,8 @@ end
     )::Nothing
 
 Place the legends and color bars of the `items` in the side panel to the right of the plot, as described in
-[`FigureConfiguration`](@ref SomeGraphs.SomeGraphsSchema.FigureConfiguration), and add its width to the right of the
-`sides_content`. This must be called after everything else was added to the `layout`, and before
-[`set_layout_margins!`](@ref).
+[`FigureConfiguration`](@ref), and add its width to the right of the `sides_content`. This must be called after
+everything else was added to the `layout`, and before [`set_layout_margins!`](@ref).
 
 Plotly can't place a legend at a pixel offset, so a legend is anchored at the plot's right edge, with its entries
 indented to its column, and a transparent background. Plotly doesn't indent the legend's title, so this is drawn as
@@ -2987,7 +2986,7 @@ function hash_content!(context::SHA.SHA2_256_CTX, array::AbstractArray)::Nothing
 end
 
 # A named vector (e.g. a categorical palette) is hashed by its values and their names.
-function hash_content!(context::SHA.SHA2_256_CTX, array::NamedArray)::Nothing  # NOT COMPILED
+function hash_content!(context::SHA.SHA2_256_CTX, array::NamedArray)::Nothing
     hash_content!(context, array.array)
     for dimension in 1:ndims(array)
         hash_content!(context, collect(keys(array.dicts[dimension])))
@@ -3447,8 +3446,8 @@ end
         is_required::Bool = false,
     )::Nothing
 
-Validate that the `values` of a [`VectorValuesData`](@ref SomeGraphs.SomeGraphsSchema.VectorValuesData) `field` are
-numeric and finite (if specified, or at all if `is_required`).
+Validate that the `values` of a [`VectorValuesData`](@ref) `field` are numeric and finite (if specified, or at all if
+`is_required`).
 """
 function validate_numeric_values(
     context::ValidationContext,
@@ -3471,8 +3470,7 @@ end
 """
     numeric_values(values_data::VectorValuesData)::Maybe{AbstractVector{<:Real}}
 
-The values of a [`VectorValuesData`](@ref SomeGraphs.SomeGraphsSchema.VectorValuesData) which was validated to be
-numeric.
+The values of a [`VectorValuesData`](@ref) which was validated to be numeric.
 """
 function numeric_values(values_data::VectorValuesData)::Maybe{AbstractVector{<:Real}}
     values = values_data.vector
@@ -5222,10 +5220,9 @@ end
         show_scale::Bool
     end
 
-Colors data after applying the configuration. The `final_categorical_palette` is the categorical palette of categorical
-colors, either as configured or (for [`AutomaticColors`](@ref SomeGraphs.SomeGraphsSchema.AutomaticColors)) as picked
-automatically. The `legend_labels` are the entries of the categorical legend of an annotation (see
-`push_annotation_traces!`).
+Colors data after applying the configuration. The `final_categorical_palette` is the categorical palette of
+categorical colors, either as configured or (for [`AutomaticColors`](@ref)) as picked automatically. The
+`legend_labels` are the entries of the categorical legend of an annotation (see `push_annotation_traces!`).
 """
 @kwdef mutable struct ConfiguredColors
     colors_title::Maybe{String}
@@ -5258,7 +5255,7 @@ const NO_COLOR = "rgba(0,0,0,0)"
 Apply the colors configuration to the colors data. The `mask` (if any) marks the shown entities; the hidden ones get no
 categorical color, and are left out of the implicit range of the colors scale unless the scale `include_hidden` is set.
 An empty categorical value gets the color of the empty value in the palette, which is the `empty_color` of
-[`AutomaticColors`](@ref SomeGraphs.SomeGraphsSchema.AutomaticColors). If the palette has none, it gets no color.
+[`AutomaticColors`](@ref). If the palette has none, it gets no color.
 """
 function configured_colors(;
     colors_configuration::ColorsConfiguration,

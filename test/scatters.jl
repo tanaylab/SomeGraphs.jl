@@ -1,8 +1,5 @@
 nested_test("points") do
-    graph = points_graph(;
-        x = VectorValuesData(; vector = collect(0:10) .* 10),
-        y = VectorValuesData(; vector = collect(0:10) .^ 2),
-    )
+    graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 
     nested_test("entities") do
         @test edges_entities(graph) === graph.data.edges.entities
@@ -77,21 +74,7 @@ nested_test("points") do
 
     # Angles are counterclockwise from the right; points are in pixels from the top left of a 200 x 100 plot area.
     nested_test("label_angles") do
-        function angle(
-            direction::LabelDirection;
-            point_x::Real,
-            point_y::Real,
-            plot_width::Real,
-            plot_height::Real,
-        )::Float64
-            return SomeGraphs.Scatters.label_direction_angle(
-                some_graphs_value(direction);
-                point_x,
-                point_y,
-                plot_width,
-                plot_height,
-            )
-        end
+        angle = SomeGraphs.Scatters.label_direction_angle
         plot_size = (; plot_width = 200, plot_height = 100)
 
         @test angle(AnyDirection; point_x = 10, point_y = 10, plot_size...) == 90
@@ -129,33 +112,24 @@ nested_test("points") do
     # at 12 px is 34 x 14, and a bold italic "Type groups" at 12 px is 63 x 14.
     nested_test("label_box_size") do
         label_box_size = SomeGraphs.Scatters.label_box_size
-        @test label_box_size(
-            "Foxa2";
-            font = some_graphs_value(FontConfiguration(; size = 12)),
-            borderpad = 1,
-            borderwidth = 1,
-        ) == (36, 16)
-        @test label_box_size(
-            "WWWWWW";
-            font = some_graphs_value(FontConfiguration(; size = 20)),
-            borderpad = 0,
-            borderwidth = 0,
-        ) == (125, 20)
+        @test label_box_size("Foxa2"; font = FontConfiguration(; size = 12), borderpad = 1, borderwidth = 1) == (36, 16)
+        @test label_box_size("WWWWWW"; font = FontConfiguration(; size = 20), borderpad = 0, borderwidth = 0) ==
+              (125, 20)
         @test label_box_size(
             "AVATAR";
-            font = some_graphs_value(FontConfiguration(; size = 20, is_bold = true)),
+            font = FontConfiguration(; size = 20, is_bold = true),
             borderpad = 0,
             borderwidth = 1,
         ) == (78, 22)
         @test label_box_size(
             "WAVE";
-            font = some_graphs_value(FontConfiguration(; size = 12, is_italic = true)),
+            font = FontConfiguration(; size = 12, is_italic = true),
             borderpad = 0,
             borderwidth = 1,
         ) == (34, 14)
         @test label_box_size(
             "Type groups";
-            font = some_graphs_value(FontConfiguration(; size = 12, is_bold = true, is_italic = true)),
+            font = FontConfiguration(; size = 12, is_bold = true, is_italic = true),
             borderpad = 0,
             borderwidth = 1,
         ) == (63, 14)
@@ -268,10 +242,8 @@ nested_test("points") do
             test_html(graph, "points.labels.hovers.html")
             labeled_indices =
                 [index for (index, direction) in enumerate(graph.data.points.label_directions) if direction !== nothing]
-            hover_per_point = entities_hovers(
-                some_graphs_value(graph.data.points.entities);
-                names_title = graph.configuration.points_title,
-            )
+            hover_per_point =
+                entities_hovers(graph.data.points.entities; names_title = graph.configuration.points_title)
             labels = filter(annotation -> haskey(annotation, :hovertext), graph_to_figure(graph).layout[:annotations])
             @test [label[:hovertext] for label in labels] == hover_per_point[labeled_indices]
             @test [label[:hoverlabel][:bgcolor] for label in labels] == [label[:font][:color] for label in labels]
@@ -302,7 +274,7 @@ nested_test("points") do
 
             # Without a span, no range is lengthened.
             nested_test("flat") do
-                graph.data.x = VectorValuesData(; vector = fill(50, 11))
+                graph.data.x = VectorValuesData(fill(50, 11))
                 test_html(graph, "points.labels.same_scale.flat.html")
                 return nothing
             end
@@ -494,13 +466,8 @@ nested_test("points") do
             x_per_label = vcat([150 + 40 * sin(1.7 * index) for index in 1:(n_labels - 4)], [2.0, 298.0, 150.0, 5.0])
             y_per_label = vcat([120 + 30 * cos(2.3 * index) for index in 1:(n_labels - 4)], [3.0, 120.0, 238.0, 236.0])
             angle_per_label = [
-                SomeGraphs.Scatters.label_direction_angle(
-                    some_graphs_value(direction);
-                    point_x,
-                    point_y,
-                    plot_width,
-                    plot_height,
-                ) for (direction, point_x, point_y) in zip(directions, x_per_label, y_per_label)
+                SomeGraphs.Scatters.label_direction_angle(direction; point_x, point_y, plot_width, plot_height) for
+                (direction, point_x, point_y) in zip(directions, x_per_label, y_per_label)
             ]
             turn_cost_per_label = Float64[
                 if direction == AnyDirection
@@ -664,7 +631,7 @@ nested_test("points") do
             y_per_label = [100, 95, 90, 95, 100, 105, 110, 105]
             angle_per_label = [
                 SomeGraphs.Scatters.label_direction_angle(
-                    some_graphs_value(AwayFromCenterDirection);
+                    AwayFromCenterDirection;
                     point_x = x,
                     point_y = y,
                     plot_width = 200,
@@ -968,8 +935,7 @@ nested_test("points") do
 
         # Hovers added through one view of the points are seen through all of them.
         add_hovers!(x_axis_vector_fields(graph).data.entities, string.(1:11); title = "X")
-        @test hover_lines_texts(some_graphs_value(points_colors_vector_fields(graph).data.entities.hover_lines)) ==
-              "X: " .* string.(1:11)
+        @test hover_lines_texts(points_colors_vector_fields(graph).data.entities.hover_lines) == "X: " .* string.(1:11)
         return nothing
     end
 
@@ -1039,7 +1005,7 @@ nested_test("points") do
         graph.configuration.figure.data_size.height = 200
         sizes = graph.sizes
         @test (sizes.data.width, sizes.data.height) == (300, 200)
-        @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
+        @test sizes.data == sizes.plot
         return nothing
     end
 
@@ -1293,7 +1259,7 @@ nested_test("points") do
         @test sizes.figure.height > 450
         sized_graph = deepcopy(graph)
         sized_graph.configuration.figure.size.height = sizes.figure.height
-        @test some_graphs_value(sized_graph.sizes.plot) == some_graphs_value(sizes.plot)
+        @test sized_graph.sizes.plot == sizes.plot
         @test graph.fig.layout[:legend] == sized_graph.fig.layout[:legend]
         return nothing
     end
@@ -2012,14 +1978,14 @@ nested_test("points") do
         nested_test("flip_graph_axes") do
             nested_test("box") do
                 graph.data.selection.box = (25, 75, 5, 50)
-                @test some_graphs_value(flip_graph_axes(graph).data.selection.box) == (5, 50, 25, 75)
-                @test some_graphs_value(flip_graph_axes!(graph).data.selection.box) == (5, 50, 25, 75)
+                @test flip_graph_axes(graph).data.selection.box == (5, 50, 25, 75)
+                @test flip_graph_axes!(graph).data.selection.box == (5, 50, 25, 75)
             end
 
             nested_test("polygon") do
                 graph.data.selection.polygon = [(10, 0), (90, 40), (70, 90)]
-                @test some_graphs_value(flip_graph_axes(graph).data.selection.polygon) == [(0, 10), (40, 90), (90, 70)]
-                @test some_graphs_value(flip_graph_axes!(graph).data.selection.polygon) == [(0, 10), (40, 90), (90, 70)]
+                @test flip_graph_axes(graph).data.selection.polygon == [(0, 10), (40, 90), (90, 70)]
+                @test flip_graph_axes!(graph).data.selection.polygon == [(0, 10), (40, 90), (90, 70)]
             end
         end
 
@@ -2737,10 +2703,7 @@ nested_test("points") do
 end
 
 nested_test("line") do
-    graph = line_graph(;
-        x = VectorValuesData(; vector = collect(0:10) .* 10),
-        y = VectorValuesData(; vector = collect(0:10) .^ 2),
-    )
+    graph = line_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
 
     nested_test("entities") do
         @test points_entities(graph) === graph.data.points
@@ -2948,11 +2911,8 @@ end
 nested_test("lines") do
     graph = lines_graph(;
         lines = [
-            LineData(;
-                x = VectorValuesData(; vector = collect(0:10) .* 10),
-                y = VectorValuesData(; vector = collect(0:10) .^ 2),
-            ),
-            LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+            LineData(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2)),
+            LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0])),
         ],
     )
 
