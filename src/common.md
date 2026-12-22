@@ -9,12 +9,15 @@ end
 
 ```@docs
 SomeGraphs.Common
-SomeGraphs.Common.Graph
-SomeGraphs.Common.AbstractGraphConfiguration
-SomeGraphs.Common.AbstractGraphData
-SomeGraphs.Common.AbstractPartData
+SomeGraphs.SomeGraphsSchema.Graph
+SomeGraphs.SomeGraphsSchema.AbstractGraphConfiguration
+SomeGraphs.SomeGraphsSchema.AbstractGraphData
+SomeGraphs.SomeGraphsSchema.AbstractPartData
 SomeGraphs.Common.PlotlyFigure
 SomeGraphs.Common.save_graph
+SomeGraphs.SomeGraphsSchema.DrawingFormat
+SomeGraphs.SomeGraphsSchema.FILE_SUFFIXES
+SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS
 SomeGraphs.Common.flip_graph_axes
 SomeGraphs.Common.flip_graph_axes!
 SomeGraphs.Common.clone_graph_sharing_data
@@ -27,9 +30,29 @@ SomeGraphs.Common.graph_to_html
 SomeGraphs.Common.SOME_GRAPHS_SCRIPT
 ```
 
+**Graph properties:**
+
+A graph has these properties beside its `data` and its `configuration`:
+
+  - `.fig` is the figure, as a `PlotlyFigure` (see [`graph_to_figure`](@ref)). Interactive environments (such as Jupyter
+    notebooks or a Plotly-aware IDE) display it.
+  - `.json` is the same figure as a JSON string. It hands the graph over to another programming language (e.g., to
+    display it in a Python or R Jupyter notebook).
+  - `.scripted_json` is a `ScriptedFigure` (see [`FigureKind`](@ref)), for a front end which runs
+    [`SOME_GRAPHS_SCRIPT`](@ref).
+  - `.html` is an HTML page, which loads plotly.js and SomeGraphs.js from the internet. `.standalone_html` is a page
+    which includes them, so it works offline (see [`graph_to_html`](@ref)).
+  - `.svg` and `.png` are static images of the graph (see [`graph_to_image`](@ref)).
+  - `.sizes` is the [`GraphSizes`](@ref) of the graph's figure, in pixels. Reading it lays out the figure.
+
+!!! note
+
+    Call [`save_graph`](@ref) to save the graph to a file. Calling `savefig` on the `.fig` doesn't obey the graph's
+    size.
+
 ```@docs
-SomeGraphs.Common.FigureConfiguration
-SomeGraphs.Common.Stacking
+SomeGraphs.SomeGraphsSchema.FigureConfiguration
+SomeGraphs.SomeGraphsSchema.Stacking
 ```
 
 **Examples:**
@@ -38,7 +61,8 @@ Default (serves as a baseline to compare with when modifying options):
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -47,7 +71,8 @@ Reduced size:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.size.width = 300
 graph.configuration.figure.size.height = 300
 using PlotlyDocumenter
@@ -58,7 +83,8 @@ Change colors:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.background_color = "lightyellow"
 graph.configuration.figure.paper_color = "lightgrey"
 using PlotlyDocumenter
@@ -66,7 +92,7 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Common.MarginsConfiguration
+SomeGraphs.SomeGraphsSchema.MarginsConfiguration
 ```
 
 **Examples:**
@@ -75,7 +101,8 @@ Increased margins:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.margins.left = 100
 graph.configuration.figure.margins.right = 200
 graph.configuration.figure.margins.top = 150
@@ -85,7 +112,8 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Common.FontConfiguration
+SomeGraphs.SomeGraphsSchema.FontConfiguration
+SomeGraphs.SomeGraphsSchema.BundledFont
 ```
 
 **Examples:**
@@ -94,7 +122,8 @@ Bold tick labels and an italic axis title:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.ticks_font.is_bold = true
 graph.configuration.value_axis.title = "Values"
 graph.configuration.value_axis.title_font.is_italic = true
@@ -103,9 +132,9 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Common.AxisConfiguration
-SomeGraphs.Common.AxisPosition
-SomeGraphs.Common.ScaleConfiguration
+SomeGraphs.SomeGraphsSchema.AxisConfiguration
+SomeGraphs.SomeGraphsSchema.AxisPosition
+SomeGraphs.SomeGraphsSchema.ScaleConfiguration
 SomeGraphs.Common.is_specified_field
 SomeGraphs.Common.is_relevant_field
 ```
@@ -116,7 +145,8 @@ Disable ticks:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.show_ticks = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -126,7 +156,8 @@ Disable grid:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.show_grid = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -136,7 +167,8 @@ Override grid color:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.grid_color = "red"
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -146,7 +178,8 @@ Override range:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.minimum = 1
 graph.configuration.value_axis.scale.maximum = 4
 using PlotlyDocumenter
@@ -157,14 +190,15 @@ Percent:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.percent = 1
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Common.LogBase
+SomeGraphs.SomeGraphsSchema.LogBase
 ```
 
 **Examples:**
@@ -173,7 +207,8 @@ Log 2:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.log_base = Log2Base
 graph.configuration.value_axis.scale.log_regularization = 1
 using PlotlyDocumenter
@@ -184,7 +219,8 @@ Log 10:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.log_base = Log10Base
 graph.configuration.value_axis.scale.log_regularization = 1e-5
 using PlotlyDocumenter
@@ -192,47 +228,69 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Common.LegendConfiguration
-SomeGraphs.Common.SizesConfiguration
-SomeGraphs.Common.LineConfiguration
-SomeGraphs.Common.LineStyle
-SomeGraphs.Common.ValuesOrientation
-SomeGraphs.Common.BandsConfiguration
-SomeGraphs.Common.BandConfiguration
-SomeGraphs.Common.BandsData
-SomeGraphs.Common.ColorsConfiguration
-SomeGraphs.Common.ContinuousColors
-SomeGraphs.Common.CategoricalColors
-SomeGraphs.Common.AutomaticColors
+SomeGraphs.SomeGraphsSchema.LegendConfiguration
+SomeGraphs.SomeGraphsSchema.SizesConfiguration
+SomeGraphs.SomeGraphsSchema.LineConfiguration
+SomeGraphs.SomeGraphsSchema.LineStyle
+SomeGraphs.SomeGraphsSchema.ValuesOrientation
+SomeGraphs.SomeGraphsSchema.BandsConfiguration
+SomeGraphs.SomeGraphsSchema.BandConfiguration
+SomeGraphs.SomeGraphsSchema.BandsData
+SomeGraphs.SomeGraphsSchema.ColorsConfiguration
+SomeGraphs.SomeGraphsSchema.Palette
+SomeGraphs.SomeGraphsSchema.NamedPalette
+SomeGraphs.SomeGraphsSchema.ContinuousPalette
+SomeGraphs.SomeGraphsSchema.CategoricalPalette
+SomeGraphs.SomeGraphsSchema.AutomaticColors
 SomeGraphs.Common.EMPTY_CATEGORY_COLOR
 SomeGraphs.Common.categorical_palette
 SomeGraphs.Common.NAMED_COLOR_SCALES
 SomeGraphs.Common.COLOR_SCALES_LOCK
 ```
 
+**Categorical legends:**
+
+A categorical legend has an entry per category of the shown entities, except the empty one, so it lists only what is
+drawn. For annotations, its entries are in the order of the palette. A legend without entries isn't shown at all.
+
 ```@docs
-SomeGraphs.Common.AnnotationData
-SomeGraphs.Common.AnnotationSize
-SomeGraphs.Common.SubGraphsConfiguration
-SomeGraphs.Common.VectorValuesData
-SomeGraphs.Common.VectorEntitiesData
-SomeGraphs.Common.VectorHoverLine
-SomeGraphs.Common.VectorHoverValues
-SomeGraphs.Common.ArrangementData
-SomeGraphs.Common.SidePlacement
-SomeGraphs.Common.GraphSizes
-SomeGraphs.Common.PixelRectangle
+SomeGraphs.SomeGraphsSchema.AnnotationData
+SomeGraphs.SomeGraphsSchema.AnnotationSize
+SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration
+SomeGraphs.SomeGraphsSchema.VectorValuesData
+SomeGraphs.SomeGraphsSchema.VectorEntitiesData
+SomeGraphs.SomeGraphsSchema.VectorHoverLine
+SomeGraphs.SomeGraphsSchema.VectorHoverValues
+SomeGraphs.SomeGraphsSchema.VectorHoverTexts
+SomeGraphs.SomeGraphsSchema.ArrangementData
+SomeGraphs.SomeGraphsSchema.SidePlacement
+SomeGraphs.SomeGraphsSchema.GraphSizes
+SomeGraphs.SomeGraphsSchema.PixelRectangle
 SomeGraphs.Common.GenericSize
-SomeGraphs.Common.PixelSize
-SomeGraphs.Common.MaybePixelSize
+SomeGraphs.SomeGraphsSchema.PixelSize
+SomeGraphs.SomeGraphsSchema.MaybePixelSize
 SomeGraphs.Common.GenericRange
 SomeGraphs.Common.Range
 SomeGraphs.Common.MaybeRange
-SomeGraphs.Common.MatrixValuesData
-SomeGraphs.Common.MatrixEntitiesData
-SomeGraphs.Common.MatrixHoverLine
-SomeGraphs.Common.MatrixHoverValues
+SomeGraphs.SomeGraphsSchema.MatrixValuesData
+SomeGraphs.SomeGraphsSchema.MatrixEntitiesData
+SomeGraphs.SomeGraphsSchema.MatrixHoverLine
+SomeGraphs.SomeGraphsSchema.MatrixHoverValues
+SomeGraphs.SomeGraphsSchema.MatrixHoverTexts
 ```
+
+**Puts and hovers:**
+
+A put through the view of an annotation adds a line of its values to the hovers of the axis entries. For example,
+[`put_vector_data!`](@ref SomeGraphs.Sources.put_vector_data!) into
+[`rows_annotations_colors_vector_fields`](@ref SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields) does
+this. Setting the `values` of the annotation directly adds no such line.
+[`add_hovers!`](@ref SomeGraphs.Sources.add_hovers!) adds a hover line to any entities.
+
+**Arranging by a matrix:**
+
+A rows `arrange_by` matrix is read by rows. It is faster in row-major layout (e.g., the transpose of a column-major
+matrix), but any layout works.
 
 ## Index
 

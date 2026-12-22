@@ -196,9 +196,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionGraph">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionGraph">
-<code>SomeGraphs.Distributions.DistributionGraph
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraph
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -206,16 +206,30 @@
 </summary>
 <section>
 <div>
+<pre>
+<code class="language-julia hljs">DistributionGraph = Graph{DistributionGraphData, DistributionGraphConfiguration}
+</code>
+</pre>
 <p>A graph for visualizing a single distribution. See 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
 <code>DistributionGraphData
 </code>
 </a> and 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphConfiguration">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
 <code>DistributionGraphConfiguration
 </code>
 </a>.
 </p>
+<ul>
+<li>
+<code>data
+</code>: What to display.
+</li>
+<li>
+<code>configuration
+</code>: How to display it.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -243,15 +257,15 @@
 </code>
 </pre>
 <p>Create a 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraph">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraph">
 <code>DistributionGraph
 </code>
 </a> by initializing only the 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
 <code>DistributionGraphData
 </code>
 </a> fields (with an optional 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphConfiguration">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
 <code>DistributionGraphConfiguration
 </code>
 </a>).
@@ -262,9 +276,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionGraphData">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionGraphData">
-<code>SomeGraphs.Distributions.DistributionGraphData
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -284,7 +298,7 @@ end
 <p>The data for a single distribution graph: the 
 <code>distribution
 </code> (see 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
 <code>DistributionData
 </code>
 </a>), whose 
@@ -299,21 +313,39 @@ end
 </p>
 <p>The 
 <code>cumulative_bands
-</code> should only be specified if the 
+</code> may only be specified if the 
 <code>distribution.style
 </code> is 
 <code>CumulativeDistribution
-</code>.
+</code>; their offsets are fractions, from 0 to 1.
 </p>
+<ul>
+<li>
+<code>figure_title
+</code>: The title of the figure.
+</li>
+<li>
+<code>distribution
+</code>: The distribution to show.
+</li>
+<li>
+<code>value_bands
+</code>: Override the offsets of the value bands.
+</li>
+<li>
+<code>cumulative_bands
+</code>: Override the offsets of the cumulative bands.
+</li>
+</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionData">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionData">
-<code>SomeGraphs.Distributions.DistributionData
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -333,18 +365,26 @@ end
 </code>
 </pre>
 <p>One distribution of a 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
 <code>DistributionGraphData
 </code>
 </a> or a 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
 <code>DistributionsGraphData
 </code>
 </a>. The 
 <code>values
 </code> are required and numeric; their title is the value axis title (shared by all the distributions of a multiple distributions graph). The 
 <code>points
-</code> hold the hovers and mask of these values; masked values are left out of the distribution. Hovers are shown for the values that are drawn as points (along the cumulative curve, or the outliers of a box). The 
+</code> hold the hovers and mask of these values; masked values are left out of the distribution. Hovers are shown for the values that are drawn as points (along the cumulative curve, or the outliers of a box). So a 
+<code>BoxDistribution
+</code> or a 
+<code>HistogramDistribution
+</code>, which draws no points, may not have a 
+<code>hover
+</code>, nor names or hover lines in its 
+<code>points
+</code>. The names (if any) have one entry per value. The 
 <code>hover
 </code> (if any) is prefixed to the hover of each value. The 
 <code>name
@@ -356,6 +396,32 @@ end
 <code>nothing
 </code> means the configuration default is used.
 </p>
+<ul>
+<li>
+<code>values
+</code>: The values whose distribution is shown; their title is the value axis title.
+</li>
+<li>
+<code>points
+</code>: The names, hovers and mask of the values.
+</li>
+<li>
+<code>name
+</code>: The name of the distribution.
+</li>
+<li>
+<code>hover
+</code>: Prefixed to the hover of each value.
+</li>
+<li>
+<code>is_shown
+</code>: Whether to show the distribution at all (in a graph of multiple distributions).
+</li>
+<li>
+<code>color
+</code>: The color of the distribution.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -368,18 +434,19 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='R0o7G4xR0N' class='' style=';'>
+<div id='rUryhqZC1q' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("R0o7G4xR0N")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("rUryhqZC1q")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -394,7 +461,8 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.data.figure_title = &quot;Figure title&quot;
 graph.data.distribution.values.title = &quot;Values axis&quot;
 graph.data.distribution.name = &quot;Distribution name&quot;
@@ -402,13 +470,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='wlLvqh5EOy' class='' style=';'>
+<div id='P6zqSBQA3g' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("wlLvqh5EOy")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Distribution name","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":34,"r":14,"t":37},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"title":{"font":{"size":17,"style":"normal","weight":"bold"},"pad":{"t":10},"text":"Figure title","y":1,"yanchor":"top","yref":"container"},"uirevision":"0f823e484cf5d6cb","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"title":{"font":{"size":14,"style":"normal","weight":"bold"},"standoff":10,"text":"Values axis"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false,"title":{"font":{"size":14,"style":"normal","weight":"bold"},"standoff":10,"text":"Distribution name"}}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("P6zqSBQA3g")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Distribution name","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":34,"r":14,"t":37},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"title":{"font":{"size":17,"style":"normal","weight":"bold"},"pad":{"t":10},"text":"Figure title","y":1,"yanchor":"top","yref":"container"},"uirevision":"c539357f93194181","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"title":{"font":{"size":14,"style":"normal","weight":"bold"},"standoff":10,"text":"Values axis"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false,"title":{"font":{"size":14,"style":"normal","weight":"bold"},"standoff":10,"text":"Distribution name"}}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -423,19 +491,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.data.distribution.color = &quot;red&quot;
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='0iZkujGQZx' class='' style=';'>
+<div id='lsEDMRqlnT' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("0iZkujGQZx")
-    const plot_obj = {"data": [{"box":{"visible":false},"fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d6ca8db08670c8c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("lsEDMRqlnT")
+    const plot_obj = {"data": [{"box":{"visible":false},"fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"3b9356daa0c64e7b","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -448,9 +517,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionGraphConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionGraphConfiguration">
-<code>SomeGraphs.Distributions.DistributionGraphConfiguration
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -479,11 +548,7 @@ end
 <code>title
 </code> and 
 <code>title_font
-</code> have an effect, and specifying any other field is an error (see 
-<a href="common.html#SomeGraphs.Common.is_relevant_field">
-<code>is_relevant_field
-</code>
-</a>). The density axis is titled by the distribution&#39;s 
+</code> have an effect, and specifying any other field is an error. The density axis is titled by the distribution&#39;s 
 <code>name
 </code>, or else by the 
 <code>density_axis.title
@@ -506,7 +571,7 @@ end
 </code> settings.
 </p>
 <p>Neither axis is positioned (see 
-<a href="common.html#SomeGraphs.Common.AxisConfiguration">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a>), so their 
@@ -515,15 +580,41 @@ end
 <code>position_value
 </code> have no effect.
 </p>
+<ul>
+<li>
+<code>figure
+</code>: How to size the overall figure.
+</li>
+<li>
+<code>distribution
+</code>: How to show the distribution.
+</li>
+<li>
+<code>value_axis
+</code>: The axis showing the values.
+</li>
+<li>
+<code>value_bands
+</code>: Bands partitioning the graph by the value axis.
+</li>
+<li>
+<code>density_axis
+</code>: The axis showing the density.
+</li>
+<li>
+<code>cumulative_bands
+</code>: Bands partitioning the graph by the cumulative axis.
+</li>
+</ul>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionConfiguration">
-<code>SomeGraphs.Distributions.DistributionConfiguration
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -532,7 +623,7 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">@kwdef mutable struct DistributionConfiguration &lt;: Validated
+<code class="language-julia hljs">@kwdef mutable struct DistributionConfiguration
     values_orientation::ValuesOrientation = HorizontalValues
     style::DistributionStyle = CurveDistribution
     line::LineConfiguration = LineConfiguration(; is_filled = true)
@@ -553,7 +644,7 @@ end
 </code> is chosen automatically by default. You can override it by the 
 <code>color
 </code> of the 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
 <code>DistributionData
 </code>
 </a> (per distribution, when showing multiple ones). By default, the distribution is filled. Plotly only allows for solid lines for distributions, and always fills histogram plots without any line.
@@ -576,6 +667,34 @@ end
 <code>title: name
 </code>.
 </p>
+<ul>
+<li>
+<code>values_orientation
+</code>: Whether the values are shown in the vertical or the horizontal axis.
+</li>
+<li>
+<code>style
+</code>: The style used to show the distribution.
+</li>
+<li>
+<code>line
+</code>: How to show the outline of the distribution.
+</li>
+<li>
+<code>normalize
+</code>: Normalize the density (or the histogram counts).
+</li>
+<li>
+<code>cumulative_descending
+</code>: Show the cumulative distribution in descending order.
+</li>
+<li>
+<code>points_title
+</code>: The title of the names of the values drawn as points in their hovers, as 
+<code>title: name
+</code>.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -588,19 +707,20 @@ end
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.values_orientation = VerticalValues
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='W5oGD2xq1n' class='' style=';'>
+<div id='dCm6QVBEHb' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("W5oGD2xq1n")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"v","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","y":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":32,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"cd598d827da69495","xaxis":{"automargin":true,"fixedrange":true,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("dCm6QVBEHb")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"v","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","y":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":32,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"5d7982d6b0d8db30","xaxis":{"automargin":true,"fixedrange":true,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -613,9 +733,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionStyle">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionStyle">
-<code>SomeGraphs.Distributions.DistributionStyle
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionStyle">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionStyle">
+<code>SomeGraphs.SomeGraphsSchema.DistributionStyle
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -623,40 +743,55 @@ to_documenter(graph.fig)
 </summary>
 <section>
 <div>
+<pre>
+<code class="language-julia hljs">@enum DistributionStyle begin
+    CurveDistribution
+    ViolinDistribution
+    BoxDistribution
+    BoxOutliersDistribution
+    CurveBoxDistribution
+    ViolinBoxDistribution
+    HistogramDistribution
+    CumulativeDistribution
+end
+</code>
+</pre>
 <p>Possible styles for visualizing a distribution:
 </p>
-<p>
+<ul>
+<li>
 <code>CurveDistribution
-</code> - a density curve (the default).
-</p>
-<p>
+</code> draws a density curve (the default).
+</li>
+<li>
 <code>ViolinDistribution
-</code> - same as a density curve but mirrored below the values axis.
-</p>
-<p>
+</code> draws a density curve, mirrored below the values axis.
+</li>
+<li>
 <code>BoxDistribution
-</code> - a box with whiskers to show important distribution values.
-</p>
-<p>
+</code> draws a box with whiskers to show important distribution values.
+</li>
+<li>
 <code>BoxOutliersDistribution
-</code> - a box with outlier points and whiskers to show important distribution values.
-</p>
-<p>
+</code> draws a box with outlier points and whiskers to show important distribution values.
+</li>
+<li>
 <code>CurveBoxDistribution
-</code> - combine a curve and a box.
-</p>
-<p>
+</code> combines a curve and a box.
+</li>
+<li>
 <code>ViolinBoxDistribution
-</code> - combine a violin and a box.
-</p>
-<p>
+</code> combines a violin and a box.
+</li>
+<li>
 <code>HistogramDistribution
-</code> - a histogram of the distribution.
-</p>
-<p>
+</code> draws a histogram of the distribution.
+</li>
+<li>
 <code>CumulativeDistribution
-</code> - a cumulative distribution (aka &quot;CDF&quot;). This one allows for additional configuration options.
-</p>
+</code> draws a cumulative distribution (aka &quot;CDF&quot;). This one allows for additional configuration options.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -669,19 +804,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = ViolinDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='M6h8M0dkq9' class='' style=';'>
+<div id='cNXLkMo0lo' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("M6h8M0dkq9")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("cNXLkMo0lo")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -696,19 +832,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = BoxDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='lsSg5md8Jv' class='' style=';'>
+<div id='hlyCWxOLru' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("lsSg5md8Jv")
-    const plot_obj = {"data": [{"box":{"visible":true},"boxpoints":false,"hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"box","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("hlyCWxOLru")
+    const plot_obj = {"data": [{"box":{"visible":true},"boxpoints":false,"hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"box","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -723,19 +860,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = BoxOutliersDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='V8cAESI9Uf' class='' style=';'>
+<div id='vuKIfdTSDH' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("V8cAESI9Uf")
-    const plot_obj = {"data": [{"box":{"visible":false},"boxpoints":"outliers","hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"box","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("vuKIfdTSDH")
+    const plot_obj = {"data": [{"box":{"visible":false},"boxpoints":"outliers","hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"box","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -750,19 +888,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CurveBoxDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='mR8g1jQcYd' class='' style=';'>
+<div id='NASUnF2iV7' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("mR8g1jQcYd")
-    const plot_obj = {"data": [{"box":{"visible":true},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("NASUnF2iV7")
+    const plot_obj = {"data": [{"box":{"visible":true},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -777,19 +916,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = ViolinBoxDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='jjz2yDwum0' class='' style=';'>
+<div id='oEW9P4Uy37' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("jjz2yDwum0")
-    const plot_obj = {"data": [{"box":{"visible":true},"hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("oEW9P4Uy37")
+    const plot_obj = {"data": [{"box":{"visible":true},"hoverinfo":"none","name":"Trace","orientation":"h","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -804,19 +944,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = HistogramDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='WjupvkoAId' class='' style=';'>
+<div id='f4IDt86rkM' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("WjupvkoAId")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","spanmode":"hard","type":"histogram","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"bargap":0,"barmode":"overlay","font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("f4IDt86rkM")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","spanmode":"hard","type":"histogram","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"bargap":0,"barmode":"overlay","font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -831,19 +972,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.line.color = &quot;red&quot;
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='OkxIU8oVLU' class='' style=';'>
+<div id='AOz85gaF9n' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("OkxIU8oVLU")
-    const plot_obj = {"data": [{"box":{"visible":false},"fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("AOz85gaF9n")
+    const plot_obj = {"data": [{"box":{"visible":false},"fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -858,20 +1000,21 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.line.width = 4
 graph.configuration.distribution.line.is_filled = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='Ys3SETHgAZ' class='' style=';'>
+<div id='K7hTpsFVDz' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("Ys3SETHgAZ")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","line":{"width":4.0},"name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("K7hTpsFVDz")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","line":{"width":4.0},"name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -886,19 +1029,20 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_bands.middle.offset = 2
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='NBCX4XPPvw' class='' style=';'>
+<div id='OTr5Y988WX' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("NBCX4XPPvw")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"type":"line","x0":2.0,"x1":2.0,"xref":"x","y0":0,"y1":1,"yref":"y domain"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"598a18fe9914e57c","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("OTr5Y988WX")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Trace","orientation":"h","side":"positive","spanmode":"hard","type":"violin","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,1.0,3.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","shapes":[{"type":"line","x0":2.0,"x1":2.0,"xref":"x","y0":0,"y1":1,"yref":"y domain"}],"showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"8d792cc4802f2f06","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -917,20 +1061,21 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='R3jGfG2HtR' class='' style=';'>
+<div id='fq9hCnH1kT' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("R3jGfG2HtR")
-    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[1.0,2.0,3.0,5.0,6.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"1f2bed23ef7b3c85","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,6.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("fq9hCnH1kT")
+    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[1.0,2.0,3.0,5.0,6.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"a2f2c3d24294a51d","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,6.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -945,7 +1090,8 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 graph.configuration.distribution.normalize = true
@@ -953,13 +1099,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='1nIPhDsMxz' class='' style=';'>
+<div id='cxAbCPjYaL' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("1nIPhDsMxz")
-    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[0.16666667,0.33333334,0.5,0.8333333,1.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":32,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"f00d34eef0757506","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("cxAbCPjYaL")
+    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[0.16666667,0.33333334,0.5,0.8333333,1.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":32,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"87f741a951da907b","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,1.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -974,7 +1120,8 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 graph.configuration.distribution.normalize = true
@@ -983,13 +1130,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='SN1VH8e5Mg' class='' style=';'>
+<div id='FErSdECid3' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("SN1VH8e5Mg")
-    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[16.666666,33.333332,50.0,83.333336,100.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":46,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"bb4d65aa6d168873","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticksuffix":"\u003csub>%\u003c/sub>","zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("FErSdECid3")
+    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[16.666666,33.333332,50.0,83.333336,100.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":46,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"966b557ae743af38","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,100.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"ticksuffix":"\u003csub>%\u003c/sub>","zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1004,7 +1151,8 @@ to_documenter(graph.fig)
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 graph.configuration.distribution.cumulative_descending = true
@@ -1012,13 +1160,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='eqRC06Pwup' class='' style=';'>
+<div id='pcLgo08lfg' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("eqRC06Pwup")
-    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[6.0,5.0,4.0,2.0,1.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"1f2bed23ef7b3c85","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,6.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("pcLgo08lfg")
+    const plot_obj = {"data": [{"fill":"tozeroy","hoverinfo":"none","mode":"lines","name":"Trace","type":"scatter","uid":"ba9ec2ca31e693ea","x":[0.0,0.0,1.0,1.0,3.0],"y":[6.0,5.0,4.0,2.0,1.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":22,"r":14,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"a2f2c3d24294a51d","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,3.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,6.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1031,9 +1179,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionsGraph">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionsGraph">
-<code>SomeGraphs.Distributions.DistributionsGraph
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraph
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1041,16 +1189,30 @@ to_documenter(graph.fig)
 </summary>
 <section>
 <div>
+<pre>
+<code class="language-julia hljs">DistributionsGraph = Graph{DistributionsGraphData, DistributionsGraphConfiguration}
+</code>
+</pre>
 <p>A graph for visualizing multiple distributions. See 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
 <code>DistributionsGraphData
 </code>
 </a> and 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphConfiguration">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
 <code>DistributionsGraphConfiguration
 </code>
 </a>.
 </p>
+<ul>
+<li>
+<code>data
+</code>: What to display.
+</li>
+<li>
+<code>configuration
+</code>: How to display it.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -1080,15 +1242,15 @@ to_documenter(graph.fig)
 </code>
 </pre>
 <p>Create a 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraph">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
 <code>DistributionsGraph
 </code>
 </a> by initializing only the 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
 <code>DistributionsGraphData
 </code>
 </a> fields (with an optional 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphConfiguration">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
 <code>DistributionsGraphConfiguration
 </code>
 </a>).
@@ -1099,9 +1261,9 @@ to_documenter(graph.fig)
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionsGraphData">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionsGraphData">
-<code>SomeGraphs.Distributions.DistributionsGraphData
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphData
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1112,8 +1274,8 @@ to_documenter(graph.fig)
 <pre>
 <code class="language-julia hljs">@kwdef mutable struct DistributionsGraphData &lt;: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    distributions::Vector{DistributionData} = DistributionData[]
-    order::Maybe{Vector{Int32}} = nothing
+    distributions::AbstractVector{&lt;:DistributionData} = DistributionData[]
+    order::Maybe{AbstractVector{&lt;:Integer}} = nothing
     density_axis_title::Maybe{String} = nothing
     series_axis_title::Maybe{String} = nothing
     value_bands::BandsData = BandsData()
@@ -1121,7 +1283,7 @@ end
 </code>
 </pre>
 <p>The data for a multiple distributions graph, a 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionData">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
 <code>DistributionData
 </code>
 </a> per distribution. By default, all the titles are empty. You can specify the overall 
@@ -1142,6 +1304,32 @@ end
 <code>sub_graphs.separate
 </code>). At most one of the two may be specified; with separate sub-graphs, whichever is given is used to title the series axis.
 </p>
+<ul>
+<li>
+<code>figure_title
+</code>: The title of the figure.
+</li>
+<li>
+<code>distributions
+</code>: The distributions to show.
+</li>
+<li>
+<code>order
+</code>: The order to show the distributions in.
+</li>
+<li>
+<code>density_axis_title
+</code>: The title of the axis showing the density.
+</li>
+<li>
+<code>series_axis_title
+</code>: The title of the axis listing the distributions.
+</li>
+<li>
+<code>value_bands
+</code>: Override the offsets of the value bands.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -1156,21 +1344,21 @@ end
 <code class="language-julia hljs">using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='A1kcLZhp3V' class='' style=';'>
+<div id='OCPzo0gVLt' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("A1kcLZhp3V")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2cedcfc8ab3ad0a8","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.48783454950898886],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5121654504910111,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("OCPzo0gVLt")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2cd746f28740af15","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.48783454950898886],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5121654504910111,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1183,9 +1371,9 @@ to_documenter(graph.fig)
 
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Distributions.DistributionsGraphConfiguration">
-<a class="docstring-binding" href="#SomeGraphs.Distributions.DistributionsGraphConfiguration">
-<code>SomeGraphs.Distributions.DistributionsGraphConfiguration
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1208,7 +1396,7 @@ end
 <p>Configure a graph for showing multiple distributions.
 </p>
 <p>This is similar to 
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphConfiguration">
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
 <code>DistributionGraphConfiguration
 </code>
 </a>, with additions to deal with having multiple distributions. The 
@@ -1224,12 +1412,14 @@ end
 </code> have no effect.
 </p>
 <p>By default, the distributions are plotted next to each other, each in its own sub-graph (see 
-<a href="common.html#SomeGraphs.Common.SubGraphsConfiguration">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
 <code>SubGraphsConfiguration
 </code>
 </a>). If 
 <code>sub_graphs.separate
-</code> is false, overlay the distributions on top of each other; this can&#39;t be done for the box styles. Overlaid histograms are half-transparent, so the ones below show through.
+</code> is 
+<code>false
+</code>, overlay the distributions on top of each other; this can&#39;t be done for the box styles. Overlaid histograms are half-transparent, so the ones below show through.
 </p>
 <p>With separate sub-graphs, the 
 <code>series_axis
@@ -1248,19 +1438,45 @@ end
 </code> isn&#39;t drawn, so none of its fields has an effect.
 </p>
 <p>No axis is positioned, as in the single-distribution graph (see 
-<a href="common.html#SomeGraphs.Common.AxisConfiguration">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a>), so their 
 <code>position
 </code> and 
 <code>position_value
-</code> have no effect. Specifying a field which has no effect is an error (see 
-<a href="common.html#SomeGraphs.Common.is_relevant_field">
-<code>is_relevant_field
-</code>
-</a>).
+</code> have no effect. Specifying a field which has no effect is an error.
 </p>
+<ul>
+<li>
+<code>figure
+</code>: How to size the overall figure.
+</li>
+<li>
+<code>distribution
+</code>: How to show each distribution.
+</li>
+<li>
+<code>value_axis
+</code>: The axis showing the values.
+</li>
+<li>
+<code>value_bands
+</code>: Bands partitioning the graph by the value axis.
+</li>
+<li>
+<code>density_axis
+</code>: The axis showing the density.
+</li>
+<li>
+<code>series_axis
+</code>: The axis listing the distributions.
+</li>
+<li>
+<code>sub_graphs
+</code>: Whether each distribution has a sub-graph of its own, the gap between them, and their minimal size.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -1275,7 +1491,7 @@ graph = distributions_graph(;
             values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3], title = &quot;Values title&quot;),
             name = &quot;Foo&quot;,
         ),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), name = &quot;Bar&quot;),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1]), name = &quot;Bar&quot;),
     ],
     figure_title = &quot;Figure title&quot;,
 )
@@ -1283,13 +1499,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='7lRjTPLHpC' class='' style=';'>
+<div id='jwJwO3gtNz' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("7lRjTPLHpC")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Foo","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"hoverinfo":"none","name":"Bar","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"annotations":[{"automargin":true,"font":{"size":12,"style":"normal","weight":"normal"},"showarrow":false,"text":"Foo","textangle":-90,"x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"automargin":true,"font":{"size":12,"style":"normal","weight":"normal"},"showarrow":false,"text":"Bar","textangle":-90,"x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y2 domain"}],"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":24,"r":14,"t":37},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"title":{"font":{"size":17,"style":"normal","weight":"bold"},"pad":{"t":10},"text":"Figure title","y":1,"yanchor":"top","yref":"container"},"uirevision":"d8cc52dfb922d1bf","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"title":{"font":{"size":14,"style":"normal","weight":"bold"},"standoff":10,"text":"Values title"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.4861111110076308],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5138888889923692,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("jwJwO3gtNz")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Foo","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"hoverinfo":"none","name":"Bar","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"annotations":[{"automargin":true,"font":{"size":12,"style":"normal","weight":"normal"},"showarrow":false,"text":"Foo","textangle":-90,"x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y domain"},{"automargin":true,"font":{"size":12,"style":"normal","weight":"normal"},"showarrow":false,"text":"Bar","textangle":-90,"x":0,"xanchor":"right","xref":"x domain","y":0.5,"yanchor":"middle","yref":"y2 domain"}],"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":24,"r":14,"t":37},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"title":{"font":{"size":17,"style":"normal","weight":"bold"},"pad":{"t":10},"text":"Figure title","y":1,"yanchor":"top","yref":"container"},"uirevision":"b1eee54cacf2f055","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"title":{"font":{"size":14,"style":"normal","weight":"bold"},"standoff":10,"text":"Values title"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.4861111110076308],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5138888889923692,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1306,8 +1522,8 @@ to_documenter(graph.fig)
 <code class="language-julia hljs">using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 graph.configuration.sub_graphs.gap = 80
@@ -1315,13 +1531,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='NkNIweciDh' class='' style=';'>
+<div id='0i38v8KEBw' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("NkNIweciDh")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2cedcfc8ab3ad0a8","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.40267639607191086],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5973236039280891,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("0i38v8KEBw")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2cd746f28740af15","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.40267639607191086],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5973236039280891,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1338,8 +1554,8 @@ to_documenter(graph.fig)
 <code class="language-julia hljs">using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 graph.configuration.sub_graphs.separate = false
@@ -1347,13 +1563,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='cvG26whtKu' class='' style=';'>
+<div id='0trH2S229S' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("cvG26whtKu")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"},{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"cabc0b3fe8d7082a","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("0trH2S229S")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"},{"box":{"visible":false},"hoverinfo":"none","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"bc499120689a2eb9","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1370,8 +1586,8 @@ to_documenter(graph.fig)
 <code class="language-julia hljs">using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3]), name = &quot;Foo&quot;),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), name = &quot;Bar&quot;),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3]), name = &quot;Foo&quot;),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1]), name = &quot;Bar&quot;),
     ],
 )
 graph.configuration.sub_graphs.separate = false
@@ -1379,13 +1595,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='ouFfVgszNx' class='' style=';'>
+<div id='JqXvj3cENk' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("ouFfVgszNx")
-    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Foo","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"},{"box":{"visible":false},"hoverinfo":"none","name":"Bar","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"bgcolor":"rgba(0,0,0,0)","font":{"size":12,"style":"normal","weight":"normal"},"indentation":10.0,"itemdoubleclick":"toggleothers","maxheight":0.11922141,"tracegroupgap":0,"x":1,"xanchor":"left","y":1.0,"yanchor":"top"},"margin":{"autoexpand":false,"b":29,"l":14,"r":86,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":true,"template":{"data":{},"layout":{}},"uirevision":"2244977dc6d76db5","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("JqXvj3cENk")
+    const plot_obj = {"data": [{"box":{"visible":false},"hoverinfo":"none","name":"Foo","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"},{"box":{"visible":false},"hoverinfo":"none","name":"Bar","orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"xaxis":"x","y":["Y","Y","Y","Y","Y","Y"],"yaxis":"y"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"bgcolor":"rgba(0,0,0,0)","font":{"size":12,"style":"normal","weight":"normal"},"indentation":10.0,"itemdoubleclick":"toggleothers","maxheight":0.11922141,"tracegroupgap":0,"x":1,"xanchor":"left","y":1.0,"yanchor":"top"},"margin":{"autoexpand":false,"b":29,"l":14,"r":86,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":true,"template":{"data":{},"layout":{}},"uirevision":"fc2df7005babdd7d","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1402,21 +1618,21 @@ to_documenter(graph.fig)
 <code class="language-julia hljs">using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3]), color = &quot;red&quot;),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), color = &quot;green&quot;),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3]), color = &quot;red&quot;),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1]), color = &quot;green&quot;),
     ],
 )
 using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='TrH6YYnhlO' class='' style=';'>
+<div id='vOWyzYcDRO' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("TrH6YYnhlO")
-    const plot_obj = {"data": [{"box":{"visible":false},"fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"fillcolor":"#00800080","hoverinfo":"none","line":{"color":"green"},"orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"50298875bd84fd44","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.48783454950898886],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5121654504910111,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("vOWyzYcDRO")
+    const plot_obj = {"data": [{"box":{"visible":false},"fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"31169c0d6c3c59f6","x":[0.0,0.0,1.0,1.0,1.0,3.0],"y0":0.0},{"box":{"visible":false},"fillcolor":"#00800080","hoverinfo":"none","line":{"color":"green"},"orientation":"h","scalegroup":"Distributions","side":"positive","spanmode":"hard","type":"violin","uid":"fd281a8d6b1b3ba8","x":[4.0,4.0,3.0,3.0,3.0,1.0],"y0":0.0,"yaxis":"y2"}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":29,"l":14,"r":14,"t":10},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"31f7605bdd52f169","xaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"automargin":true,"domain":[0.0,0.48783454950898886],"fixedrange":true,"showticklabels":false},"yaxis2":{"automargin":true,"domain":[0.5121654504910111,1.0],"fixedrange":true,"showticklabels":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1427,14 +1643,14 @@ to_documenter(graph.fig)
 
 </script>
 
-<p>You can also apply any of the distribution and/or value axis configuration options; these will apply to all the distributions:
+<p>You can also apply any of the distribution and/or value axis configuration options. They apply to all the distributions:
 </p>
 <pre>
 <code class="language-julia hljs">using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 graph.configuration.distribution.values_orientation = VerticalValues
@@ -1444,13 +1660,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='3Sx7Teb86b' class='' style=';'>
+<div id='gQrLOOeWm7' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("3Sx7Teb86b")
-    const plot_obj = {"data": [{"box":{"visible":false},"boxpoints":"outliers","fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"orientation":"v","scalegroup":"Distributions","spanmode":"hard","type":"box","uid":"31169c0d6c3c59f6","x0":0.0,"y":[0.0,0.0,1.0,1.0,1.0,3.0]},{"box":{"visible":false},"boxpoints":"outliers","fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"orientation":"v","scalegroup":"Distributions","spanmode":"hard","type":"box","uid":"fd281a8d6b1b3ba8","x0":0.0,"xaxis":"x2","y":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":32,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"abb5387f7b72965e","xaxis":{"automargin":true,"domain":[0.0,0.4924012157134712],"fixedrange":true,"showticklabels":false},"xaxis2":{"automargin":true,"domain":[0.5075987842865288,1.0],"fixedrange":true,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("gQrLOOeWm7")
+    const plot_obj = {"data": [{"box":{"visible":false},"boxpoints":"outliers","fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"orientation":"v","scalegroup":"Distributions","spanmode":"hard","type":"box","uid":"31169c0d6c3c59f6","x0":0.0,"y":[0.0,0.0,1.0,1.0,1.0,3.0]},{"box":{"visible":false},"boxpoints":"outliers","fillcolor":"#FF000080","hoverinfo":"none","line":{"color":"red"},"orientation":"v","scalegroup":"Distributions","spanmode":"hard","type":"box","uid":"fd281a8d6b1b3ba8","x0":0.0,"xaxis":"x2","y":[4.0,4.0,3.0,3.0,3.0,1.0]}], "layout": {"font":{"family":"Lato, sans-serif"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":16,"l":32,"r":10,"t":16},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"25d8fe2441e5d135","xaxis":{"automargin":true,"domain":[0.0,0.4924012157134712],"fixedrange":true,"showticklabels":false},"xaxis2":{"automargin":true,"domain":[0.5075987842865288,1.0],"fixedrange":true,"showticklabels":false},"yaxis":{"automargin":true,"gridcolor":"lightgrey","range":[0.0,4.0],"showgrid":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -1477,56 +1693,56 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionConfiguration">
-<code>SomeGraphs.Distributions.DistributionConfiguration
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionData">
-<code>SomeGraphs.Distributions.DistributionData
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionData
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraph">
-<code>SomeGraphs.Distributions.DistributionGraph
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraph
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphConfiguration">
-<code>SomeGraphs.Distributions.DistributionGraphConfiguration
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionGraphData">
-<code>SomeGraphs.Distributions.DistributionGraphData
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphData
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionStyle">
-<code>SomeGraphs.Distributions.DistributionStyle
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionStyle">
+<code>SomeGraphs.SomeGraphsSchema.DistributionStyle
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraph">
-<code>SomeGraphs.Distributions.DistributionsGraph
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraph
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphConfiguration">
-<code>SomeGraphs.Distributions.DistributionsGraphConfiguration
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration
 </code>
 </a>
 </li>
 <li>
-<a href="distributions.html#SomeGraphs.Distributions.DistributionsGraphData">
-<code>SomeGraphs.Distributions.DistributionsGraphData
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphData
 </code>
 </a>
 </li>

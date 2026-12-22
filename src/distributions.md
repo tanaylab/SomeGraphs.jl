@@ -9,10 +9,10 @@ end
 
 ```@docs
 SomeGraphs.Distributions
-SomeGraphs.Distributions.DistributionGraph
+SomeGraphs.SomeGraphsSchema.DistributionGraph
 SomeGraphs.Distributions.distribution_graph
-SomeGraphs.Distributions.DistributionGraphData
-SomeGraphs.Distributions.DistributionData
+SomeGraphs.SomeGraphsSchema.DistributionGraphData
+SomeGraphs.SomeGraphsSchema.DistributionData
 ```
 
 **Examples:**
@@ -21,7 +21,8 @@ Default (serves as a baseline to compare with when modifying options):
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -30,7 +31,8 @@ Titles:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.data.figure_title = "Figure title"
 graph.data.distribution.values.title = "Values axis"
 graph.data.distribution.name = "Distribution name"
@@ -42,15 +44,16 @@ Color (if it is more of a data than a configuration parameter):
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.data.distribution.color = "red"
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Distributions.DistributionGraphConfiguration
-SomeGraphs.Distributions.DistributionConfiguration
+SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration
+SomeGraphs.SomeGraphsSchema.DistributionConfiguration
 ```
 
 **Examples:**
@@ -59,14 +62,15 @@ Change orientation:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.values_orientation = VerticalValues
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Distributions.DistributionStyle
+SomeGraphs.SomeGraphsSchema.DistributionStyle
 ```
 
 **Examples:**
@@ -75,7 +79,8 @@ Violin:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = ViolinDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -85,7 +90,8 @@ Box:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = BoxDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -95,7 +101,8 @@ Box with outliers:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = BoxOutliersDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -105,7 +112,8 @@ Curve and Box:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CurveBoxDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -115,7 +123,8 @@ Violin and Box:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = ViolinBoxDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -125,7 +134,8 @@ Histogram:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = HistogramDistribution
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -135,7 +145,8 @@ Color (if it is more of a configuration parameter than data):
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.line.color = "red"
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -145,7 +156,8 @@ Line width and disable fill:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.line.width = 4
 graph.configuration.distribution.line.is_filled = false
 using PlotlyDocumenter
@@ -156,7 +168,8 @@ Bands (if the offset is more of a configuration parameter than data):
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_bands.middle.offset = 2
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -169,7 +182,8 @@ second axis is in actual units (by default, counts). This opens up additional co
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 using PlotlyDocumenter
@@ -180,7 +194,8 @@ Fractions:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 graph.configuration.distribution.normalize = true
@@ -192,7 +207,8 @@ Percents:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 graph.configuration.distribution.normalize = true
@@ -205,7 +221,8 @@ Descending:
 
 ```@example
 using SomeGraphs
-graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.distribution.style = CumulativeDistribution
 graph.configuration.distribution.line.is_filled = true
 graph.configuration.distribution.cumulative_descending = true
@@ -214,9 +231,9 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Distributions.DistributionsGraph
+SomeGraphs.SomeGraphsSchema.DistributionsGraph
 SomeGraphs.Distributions.distributions_graph
-SomeGraphs.Distributions.DistributionsGraphData
+SomeGraphs.SomeGraphsSchema.DistributionsGraphData
 ```
 
 **Examples:**
@@ -227,8 +244,8 @@ Default (serves as a baseline to compare with when modifying options):
 using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 using PlotlyDocumenter
@@ -236,7 +253,7 @@ to_documenter(graph.fig)
 ```
 
 ```@docs
-SomeGraphs.Distributions.DistributionsGraphConfiguration
+SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration
 ```
 
 Titles:
@@ -249,7 +266,7 @@ graph = distributions_graph(;
             values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3], title = "Values title"),
             name = "Foo",
         ),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), name = "Bar"),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1]), name = "Bar"),
     ],
     figure_title = "Figure title",
 )
@@ -263,8 +280,8 @@ Size of gap between distributions:
 using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 graph.configuration.sub_graphs.gap = 80
@@ -278,8 +295,8 @@ Overlay the distributions:
 using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 graph.configuration.sub_graphs.separate = false
@@ -293,8 +310,8 @@ Overlay the distributions with a legend:
 using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3]), name = "Foo"),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), name = "Bar"),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3]), name = "Foo"),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1]), name = "Bar"),
     ],
 )
 graph.configuration.sub_graphs.separate = false
@@ -308,22 +325,23 @@ Colors (if they are part of the data):
 using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3]), color = "red"),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1]), color = "green"),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3]), color = "red"),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1]), color = "green"),
     ],
 )
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
 
-You can also apply any of the distribution and/or value axis configuration options; these will apply to all the distributions:
+You can also apply any of the distribution and/or value axis configuration options. They apply to all the
+distributions:
 
 ```@example
 using SomeGraphs
 graph = distributions_graph(;
     distributions = [
-        DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
-        DistributionData(; values = VectorValuesData([4, 4, 3, 3, 3, 1])),
+        DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorValuesData(; vector = [4, 4, 3, 3, 3, 1])),
     ],
 )
 graph.configuration.distribution.values_orientation = VerticalValues

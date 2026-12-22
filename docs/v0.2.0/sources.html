@@ -256,7 +256,7 @@
 </code> and the 
 <code>configuration
 </code> of one graph (see 
-<a href="common.html#SomeGraphs.Common.Graph">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.Graph">
 <code>Graph
 </code>
 </a>).
@@ -264,7 +264,7 @@
 <li>A 
 <em>view
 </em> is a named role of a graph kind, such as the X coordinates of the points, or the entries of a heatmap. Its accessor (e.g. 
-<a href="sources.html#SomeGraphs.Sources.x_axis_vector_fields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.x_axis_vector_fields">
 <code>x_axis_vector_fields
 </code>
 </a>) returns its fields: a data half and a configuration half.
@@ -274,7 +274,7 @@
 </em> is one struct that data is written into. A 
 <em>leaf
 </em> holds the values themselves (e.g. a 
-<a href="common.html#SomeGraphs.Common.VectorValuesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorValuesData">
 <code>VectorValuesData
 </code>
 </a>). A 
@@ -353,7 +353,7 @@
 </a> appends a line instead of replacing the hovers.
 </p>
 <p>Some views are of one entry of a vector of structs: a series of bars, a line, a distribution, an annotation. 
-<a href="sources.html#SomeGraphs.Sources.add_series!">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_series!">
 <code>add_series!
 </code>
 </a> and its siblings append such an entry, and return the index which the entry&#39;s accessors take.
@@ -386,9 +386,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.AbstractFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.AbstractFields">
-<code>SomeGraphs.Sources.AbstractFields
+<summary id="SomeGraphs.SomeGraphsSchema.AbstractFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AbstractFields">
+<code>SomeGraphs.SomeGraphsSchema.AbstractFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -396,11 +396,11 @@
 </summary>
 <section>
 <div>
-<p>The fields of a view: its 
+<p>A view: its 
 <code>data
 </code> half and its 
 <code>configuration
-</code> half. The concrete types of each depend on the role in the graph. A put writes them the same way, whatever role they play in the graph.
+</code> half. A put writes into it the same way, whatever role it plays in the graph.
 </p>
 </div>
 </section>
@@ -408,9 +408,9 @@
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.AbstractConfigurationFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.AbstractConfigurationFields">
-<code>SomeGraphs.Sources.AbstractConfigurationFields
+<summary id="SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -418,13 +418,11 @@
 </summary>
 <section>
 <div>
-<p>Abstract interface for the configuration half of 
-<code>AbstractFields
-</code>. Every concrete type says how the values are mapped to the range they are shown in, and most have additional fields as appropriate for the specific configuration. A role drawn along an axis has an 
+<p>The configuration half of a view. Each concrete type says how the values are shown. A role drawn along an axis has an 
 <code>axis::AxisConfiguration
-</code>; a role shown as colors or sizes is not drawn along an axis, so it has a 
+</code>. A role shown as colors or sizes isn&#39;t drawn along an axis, so it has a 
 <code>scale::ScaleConfiguration
-</code> (and the colors or sizes configuration it is the scale of).
+</code>, and the colors or sizes configuration it is the scale of.
 </p>
 </div>
 </section>
@@ -448,9 +446,9 @@
 </h2>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.VectorFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.VectorFields">
-<code>SomeGraphs.Sources.VectorFields
+<summary id="SomeGraphs.SomeGraphsSchema.VectorFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorFields">
+<code>SomeGraphs.SomeGraphsSchema.VectorFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -463,51 +461,33 @@
     data::VectorDataFields
     configuration::Configuration
 end
-
-AxisVectorFields = VectorFields{AxisConfigurationFields}
-ColorsVectorFields = VectorFields{ColorsConfigurationFields}
-SizesVectorFields = VectorFields{SizesConfigurationFields}
 </code>
 </pre>
 <p>A view of one role of a graph whose entities are a vector: the 
 <code>data
 </code> (a 
-<a href="sources.html#SomeGraphs.Sources.VectorDataFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorDataFields">
 <code>VectorDataFields
 </code>
 </a>) and the 
 <code>configuration
 </code> (an 
-<a href="sources.html#SomeGraphs.Sources.AxisConfigurationFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AxisConfigurationFields">
 <code>AxisConfigurationFields
 </code>
-</a>, 
-<a href="sources.html#SomeGraphs.Sources.ColorsConfigurationFields">
+</a>, a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields">
 <code>ColorsConfigurationFields
 </code>
-</a> or 
-<a href="sources.html#SomeGraphs.Sources.SizesConfigurationFields">
+</a> or a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.SizesConfigurationFields">
 <code>SizesConfigurationFields
 </code>
-</a>). A function writing into such a view fills the role from some source of data, and works the same on the X coordinates of points, the values of bars, the colors of either, and so on. The views are 
-<code>AxisVectorFields
-</code> for values shown along an axis, 
-<code>ColorsVectorFields
-</code> for values shown as colors (see 
-<a href="sources.html#SomeGraphs.Sources.ColorsConfigurationFields">
-<code>ColorsConfigurationFields
-</code>
-</a>) and 
-<code>SizesVectorFields
-</code> for values shown as sizes (see 
-<a href="sources.html#SomeGraphs.Sources.SizesConfigurationFields">
-<code>SizesConfigurationFields
-</code>
-</a>). They are obtained from a graph by the accessor functions (
+</a>). A function writing into such a view fills the role from some source of data. It works the same on the X coordinates of points, the values of bars, the colors of either, and so on. A graph&#39;s view functions (
 <code>x_axis_vector_fields
 </code>, 
-<code>colors_vector_fields
-</code>, ...), whose names follow the path of the values in the data of the graph.
+<code>points_colors_vector_fields
+</code>, ...) return them.
 </p>
 </div>
 </section>
@@ -515,9 +495,9 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.AxisVectorFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.AxisVectorFields">
-<code>SomeGraphs.Sources.AxisVectorFields
+<summary id="SomeGraphs.SomeGraphsSchema.AxisVectorFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AxisVectorFields">
+<code>SomeGraphs.SomeGraphsSchema.AxisVectorFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -526,7 +506,7 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 <section>
 <div>
 <p>A 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorFields">
 <code>VectorFields
 </code>
 </a> of values shown along an axis.
@@ -537,9 +517,9 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.ColorsVectorFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.ColorsVectorFields">
-<code>SomeGraphs.Sources.ColorsVectorFields
+<summary id="SomeGraphs.SomeGraphsSchema.ColorsVectorFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ColorsVectorFields">
+<code>SomeGraphs.SomeGraphsSchema.ColorsVectorFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -548,7 +528,7 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 <section>
 <div>
 <p>A 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorFields">
 <code>VectorFields
 </code>
 </a> of values shown as colors.
@@ -559,9 +539,9 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.SizesVectorFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.SizesVectorFields">
-<code>SomeGraphs.Sources.SizesVectorFields
+<summary id="SomeGraphs.SomeGraphsSchema.SizesVectorFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SizesVectorFields">
+<code>SomeGraphs.SomeGraphsSchema.SizesVectorFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -570,7 +550,7 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 <section>
 <div>
 <p>A 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorFields">
 <code>VectorFields
 </code>
 </a> of values shown as sizes.
@@ -581,9 +561,9 @@ SizesVectorFields = VectorFields{SizesConfigurationFields}
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.VectorDataFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.VectorDataFields">
-<code>SomeGraphs.Sources.VectorDataFields
+<summary id="SomeGraphs.SomeGraphsSchema.VectorDataFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.VectorDataFields">
+<code>SomeGraphs.SomeGraphsSchema.VectorDataFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -599,15 +579,15 @@ end
 </code>
 </pre>
 <p>The data half of a view (see 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorFields">
 <code>VectorFields
 </code>
 </a>): the 
-<a href="common.html#SomeGraphs.Common.VectorValuesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorValuesData">
 <code>VectorValuesData
 </code>
 </a> of one role of a graph (the X coordinates of its points, their colors, ...) and the 
-<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a> of the entities these values belong to. Both are the graph&#39;s own objects, so writing into them changes the graph. Several roles of the same entities (say, the X, Y, colors and sizes of points) share one 
@@ -617,10 +597,10 @@ end
 <p>A source which only writes values, a title and hovers takes a 
 <code>VectorDataFields
 </code>. The data half of every 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorFields">
 <code>VectorFields
 </code>
-</a> is one, and so is a view of a role that has no configuration to speak of (the names of the bars, the groups of the rows of a heatmap), so such a source applies to all of them alike.
+</a> is one, and so is a view of a role which has no configuration (the groups of the rows of a heatmap), so such a source applies to all of them alike.
 </p>
 </div>
 </section>
@@ -628,9 +608,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.AxisConfigurationFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.AxisConfigurationFields">
-<code>SomeGraphs.Sources.AxisConfigurationFields
+<summary id="SomeGraphs.SomeGraphsSchema.AxisConfigurationFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.AxisConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.AxisConfigurationFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -645,13 +625,11 @@ end
 </code>
 </pre>
 <p>The configuration half of an 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AxisVectorFields">
 <code>AxisVectorFields
-</code> view (see 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
-<code>VectorFields
 </code>
-</a>): the 
-<a href="common.html#SomeGraphs.Common.AxisConfiguration">
+</a>: the 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a> the values are shown along.
@@ -662,9 +640,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.ColorsConfigurationFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.ColorsConfigurationFields">
-<code>SomeGraphs.Sources.ColorsConfigurationFields
+<summary id="SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -680,20 +658,16 @@ end
 </code>
 </pre>
 <p>The configuration half of a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ColorsVectorFields">
 <code>ColorsVectorFields
-</code> view (see 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
-<code>VectorFields
 </code>
-</a>): the 
-<a href="common.html#SomeGraphs.Common.ColorsConfiguration">
+</a>: the 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
 <code>ColorsConfiguration
 </code>
 </a> the values are colored by, and its 
 <code>scale
-</code>. Colors are not drawn along an axis, so there are no ticks here; the title of the values takes precedence over the 
-<code>title
-</code> of the colors configuration.
+</code>, which scales the values.
 </p>
 </div>
 </section>
@@ -701,9 +675,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.SizesConfigurationFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.SizesConfigurationFields">
-<code>SomeGraphs.Sources.SizesConfigurationFields
+<summary id="SomeGraphs.SomeGraphsSchema.SizesConfigurationFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SizesConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.SizesConfigurationFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -719,20 +693,16 @@ end
 </code>
 </pre>
 <p>The configuration half of a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.SizesVectorFields">
 <code>SizesVectorFields
-</code> view (see 
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
-<code>VectorFields
 </code>
-</a>): the 
-<a href="common.html#SomeGraphs.Common.SizesConfiguration">
+</a>: the 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.SizesConfiguration">
 <code>SizesConfiguration
 </code>
 </a> the values are sized by, and its 
 <code>scale
-</code>. Sizes are not drawn along an axis, so there are no ticks here; the title of the values takes precedence over the 
-<code>title
-</code> of the sizes configuration.
+</code>, which scales the values.
 </p>
 </div>
 </section>
@@ -756,9 +726,9 @@ end
 </h4>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_groups_vector_data_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_groups_vector_data_fields">
-<code>SomeGraphs.Sources.rows_groups_vector_data_fields
+<summary id="SomeGraphs.SomeGraphsSchema.rows_groups_vector_data_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_groups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_groups_vector_data_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -767,10 +737,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_groups_vector_data_fields(graph)::VectorDataFields
+<code class="language-julia hljs">rows_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 </code>
 </pre>
-<p>The view of the groups of the rows of a graph. The groups have no title.
+<p>The groups of the rows. The groups have no title.
 </p>
 </div>
 </section>
@@ -778,9 +748,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_subgroups_vector_data_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_subgroups_vector_data_fields">
-<code>SomeGraphs.Sources.rows_subgroups_vector_data_fields
+<summary id="SomeGraphs.SomeGraphsSchema.rows_subgroups_vector_data_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_subgroups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_subgroups_vector_data_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -789,10 +759,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_subgroups_vector_data_fields(graph)::VectorDataFields
+<code class="language-julia hljs">rows_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 </code>
 </pre>
-<p>The view of the subgroups of the rows of a graph. The subgroups have no title.
+<p>The subgroups of the rows. The subgroups have no title.
 </p>
 </div>
 </section>
@@ -800,9 +770,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_order_by_vector_data_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_order_by_vector_data_fields">
-<code>SomeGraphs.Sources.rows_order_by_vector_data_fields
+<summary id="SomeGraphs.SomeGraphsSchema.rows_order_by_vector_data_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_order_by_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_order_by_vector_data_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -811,10 +781,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_order_by_vector_data_fields(graph)::VectorDataFields
+<code class="language-julia hljs">rows_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 </code>
 </pre>
-<p>The view of the values to order the rows of a graph by. The values have no title.
+<p>The values to order the rows by. The values have no title.
 </p>
 </div>
 </section>
@@ -822,9 +792,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_groups_vector_data_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_groups_vector_data_fields">
-<code>SomeGraphs.Sources.columns_groups_vector_data_fields
+<summary id="SomeGraphs.SomeGraphsSchema.columns_groups_vector_data_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_groups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_groups_vector_data_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -833,10 +803,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_groups_vector_data_fields(graph)::VectorDataFields
+<code class="language-julia hljs">columns_groups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 </code>
 </pre>
-<p>The view of the groups of the columns of a graph. The groups have no title.
+<p>The groups of the columns. The groups have no title.
 </p>
 </div>
 </section>
@@ -844,9 +814,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_subgroups_vector_data_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_subgroups_vector_data_fields">
-<code>SomeGraphs.Sources.columns_subgroups_vector_data_fields
+<summary id="SomeGraphs.SomeGraphsSchema.columns_subgroups_vector_data_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_subgroups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_subgroups_vector_data_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -855,10 +825,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_subgroups_vector_data_fields(graph)::VectorDataFields
+<code class="language-julia hljs">columns_subgroups_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 </code>
 </pre>
-<p>The view of the subgroups of the columns of a graph. The subgroups have no title.
+<p>The subgroups of the columns. The subgroups have no title.
 </p>
 </div>
 </section>
@@ -866,9 +836,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_order_by_vector_data_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_order_by_vector_data_fields">
-<code>SomeGraphs.Sources.columns_order_by_vector_data_fields
+<summary id="SomeGraphs.SomeGraphsSchema.columns_order_by_vector_data_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_order_by_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_order_by_vector_data_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -877,10 +847,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_order_by_vector_data_fields(graph)::VectorDataFields
+<code class="language-julia hljs">columns_order_by_vector_data_fields(graph::HeatmapGraph)::VectorDataFields
 </code>
 </pre>
-<p>The view of the values to order the columns of a graph by. The values have no title.
+<p>The values to order the columns by. The values have no title.
 </p>
 </div>
 </section>
@@ -896,9 +866,9 @@ end
 </h4>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.x_axis_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.x_axis_vector_fields">
-<code>SomeGraphs.Sources.x_axis_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.x_axis_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.x_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.x_axis_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -907,16 +877,24 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">x_axis_vector_fields(graph)::AxisVectorFields
+<code class="language-julia hljs">x_axis_vector_fields(graph::PointsGraph)::AxisVectorFields
 </code>
 </pre>
-<p>The view of the X coordinates of a graph (of its points). For one line of a multi-line graph, use the 
-<code>x
-</code> of its 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
-<code>PartFields
+<p>The X coordinates of the points, along the 
+<code>x_axis
+</code>.
+</p>
+</div>
+</section>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">x_axis_vector_fields(graph::LineGraph)::AxisVectorFields
 </code>
-</a>.
+</pre>
+<p>The X coordinates of the points of the line, along the 
+<code>x_axis
+</code>.
 </p>
 </div>
 </section>
@@ -924,9 +902,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.y_axis_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.y_axis_vector_fields">
-<code>SomeGraphs.Sources.y_axis_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.y_axis_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.y_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.y_axis_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -935,16 +913,24 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">y_axis_vector_fields(graph)::AxisVectorFields
+<code class="language-julia hljs">y_axis_vector_fields(graph::PointsGraph)::AxisVectorFields
 </code>
 </pre>
-<p>The view of the Y coordinates of a graph (of its points). For one line of a multi-line graph, use the 
-<code>y
-</code> of its 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
-<code>PartFields
+<p>The Y coordinates of the points, along the 
+<code>y_axis
+</code>.
+</p>
+</div>
+</section>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">y_axis_vector_fields(graph::LineGraph)::AxisVectorFields
 </code>
-</a>.
+</pre>
+<p>The Y coordinates of the points of the line, along the 
+<code>y_axis
+</code>.
 </p>
 </div>
 </section>
@@ -952,9 +938,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.values_axis_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.values_axis_vector_fields">
-<code>SomeGraphs.Sources.values_axis_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.values_axis_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.values_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.values_axis_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -963,10 +949,12 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">values_axis_vector_fields(graph)::AxisVectorFields
+<code class="language-julia hljs">values_axis_vector_fields(graph::BarsGraph)::AxisVectorFields
 </code>
 </pre>
-<p>The view of the values of a graph (of its bars).
+<p>The values of the bars, along the 
+<code>value_axis
+</code>.
 </p>
 </div>
 </section>
@@ -974,9 +962,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.distribution_axis_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.distribution_axis_vector_fields">
-<code>SomeGraphs.Sources.distribution_axis_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.distribution_axis_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.distribution_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.distribution_axis_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -985,10 +973,12 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">distribution_axis_vector_fields(graph)::AxisVectorFields
+<code class="language-julia hljs">distribution_axis_vector_fields(graph::DistributionGraph)::AxisVectorFields
 </code>
 </pre>
-<p>The view of the values of the distribution of a graph.
+<p>The values of the distribution, along the 
+<code>value_axis
+</code>.
 </p>
 </div>
 </section>
@@ -1004,9 +994,9 @@ end
 </h4>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.points_colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.points_colors_vector_fields">
-<code>SomeGraphs.Sources.points_colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.points_colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.points_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.points_colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1015,10 +1005,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">points_colors_vector_fields(graph)::ColorsVectorFields
+<code class="language-julia hljs">points_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of the colors of the points of a graph.
+<p>The colors of the points.
 </p>
 </div>
 </section>
@@ -1026,9 +1016,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.borders_colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.borders_colors_vector_fields">
-<code>SomeGraphs.Sources.borders_colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.borders_colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.borders_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.borders_colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1037,10 +1027,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">borders_colors_vector_fields(graph)::ColorsVectorFields
+<code class="language-julia hljs">borders_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of the colors of the borders of the points of a graph. The borders share the entities of the points.
+<p>The colors of the borders of the points, which share the entities of the points.
 </p>
 </div>
 </section>
@@ -1048,9 +1038,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.edges_colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.edges_colors_vector_fields">
-<code>SomeGraphs.Sources.edges_colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.edges_colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.edges_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.edges_colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1059,10 +1049,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">edges_colors_vector_fields(graph)::ColorsVectorFields
+<code class="language-julia hljs">edges_colors_vector_fields(graph::PointsGraph)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of the colors of the edges of a graph.
+<p>The colors of the edges.
 </p>
 </div>
 </section>
@@ -1070,9 +1060,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.colors_vector_fields">
-<code>SomeGraphs.Sources.colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1081,10 +1071,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">colors_vector_fields(graph)::ColorsVectorFields
+<code class="language-julia hljs">colors_vector_fields(graph::BarsGraph)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of the colors of a graph (of its bars).
+<p>The colors of the bars.
 </p>
 </div>
 </section>
@@ -1092,9 +1082,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.annotations_colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.annotations_colors_vector_fields">
-<code>SomeGraphs.Sources.annotations_colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.annotations_colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.annotations_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.annotations_colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1103,12 +1093,32 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
+<code class="language-julia hljs">annotations_colors_vector_fields(graph::BarsGraph; index::Integer)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of one annotation of a graph, given the 
+<p>The annotations of the bars, which share the entities of the bars.
+</p>
+<p>The view of the colors of the annotation at the (1-based) 
 <code>index
-</code> of the annotation. The annotation shares the entities of the axis it annotates (the bars).
+</code>. Fails with a 
+<code>BoundsError
+</code> if there is no annotation at the index.
+</p>
+</div>
+</section>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">annotations_colors_vector_fields(graph::SeriesBarsGraph; index::Integer)::ColorsVectorFields
+</code>
+</pre>
+<p>The annotations of the bars, which share the entities of the bars (the ones shared by all the series).
+</p>
+<p>The view of the colors of the annotation at the (1-based) 
+<code>index
+</code>. Fails with a 
+<code>BoundsError
+</code> if there is no annotation at the index.
 </p>
 </div>
 </section>
@@ -1116,9 +1126,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_annotations_colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_annotations_colors_vector_fields">
-<code>SomeGraphs.Sources.rows_annotations_colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1127,12 +1137,16 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
+<code class="language-julia hljs">rows_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of one annotation of the rows of a graph, given the 
+<p>The annotations of the rows, which share the entities of the rows.
+</p>
+<p>The view of the colors of the annotation at the (1-based) 
 <code>index
-</code> of the annotation. The annotation shares the entities of the rows.
+</code>. Fails with a 
+<code>BoundsError
+</code> if there is no annotation at the index.
 </p>
 </div>
 </section>
@@ -1140,9 +1154,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_annotations_colors_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_annotations_colors_vector_fields">
-<code>SomeGraphs.Sources.columns_annotations_colors_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.columns_annotations_colors_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_annotations_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_annotations_colors_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1151,12 +1165,16 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_annotations_colors_vector_fields(graph; index::Integer)::ColorsVectorFields
+<code class="language-julia hljs">columns_annotations_colors_vector_fields(graph::HeatmapGraph; index::Integer)::ColorsVectorFields
 </code>
 </pre>
-<p>The view of one annotation of the columns of a graph, given the 
+<p>The annotations of the columns, which share the entities of the columns.
+</p>
+<p>The view of the colors of the annotation at the (1-based) 
 <code>index
-</code> of the annotation. The annotation shares the entities of the columns.
+</code>. Fails with a 
+<code>BoundsError
+</code> if there is no annotation at the index.
 </p>
 </div>
 </section>
@@ -1172,9 +1190,9 @@ end
 </h3>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.points_sizes_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.points_sizes_vector_fields">
-<code>SomeGraphs.Sources.points_sizes_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.points_sizes_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.points_sizes_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.points_sizes_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1183,10 +1201,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">points_sizes_vector_fields(graph)::SizesVectorFields
+<code class="language-julia hljs">points_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
 </code>
 </pre>
-<p>The view of the sizes of the points of a graph.
+<p>The sizes of the points.
 </p>
 </div>
 </section>
@@ -1194,9 +1212,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.borders_sizes_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.borders_sizes_vector_fields">
-<code>SomeGraphs.Sources.borders_sizes_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.borders_sizes_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.borders_sizes_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.borders_sizes_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1205,10 +1223,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">borders_sizes_vector_fields(graph)::SizesVectorFields
+<code class="language-julia hljs">borders_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
 </code>
 </pre>
-<p>The view of the sizes of the borders of the points of a graph. The borders share the entities of the points.
+<p>The sizes of the borders of the points, which share the entities of the points.
 </p>
 </div>
 </section>
@@ -1216,9 +1234,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.edges_sizes_vector_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.edges_sizes_vector_fields">
-<code>SomeGraphs.Sources.edges_sizes_vector_fields
+<summary id="SomeGraphs.SomeGraphsSchema.edges_sizes_vector_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.edges_sizes_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.edges_sizes_vector_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1227,10 +1245,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">edges_sizes_vector_fields(graph)::SizesVectorFields
+<code class="language-julia hljs">edges_sizes_vector_fields(graph::PointsGraph)::SizesVectorFields
 </code>
 </pre>
-<p>The view of the sizes (widths) of the edges of a graph.
+<p>The sizes (widths) of the edges.
 </p>
 </div>
 </section>
@@ -1248,9 +1266,9 @@ end
 </p>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.points_entities">
-<a class="docstring-binding" href="#SomeGraphs.Sources.points_entities">
-<code>SomeGraphs.Sources.points_entities
+<summary id="SomeGraphs.SomeGraphsSchema.points_entities">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.points_entities">
+<code>SomeGraphs.SomeGraphsSchema.points_entities
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1259,16 +1277,76 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">points_entities(graph)::VectorEntitiesData
+<code class="language-julia hljs">points_entities(graph::PointsGraph)::VectorEntitiesData
 </code>
 </pre>
-<p>The entities of the points of a graph, shared by all their roles. Use this to add a hover line, or to hide points with a mask, without filling any role. For one line of a multi-line graph, use the 
+<p>The entities of the points, shared by all their roles. Use this to add a hover line, or to hide points with a mask, without filling any role.
+</p>
+</div>
+</section>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">points_entities(graph::LineGraph)::VectorEntitiesData
+</code>
+</pre>
+<p>The entities of the points of the line, shared by all their roles.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.edges_entities">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.edges_entities">
+<code>SomeGraphs.SomeGraphsSchema.edges_entities
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">edges_entities(graph::PointsGraph)::VectorEntitiesData
+</code>
+</pre>
+<p>The entities of the edges, shared by all their roles.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.bars_entities">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.bars_entities">
+<code>SomeGraphs.SomeGraphsSchema.bars_entities
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">bars_entities(graph::BarsGraph)::VectorEntitiesData
+</code>
+</pre>
+<p>The entities of the bars, shared by all their roles.
+</p>
+</div>
+</section>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">bars_entities(graph::SeriesBarsGraph)::VectorEntitiesData
+</code>
+</pre>
+<p>The entities of the bars shared by all the series, and by all their roles. For the bars of one series, use the 
 <code>entities
-</code> of its 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
-<code>PartFields
-</code>
-</a>.
+</code> of its part.
 </p>
 </div>
 </section>
@@ -1276,9 +1354,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.edges_entities">
-<a class="docstring-binding" href="#SomeGraphs.Sources.edges_entities">
-<code>SomeGraphs.Sources.edges_entities
+<summary id="SomeGraphs.SomeGraphsSchema.distribution_entities">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.distribution_entities">
+<code>SomeGraphs.SomeGraphsSchema.distribution_entities
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1287,10 +1365,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">edges_entities(graph)::VectorEntitiesData
+<code class="language-julia hljs">distribution_entities(graph::DistributionGraph)::VectorEntitiesData
 </code>
 </pre>
-<p>The entities of the edges of a graph, shared by all their roles.
+<p>The entities of the points of the distribution.
 </p>
 </div>
 </section>
@@ -1298,9 +1376,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.bars_entities">
-<a class="docstring-binding" href="#SomeGraphs.Sources.bars_entities">
-<code>SomeGraphs.Sources.bars_entities
+<summary id="SomeGraphs.SomeGraphsSchema.rows_entities">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_entities">
+<code>SomeGraphs.SomeGraphsSchema.rows_entities
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1309,16 +1387,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">bars_entities(graph)::VectorEntitiesData
+<code class="language-julia hljs">rows_entities(graph::HeatmapGraph)::VectorEntitiesData
 </code>
 </pre>
-<p>The entities of the bars of a graph, shared by all their roles. In a multiple series graph these are the bars shared by all the series; for the bars of one series, use the 
-<code>entities
-</code> of its 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
-<code>PartFields
-</code>
-</a>.
+<p>The entities of the rows, shared by all their roles.
 </p>
 </div>
 </section>
@@ -1326,9 +1398,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.distribution_entities">
-<a class="docstring-binding" href="#SomeGraphs.Sources.distribution_entities">
-<code>SomeGraphs.Sources.distribution_entities
+<summary id="SomeGraphs.SomeGraphsSchema.columns_entities">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_entities">
+<code>SomeGraphs.SomeGraphsSchema.columns_entities
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1337,16 +1409,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">distribution_entities(graph)::VectorEntitiesData
+<code class="language-julia hljs">columns_entities(graph::HeatmapGraph)::VectorEntitiesData
 </code>
 </pre>
-<p>The entities of the points of the distribution of a graph. For one distribution of a multiple distributions graph, use the 
-<code>entities
-</code> of its 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
-<code>PartFields
-</code>
-</a>.
+<p>The entities of the columns, shared by all their roles.
 </p>
 </div>
 </section>
@@ -1354,9 +1420,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_entities">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_entities">
-<code>SomeGraphs.Sources.rows_entities
+<summary id="SomeGraphs.SomeGraphsSchema.rows_arrangement">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_arrangement">
+<code>SomeGraphs.SomeGraphsSchema.rows_arrangement
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1365,10 +1431,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_entities(graph)::VectorEntitiesData
+<code class="language-julia hljs">rows_arrangement(graph::HeatmapGraph)::ArrangementData
 </code>
 </pre>
-<p>The entities of the rows of a graph (of a heatmap), shared by all their roles.
+<p>The arrangement of the rows: the tree, groups and matrix they are arranged by.
 </p>
 </div>
 </section>
@@ -1376,9 +1442,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_entities">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_entities">
-<code>SomeGraphs.Sources.columns_entities
+<summary id="SomeGraphs.SomeGraphsSchema.columns_arrangement">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_arrangement">
+<code>SomeGraphs.SomeGraphsSchema.columns_arrangement
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1387,54 +1453,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_entities(graph)::VectorEntitiesData
+<code class="language-julia hljs">columns_arrangement(graph::HeatmapGraph)::ArrangementData
 </code>
 </pre>
-<p>The entities of the columns of a graph (of a heatmap), shared by all their roles.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_arrangement">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_arrangement">
-<code>SomeGraphs.Sources.rows_arrangement
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">rows_arrangement(graph)::ArrangementData
-</code>
-</pre>
-<p>The arrangement of the rows of a graph (of a heatmap): the tree, groups and matrix they are arranged by.
-</p>
-</div>
-</section>
-</details>
-</article>
-<article>
-<details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_arrangement">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_arrangement">
-<code>SomeGraphs.Sources.columns_arrangement
-</code>
-</a> — 
-<span class="docstring-category">Function
-</span>
-</summary>
-<section>
-<div>
-<pre>
-<code class="language-julia hljs">columns_arrangement(graph)::ArrangementData
-</code>
-</pre>
-<p>The arrangement of the columns of a graph (of a heatmap): the tree, groups and matrix they are arranged by.
+<p>The arrangement of the columns: the tree, groups and matrix they are arranged by.
 </p>
 </div>
 </section>
@@ -1452,9 +1474,9 @@ end
 </p>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.HeatmapSide">
-<a class="docstring-binding" href="#SomeGraphs.Sources.HeatmapSide">
-<code>SomeGraphs.Sources.HeatmapSide
+<summary id="SomeGraphs.SomeGraphsSchema.HeatmapSide">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HeatmapSide">
+<code>SomeGraphs.SomeGraphsSchema.HeatmapSide
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1469,43 +1491,37 @@ end
 end
 </code>
 </pre>
-<p>One side (the rows or the columns) of a heatmap graph, as returned by 
-<a href="sources.html#SomeGraphs.Sources.rows_side">
+<p>One side (the rows or the columns) of a heatmap graph, as 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_side">
 <code>rows_side
 </code>
 </a> and 
-<a href="sources.html#SomeGraphs.Sources.columns_side">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_side">
 <code>columns_side
 </code>
-</a>. It stands for the three things a side has: its data (
-<a href="sources.html#SomeGraphs.Sources.side_data">
+</a> return it. It stands for the side&#39;s data (
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.side_data">
 <code>side_data
 </code>
-</a>), its configuration (
-<a href="sources.html#SomeGraphs.Sources.side_configuration">
+</a>), configuration (
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.side_configuration">
 <code>side_configuration
 </code>
-</a>) and its computed placement (
-<a href="sources.html#SomeGraphs.Sources.side_placement">
+</a>) and computed placement (
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.side_placement">
 <code>side_placement
 </code>
 </a>).
 </p>
-<p>As a sink, it reaches the entities and the arrangement of the side. It doesn&#39;t reach the annotations. Each annotation is a role of its own, reached through its own view (e.g. 
-<a href="sources.html#SomeGraphs.Sources.rows_annotations_colors_vector_fields">
-<code>rows_annotations_colors_vector_fields
-</code>
-</a>), so a source given the side doesn&#39;t write into all of them. As a source, it is what the fills copying one side onto another take.
-</p>
 </div>
 </section>
 </details>
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.rows_side">
-<a class="docstring-binding" href="#SomeGraphs.Sources.rows_side">
-<code>SomeGraphs.Sources.rows_side
+<summary id="SomeGraphs.SomeGraphsSchema.rows_side">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.rows_side">
+<code>SomeGraphs.SomeGraphsSchema.rows_side
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1514,14 +1530,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">rows_side(graph)::HeatmapSide
+<code class="language-julia hljs">rows_side(graph::HeatmapGraph)::HeatmapSide
 </code>
 </pre>
-<p>The rows side of a graph (of a heatmap): its data, configuration and placement (see 
-<a href="sources.html#SomeGraphs.Sources.HeatmapSide">
-<code>HeatmapSide
-</code>
-</a>).
+<p>The side of the rows: its data, configuration and placement.
 </p>
 </div>
 </section>
@@ -1529,9 +1541,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.columns_side">
-<a class="docstring-binding" href="#SomeGraphs.Sources.columns_side">
-<code>SomeGraphs.Sources.columns_side
+<summary id="SomeGraphs.SomeGraphsSchema.columns_side">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.columns_side">
+<code>SomeGraphs.SomeGraphsSchema.columns_side
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1540,14 +1552,10 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">columns_side(graph)::HeatmapSide
+<code class="language-julia hljs">columns_side(graph::HeatmapGraph)::HeatmapSide
 </code>
 </pre>
-<p>The columns side of a graph (of a heatmap): its data, configuration and placement (see 
-<a href="sources.html#SomeGraphs.Sources.HeatmapSide">
-<code>HeatmapSide
-</code>
-</a>).
+<p>The side of the columns: its data, configuration and placement.
 </p>
 </div>
 </section>
@@ -1555,9 +1563,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.side_data">
-<a class="docstring-binding" href="#SomeGraphs.Sources.side_data">
-<code>SomeGraphs.Sources.side_data
+<summary id="SomeGraphs.SomeGraphsSchema.side_data">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.side_data">
+<code>SomeGraphs.SomeGraphsSchema.side_data
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1569,9 +1577,9 @@ end
 <code class="language-julia hljs">side_data(side::HeatmapSide)::HeatmapSideData
 </code>
 </pre>
-<p>The data of a 
+<p>The data of the 
 <code>side
-</code> of a heatmap: the entities, the arrangement and the annotations of its entries.
+</code>: the entities, the arrangement and the annotations of its entries.
 </p>
 </div>
 </section>
@@ -1579,9 +1587,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.side_configuration">
-<a class="docstring-binding" href="#SomeGraphs.Sources.side_configuration">
-<code>SomeGraphs.Sources.side_configuration
+<summary id="SomeGraphs.SomeGraphsSchema.side_configuration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.side_configuration">
+<code>SomeGraphs.SomeGraphsSchema.side_configuration
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1593,9 +1601,9 @@ end
 <code class="language-julia hljs">side_configuration(side::HeatmapSide)::HeatmapSideConfiguration
 </code>
 </pre>
-<p>The configuration of a 
+<p>The configuration of the 
 <code>side
-</code> of a heatmap.
+</code>.
 </p>
 </div>
 </section>
@@ -1603,9 +1611,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.side_placement">
-<a class="docstring-binding" href="#SomeGraphs.Sources.side_placement">
-<code>SomeGraphs.Sources.side_placement
+<summary id="SomeGraphs.SomeGraphsSchema.side_placement">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.side_placement">
+<code>SomeGraphs.SomeGraphsSchema.side_placement
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1617,11 +1625,15 @@ end
 <code class="language-julia hljs">side_placement(side::HeatmapSide)::SidePlacement
 </code>
 </pre>
-<p>The computed placement of a 
+<p>The computed placement of the 
 <code>side
-</code> of a heatmap: the final order of its entries, and the tree they were placed by, if one was needed. Computing it once (see 
-<code>graph_placement
-</code>) serves both sides.
+</code>: the final (1-based) order of its entries, and the tree they were placed by, if one was needed. The SomeGraphs page computes it, through the driver (see 
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.set_driver">
+<code>set_driver
+</code>
+</a>). Throws the driver&#39;s errors, and an 
+<code>ArgumentError
+</code> if the reply isn&#39;t a placement.
 </p>
 </div>
 </section>
@@ -1643,9 +1655,9 @@ end
 </h3>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.MatrixFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.MatrixFields">
-<code>SomeGraphs.Sources.MatrixFields
+<summary id="SomeGraphs.SomeGraphsSchema.MatrixFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixFields">
+<code>SomeGraphs.SomeGraphsSchema.MatrixFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1660,7 +1672,7 @@ end
 end
 </code>
 </pre>
-<p>The view of the entries of a graph whose entities are arranged in rows and columns (the entries of a heatmap), shown as colors.
+<p>A view of the entries of a graph whose entities are arranged in rows and columns (the entries of a heatmap), shown as colors.
 </p>
 </div>
 </section>
@@ -1668,9 +1680,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.MatrixDataFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.MatrixDataFields">
-<code>SomeGraphs.Sources.MatrixDataFields
+<summary id="SomeGraphs.SomeGraphsSchema.MatrixDataFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixDataFields">
+<code>SomeGraphs.SomeGraphsSchema.MatrixDataFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1688,26 +1700,22 @@ end
 </code>
 </pre>
 <p>The data half of a 
-<a href="sources.html#SomeGraphs.Sources.MatrixFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.MatrixFields">
 <code>MatrixFields
 </code>
-</a> view: the 
-<a href="common.html#SomeGraphs.Common.MatrixValuesData">
+</a>: the 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixValuesData">
 <code>MatrixValuesData
 </code>
-</a> of the entries of a graph (a heatmap), the 
-<a href="common.html#SomeGraphs.Common.MatrixEntitiesData">
+</a> of the entries of a heatmap, the 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
 <code>MatrixEntitiesData
 </code>
 </a> of its cells, and the 
-<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
-</a> of each of its two axes. All are the graph&#39;s own objects, so writing into them changes the graph.
-</p>
-<p>A matrix source knows the two axes its data is indexed by, so it can fill what belongs to them: the names of the rows and of the columns, shown as their tick labels, and a hover per row and per column on top of the hover of each cell. The axis entities are the same ones the row and column views hand out (
-<code>rows_annotations_colors_vector_fields
-</code>, ...), so whatever is written through either path is seen by both.
+</a> of each of its two axes. All are the graph&#39;s own objects, so writing into them changes the graph. The entities of the rows and of the columns are shared with the other roles of the rows and of the columns.
 </p>
 </div>
 </section>
@@ -1715,9 +1723,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.MatrixConfigurationFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.MatrixConfigurationFields">
-<code>SomeGraphs.Sources.MatrixConfigurationFields
+<summary id="SomeGraphs.SomeGraphsSchema.MatrixConfigurationFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.MatrixConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.MatrixConfigurationFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1733,16 +1741,16 @@ end
 </code>
 </pre>
 <p>The configuration half of a 
-<a href="sources.html#SomeGraphs.Sources.MatrixFields">
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.MatrixFields">
 <code>MatrixFields
 </code>
-</a> view: the 
-<a href="common.html#SomeGraphs.Common.ColorsConfiguration">
+</a>: the 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.ColorsConfiguration">
 <code>ColorsConfiguration
 </code>
 </a> the entries are colored by, and its 
 <code>scale
-</code>.
+</code>, which scales the entries.
 </p>
 </div>
 </section>
@@ -1756,9 +1764,9 @@ end
 </h3>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.entries_matrix_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.entries_matrix_fields">
-<code>SomeGraphs.Sources.entries_matrix_fields
+<summary id="SomeGraphs.SomeGraphsSchema.entries_matrix_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.entries_matrix_fields">
+<code>SomeGraphs.SomeGraphsSchema.entries_matrix_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1767,10 +1775,12 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">entries_matrix_fields(graph)::MatrixFields
+<code class="language-julia hljs">entries_matrix_fields(graph::HeatmapGraph)::MatrixFields
 </code>
 </pre>
-<p>The view of the entries of a graph (of a heatmap).
+<p>The entries of the heatmap, colored by the 
+<code>entries.colors
+</code>. This also gives access to the entities of the rows and of the columns, so a source can add hovers per cell, per row and per column.
 </p>
 </div>
 </section>
@@ -1792,9 +1802,9 @@ end
 </h3>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.PartFields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.PartFields">
-<code>SomeGraphs.Sources.PartFields
+<summary id="SomeGraphs.SomeGraphsSchema.PartFields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.PartFields">
+<code>SomeGraphs.SomeGraphsSchema.PartFields
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -1810,25 +1820,37 @@ end
 end
 </code>
 </pre>
-<p>The view of one part of a graph built from several such parts (a series of bars, a line, a distribution). This allows a put to set the part regardless of the role it plays in the graph. Since parts may have multiple instances, they are identified by their 
+<p>The view of one part of a graph built from several such parts (a series of bars, a line, a distribution), identified by its (1-based) 
 <code>index
 </code> in the 
 <code>graph
-</code>. Parts are different from simple vector data in that they have scalar properties (e.g., name, hover) and may contain multiple vector data (e.g., both x and y coordinates for a line part). The part 
+</code>. The 
 <code>data
-</code> acts as a view that allows accessing the relevant fields depending on the 
-<code>PartType
-</code>.
+</code> is the part itself (e.g. a 
+<a href="scatters.html#SomeGraphs.SomeGraphsSchema.LineData">
+<code>LineData
+</code>
+</a>).
 </p>
-<p>A part is not a sink, since it may play several roles (a line has an 
+<p>The roles of the part are 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AxisVectorFields">
+<code>AxisVectorFields
+</code>
+</a> along the matching axis of the graph: the 
+<code>values
+</code> of a series of bars or of a distribution, and the 
 <code>x
-</code> and a 
+</code> and 
 <code>y
-</code>). A put is given one of its roles (e.g. 
-<code>part.x
-</code>) or its 
+</code> of a line. Asking a part for a role it doesn&#39;t have raises an 
+<code>ArgumentError
+</code>. The other properties of the view are those of the part, and its 
 <code>entities
-</code> instead.
+</code> are the entities of the part, whatever the part calls them (the 
+<code>bars
+</code> of a series, the 
+<code>points
+</code> of a line).
 </p>
 </div>
 </section>
@@ -1844,9 +1866,9 @@ end
 </h3>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.add_series!">
-<a class="docstring-binding" href="#SomeGraphs.Sources.add_series!">
-<code>SomeGraphs.Sources.add_series!
+<summary id="SomeGraphs.SomeGraphsSchema.add_series!">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.add_series!">
+<code>SomeGraphs.SomeGraphsSchema.add_series!
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1855,16 +1877,20 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">add_series!(graph, [series::SeriesData = SeriesData()])::PartFields
+<code class="language-julia hljs">add_series!(graph::SeriesBarsGraph, [series::SeriesData = SeriesData()])::PartFields{SeriesBarsGraph, SeriesData}
 </code>
 </pre>
-<p>Append a series to a graph (of series of bars) and return its view (see 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
+<p>Append a 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesData">
+<code>SeriesData
+</code>
+</a> to 
+<code>data.series
+</code> and return the view of the new part (see 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
 <code>PartFields
 </code>
-</a>). Whatever the 
-<code>series
-</code> leaves at its defaults can be set later, through the view or directly.
+</a>).
 </p>
 </div>
 </section>
@@ -1872,9 +1898,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.add_line!">
-<a class="docstring-binding" href="#SomeGraphs.Sources.add_line!">
-<code>SomeGraphs.Sources.add_line!
+<summary id="SomeGraphs.SomeGraphsSchema.add_line!">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.add_line!">
+<code>SomeGraphs.SomeGraphsSchema.add_line!
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1883,16 +1909,20 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">add_line!(graph, [line::LineData = LineData()])::PartFields
+<code class="language-julia hljs">add_line!(graph::LinesGraph, [line::LineData = LineData()])::PartFields{LinesGraph, LineData}
 </code>
 </pre>
-<p>Append a line to a graph (of lines) and return its view (see 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
+<p>Append a 
+<a href="scatters.html#SomeGraphs.SomeGraphsSchema.LineData">
+<code>LineData
+</code>
+</a> to 
+<code>data.lines
+</code> and return the view of the new part (see 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
 <code>PartFields
 </code>
-</a>). Whatever the 
-<code>line
-</code> leaves at its defaults can be set later, through the view or directly.
+</a>).
 </p>
 </div>
 </section>
@@ -1900,9 +1930,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.add_distribution!">
-<a class="docstring-binding" href="#SomeGraphs.Sources.add_distribution!">
-<code>SomeGraphs.Sources.add_distribution!
+<summary id="SomeGraphs.SomeGraphsSchema.add_distribution!">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.add_distribution!">
+<code>SomeGraphs.SomeGraphsSchema.add_distribution!
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1911,16 +1941,23 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">add_distribution!(graph, [distribution::DistributionData = DistributionData()])::PartFields
+<code class="language-julia hljs">add_distribution!(
+    graph::DistributionsGraph,
+    [distribution::DistributionData = DistributionData()],
+)::PartFields{DistributionsGraph, DistributionData}
 </code>
 </pre>
-<p>Append a distribution to a graph (of distributions) and return its view (see 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
+<p>Append a 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>DistributionData
+</code>
+</a> to 
+<code>data.distributions
+</code> and return the view of the new part (see 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
 <code>PartFields
 </code>
-</a>). Whatever the 
-<code>distribution
-</code> leaves at its defaults can be set later, through the view or directly.
+</a>).
 </p>
 </div>
 </section>
@@ -1928,9 +1965,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.add_annotation!">
-<a class="docstring-binding" href="#SomeGraphs.Sources.add_annotation!">
-<code>SomeGraphs.Sources.add_annotation!
+<summary id="SomeGraphs.SomeGraphsSchema.add_annotation!">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.add_annotation!">
+<code>SomeGraphs.SomeGraphsSchema.add_annotation!
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1939,14 +1976,32 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">add_annotation!(graph, [annotation::AnnotationData = AnnotationData()])::Int
+<code class="language-julia hljs">add_annotation!(graph::BarsGraph, [annotation::AnnotationData = AnnotationData()])::Int
 </code>
 </pre>
-<p>Append an annotation to the entities of a graph (the bars) and return its index (for 
-<code>annotations_colors_vector_fields
-</code>). Whatever the 
-<code>annotation
-</code> leaves at its defaults can be set later, through the view.
+<p>Append an 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AnnotationData">
+<code>AnnotationData
+</code>
+</a> to 
+<code>data.annotations
+</code> and return its (1-based) index.
+</p>
+</div>
+</section>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">add_annotation!(graph::SeriesBarsGraph, [annotation::AnnotationData = AnnotationData()])::Int
+</code>
+</pre>
+<p>Append an 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AnnotationData">
+<code>AnnotationData
+</code>
+</a> to 
+<code>data.annotations
+</code> and return its (1-based) index.
 </p>
 </div>
 </section>
@@ -1954,9 +2009,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.add_rows_annotation!">
-<a class="docstring-binding" href="#SomeGraphs.Sources.add_rows_annotation!">
-<code>SomeGraphs.Sources.add_rows_annotation!
+<summary id="SomeGraphs.SomeGraphsSchema.add_rows_annotation!">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.add_rows_annotation!">
+<code>SomeGraphs.SomeGraphsSchema.add_rows_annotation!
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1965,14 +2020,16 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">add_rows_annotation!(graph, [annotation::AnnotationData = AnnotationData()])::Int
+<code class="language-julia hljs">add_rows_annotation!(graph::HeatmapGraph, [rows_annotation::AnnotationData = AnnotationData()])::Int
 </code>
 </pre>
-<p>Append an annotation to the rows of a graph and return its index (for 
-<code>rows_annotations_colors_vector_fields
-</code>). Whatever the 
-<code>annotation
-</code> leaves at its defaults can be set later, through the view.
+<p>Append an 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AnnotationData">
+<code>AnnotationData
+</code>
+</a> to 
+<code>data.rows.annotations
+</code> and return its (1-based) index.
 </p>
 </div>
 </section>
@@ -1980,9 +2037,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.add_columns_annotation!">
-<a class="docstring-binding" href="#SomeGraphs.Sources.add_columns_annotation!">
-<code>SomeGraphs.Sources.add_columns_annotation!
+<summary id="SomeGraphs.SomeGraphsSchema.add_columns_annotation!">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.add_columns_annotation!">
+<code>SomeGraphs.SomeGraphsSchema.add_columns_annotation!
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -1991,14 +2048,16 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">add_columns_annotation!(graph, [annotation::AnnotationData = AnnotationData()])::Int
+<code class="language-julia hljs">add_columns_annotation!(graph::HeatmapGraph, [columns_annotation::AnnotationData = AnnotationData()])::Int
 </code>
 </pre>
-<p>Append an annotation to the columns of a graph and return its index (for 
-<code>columns_annotations_colors_vector_fields
-</code>). Whatever the 
-<code>annotation
-</code> leaves at its defaults can be set later, through the view.
+<p>Append an 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AnnotationData">
+<code>AnnotationData
+</code>
+</a> to 
+<code>data.columns.annotations
+</code> and return its (1-based) index.
 </p>
 </div>
 </section>
@@ -2012,9 +2071,9 @@ end
 </h3>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.series_part_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.series_part_fields">
-<code>SomeGraphs.Sources.series_part_fields
+<summary id="SomeGraphs.SomeGraphsSchema.series_part_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.series_part_fields">
+<code>SomeGraphs.SomeGraphsSchema.series_part_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -2023,16 +2082,20 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">series_part_fields(graph; index::Integer)::PartFields
+<code class="language-julia hljs">series_part_fields(graph::SeriesBarsGraph; index::Integer)::PartFields{SeriesBarsGraph, SeriesData}
 </code>
 </pre>
-<p>The view of one series of bars of a graph, given the 
+<p>The series of bars. The entities of a series are the bars of that series alone, rather than the bars shared by all of them.
+</p>
+<p>The view of the part at the (1-based) 
 <code>index
-</code> of the series (see 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
+</code> (see 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
 <code>PartFields
 </code>
-</a>).
+</a>). Fails with a 
+<code>BoundsError
+</code> if there is no part at the index.
 </p>
 </div>
 </section>
@@ -2040,9 +2103,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.distribution_part_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.distribution_part_fields">
-<code>SomeGraphs.Sources.distribution_part_fields
+<summary id="SomeGraphs.SomeGraphsSchema.distribution_part_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.distribution_part_fields">
+<code>SomeGraphs.SomeGraphsSchema.distribution_part_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -2051,16 +2114,23 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">distribution_part_fields(graph; index::Integer)::PartFields
+<code class="language-julia hljs">distribution_part_fields(
+    graph::DistributionsGraph;
+    index::Integer,
+)::PartFields{DistributionsGraph, DistributionData}
 </code>
 </pre>
-<p>The view of one distribution of a graph, given the 
+<p>The distributions. Each distribution has its own points.
+</p>
+<p>The view of the part at the (1-based) 
 <code>index
-</code> of the distribution (see 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
+</code> (see 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
 <code>PartFields
 </code>
-</a>).
+</a>). Fails with a 
+<code>BoundsError
+</code> if there is no part at the index.
 </p>
 </div>
 </section>
@@ -2068,9 +2138,9 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Sources.line_part_fields">
-<a class="docstring-binding" href="#SomeGraphs.Sources.line_part_fields">
-<code>SomeGraphs.Sources.line_part_fields
+<summary id="SomeGraphs.SomeGraphsSchema.line_part_fields">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.line_part_fields">
+<code>SomeGraphs.SomeGraphsSchema.line_part_fields
 </code>
 </a> — 
 <span class="docstring-category">Function
@@ -2079,16 +2149,20 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">line_part_fields(graph; index::Integer)::PartFields
+<code class="language-julia hljs">line_part_fields(graph::LinesGraph; index::Integer)::PartFields{LinesGraph, LineData}
 </code>
 </pre>
-<p>The view of one line of a graph, given the 
+<p>The lines. Each line has its own points.
+</p>
+<p>The view of the part at the (1-based) 
 <code>index
-</code> of the line (see 
-<a href="sources.html#SomeGraphs.Sources.PartFields">
+</code> (see 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
 <code>PartFields
 </code>
-</a>).
+</a>). Fails with a 
+<code>BoundsError
+</code> if there is no part at the index.
 </p>
 </div>
 </section>
@@ -2607,7 +2681,7 @@ end
 </code> on every struct the 
 <code>target
 </code> reaches: a whole graph, or some sinks. Each is visited once, however many reach it. The walk doesn&#39;t go into a leaf, the struct of a role (such as an 
-<a href="common.html#SomeGraphs.Common.AxisConfiguration">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
 <code>AxisConfiguration
 </code>
 </a>), which the 
@@ -3341,11 +3415,11 @@ add_hovers!(
 </code>: the 
 <code>hovers
 </code> entry of the entity (a vector for 
-<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a>, a matrix for 
-<a href="common.html#SomeGraphs.Common.MatrixEntitiesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.MatrixEntitiesData">
 <code>MatrixEntitiesData
 </code>
 </a>), prefixed by the 
@@ -3353,7 +3427,7 @@ add_hovers!(
 </code> (if any) as 
 <code>title: hover
 </code>. How the lines become the hover of an entity is described in 
-<a href="common.html#SomeGraphs.Common.VectorEntitiesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorEntitiesData">
 <code>VectorEntitiesData
 </code>
 </a>. All the 
@@ -3382,9 +3456,9 @@ add_hovers!(
 </p>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Common.HoverFormat">
-<a class="docstring-binding" href="#SomeGraphs.Common.HoverFormat">
-<code>SomeGraphs.Common.HoverFormat
+<summary id="SomeGraphs.SomeGraphsSchema.HoverFormat">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.HoverFormat">
+<code>SomeGraphs.SomeGraphsSchema.HoverFormat
 </code>
 </a> — 
 <span class="docstring-category">Type
@@ -3393,68 +3467,18 @@ add_hovers!(
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">struct HoverFormat
-    julia::Function
-    javascript::String
-    plotly::String
-end
+<code class="language-julia hljs">abstract type HoverFormat end
 </code>
 </pre>
-<p>How to show each value as hover text (see 
-<a href="sources.html#SomeGraphs.Sources.put_vector_data!">
-<code>put_vector_data!
+<p>How to show each value as hover text: a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.BaseHoverFormat">
+<code>BaseHoverFormat
 </code>
-</a>), in Julia and in a browser. The 
-<code>julia
-</code> function takes a value and returns its text. The 
-<code>javascript
-</code> source is an expression whose value is a JavaScript function giving the same text for the same value; it may use the functions of 
-<a href="number_texts.html#SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT">
-<code>NUMBER_TEXTS_JAVASCRIPT
+</a>, or a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.LogFormat">
+<code>LogFormat
 </code>
-</a>. A hover built in Julia uses the 
-<code>julia
-</code> function, and a hover built in a browser uses the 
-<code>javascript
-</code> one.
-</p>
-<p>The 
-<code>plotly
-</code> template is a fallback, for a browser which doesn&#39;t run our code. It is a Plotly hover template of the value as Plotly holds it, written with the variable 
-<code>value
-</code> (e.g., 
-<code>%{value:.2f}
-</code>). Plotly holds the scaled value: 
-<code>100
-</code> times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if the format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so they may differ a little from the 
-<code>julia
-</code> and 
-<code>javascript
-</code> text.
-</p>
-<p>A 
-<code>HoverFormat
-</code> is callable: 
-<code>hover_format(value)
-</code> is 
-<code>hover_format.julia(value)
-</code>. The makers 
-<a href="sources.html#SomeGraphs.Common.number_format">
-<code>number_format
-</code>
-</a>, 
-<a href="sources.html#SomeGraphs.Common.percent_format">
-<code>percent_format
-</code>
-</a>, 
-<a href="sources.html#SomeGraphs.Common.scientific_format">
-<code>scientific_format
-</code>
-</a> and 
-<a href="sources.html#SomeGraphs.Common.log_hover_format">
-<code>log_hover_format
-</code>
-</a> build all three from the same parameters.
+</a>, which adds the exponent of the value to one.
 </p>
 </div>
 </section>
@@ -3462,34 +3486,233 @@ end
 </article>
 <article>
 <details class="docstring" open="true">
-<summary id="SomeGraphs.Common.DEFAULT_HOVER_FORMAT">
-<a class="docstring-binding" href="#SomeGraphs.Common.DEFAULT_HOVER_FORMAT">
-<code>SomeGraphs.Common.DEFAULT_HOVER_FORMAT
+<summary id="SomeGraphs.SomeGraphsSchema.BaseHoverFormat">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BaseHoverFormat">
+<code>SomeGraphs.SomeGraphsSchema.BaseHoverFormat
 </code>
 </a> — 
-<span class="docstring-category">Constant
+<span class="docstring-category">Type
 </span>
 </summary>
 <section>
 <div>
-<p>The 
-<a href="sources.html#SomeGraphs.Common.HoverFormat">
-<code>HoverFormat
+<pre>
+<code class="language-julia hljs">abstract type BaseHoverFormat &lt;: HoverFormat end
 </code>
-</a> of a value when no 
-<code>hover_format
-</code> is given. A floating point value has 3 significant digits (as by 
-<a href="sources.html#SomeGraphs.Common.number_format">
-<code>number_format
+</pre>
+<p>How to show each value as hover text, without its exponent: a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.NumberFormat">
+<code>NumberFormat
 </code>
-</a> with 
-<code>sigdigits = 3
-</code>), and any other value is as Julia prints it. Its 
-<code>javascript
-</code> and 
-<code>plotly
-</code> halves are those of floating point values, since a browser holds every number as one.
+</a>, a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PercentFormat">
+<code>PercentFormat
+</code>
+</a> or a 
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ScientificFormat">
+<code>ScientificFormat
+</code>
+</a>.
 </p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.NumberFormat">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.NumberFormat">
+<code>SomeGraphs.SomeGraphsSchema.NumberFormat
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct NumberFormat &lt;: BaseHoverFormat
+    digits::Maybe{Int} = nothing
+    sigdigits::Maybe{Int} = nothing
+    separated::Bool = true
+end
+</code>
+</pre>
+<p>Show each value as a decimal number with these fields. Exactly one of 
+<code>digits
+</code> and 
+<code>sigdigits
+</code> must be given. A fixed number of 
+<code>digits
+</code> suits a linear scale, and 
+<code>sigdigits
+</code> suits a log scale. If 
+<code>separated
+</code>, the digits are grouped by 3. The same holds for the other formats.
+</p>
+<ul>
+<li>
+<code>digits
+</code>: The number of digits after the decimal point, if fixed.
+</li>
+<li>
+<code>sigdigits
+</code>: The number of significant digits, if not fixed.
+</li>
+<li>
+<code>separated
+</code>: Group the digits by 3, with a narrow no-break space.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.PercentFormat">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.PercentFormat">
+<code>SomeGraphs.SomeGraphsSchema.PercentFormat
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct PercentFormat &lt;: BaseHoverFormat
+    digits::Maybe{Int} = nothing
+    sigdigits::Maybe{Int} = nothing
+    separated::Bool = true
+end
+</code>
+</pre>
+<p>Show each value (a fraction) as a percent with these fields (e.g., 
+<code>25.0%
+</code> for 
+<code>0.25
+</code> with 1 digit, or 
+<code>0.123%
+</code> for 
+<code>0.00123
+</code> with 3 significant digits). This matches an axis whose 
+<code>scale.percent
+</code> is set.
+</p>
+<ul>
+<li>
+<code>digits
+</code>: The number of digits after the decimal point, if fixed.
+</li>
+<li>
+<code>sigdigits
+</code>: The number of significant digits, if not fixed.
+</li>
+<li>
+<code>separated
+</code>: Group the digits by 3, with a narrow no-break space.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.ScientificFormat">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.ScientificFormat">
+<code>SomeGraphs.SomeGraphsSchema.ScientificFormat
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct ScientificFormat &lt;: BaseHoverFormat
+    digits::Int
+    separated::Bool = true
+end
+</code>
+</pre>
+<p>Show each value in scientific notation with these fields (e.g., 
+<code>1.23e-02
+</code> for 
+<code>0.012345
+</code> with 2 digits).
+</p>
+<ul>
+<li>
+<code>digits
+</code>: The number of digits after the decimal point.
+</li>
+<li>
+<code>separated
+</code>: Group the digits by 3, with a narrow no-break space.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.LogFormat">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.LogFormat">
+<code>SomeGraphs.SomeGraphsSchema.LogFormat
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct LogFormat &lt;: HoverFormat
+    format::BaseHoverFormat
+    log_base::Maybe{LogBase}
+    percent::Bool = false
+end
+</code>
+</pre>
+<p>Show each value by the 
+<code>format
+</code>, followed by its exponent in the 
+<code>log_base
+</code>, marked as the ticks of a 
+<code>Log2Base
+</code> axis are. This matches an axis or a color scale with this 
+<code>log_base
+</code>. If 
+<code>percent
+</code>, the exponent is of the percent (
+<code>100
+</code> times the value), as for an axis whose 
+<code>scale.percent
+</code> is set. The exponent has 2 digits after the decimal point. A value which isn&#39;t positive has no exponent. Without a 
+<code>log_base
+</code>, this is just the 
+<code>format
+</code>.
+</p>
+<ul>
+<li>
+<code>format
+</code>: How to show the value itself.
+</li>
+<li>
+<code>log_base
+</code>: The base of the exponent, or 
+<code>nothing
+</code> for none.
+</li>
+<li>
+<code>percent
+</code>: Show the exponent of the percent.
+</li>
+</ul>
 </div>
 </section>
 </details>
@@ -3511,12 +3734,12 @@ end
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::HoverFormat
+)::NumberFormat
 </code>
 </pre>
 <p>A 
-<a href="sources.html#SomeGraphs.Common.HoverFormat">
-<code>HoverFormat
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.NumberFormat">
+<code>NumberFormat
 </code>
 </a> showing each value as its 
 <a href="number_texts.html#SomeGraphs.NumberTexts.number_text">
@@ -3557,12 +3780,12 @@ end
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::HoverFormat
+)::PercentFormat
 </code>
 </pre>
 <p>A 
-<a href="sources.html#SomeGraphs.Common.HoverFormat">
-<code>HoverFormat
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PercentFormat">
+<code>PercentFormat
 </code>
 </a> showing each value (a fraction) as its 
 <a href="number_texts.html#SomeGraphs.NumberTexts.percent_text">
@@ -3597,12 +3820,16 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+<code class="language-julia hljs">log_hover_format(
+    hover_format::BaseHoverFormat;
+    log_base::Maybe{LogBase},
+    percent::Bool = false,
+)::HoverFormat
 </code>
 </pre>
 <p>A 
-<a href="sources.html#SomeGraphs.Common.HoverFormat">
-<code>HoverFormat
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.LogFormat">
+<code>LogFormat
 </code>
 </a> showing each value by the 
 <code>hover_format
@@ -3628,13 +3855,7 @@ end
 <code>log_base
 </code>, this is just the 
 <code>hover_format
-</code>, so it may wrap any 
-<code>HoverFormat
 </code>.
-</p>
-<p>Its 
-<code>plotly
-</code> template is the exponent alone, since that is the value Plotly holds for a log scale.
 </p>
 </div>
 </section>
@@ -3653,12 +3874,12 @@ end
 <section>
 <div>
 <pre>
-<code class="language-julia hljs">scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
+<code class="language-julia hljs">scientific_format(; digits::Integer, separated::Bool = true)::ScientificFormat
 </code>
 </pre>
 <p>A 
-<a href="sources.html#SomeGraphs.Common.HoverFormat">
-<code>HoverFormat
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ScientificFormat">
+<code>ScientificFormat
 </code>
 </a> showing each value as its 
 <a href="number_texts.html#SomeGraphs.NumberTexts.scientific_text">
@@ -3719,13 +3940,13 @@ using PlotlyDocumenter
 to_documenter(graph.fig)
 </code>
 </pre>
-<div id='kFOHzz4PZy' class='' style=';'>
+<div id='F3pU5DMSKl' class='' style=';'>
 </div>
 
 <script type="module">
     import Plotly from "https://esm.sh/plotly.js-dist-min@2.24.2"
-    const PLOT = document.getElementById("kFOHzz4PZy")
-    const plot_obj = {"data": [{"cliponaxis":false,"customdata":[1,2,3,4,5,6,7,8,9,10,11],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1.0},"showscale":false,"size":12.0},"mode":"markers","showlegend":false,"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"type":"scatter","uid":"21cd9bdcbb612e32","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"annotations":[{"font":{"size":14,"style":"normal","weight":"bold"},"name":"xaxis title","showarrow":false,"text":"X","x":0.5,"xanchor":"center","xref":"paper","y":0,"yanchor":"top","yref":"paper","yshift":-29.0},{"font":{"size":14,"style":"normal","weight":"bold"},"name":"yaxis title","showarrow":false,"text":"Y","textangle":-90,"x":0,"xanchor":"right","xref":"paper","xshift":-35.8799991607666,"y":0.5,"yanchor":"middle","yref":"paper"}],"coloraxis":{"cmax":10.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":60,"r":21,"t":17},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"2ec4bf2233d7959f","xaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
+    const PLOT = document.getElementById("F3pU5DMSKl")
+    const plot_obj = {"data": [{"cliponaxis":false,"customdata":[1,2,3,4,5,6,7,8,9,10,11],"hovertemplate":"%{text}\u003cextra>\u003c/extra>","marker":{"color":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0],"coloraxis":"coloraxis","line":{"color":"white","width":1.0},"showscale":false,"size":12.0},"mode":"markers","showlegend":false,"text":["X: 0\u003cbr>Y: 0\u003cbr>Color: 0","X: 10\u003cbr>Y: 1\u003cbr>Color: 1","X: 20\u003cbr>Y: 4\u003cbr>Color: 2","X: 30\u003cbr>Y: 9\u003cbr>Color: 3","X: 40\u003cbr>Y: 16\u003cbr>Color: 4","X: 50\u003cbr>Y: 25\u003cbr>Color: 5","X: 60\u003cbr>Y: 36\u003cbr>Color: 6","X: 70\u003cbr>Y: 49\u003cbr>Color: 7","X: 80\u003cbr>Y: 64\u003cbr>Color: 8","X: 90\u003cbr>Y: 81\u003cbr>Color: 9","X: 100\u003cbr>Y: 100\u003cbr>Color: 10"],"type":"scatter","uid":"21cd9bdcbb612e32","x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0],"y":[0.0,1.0,4.0,9.0,16.0,25.0,36.0,49.0,64.0,81.0,100.0]}], "layout": {"annotations":[{"font":{"size":14,"style":"normal","weight":"bold"},"name":"xaxis title","showarrow":false,"text":"X","x":0.5,"xanchor":"center","xref":"paper","y":0,"yanchor":"top","yref":"paper","yshift":-29.0},{"font":{"size":14,"style":"normal","weight":"bold"},"name":"yaxis title","showarrow":false,"text":"Y","textangle":-90,"x":0,"xanchor":"right","xref":"paper","xshift":-35.8799991607666,"y":0.5,"yanchor":"middle","yref":"paper"}],"coloraxis":{"cmax":10.0,"cmin":0.0,"showscale":false},"font":{"family":"Lato, sans-serif"},"hoverlabel":{"align":"left"},"legend":{"tracegroupgap":0},"margin":{"autoexpand":false,"b":53,"l":60,"r":21,"t":17},"paper_bgcolor":"white","plot_bgcolor":"white","showlegend":false,"template":{"data":{},"layout":{}},"uirevision":"6a4f72eeb04db291","xaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false},"yaxis":{"anchor":"free","automargin":true,"gridcolor":"lightgrey","position":0.0,"range":[0.0,100.0],"showgrid":true,"showline":true,"showticklabels":true,"tickfont":{"size":12,"style":"normal","weight":"normal"},"zeroline":false}}, "config": {"editable":false,"responsive":true,"scrollZoom":true,"showLink":false,"staticPlot":false}}
     Plotly.newPlot(PLOT, plot_obj)
 
     // If width is not specified, set it to 100%
@@ -3756,26 +3977,128 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Common.DEFAULT_HOVER_FORMAT">
-<code>SomeGraphs.Common.DEFAULT_HOVER_FORMAT
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.AbstractConfigurationFields
 </code>
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Common.HoverFormat">
-<code>SomeGraphs.Common.HoverFormat
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AbstractFields">
+<code>SomeGraphs.SomeGraphsSchema.AbstractFields
 </code>
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.AbstractConfigurationFields">
-<code>SomeGraphs.Sources.AbstractConfigurationFields
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AxisConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.AxisConfigurationFields
 </code>
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.AbstractFields">
-<code>SomeGraphs.Sources.AbstractFields
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.AxisVectorFields">
+<code>SomeGraphs.SomeGraphsSchema.AxisVectorFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.BaseHoverFormat">
+<code>SomeGraphs.SomeGraphsSchema.BaseHoverFormat
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.ColorsConfigurationFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ColorsVectorFields">
+<code>SomeGraphs.SomeGraphsSchema.ColorsVectorFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.HeatmapSide">
+<code>SomeGraphs.SomeGraphsSchema.HeatmapSide
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.HoverFormat">
+<code>SomeGraphs.SomeGraphsSchema.HoverFormat
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.LogFormat">
+<code>SomeGraphs.SomeGraphsSchema.LogFormat
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.MatrixConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.MatrixConfigurationFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.MatrixDataFields">
+<code>SomeGraphs.SomeGraphsSchema.MatrixDataFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.MatrixFields">
+<code>SomeGraphs.SomeGraphsSchema.MatrixFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.NumberFormat">
+<code>SomeGraphs.SomeGraphsSchema.NumberFormat
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PartFields">
+<code>SomeGraphs.SomeGraphsSchema.PartFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.PercentFormat">
+<code>SomeGraphs.SomeGraphsSchema.PercentFormat
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.ScientificFormat">
+<code>SomeGraphs.SomeGraphsSchema.ScientificFormat
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.SizesConfigurationFields">
+<code>SomeGraphs.SomeGraphsSchema.SizesConfigurationFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.SizesVectorFields">
+<code>SomeGraphs.SomeGraphsSchema.SizesVectorFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorDataFields">
+<code>SomeGraphs.SomeGraphsSchema.VectorDataFields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.VectorFields">
+<code>SomeGraphs.SomeGraphsSchema.VectorFields
 </code>
 </a>
 </li>
@@ -3794,30 +4117,6 @@ to_documenter(graph.fig)
 <li>
 <a href="sources.html#SomeGraphs.Sources.AnySink">
 <code>SomeGraphs.Sources.AnySink
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.AxisConfigurationFields">
-<code>SomeGraphs.Sources.AxisConfigurationFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.AxisVectorFields">
-<code>SomeGraphs.Sources.AxisVectorFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.ColorsConfigurationFields">
-<code>SomeGraphs.Sources.ColorsConfigurationFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.ColorsVectorFields">
-<code>SomeGraphs.Sources.ColorsVectorFields
 </code>
 </a>
 </li>
@@ -3858,24 +4157,6 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.HeatmapSide">
-<code>SomeGraphs.Sources.HeatmapSide
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.MatrixConfigurationFields">
-<code>SomeGraphs.Sources.MatrixConfigurationFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.MatrixDataFields">
-<code>SomeGraphs.Sources.MatrixDataFields
-</code>
-</a>
-</li>
-<li>
 <a href="sources.html#SomeGraphs.Sources.MatrixDataLeaf">
 <code>SomeGraphs.Sources.MatrixDataLeaf
 </code>
@@ -3888,38 +4169,8 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.MatrixFields">
-<code>SomeGraphs.Sources.MatrixFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.PartFields">
-<code>SomeGraphs.Sources.PartFields
-</code>
-</a>
-</li>
-<li>
 <a href="sources.html#SomeGraphs.Sources.Sinks">
 <code>SomeGraphs.Sources.Sinks
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.SizesConfigurationFields">
-<code>SomeGraphs.Sources.SizesConfigurationFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.SizesVectorFields">
-<code>SomeGraphs.Sources.SizesVectorFields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.VectorDataFields">
-<code>SomeGraphs.Sources.VectorDataFields
 </code>
 </a>
 </li>
@@ -3932,12 +4183,6 @@ to_documenter(graph.fig)
 <li>
 <a href="sources.html#SomeGraphs.Sources.VectorDataSinks">
 <code>SomeGraphs.Sources.VectorDataSinks
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.VectorFields">
-<code>SomeGraphs.Sources.VectorFields
 </code>
 </a>
 </li>
@@ -3984,158 +4229,266 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.add_annotation!">
-<code>SomeGraphs.Sources.add_annotation!
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_annotation!">
+<code>SomeGraphs.SomeGraphsSchema.add_annotation!
 </code>
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.add_columns_annotation!">
-<code>SomeGraphs.Sources.add_columns_annotation!
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_columns_annotation!">
+<code>SomeGraphs.SomeGraphsSchema.add_columns_annotation!
 </code>
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.add_distribution!">
-<code>SomeGraphs.Sources.add_distribution!
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_distribution!">
+<code>SomeGraphs.SomeGraphsSchema.add_distribution!
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_line!">
+<code>SomeGraphs.SomeGraphsSchema.add_line!
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_rows_annotation!">
+<code>SomeGraphs.SomeGraphsSchema.add_rows_annotation!
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.add_series!">
+<code>SomeGraphs.SomeGraphsSchema.add_series!
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.annotations_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.annotations_colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.bars_entities">
+<code>SomeGraphs.SomeGraphsSchema.bars_entities
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.borders_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.borders_colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.borders_sizes_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.borders_sizes_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_annotations_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_annotations_colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_arrangement">
+<code>SomeGraphs.SomeGraphsSchema.columns_arrangement
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_entities">
+<code>SomeGraphs.SomeGraphsSchema.columns_entities
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_groups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_groups_vector_data_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_order_by_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_order_by_vector_data_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_side">
+<code>SomeGraphs.SomeGraphsSchema.columns_side
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.columns_subgroups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.columns_subgroups_vector_data_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.distribution_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.distribution_axis_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.distribution_entities">
+<code>SomeGraphs.SomeGraphsSchema.distribution_entities
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.distribution_part_fields">
+<code>SomeGraphs.SomeGraphsSchema.distribution_part_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.edges_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.edges_colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.edges_entities">
+<code>SomeGraphs.SomeGraphsSchema.edges_entities
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.edges_sizes_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.edges_sizes_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.entries_matrix_fields">
+<code>SomeGraphs.SomeGraphsSchema.entries_matrix_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.line_part_fields">
+<code>SomeGraphs.SomeGraphsSchema.line_part_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.points_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.points_colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.points_entities">
+<code>SomeGraphs.SomeGraphsSchema.points_entities
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.points_sizes_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.points_sizes_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_arrangement">
+<code>SomeGraphs.SomeGraphsSchema.rows_arrangement
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_entities">
+<code>SomeGraphs.SomeGraphsSchema.rows_entities
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_groups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_groups_vector_data_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_order_by_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_order_by_vector_data_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_side">
+<code>SomeGraphs.SomeGraphsSchema.rows_side
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.rows_subgroups_vector_data_fields">
+<code>SomeGraphs.SomeGraphsSchema.rows_subgroups_vector_data_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.series_part_fields">
+<code>SomeGraphs.SomeGraphsSchema.series_part_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.side_configuration">
+<code>SomeGraphs.SomeGraphsSchema.side_configuration
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.side_data">
+<code>SomeGraphs.SomeGraphsSchema.side_data
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.side_placement">
+<code>SomeGraphs.SomeGraphsSchema.side_placement
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.values_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.values_axis_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.x_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.x_axis_vector_fields
+</code>
+</a>
+</li>
+<li>
+<a href="sources.html#SomeGraphs.SomeGraphsSchema.y_axis_vector_fields">
+<code>SomeGraphs.SomeGraphsSchema.y_axis_vector_fields
 </code>
 </a>
 </li>
 <li>
 <a href="sources.html#SomeGraphs.Sources.add_hovers!">
 <code>SomeGraphs.Sources.add_hovers!
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.add_line!">
-<code>SomeGraphs.Sources.add_line!
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.add_rows_annotation!">
-<code>SomeGraphs.Sources.add_rows_annotation!
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.add_series!">
-<code>SomeGraphs.Sources.add_series!
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.annotations_colors_vector_fields">
-<code>SomeGraphs.Sources.annotations_colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.bars_entities">
-<code>SomeGraphs.Sources.bars_entities
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.borders_colors_vector_fields">
-<code>SomeGraphs.Sources.borders_colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.borders_sizes_vector_fields">
-<code>SomeGraphs.Sources.borders_sizes_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.colors_vector_fields">
-<code>SomeGraphs.Sources.colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_annotations_colors_vector_fields">
-<code>SomeGraphs.Sources.columns_annotations_colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_arrangement">
-<code>SomeGraphs.Sources.columns_arrangement
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_entities">
-<code>SomeGraphs.Sources.columns_entities
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_groups_vector_data_fields">
-<code>SomeGraphs.Sources.columns_groups_vector_data_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_order_by_vector_data_fields">
-<code>SomeGraphs.Sources.columns_order_by_vector_data_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_side">
-<code>SomeGraphs.Sources.columns_side
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.columns_subgroups_vector_data_fields">
-<code>SomeGraphs.Sources.columns_subgroups_vector_data_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.distribution_axis_vector_fields">
-<code>SomeGraphs.Sources.distribution_axis_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.distribution_entities">
-<code>SomeGraphs.Sources.distribution_entities
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.distribution_part_fields">
-<code>SomeGraphs.Sources.distribution_part_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.edges_colors_vector_fields">
-<code>SomeGraphs.Sources.edges_colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.edges_entities">
-<code>SomeGraphs.Sources.edges_entities
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.edges_sizes_vector_fields">
-<code>SomeGraphs.Sources.edges_sizes_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.entries_matrix_fields">
-<code>SomeGraphs.Sources.entries_matrix_fields
 </code>
 </a>
 </li>
@@ -4188,32 +4541,8 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.line_part_fields">
-<code>SomeGraphs.Sources.line_part_fields
-</code>
-</a>
-</li>
-<li>
 <a href="sources.html#SomeGraphs.Sources.matrix_sink_error">
 <code>SomeGraphs.Sources.matrix_sink_error
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.points_colors_vector_fields">
-<code>SomeGraphs.Sources.points_colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.points_entities">
-<code>SomeGraphs.Sources.points_entities
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.points_sizes_vector_fields">
-<code>SomeGraphs.Sources.points_sizes_vector_fields
 </code>
 </a>
 </li>
@@ -4260,78 +4589,6 @@ to_documenter(graph.fig)
 </a>
 </li>
 <li>
-<a href="sources.html#SomeGraphs.Sources.rows_annotations_colors_vector_fields">
-<code>SomeGraphs.Sources.rows_annotations_colors_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.rows_arrangement">
-<code>SomeGraphs.Sources.rows_arrangement
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.rows_entities">
-<code>SomeGraphs.Sources.rows_entities
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.rows_groups_vector_data_fields">
-<code>SomeGraphs.Sources.rows_groups_vector_data_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.rows_order_by_vector_data_fields">
-<code>SomeGraphs.Sources.rows_order_by_vector_data_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.rows_side">
-<code>SomeGraphs.Sources.rows_side
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.rows_subgroups_vector_data_fields">
-<code>SomeGraphs.Sources.rows_subgroups_vector_data_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.series_part_fields">
-<code>SomeGraphs.Sources.series_part_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.side_configuration">
-<code>SomeGraphs.Sources.side_configuration
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.side_data">
-<code>SomeGraphs.Sources.side_data
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.side_placement">
-<code>SomeGraphs.Sources.side_placement
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.values_axis_vector_fields">
-<code>SomeGraphs.Sources.values_axis_vector_fields
-</code>
-</a>
-</li>
-<li>
 <a href="sources.html#SomeGraphs.Sources.vector_sink_error">
 <code>SomeGraphs.Sources.vector_sink_error
 </code>
@@ -4346,18 +4603,6 @@ to_documenter(graph.fig)
 <li>
 <a href="sources.html#SomeGraphs.Sources.visit_data_sinks">
 <code>SomeGraphs.Sources.visit_data_sinks
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.x_axis_vector_fields">
-<code>SomeGraphs.Sources.x_axis_vector_fields
-</code>
-</a>
-</li>
-<li>
-<a href="sources.html#SomeGraphs.Sources.y_axis_vector_fields">
-<code>SomeGraphs.Sources.y_axis_vector_fields
 </code>
 </a>
 </li>

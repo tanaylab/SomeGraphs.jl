@@ -66,6 +66,7 @@ import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_hover_lines_size
 import ..Common.visit_graph_fields
+import ..SomeGraphsSchema as Schema
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
@@ -91,61 +92,13 @@ import ..Utilities.trace_uid
 import ..Utilities.with_field
 import ..Validations.Maybe
 
-"""
-Specify what the tick labels of a heatmap side show.
-
-  - `EntriesTicks` shows the names of the entries, if they have any.
-  - `GroupsTicks` shows the groups of the entries. This requires the groups.
-  - `SubgroupsTicks` shows the subgroups of the entries. This requires the subgroups.
-
-A group (or a subgroup) gets one label for each run of its adjacent shown entries. The label is in the middle of the
-run, between the centers of its first and last entries. A run of a subgroup also ends where the run of its group ends,
-since a subgroup of one group is unrelated to the same subgroup of another. A numbered group is labelled by its
-number, so a whole number has no decimal point.
-"""
+# The hand-written `TicksSource`, which the layout reads. See the generated one.
 @enum TicksSource EntriesTicks GroupsTicks SubgroupsTicks
 
-"""
-Specify where the tree of a heatmap side comes from.
-
-  - `GivenTree` uses the `hclust` of the arrangement.
-  - `ClusteredTree` clusters the data (using the `linkage` and `metric`, and the `groups` and `arrange_by` of the
-    arrangement).
-  - `OrderTree` builds a tree around the target order (using `ehclust`), so the leaves are exactly the target order.
-  - `SameTree` uses the tree of the other side. This can only be applied to square matrices and can't be specified for
-    both sides.
-
-A tree is needed when any field depends on one: the dendogram is shown, a `tree_source` is specified, the
-`order_source` is `GivenTreeOrder` or a tree-reorder, or an `hclust` is given. Otherwise no tree is built.
-"""
+# The hand-written `TreeSource`, which the layout reads. See the generated one.
 @enum TreeSource GivenTree ClusteredTree OrderTree SameTree
 
-"""
-Specify where the order of a heatmap side comes from.
-
-  - `GivenTreeOrder` uses the leaves of the given tree, as they are.
-  - `BandedAntiRobinsonTreeReorder`, `GruvaeusWainerTreeReorder` and `RCompatibleTreeReorder` are tree-reorders. They
-    reorder the branches of the tree and use its leaves. `GruvaeusWainerTreeReorder` uses the Gruvaeus and Wainer
-    method. `BandedAntiRobinsonTreeReorder` improves on it by the (slower) banded anti-Robinson method (see
-    `ehclust`). `RCompatibleTreeReorder` reorders them the same (bad) way that `R`'s `hclust` does.
-  - `GivenOrder` uses the `order` of the entities.
-  - `EntryOrder` uses the entries as they are.
-  - `SlantedOrder` and `SlantedPreSquaredOrder` slant the data (using `slanted_orders`). If both sides slant the
-    entries the same way, they are slanted together; they can't slant the entries in different ways. A side which
-    slants the entries on its own slants them against the final order of the other side. If the other side has
-    `SameOrder`, both get the same slant of the entries, so the slanted side can't have an `arrange_by`.
-    `SlantedOrder` squares the data, so a negative value weighs as much as its absolute value. The data of
-    `SlantedPreSquaredOrder` can't be negative. With a log color scale, the data are the logs of the values (see
-    [`ArrangementData`](@ref)).
-  - `SameOrder` uses the order of the other side. This can only be applied to square matrices and can't be specified for
-    both sides.
-
-The last five name a target order. When a tree is needed, the branches of a given, same or clustered tree are reordered
-toward the target (using `reorder_hclust`), so the final order only approximates the target. A clustered tree keeps
-its numbered groups and subgroups in the order of their numbers, so the target only orders the entries within them, by
-their order among the entries of the same numbered group and subgroup. An `OrderTree` is built around the target, so
-the final order is the target.
-"""
+# The hand-written `OrderSource`, which the layout reads. See the generated one.
 @enum OrderSource begin
     GivenTreeOrder
     BandedAntiRobinsonTreeReorder
@@ -158,25 +111,13 @@ the final order is the target.
     SameOrder
 end
 
-"""
-Specify the linkage to use when performing hierarchical clustering (`hclust` / `ehclust`). The default is `WardLinkage`.
-"""
+# The hand-written `HeatmapLinkage`, which the layout reads. See the generated one.
 @enum HeatmapLinkage SingleLinkage AverageLinkage CompleteLinkage WardLinkage WardPreSquaredLinkage
 
-"""
-Specify where the origin (row 1 column 1) should be displayed. The Plotly default is `HeatmapBottomLeft`.
-"""
+# The hand-written `HeatmapOrigin`, which the layout reads. See the generated one.
 @enum HeatmapOrigin HeatmapTopLeft HeatmapTopRight HeatmapBottomLeft HeatmapBottomRight
 
-"""
-    struct HeatmapGraphPlacement
-        rows::SidePlacement
-        columns::SidePlacement
-    end
-
-The computed [`SidePlacement`](@ref) of the rows and of the columns of a heatmap graph, as returned by
-[`graph_placement`](@ref).
-"""
+# The hand-written `HeatmapGraphPlacement`, which the layout reads. See the generated one.
 struct HeatmapGraphPlacement
     rows::SidePlacement
     columns::SidePlacement
@@ -187,181 +128,7 @@ function Common.visit_graph_parts(visitor::Function, part::HeatmapGraphPlacement
     return nothing
 end
 
-"""
-    @kwdef mutable struct HeatmapSideConfiguration <: Validated
-        title::Maybe{String} = nothing
-        title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
-        show_ticks::Bool = true
-        ticks_angle::Maybe{Float32} = nothing
-        ticks_font::FontConfiguration = FontConfiguration(; size = 12)
-        alternate_names::Bool = false
-        ticks_source::TicksSource = EntriesTicks
-        annotations::AnnotationSize = AnnotationSize()
-        annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
-        tree_source::Maybe{TreeSource} = nothing
-        order_source::Maybe{OrderSource} = nothing
-        linkage::Maybe{HeatmapLinkage} = nothing
-        metric::Maybe{PreMetric} = nothing
-        include_hidden::Bool = true
-        groups_gap::Int = 5
-        subgroups_gap::Int = 0
-        dendogram_size::Int = 0
-        dendogram_line::LineConfiguration = LineConfiguration()
-        max_entries_per_pixel::Int = 10
-    end
-
-Configure one side (the rows or the columns) of a heatmap. The `title` is shown on the axis of the side, in the
-`title_font`. The `annotations` are the sizes of the annotations shown next to the entries, and the `annotations_font`
-is the font of their titles.
-
-A side may have at most `max_entries_per_pixel` shown entries per pixel of its net data area (see
-[`GraphSizes`](@ref)). A figure too small for this is an error, and a figure whose size isn't specified grows to fit
-it.
-
-The entries are labelled by their names from the [`HeatmapSideData`](@ref), if they have any. Set `show_ticks` to
-`false` to leave them unlabelled, which is what a side holding thousands of entries wants; the names are still the
-first line of each hover. By default the labels are shown horizontally, and `ticks_angle` rotates them (relative to the
-axis, as in [`AxisConfiguration`](@ref)). The titles of the other side's annotations line up with these labels, so they
-follow a set `ticks_angle` too. By default, a title below an annotation stands up, so the titles of neighbouring
-annotations don't overlap. The `ticks_font` is the font of the labels. A smaller size fits more labels.
-
-If `alternate_names` is set, every other label is on the opposite side of the heatmap. In the shown order, the 1st, 3rd,
-... are on the usual side (left of the rows, below the columns), and the 2nd, 4th, ... on the opposite side (right of
-the rows, above the columns), outside the dendogram. Each label stays next to its entry, so labels have twice the room
-of an entry. This requires `show_ticks`.
-
-The `ticks_source` may label the groups or the subgroups of the entries instead of their names (see
-[`TicksSource`](@ref)). The names are still the first line of each hover. The `show_ticks`, `ticks_angle`, `ticks_font`
-and `alternate_names` apply to these labels too. Labelling the groups or the subgroups requires `show_ticks`.
-
-The layout of the side is an order, and optionally a tree for the dendogram. The `tree_source` says where the tree comes
-from (see [`TreeSource`](@ref)) and the `order_source` says where the order comes from (see [`OrderSource`](@ref)). A
-tree is needed when any field depends on one: the dendogram is shown, a `tree_source` is specified, the `order_source`
-is `GivenTreeOrder` or a tree-reorder, or an `hclust` is given in the arrangement. Otherwise no tree is built, and
-specifying `linkage` or `metric` is an error. Nothing that is specified is ever ignored.
-
-"Toward the target" means the branches of the tree are reordered to be as close as possible to the target order, so the
-final order is the leaves and only approximates the target. "Around the target" means the tree is built so that its
-leaves are exactly the target.
-
-| tree source   | `hclust`  | order source     | `order`      | final tree, when needed                                                              | final order               |
-|:------------- |:--------- |:---------------- |:------------ |:------------------------------------------------------------------------------------ |:------------------------- |
-| Given         | required  | `GivenTreeOrder` | forbidden    | given                                                                                | leaves, as is             |
-| Given         | required  | tree-reorder     | forbidden    | INVALID: Clustering.jl has no public way to reorder the branches of an existing tree |                           |
-| Given         | required  | target-order     | `GivenOrder` | given                                                                                | leaves, toward the target |
-| Same          | forbidden | `GivenTreeOrder` | forbidden    | the other side's                                                                     | leaves, as is             |
-| Same          | forbidden | tree-reorder     | forbidden    | INVALID, as for Given                                                                |                           |
-| Same          | forbidden | target-order     | `GivenOrder` | the other side's                                                                     | leaves, toward the target |
-| Clustered     | forbidden | tree-reorder     | forbidden    | clustered                                                                            | leaves, reordered         |
-| Clustered     | forbidden | target-order     | `GivenOrder` | clustered                                                                            | leaves, toward the target |
-| Order         | forbidden | target-order     | `GivenOrder` | around the target                                                                    | the target                |
-| (none)        | forbidden | target-order     | `GivenOrder` |                                                                                      | the target                |
-| anything else |           |                  |              | INVALID                                                                              |                           |
-
-The `order` column says which order source requires the `order` data; the other sources forbid it. In both tables, the
-`order` is the `order` of the entities, or the order given by the `order_by` values of the arrangement (see
-[`ArrangementData`](@ref)). The invalid
-remainder is `GivenTreeOrder` without a given or same tree, `OrderTree` with `GivenTreeOrder` or a tree-reorder, which
-is circular, and a tree-reorder of a given or same tree, which is not implemented.
-
-A `SameTree` copying the tree of a side which slants the entries on its own is also circular, if that side has an
-`OrderTree`, or if this side has `GivenTreeOrder`.
-
-`SameOrder` is a plain target-order. With `SameTree` it copies the layout of the other side; with `OrderTree` it builds
-this side's tree around the other's order; with `ClusteredTree` it clusters toward it.
-
-Both sources default to `nothing`, which infers them from what is given:
-
-| `order` given | `hclust` given | tree needed | tree source     | order source                |
-|:------------- |:-------------- |:----------- |:--------------- |:--------------------------- |
-| no            | no             | no          | (none)          | `EntryOrder`                |
-| no            | no             | yes         | `ClusteredTree` | `GruvaeusWainerTreeReorder` |
-| yes           | no             | no          | (none)          | `GivenOrder`                |
-| yes           | no             | yes         | `OrderTree`     | `GivenOrder`                |
-| no            | yes            | always      | `GivenTree`     | `GivenTreeOrder`            |
-| yes           | yes            | always      | `GivenTree`     | `GivenOrder`                |
-
-One source may be inferred while the other is explicit. An `order` with an explicit `ClusteredTree` infers `GivenOrder`
-(cluster, then toward the given order). An explicit `SlantedOrder` with a dendogram infers `OrderTree`. An explicit
-`SameOrder` with a tree needed and nothing given infers `SameTree`. An explicit `SameTree` infers `SameOrder`.
-
-A `ClusteredTree` or an `OrderTree` is built using the `linkage` (by default, `WardLinkage`) and the `metric` (by
-default, `Euclidean`). Neither applies to a `GivenTree` or a `SameTree`, so specifying them for one is an error.
-
-By default, a computed clustering sees all the entries of the side, hidden ones included, so hiding some entries does
-not move the rest. Set `include_hidden` to `false` to cluster the shown entries only. Either way the resulting order and
-tree (see [`graph_placement`](@ref)) describe all the entries; when the hidden ones were left out of the clustering,
-they come last, joined to the root of the tree. This has no effect on an `Hclust` given in the data, which is used as
-is. It also doesn't move a given order or the entry order of a side without a tree, which are used as is.
-
-The placement of a side (its order, and its tree if it has one) is computed from these, and from nothing else:
-
-| A side's placement reads                               | When                                                                                      |
-|:------------------------------------------------------ |:----------------------------------------------------------------------------------------- |
-| its `tree_source`, `order_source` and `dendogram_size` | always, since they decide its sources (see the tables above)                              |
-| its `order`, or its `order_by` values                  | always, since they make its order source `GivenOrder`                                     |
-| its `hclust`                                           | always, since it makes its tree source `GivenTree`                                        |
-| its `linkage` and `metric`                             | when it builds a tree (`ClusteredTree` or `OrderTree`)                                    |
-| its groups and subgroups                               | when it builds a `ClusteredTree`                                                          |
-| its `arrange_by`, or else the `matrix`                 | when it builds a tree, or slants the entries                                              |
-| its `mask` and `include_hidden`                        | when it has a `mask` and no `hclust`, and doesn't copy the other side                     |
-| the other side's `mask`, `include_hidden` and `hclust` | when it reads the `matrix`, and the other side has a `mask` and doesn't copy this side    |
-| the other side's `arrange_by`, or else the `matrix`    | when both sides slant the entries together                                                |
-| the other side's final order, and final tree if any    | when it copies them (`SameOrder`, `SameTree`), or slants against the other's final order  |
-| the other side's tree as built, before its order       | when it copies it (`SameTree`), and the other side slants against this side's final order |
-| the other side's sources                               | when they decide how the sides are tied: by a `SameOrder` or a `SameTree`, or by slanting |
-
-The `matrix` is read as its colors show it (see [`ArrangementData`](@ref)). With a `log_base` in the colors `scale`, a
-side reads the log of each value plus the `log_regularization`. So reading the `matrix` also reads the `log_base` and
-the `log_regularization` of the colors `scale`.
-
-Both sides slant the entries together when both are slanted the same way (`SlantedOrder` or `SlantedPreSquaredOrder`)
-by the same values: both by the `matrix`, or both by the same `arrange_by`. Otherwise a slanted side with no
-`arrange_by` slants against the final order of the other side, unless the other side copies its order, or slants the
-entries on its own too.
-
-A side is cut when it has a `mask`, `include_hidden` is false, and it has no `hclust`, whatever its sources. A side
-copying the other one is cut as the side it copies, so it can't specify its own `include_hidden`. The hidden entries of
-a cut side are left out of the placement of both sides (their clustering and slanting).
-
-So a side keeps its placement as long as nothing it reads changes. A side which copies or follows the other one only
-reads the other side's results. Changing it alone doesn't change the other side, unless the change alters its sources.
-The sources of a side decide what the other side computes: for example, a slanted side computes its order with the other
-side when the other side copies it.
-
-Apart from a tree-reorder of a given or same tree, which is not implemented, the forbidden combinations are those in
-which a side would read something computed from itself. Both sides can't copy each other. A side with an `OrderTree`
-can't take its order from its tree (`GivenTreeOrder` or a tree-reorder), since the tree is built around the order. A
-`SameTree` can't copy the tree of a side which slants against this side's final order, if that tree is an `OrderTree`
-(built around that order), or if this side's order is `GivenTreeOrder` (the leaves of the copied tree).
-
-If groups are specified for the entries in the [`HeatmapSideData`](@ref), they can be used to constrain the clustering,
-and/or to create visible gaps in the heatmap (between entries of different groups). The `groups_gap` is the width of
-the blank gap between adjacent entries of different groups, in pixels. A gap of 0 is not shown.
-
-If subgroups are also specified, they are a second, finer level of grouping nested in the groups; each group is
-contiguous, and within it each subgroup is contiguous. Their `subgroups_gap` works the same way, and defaults to 0
-because the usual reason to specify subgroups is to constrain the clustering rather than to show gaps. A positive
-`subgroups_gap` requires subgroups.
-
-Groups (or subgroups) which have no effect are rejected. If the side is not clustered, they must be shown with a gap, or
-by the tick labels. The labels of the subgroups also show the groups.
-Likewise, an `arrange_by` matrix (in the [`HeatmapSideData`](@ref)) must have an effect.
-
-The gaps are exact when the figure's size is set. Otherwise they are converted using Plotly's default size, and then
-grow and shrink with the plot when it is resized, as the entries do.
-
-Each level is placed independently: a level specified by numbers is laid out in the order of these numbers, and a level
-specified by names is laid out by the clustering. Numbering both levels therefore lays the entries out in the order of
-their (group, subgroup) pair, and numbering just the groups keeps the groups in a fixed order while clustering the
-subgroups inside each of them.
-
-If you specify a positive `dendogram_size`, the tree (see above) is shown to the side of the data. The size is in
-pixels. The default of 0 shows no dendogram.
-
-If a dendogram tree is shown, the `dendogram_line` can be used to control it. The default color is black. The
-`is_filled` field shouldn't be set as it has no meaning here.
-"""
+# The hand-written `HeatmapSideConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct HeatmapSideConfiguration <: Validated
     title::Maybe{String} = nothing
     title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
@@ -446,14 +213,7 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
     return nothing
 end
 
-"""
-    @kwdef mutable struct EntriesConfiguration <: Validated
-        colors::ColorsConfiguration = ColorsConfiguration()
-    end
-
-Configure the entries of a heatmap. The `colors` map the values of the entries to colors. Due to Plotly's limitations,
-only continuous color palettes are supported, and a `fixed` color can't be specified.
-"""
+# The hand-written `EntriesConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct EntriesConfiguration <: Validated
     colors::ColorsConfiguration = ColorsConfiguration()
 end
@@ -477,37 +237,7 @@ function Validations.validate(context::ValidationContext, configuration::Entries
     return nothing
 end
 
-"""
-    @kwdef mutable struct HeatmapGraphConfiguration <: AbstractGraphConfiguration
-        figure::FigureConfiguration = FigureConfiguration()
-        entries::EntriesConfiguration = EntriesConfiguration()
-        rows::HeatmapSideConfiguration = HeatmapSideConfiguration()
-        columns::HeatmapSideConfiguration = HeatmapSideConfiguration()
-        origin::HeatmapOrigin = HeatmapBottomLeft
-        final_placement::Maybe{HeatmapGraphPlacement} = nothing
-    end
-
-Configure a graph showing a heatmap.
-
-This displays a matrix of values using a rectangle at each position. Due to Plotly's limitations, you still to manually
-tweak the graph size for best results; there's no way to directly control the width and height of the rectangles.
-
-The `entries` configure the entries (see [`EntriesConfiguration`](@ref)); the `rows` and `columns` configure each side
-(see [`HeatmapSideConfiguration`](@ref)).
-
-The `final_placement` caches the computed placement of the rows and the columns; access it through the graph's
-`placement` (e.g., for generating other graphs in an identical placement). It is computed once, whether the graph's
-figure is generated or its placement is asked for first.
-
-!!! note
-
-    Nothing detects that the cache went stale. Call [`reset_placement!`](@ref) if anything it was computed from is
-    changed after it was computed - that is, the `tree_source`, `order_source`, `linkage`, `metric`, `dendogram_size`
-    and `include_hidden` of the sides configuration, and the `entries.matrix`, the `order` (and, when not
-    `include_hidden`, the `mask`) of the sides entities and their `arrangement`. The groups are easy to forget: they
-    constrain the clustering, so saving the same graph twice, grouped differently each time, silently reuses the
-    placement of the first grouping unless the cache is reset in between.
-"""
+# The hand-written `HeatmapGraphConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct HeatmapGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     entries::EntriesConfiguration = EntriesConfiguration()
@@ -531,27 +261,7 @@ function Validations.validate(context::ValidationContext, configuration::Heatmap
     return nothing
 end
 
-"""
-    @kwdef mutable struct HeatmapSideData
-        entities::VectorEntitiesData = VectorEntitiesData()
-        arrangement::ArrangementData = ArrangementData()
-        annotations::Vector{AnnotationData} = AnnotationData[]
-        annotations_order::Maybe{Vector{Int32}} = nothing
-    end
-
-The data of one side (the rows or the columns) of a [`HeatmapGraphData`](@ref). The `entities` hold the names, hovers,
-mask and order of the entries; their names are shown as the tick labels (unless the `ticks_source` of the side
-configuration says otherwise), titled by the `title` of the side configuration. The `arrangement` holds what else the
-entries are arranged by. The `annotations` are shown next to the entries, in reading order: the rows' annotations left
-to right, and the columns' annotations top to bottom. If `annotations_order` is specified, they are shown in that order;
-it describes all the annotations, including the ones that are not `is_shown`.
-
-Hidden entries (see the mask of [`VectorEntitiesData`](@ref)) are not drawn, but they are still part of the data: the
-clustering sees them (unless the `include_hidden` of the side configuration is `false`), and the order (a permutation or
-a tree) always describes all the entries, hidden ones included. This way the order computed for one graph (see
-[`graph_placement`](@ref)) can be given to another graph of the same data, whether or not the two hide the same
-entries. At least one entry must be shown.
-"""
+# The hand-written `HeatmapSideData`, which the layout reads. See the generated one.
 @kwdef mutable struct HeatmapSideData
     entities::VectorEntitiesData = VectorEntitiesData()
     arrangement::ArrangementData = ArrangementData()
@@ -647,31 +357,7 @@ function Validations.validate(
     return nothing
 end
 
-"""
-    @kwdef mutable struct HeatmapGraphData <: AbstractGraphData
-        figure_title::Maybe{String} = nothing
-        entries::MatrixValuesData = MatrixValuesData()
-        cells::MatrixEntitiesData = MatrixEntitiesData()
-        rows::HeatmapSideData = HeatmapSideData()
-        columns::HeatmapSideData = HeatmapSideData()
-    end
-
-The data for a graph showing a heatmap (matrix) of entries.
-
-This is shown as a 2D image where each matrix entry is a small rectangle with some color. Due to Plotly limitation,
-colors must be continuous. The `entries` values are required; their title is the title of the colors scale. The `cells`
-hold the hovers of the entries. The hover for each rectangle is a combination of the hovers of the cell, of its row and
-of its column.
-
-The `rows` and `columns` hold the data of each side (see [`HeatmapSideData`](@ref)). A cell is shown if both its row
-and its column are shown; there is no mask of its own. The values of the hidden cells still take part in the range of
-the colors scale, unless `include_hidden` is disabled in the `entries.colors.scale` of the configuration.
-
-The `order` of the entities of each side and the `hclust` of its arrangement (see [`ArrangementData`](@ref)) take part
-in the layout of the side as described in [`HeatmapSideConfiguration`](@ref). The `groups` and `subgroups` of the
-arrangement constrain a `ClusteredTree`. They can still be specified to denote gaps in the heatmap, even when they do
-not impact the tree and/or order.
-"""
+# The hand-written `HeatmapGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct HeatmapGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     entries::MatrixValuesData = MatrixValuesData()
@@ -702,9 +388,7 @@ function Validations.validate(context::ValidationContext, data::HeatmapGraphData
     return nothing
 end
 
-"""
-A graph showing a heatmap. See [`HeatmapGraphData`](@ref) and [`HeatmapGraphConfiguration`](@ref).
-"""
+# The hand-written `HeatmapGraph`, which the layout reads. See the generated one.
 const HeatmapGraph = Graph{HeatmapGraphData, HeatmapGraphConfiguration}
 
 """
@@ -717,18 +401,19 @@ const HeatmapGraph = Graph{HeatmapGraphData, HeatmapGraphConfiguration}
         configuration::HeatmapGraphConfiguration = HeatmapGraphConfiguration()]
     )::HeatmapGraph
 
-Create a [`HeatmapGraph`](@ref) by initializing only the [`HeatmapGraphData`](@ref) fields (with an optional
-[`HeatmapGraphConfiguration`](@ref)).
+Create a [`HeatmapGraph`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraph) by initializing only the
+[`HeatmapGraphData`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraphData) fields (with an optional
+[`HeatmapGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration)).
 """
 function heatmap_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    entries::MatrixValuesData = MatrixValuesData(),
-    cells::MatrixEntitiesData = MatrixEntitiesData(),
-    rows::HeatmapSideData = HeatmapSideData(),
-    columns::HeatmapSideData = HeatmapSideData(),
-    configuration::HeatmapGraphConfiguration = HeatmapGraphConfiguration(),
-)::HeatmapGraph
-    return HeatmapGraph(HeatmapGraphData(; figure_title, entries, cells, rows, columns), configuration)
+    entries::Schema.MatrixValuesData = Schema.MatrixValuesData(),
+    cells::Schema.MatrixEntitiesData = Schema.MatrixEntitiesData(),
+    rows::Schema.HeatmapSideData = Schema.HeatmapSideData(),
+    columns::Schema.HeatmapSideData = Schema.HeatmapSideData(),
+    configuration::Schema.HeatmapGraphConfiguration = Schema.HeatmapGraphConfiguration(),
+)::Schema.HeatmapGraph
+    return Schema.HeatmapGraph(Schema.HeatmapGraphData(; figure_title, entries, cells, rows, columns), configuration)
 end
 
 # The cells whose values take part in the colors range. A cell is shown if both its row and its column are shown; there
@@ -2624,8 +2309,8 @@ end
 """
     graph_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
 
-Return the [`HeatmapGraphPlacement`](@ref) of a heatmap `graph`, that is, the final order of its rows and columns and
-the trees they were placed by, without rendering it.
+Return the [`HeatmapGraphPlacement`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement) of a heatmap `graph`, that
+is, the final order of its rows and columns and the trees they were placed by, without rendering it.
 
 The placement is only computed once; showing the graph will reuse it, and vice versa.
 
@@ -2664,13 +2349,11 @@ end
 """
     reset_placement!(graph::HeatmapGraph)::Nothing
 
-Forget the [`HeatmapGraphPlacement`](@ref) cached in the graph's `final_placement`, so that [`graph_placement`](@ref)
-(or showing the graph) will compute it again. Call this after changing anything the placement was computed from.
+Forget the [`HeatmapGraphPlacement`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement) cached for the graph, so
+that [`graph_placement`](@ref) (or showing the graph) will compute it again. Call this after changing anything the
+placement was computed from.
 """
-function reset_placement!(graph::HeatmapGraph)::Nothing
-    graph.configuration.final_placement = nothing
-    return nothing
-end
+function reset_placement! end
 
 """
     reuse_placement!(graph::HeatmapGraph, previous_graph::HeatmapGraph)::Nothing
@@ -2680,8 +2363,8 @@ saves clustering or slanting a side again when the graph changed only in other w
 titles).
 
 A side is placed the same way if nothing its placement reads has changed (see the table in
-[`HeatmapSideConfiguration`](@ref)). A side which copies the other side, or slants with or against it, also needs the
-other side to be unchanged.
+[`HeatmapSideConfiguration`](@ref SomeGraphs.SomeGraphsSchema.HeatmapSideConfiguration)). A side which copies the other
+side, or slants with or against it, also needs the other side to be unchanged.
 
   - If both sides are placed the same way, the `graph` gets the placement of the `previous_graph`.
   - If only one side is, the placement of the `graph` is computed right away, keeping that side's placement.
@@ -2695,7 +2378,7 @@ the `graph` new data instead (as for the cache of [`graph_placement`](@ref)).
 function reuse_placement!(graph::HeatmapGraph, previous_graph::HeatmapGraph)::Nothing
     previous_placement = previous_graph.configuration.final_placement
     if graph.configuration.final_placement !== nothing || previous_placement === nothing
-        return nothing
+        return nothing  # UNTESTED
     end
 
     reusable = reusable_placement_sides(previous_graph, graph)
@@ -3978,11 +3661,11 @@ function expand_hovers(;
 end
 
 # The data of a side, moved to the other side of the graph (that is, with its `arrange_by` matrix transposed).
-function flipped_side_data(side::HeatmapSideData)::HeatmapSideData
+function flipped_side_data(side::Schema.HeatmapSideData)::Schema.HeatmapSideData
     arrangement = side.arrangement
-    return HeatmapSideData(;
+    return Schema.HeatmapSideData(;
         entities = side.entities,
-        arrangement = ArrangementData(;
+        arrangement = Schema.ArrangementData(;
             hclust = arrangement.hclust,
             groups = arrangement.groups,
             subgroups = arrangement.subgroups,
@@ -3996,33 +3679,33 @@ end
 
 # A cells' hover `line` with its rows and columns swapped, as a zero-copy view (`transpose` for numbers,
 # `PermutedDimsArray` for anything else).
-function flipped_hover_line(line::AbstractMatrix{<:AbstractString})::AbstractMatrix{<:AbstractString}
-    return PermutedDimsArray(line, (2, 1))
+function flipped_hover_line(line::Schema.MatrixHoverTexts)::Schema.MatrixHoverTexts
+    return Schema.MatrixHoverTexts(; texts = PermutedDimsArray(line.texts, (2, 1)))
 end
 
-function flipped_hover_line(line::MatrixHoverValues)::MatrixHoverValues
+function flipped_hover_line(line::Schema.MatrixHoverValues)::Schema.MatrixHoverValues
     values = line.values
     flipped_values = values isa AbstractMatrix{<:Real} ? transpose(values) : PermutedDimsArray(values, (2, 1))
-    return MatrixHoverValues(; values = flipped_values, title = line.title, hover_format = line.hover_format)
+    return Schema.MatrixHoverValues(; values = flipped_values, title = line.title, hover_format = line.hover_format)
 end
 
-function Common.flip_graph_axes(graph::HeatmapGraph)::HeatmapGraph
+function Common.flip_graph_axes(graph::Schema.HeatmapGraph)::Schema.HeatmapGraph
     entries = graph.data.entries
     cells = graph.data.cells
-    return HeatmapGraph(
-        HeatmapGraphData(;
+    return Schema.HeatmapGraph(
+        Schema.HeatmapGraphData(;
             figure_title = graph.data.figure_title,
-            entries = MatrixValuesData(;
+            entries = Schema.MatrixValuesData(;
                 matrix = entries.matrix === nothing ? nothing : transpose(entries.matrix),
                 title = entries.title,
             ),
-            cells = MatrixEntitiesData(;
-                hover_lines = MatrixHoverLine[flipped_hover_line(line) for line in cells.hover_lines],
+            cells = Schema.MatrixEntitiesData(;
+                hover_lines = Schema.MatrixHoverLine[flipped_hover_line(line) for line in cells.hover_lines],
             ),
             rows = flipped_side_data(graph.data.columns),
             columns = flipped_side_data(graph.data.rows),
         ),
-        HeatmapGraphConfiguration(;
+        Schema.HeatmapGraphConfiguration(;
             figure = graph.configuration.figure,
             entries = graph.configuration.entries,
             rows = graph.configuration.columns,
@@ -4032,10 +3715,10 @@ function Common.flip_graph_axes(graph::HeatmapGraph)::HeatmapGraph
     )
 end
 
-function Common.flip_graph_axes!(graph::HeatmapGraph)::HeatmapGraph
+function Common.flip_graph_axes!(graph::Schema.HeatmapGraph)::Schema.HeatmapGraph
     data = graph.data
     data.entries.matrix = data.entries.matrix === nothing ? nothing : transpose(data.entries.matrix)
-    data.cells.hover_lines = MatrixHoverLine[flipped_hover_line(line) for line in data.cells.hover_lines]
+    data.cells.hover_lines = Schema.MatrixHoverLine[flipped_hover_line(line) for line in data.cells.hover_lines]
     data.rows, data.columns = data.columns, data.rows
     for side in (data.rows, data.columns)
         arrangement = side.arrangement
@@ -4046,6 +3729,7 @@ function Common.flip_graph_axes!(graph::HeatmapGraph)::HeatmapGraph
 
     configuration = graph.configuration
     configuration.rows, configuration.columns = configuration.columns, configuration.rows
+    reset_placement!(graph)
 
     return graph
 end

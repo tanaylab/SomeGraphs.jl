@@ -339,7 +339,7 @@ end
 <p>Colors data after applying the configuration. The 
 <code>final_categorical_palette
 </code> is the categorical palette of categorical colors, either as configured or (for 
-<a href="common.html#SomeGraphs.Common.AutomaticColors">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
 <code>AutomaticColors
 </code>
 </a>) as picked automatically. The 
@@ -381,7 +381,7 @@ end
 </code> is set. An empty categorical value gets the color of the empty value in the palette, which is the 
 <code>empty_color
 </code> of 
-<a href="common.html#SomeGraphs.Common.AutomaticColors">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AutomaticColors">
 <code>AutomaticColors
 </code>
 </a>. If the palette has none, it gets no color.
@@ -451,7 +451,7 @@ end
 <p>Validate that the 
 <code>values
 </code> of a 
-<a href="common.html#SomeGraphs.Common.VectorValuesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorValuesData">
 <code>VectorValuesData
 </code>
 </a> 
@@ -481,7 +481,7 @@ end
 </code>
 </pre>
 <p>The values of a 
-<a href="common.html#SomeGraphs.Common.VectorValuesData">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.VectorValuesData">
 <code>VectorValuesData
 </code>
 </a> which was validated to be numeric.
@@ -1067,7 +1067,7 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 <p>The 
 <code>title
 </code> (if any) is drawn below the top of the figure, separated from it by the top margin (see 
-<a href="common.html#SomeGraphs.Common.MarginsConfiguration">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.MarginsConfiguration">
 <code>MarginsConfiguration
 </code>
 </a>). It may have several lines, joined by 
@@ -1184,7 +1184,7 @@ SidesContent(graph::Graph; plot_size::GenericSize{Float32})
 <p>Place the legends and color bars of the 
 <code>items
 </code> in the side panel to the right of the plot, as described in 
-<a href="common.html#SomeGraphs.Common.FigureConfiguration">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
 <code>FigureConfiguration
 </code>
 </a>, and add its width to the right of the 
@@ -1422,7 +1422,7 @@ axis_screen_ticks_angle(ticks_angle::Real, is_vertical_axis::Bool)::Real
 </code> is given, the line of the axis is drawn across the plot at its 
 <code>fraction
 </code> of it (see 
-<a href="common.html#SomeGraphs.Common.AxisPosition">
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisPosition">
 <code>AxisPosition
 </code>
 </a>), with the ticks and labels on it. It is at least 

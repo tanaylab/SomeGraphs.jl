@@ -30,13 +30,13 @@ nested_test("common") do
     # The copy has the same data values, and any field of it can be set without changing the original.
     nested_test("clone_graph_sharing_data") do
         mask = [true, false, true]
-        graph = heatmap_graph(; entries = MatrixValuesData([0 1 2; 7 6 5]))
+        graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [0 1 2; 7 6 5]))
         graph.data.columns.entities.mask = mask
 
         nested_test("()") do
             tree = hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 2))
             graph.data.columns.arrangement.hclust = tree
-            graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData([1, 2]))]
+            graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 2]))]
             copied_graph = clone_graph_sharing_data(graph)
             @test copied_graph.data !== graph.data
             @test copied_graph.data.columns !== graph.data.columns
@@ -62,7 +62,7 @@ nested_test("common") do
             placement = graph_placement(graph)
             copied_graph.configuration.columns.ticks_angle = 45
             reuse_placement!(copied_graph, graph)
-            @test copied_graph.configuration.final_placement === placement
+            @test graph_placement(copied_graph) === placement
             return nothing
         end
     end
@@ -107,7 +107,7 @@ nested_test("common") do
 
     nested_test("json") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
             figure_title = "json title",
         )
         json = graph.json
@@ -131,7 +131,9 @@ nested_test("common") do
     end
 
     nested_test("image") do
-        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        graph = distribution_graph(;
+            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+        )
         graph.configuration.figure.size.width = 300
         graph.configuration.figure.size.height = 200
         svg = graph.svg
@@ -173,7 +175,7 @@ nested_test("common") do
         @test reinterpret(UInt32, graph.png[17:24]) == hton.(UInt32[700, 450])
 
         # Unless its content needs a larger figure: here, a dendogram wider than Plotly's default width.
-        heatmap = heatmap_graph(; entries = MatrixValuesData([0 1 2; 3 4 5]))
+        heatmap = heatmap_graph(; entries = MatrixValuesData(; matrix = [0 1 2; 3 4 5]))
         heatmap.configuration.rows.dendogram_size = 800
         png = heatmap.png
         sizes = heatmap.sizes
@@ -185,7 +187,7 @@ nested_test("common") do
 
     nested_test("html") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
             figure_title = "html title",
         )
         html = graph.html
@@ -222,7 +224,7 @@ nested_test("common") do
         end
 
         nested_test("heatmap") do
-            heatmap = heatmap_graph(; entries = MatrixValuesData([
+            heatmap = heatmap_graph(; entries = MatrixValuesData(; matrix = [
                 0 1 2 3;
                 7 6 5 4;
                 8 9 10 11;
@@ -325,13 +327,13 @@ nested_test("common") do
         end
 
         nested_test("values") do
-            values_data = VectorValuesData([1, 2])
+            values_data = VectorValuesData(; vector = [1, 2])
             @test values_data.vector == [1, 2]
             @test values_data.title === nothing
         end
 
         nested_test("title") do
-            values_data = VectorValuesData(["a", "b"], "Names")
+            values_data = VectorValuesData(; vector = ["a", "b"], title = "Names")
             @test values_data.vector == ["a", "b"]
             @test values_data.title == "Names"
         end
@@ -639,7 +641,7 @@ nested_test("common") do
         axis = AxisConfiguration()
         band = BandConfiguration()
         context = ValidationContext(["root", "band"])
-        validate(context, band, axis)
+        validate(context, some_graphs_value(band), some_graphs_value(axis))
 
         nested_test("offsets") do
             axis.scale.log_base = Log2Base
@@ -647,7 +649,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: too low root.band.offset: -1.0
                                is not above: 0
-                               """) validate(context, band, axis)
+                               """) validate(context, some_graphs_value(band), some_graphs_value(axis))
         end
 
         nested_test("line") do
@@ -655,7 +657,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: too low root.band.line.width: 0.0
                                is not above: 0
-                               """) validate(context, band, axis)
+                               """) validate(context, some_graphs_value(band), some_graphs_value(axis))
         end
     end
 
@@ -663,14 +665,14 @@ nested_test("common") do
         axis = AxisConfiguration()
         bands = BandsConfiguration()
         context = ValidationContext(["root", "bands"])
-        validate(context, bands, axis)
+        validate(context, some_graphs_value(bands), some_graphs_value(axis))
 
         nested_test("low") do
             bands.low.line.width = 0
             @test_throws chomp("""
                                ArgumentError: too low root.bands.low.line.width: 0.0
                                is not above: 0
-                               """) validate(context, bands, axis)
+                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
 
         nested_test("fill") do
@@ -682,7 +684,12 @@ nested_test("common") do
                     "graph.configuration.bands.middle.line.is_filled " *
                     "requires graph.configuration.bands.high.offset " *
                     "or graph.data.bands.high_offset"
-                ) SomeGraphs.Utilities.validate_graph_bands("bands", bands, BandsData(), AxisConfiguration())
+                ) SomeGraphs.Utilities.validate_graph_bands(
+                    "bands",
+                    some_graphs_value(bands),
+                    some_graphs_value(BandsData()),
+                    some_graphs_value(AxisConfiguration()),
+                )
             end
 
             nested_test("!low") do
@@ -691,7 +698,12 @@ nested_test("common") do
                     "graph.configuration.bands.middle.line.is_filled " *
                     "requires graph.configuration.bands.low.offset " *
                     "or graph.data.bands.low_offset"
-                ) SomeGraphs.Utilities.validate_graph_bands("bands", bands, BandsData(), AxisConfiguration())
+                ) SomeGraphs.Utilities.validate_graph_bands(
+                    "bands",
+                    some_graphs_value(bands),
+                    some_graphs_value(BandsData()),
+                    some_graphs_value(AxisConfiguration()),
+                )
             end
         end
 
@@ -700,7 +712,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: too low root.bands.middle.line.width: 0.0
                                is not above: 0
-                               """) validate(context, bands, axis)
+                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
 
         nested_test("high") do
@@ -708,7 +720,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: too low root.bands.high.line.width: 0.0
                                is not above: 0
-                               """) validate(context, bands, axis)
+                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
 
         nested_test("low-middle") do
@@ -717,7 +729,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: range low limit root.bands.low.offset: 0.0
                                is not below high limit root.bands.middle.offset: 0.0
-                               """) validate(context, bands, axis)
+                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
 
         nested_test("middle-high") do
@@ -726,7 +738,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: range low limit root.bands.middle.offset: 0.0
                                is not below high limit root.bands.high.offset: 0.0
-                               """) validate(context, bands, axis)
+                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
 
         nested_test("low-high") do
@@ -735,7 +747,7 @@ nested_test("common") do
             @test_throws chomp("""
                                ArgumentError: range low limit root.bands.low.offset: 0.0
                                is not below high limit root.bands.high.offset: 0.0
-                               """) validate(context, bands, axis)
+                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
     end
 

@@ -29,6 +29,7 @@ import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
 import ..Common.visit_graph_fields
+import ..SomeGraphsSchema as Schema
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
@@ -62,14 +63,7 @@ import ..Utilities.trace_uid
 import ..Utilities.vector_length
 import ..Validations.Maybe
 
-"""
-    @kwdef mutable struct BarsConfiguration <: Validated
-        gap::Int = 2
-    end
-
-Configure the bars of a bars graph. The `gap` is the pixels between adjacent bars. The gaps are part of the data area,
-so many bars need a wide enough plot (see [`FigureConfiguration`](@ref)).
-"""
+# The hand-written `BarsConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct BarsConfiguration <: Validated
     gap::Int = 2
 end
@@ -87,38 +81,7 @@ function Validations.validate(context::ValidationContext, configuration::BarsCon
     return nothing
 end
 
-"""
-    @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
-        figure::FigureConfiguration = FigureConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration()
-        bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
-        value_bands::BandsConfiguration = BandsConfiguration()
-        values_orientation::ValuesOrientation = VerticalValues
-        colors::ColorsConfiguration = ColorsConfiguration()
-        bars::BarsConfiguration = BarsConfiguration()
-        annotations::AnnotationSize = AnnotationSize()
-        annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
-    end
-
-Configure a graph for showing a single series of bars.
-
-By default the values are the `y` axis (`VerticalValues`). You can flip the axes using the `values_orientation`. You can
-specify bands for this axis using `value_bands`. The `bars` configure the bars themselves (see
-[`BarsConfiguration`](@ref)). The `colors` is used to control the color of the bars (if not specified, chosen
-automatically by Plotly), in combination with the data bar colors (if any). A bars graph has no legend, so the colors'
-`legend` can only be shown for continuous colors (in a color scale). The `annotations` are the sizes of the
-annotations shown next to the bars, and the `annotations_font` is the font of their titles.
-
-The `bar_axis` shows the names of the bars. It isn't numeric, so its `scale`, `show_grid` and `grid_color` have no
-effect, and specifying them is an error (see [`is_relevant_field`](@ref)). The names are always at the plot's edge. Its
-`position` (see [`AxisPosition`](@ref)) draws a line across the bars: by default (`ZeroPosition`) at the zero of the
-values, which is where a bar is measured from. Then the `value_axis` always shows zero, however far from it the values
-are, so the bars show their sizes rather than their differences. Setting an explicit `value_axis.scale.minimum` (or
-`maximum`) overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown, and
-the line is drawn there. A `MinimumPosition` draws the line at the plot's edge, under the bars, and an `EdgePosition`
-draws none. A `ValuePosition` isn't supported. The `value_axis` isn't positioned, so its `position` and `position_value`
-have no effect.
-"""
+# The hand-written `BarsGraphConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct BarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     value_axis::AxisConfiguration = AxisConfiguration()
@@ -186,28 +149,7 @@ function Validations.validate(context::ValidationContext, configuration::BarsGra
     return nothing
 end
 
-"""
-    @kwdef mutable struct BarsGraphData <: AbstractGraphData
-        figure_title::Maybe{String} = nothing
-        values::VectorValuesData = VectorValuesData()
-        bars::VectorEntitiesData = VectorEntitiesData()
-        colors::VectorValuesData = VectorValuesData()
-        annotations::Vector{AnnotationData} = AnnotationData[]
-        annotations_order::Maybe{Vector{Int32}} = nothing
-        value_bands::BandsData = BandsData()
-    end
-
-The data for a graph of a single series of bars.
-
-The `values` are required and numeric, one per bar; their title is the value axis title. The `bars` hold the names,
-hovers, mask and order of the bars; their names are shown as the bar axis ticks, masked bars are left out of the graph,
-and the order (if any) is the order of the bars along the bar axis. The `colors` are optional (typically all bars have
-the same color); their title is the title of the color scale. You can even add annotations to the bars. They are shown
-in reading order: left to right, or top to bottom.
-
-If `annotations_order` is specified, the annotations are shown in that order. It describes all the annotations,
-including the ones that are not `is_shown`.
-"""
+# The hand-written `BarsGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct BarsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     values::VectorValuesData = VectorValuesData()
@@ -254,9 +196,7 @@ function Validations.validate(context::ValidationContext, data::BarsGraphData)::
     return nothing
 end
 
-"""
-A graph showing a single series of bars. See [`BarsGraphData`](@ref) and [`BarsGraphConfiguration`](@ref).
-"""
+# The hand-written `BarsGraph`, which the layout reads. See the generated one.
 const BarsGraph = Graph{BarsGraphData, BarsGraphConfiguration}
 
 """
@@ -271,21 +211,22 @@ const BarsGraph = Graph{BarsGraphData, BarsGraphConfiguration}
         configuration::BarsGraphConfiguration = BarsGraphConfiguration()]
     )::BarsGraph
 
-Create a [`BarsGraph`](@ref) by initializing only the [`BarsGraphData`](@ref) fields (with an optional
-[`BarsGraphConfiguration`](@ref)).
+Create a [`BarsGraph`](@ref SomeGraphs.SomeGraphsSchema.BarsGraph) by initializing only the
+[`BarsGraphData`](@ref SomeGraphs.SomeGraphsSchema.BarsGraphData) fields (with an optional
+[`BarsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration)).
 """
 function bars_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    values::VectorValuesData = VectorValuesData(),
-    bars::VectorEntitiesData = VectorEntitiesData(),
-    colors::VectorValuesData = VectorValuesData(),
-    annotations::AbstractVector{AnnotationData} = AnnotationData[],
+    values::Schema.VectorValuesData = Schema.VectorValuesData(),
+    bars::Schema.VectorEntitiesData = Schema.VectorEntitiesData(),
+    colors::Schema.VectorValuesData = Schema.VectorValuesData(),
+    annotations::AbstractVector{Schema.AnnotationData} = Schema.AnnotationData[],
     annotations_order::Maybe{AbstractVector{<:Integer}} = nothing,
-    value_bands::BandsData = BandsData(),
-    configuration::BarsGraphConfiguration = BarsGraphConfiguration(),
-)::BarsGraph
-    return BarsGraph(
-        BarsGraphData(; figure_title, values, bars, colors, annotations, annotations_order, value_bands),
+    value_bands::Schema.BandsData = Schema.BandsData(),
+    configuration::Schema.BarsGraphConfiguration = Schema.BarsGraphConfiguration(),
+)::Schema.BarsGraph
+    return Schema.BarsGraph(
+        Schema.BarsGraphData(; figure_title, values, bars, colors, annotations, annotations_order, value_bands),
         configuration,
     )
 end
@@ -457,39 +398,7 @@ function Common.graph_to_figure(graph::BarsGraph; kind::FigureKind = PlainFigure
     return plotly_figure(traces, layout)
 end
 
-"""
-    @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
-        figure::FigureConfiguration = FigureConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration()
-        bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
-        values_orientation::ValuesOrientation = VerticalValues
-        bars::BarsConfiguration = BarsConfiguration()
-        annotations::AnnotationSize = AnnotationSize()
-        annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
-        sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration()
-        stacking::Maybe{Stacking} = nothing
-        mirrored::Bool = false
-    end
-
-Configure a graph for showing multiple series of bars.
-
-This is similar to [`BarsGraphConfiguration`](@ref), without the `colors` and `value_bands` (the colors of the bars are
-those of their series), and with an optional `stacking` for stacking the bars of the different series on top of each
-other. Alternatively, setting `sub_graphs.separate` will plot each series in its own separate sub-graph (see
-[`SubGraphsConfiguration`](@ref)); stacking can't be combined with separate sub-graphs. If neither is specified, then
-the bars will be shown in groups (adjacent to each other) with the `bars.gap` between the groups. Stacking can't be
-combined with a log `value_axis`.
-
-The `bar_axis` and the `value_axis` are as in [`BarsGraphConfiguration`](@ref). With a `ZeroPosition` of the
-`bar_axis`, the line is drawn at zero in each value axis.
-
-If `mirrored`, the series are read in pairs, so their number must be even. The 1st series of each pair grows to the left
-(or down) and the 2nd to the right (or up), away from the bar axis they share - a butterfly graph. Each pair therefore
-needs a value axis per side, and both of them show the same range, so the two sides are drawn to the same scale.
-Without separate sub-graphs all the pairs share the same two value axes and are shown as groups (or stacked, given
-`stacking`). With them, each pair is a sub-graph, with two value axes of its own, and the `sub_graphs.gap` separates the
-pairs.
-"""
+# The hand-written `SeriesBarsGraphConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct SeriesBarsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     value_axis::AxisConfiguration = AxisConfiguration()
@@ -538,23 +447,7 @@ function Validations.validate(context::ValidationContext, configuration::SeriesB
     return nothing
 end
 
-"""
-    @kwdef mutable struct SeriesData <: AbstractPartData
-        values::VectorValuesData = VectorValuesData()
-        bars::VectorEntitiesData = VectorEntitiesData()
-        name::Maybe{String} = nothing
-        hover::Maybe{String} = nothing
-        is_shown::Bool = true
-        color::Maybe{String} = nothing
-    end
-
-One series of a [`SeriesBarsGraphData`](@ref). The `values` are required and numeric, one per bar; their title is the
-value axis title shared by all the series. The `bars` hold the hovers and mask of the bars of this series alone. The
-`name` is shown in the legend (or, with separate sub-graphs, as the title of the series' own axis; the names can't then
-be combined with a title of the values). The `hover` (if any) is
-prefixed to the hover of each bar of the series. A series which is not `is_shown` is left out of the graph. All the bars
-of a series have the same `color`; a `nothing` means the color is chosen automatically by Plotly.
-"""
+# The hand-written `SeriesData`, which the layout reads. See the generated one.
 @kwdef mutable struct SeriesData <: AbstractPartData
     values::VectorValuesData = VectorValuesData()
     bars::VectorEntitiesData = VectorEntitiesData()
@@ -588,33 +481,7 @@ function Validations.validate(context::ValidationContext, series::SeriesData)::N
     return nothing
 end
 
-"""
-    @kwdef mutable struct SeriesBarsGraphData <: AbstractGraphData
-        figure_title::Maybe{String} = nothing
-        series::Vector{SeriesData} = SeriesData[]
-        order::Maybe{Vector{Int32}} = nothing
-        bars::VectorEntitiesData = VectorEntitiesData()
-        annotations::Vector{AnnotationData} = AnnotationData[]
-        annotations_order::Maybe{Vector{Int32}} = nothing
-    end
-
-The data for a graph of multiple series of bars, a [`SeriesData`](@ref) per series.
-
-All the series must have the same number of bars. The value axis title is the title of the series' values: all the
-series that give one must give the same. The `bars` hold the names, hovers, mask and order shared by the bars of all
-the series; their names are shown as the bar axis ticks, masked bars are left out of every series, and the order (if
-any) is the order of the bars along the bar axis. The bars of each series may add hovers and a mask of their own, but
-not an order, as they line up with the shared bars. When stacking, a series can't have a mask of its own, and with
-`StackFractions` the (scaled) values must not be negative. At least one series must be `is_shown`. You can even add
-annotations to the bars. They are shown in reading order: left to right, or top to bottom.
-
-If `order` is specified, we draw the series in that order. Stacked, this is the order of the stack from its base; with
-separate sub-graphs, this is the order of the series' own axes. The `order` describes all the series, including the ones
-that are not `is_shown`; these are then left out, so hiding a series shifts the rest rather than leaving a gap.
-
-The hover of a bar in a series is the `hover` of the series, then the shared hover of the bar, then the hover of the bar
-in the series, skipping whichever is not specified.
-"""
+# The hand-written `SeriesBarsGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct SeriesBarsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     series::Vector{SeriesData} = SeriesData[]
@@ -685,9 +552,7 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
     return nothing
 end
 
-"""
-A graph showing multiple series of bars. See [`SeriesBarsGraphData`](@ref) and [`SeriesBarsGraphConfiguration`](@ref).
-"""
+# The hand-written `SeriesBarsGraph`, which the layout reads. See the generated one.
 const SeriesBarsGraph = Graph{SeriesBarsGraphData, SeriesBarsGraphConfiguration}
 
 """
@@ -701,20 +566,21 @@ const SeriesBarsGraph = Graph{SeriesBarsGraphData, SeriesBarsGraphConfiguration}
         configuration::SeriesBarsGraphConfiguration = SeriesBarsGraphConfiguration()]
     )::SeriesBarsGraph
 
-Create a [`SeriesBarsGraph`](@ref) by initializing only the [`SeriesBarsGraphData`](@ref) fields (with an optional
-[`SeriesBarsGraphConfiguration`](@ref)).
+Create a [`SeriesBarsGraph`](@ref SomeGraphs.SomeGraphsSchema.SeriesBarsGraph) by initializing only the
+[`SeriesBarsGraphData`](@ref SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData) fields (with an optional
+[`SeriesBarsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration)).
 """
 function series_bars_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    series::AbstractVector{SeriesData} = SeriesData[],
+    series::AbstractVector{Schema.SeriesData} = Schema.SeriesData[],
     order::Maybe{AbstractVector{<:Integer}} = nothing,
-    bars::VectorEntitiesData = VectorEntitiesData(),
-    annotations::AbstractVector{AnnotationData} = AnnotationData[],
+    bars::Schema.VectorEntitiesData = Schema.VectorEntitiesData(),
+    annotations::AbstractVector{Schema.AnnotationData} = Schema.AnnotationData[],
     annotations_order::Maybe{AbstractVector{<:Integer}} = nothing,
-    configuration::SeriesBarsGraphConfiguration = SeriesBarsGraphConfiguration(),
-)::SeriesBarsGraph
-    return SeriesBarsGraph(
-        SeriesBarsGraphData(; figure_title, series, order, bars, annotations, annotations_order),
+    configuration::Schema.SeriesBarsGraphConfiguration = Schema.SeriesBarsGraphConfiguration(),
+)::Schema.SeriesBarsGraph
+    return Schema.SeriesBarsGraph(
+        Schema.SeriesBarsGraphData(; figure_title, series, order, bars, annotations, annotations_order),
         configuration,
     )
 end

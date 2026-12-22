@@ -50,7 +50,10 @@ nested_test("utilities") do
         end
 
         function points(; xs::AbstractVector{<:Real} = Float32[1, 2, 3], x_title::Maybe{String} = nothing)::PointsGraph
-            return points_graph(; x = VectorValuesData(xs, x_title), y = VectorValuesData(Float32[2, 4, 6]))
+            return points_graph(;
+                x = VectorValuesData(; vector = xs, title = x_title),
+                y = VectorValuesData(; vector = Float32[2, 4, 6]),
+            )
         end
 
         nested_test("points") do
@@ -78,30 +81,32 @@ nested_test("utilities") do
         nested_test("types") do
             @test revision(points(; xs = view(Float32[0, 1, 2, 3], 2:4))) == revision(points())
 
-            names = bars_graph(; values = VectorValuesData(Float32[1, 2]))
+            names = bars_graph(; values = VectorValuesData(; vector = Float32[1, 2]))
             names.data.bars.names = ["Foo", "Bar"]
-            bits_names = bars_graph(; values = VectorValuesData(Float32[1, 2]))
+            bits_names = bars_graph(; values = VectorValuesData(; vector = Float32[1, 2]))
             bits_names.data.bars.names = [BitsString("Foo"), BitsString("Bar")]
             @test revision(bits_names) == revision(names)
         end
 
         nested_test("bars") do
-            graph = bars_graph(; values = VectorValuesData(Float32[1, 2, 3]))
+            graph = bars_graph(; values = VectorValuesData(; vector = Float32[1, 2, 3]))
             vertical = revision(graph)
             graph.configuration.values_orientation = HorizontalValues
             @test revision(graph) != vertical
         end
 
         nested_test("distribution") do
-            graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData(Float32[1, 2, 3])))
+            graph = distribution_graph(;
+                distribution = DistributionData(; values = VectorValuesData(; vector = Float32[1, 2, 3])),
+            )
             horizontal = revision(graph)
             graph.configuration.distribution.values_orientation = VerticalValues
             @test revision(graph) != horizontal
         end
 
         nested_test("heatmap") do
-            graph = heatmap_graph(; entries = MatrixValuesData(Float32[1 2; 3 4]))
-            @test revision(heatmap_graph(; entries = MatrixValuesData(Float32[1 2; 3 5]))) != revision(graph)
+            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[1 2; 3 4]))
+            @test revision(heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[1 2; 3 5]))) != revision(graph)
         end
     end
 
@@ -138,9 +143,11 @@ nested_test("utilities") do
         graph = points_graph()
         graph.configuration.figure.size.height = 1000
         figure_configuration = graph.configuration.figure
-        sides_content = SidesContent(graph; plot_size = GenericSize{Float32}(; width = 680, height = 980))
+        sides_content =
+            SidesContent(some_graphs_graph(graph); plot_size = GenericSize{Float32}(; width = 680, height = 980))
         @test (sides_content.least_plot_size.width, sides_content.least_plot_size.height) == (100, 100)
-        layout = plotly_layout(figure_configuration; sides_content, title = nothing, has_legend = false)
+        layout =
+            plotly_layout(some_graphs_value(figure_configuration); sides_content, title = nothing, has_legend = false)
         @test layout[:margin][:autoexpand] === false
     end
 
@@ -155,30 +162,36 @@ nested_test("utilities") do
     end
 
     nested_test("plotly_axis_value") do
-        @test plotly_axis_value(ScaleConfiguration(), nothing; is_plotly_log = false) === nothing
+        @test plotly_axis_value(some_graphs_value(ScaleConfiguration()), nothing; is_plotly_log = false) === nothing
     end
 
     # A log offset is a fold, which a percent scale doesn't change. A linear offset is scaled to percents.
     nested_test("scale_axis_offset") do
         scale_axis_offset = SomeGraphs.Utilities.scale_axis_offset
-        @test isapprox(scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log10Base), 10.0), 1.0)
-        @test isapprox(scale_axis_offset(ScaleConfiguration(; log_base = Log10Base), 10.0), 1.0)
-        @test isapprox(scale_axis_offset(ScaleConfiguration(; percent = true, log_base = Log2Base), 8.0), 3.0)
-        @test isapprox(scale_axis_offset(ScaleConfiguration(; percent = true), 0.25), 25.0)
-        @test isapprox(scale_axis_offset(ScaleConfiguration(), 0.25), 0.25)
+        @test isapprox(
+            scale_axis_offset(some_graphs_value(ScaleConfiguration(; percent = true, log_base = Log10Base)), 10.0),
+            1.0,
+        )
+        @test isapprox(scale_axis_offset(some_graphs_value(ScaleConfiguration(; log_base = Log10Base)), 10.0), 1.0)
+        @test isapprox(
+            scale_axis_offset(some_graphs_value(ScaleConfiguration(; percent = true, log_base = Log2Base)), 8.0),
+            3.0,
+        )
+        @test isapprox(scale_axis_offset(some_graphs_value(ScaleConfiguration(; percent = true)), 0.25), 25.0)
+        @test isapprox(scale_axis_offset(some_graphs_value(ScaleConfiguration()), 0.25), 0.25)
     end
 
     nested_test("scale_axis_values") do
         values = [1, nothing]
 
         nested_test("default") do
-            @test scale_axis_values(ScaleConfiguration(), values) == [1.0, nothing]
+            @test scale_axis_values(some_graphs_value(ScaleConfiguration()), values) == [1.0, nothing]
         end
 
         nested_test("log10") do
             values = [1, 10, nothing]
             return test_same_values(
-                scale_axis_values(ScaleConfiguration(; log_base = Log10Base), values),
+                scale_axis_values(some_graphs_value(ScaleConfiguration(; log_base = Log10Base)), values),
                 [0.0, 1.0, nothing],
             )
         end
@@ -186,20 +199,23 @@ nested_test("utilities") do
         nested_test("log2") do
             values = [1, 2, nothing]
             return test_same_values(
-                scale_axis_values(ScaleConfiguration(; log_base = Log2Base), values),
+                scale_axis_values(some_graphs_value(ScaleConfiguration(; log_base = Log2Base)), values),
                 [0.0, 1.0, nothing],
             )
         end
 
         nested_test("percent") do
             nested_test("()") do
-                return test_same_values(scale_axis_values(ScaleConfiguration(; percent = true), values), [100, nothing])
+                return test_same_values(
+                    scale_axis_values(some_graphs_value(ScaleConfiguration(; percent = true)), values),
+                    [100, nothing],
+                )
             end
 
             nested_test("log10") do
                 values = [1.0, sqrt(10), 10.0, nothing]
                 return test_same_values(
-                    scale_axis_values(ScaleConfiguration(; log_base = Log10Base), values),
+                    scale_axis_values(some_graphs_value(ScaleConfiguration(; log_base = Log10Base)), values),
                     [0.0, 0.5, 1.0, nothing],
                 )
             end
@@ -207,7 +223,7 @@ nested_test("utilities") do
             nested_test("log2") do
                 values = [1.0, sqrt(2), 2.0, nothing]
                 return test_same_values(
-                    scale_axis_values(ScaleConfiguration(; log_base = Log2Base), values),
+                    scale_axis_values(some_graphs_value(ScaleConfiguration(; log_base = Log2Base)), values),
                     [0.0, 0.5, 1.0, nothing],
                 )
             end
@@ -218,36 +234,36 @@ nested_test("utilities") do
         sizes_configuration = SizesConfiguration()
 
         nested_test("default") do
-            test_same_values(scale_size_values(sizes_configuration, [1, 2, 3]), [6, 12, 18])
+            test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [1, 2, 3]), [6, 12, 18])
             return nothing
         end
 
         nested_test("smallest") do
             sizes_configuration.smallest = 2
-            test_same_values(scale_size_values(sizes_configuration, [1, 2, 3]), [2, 8, 14])
+            test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [1, 2, 3]), [2, 8, 14])
             return nothing
         end
 
         nested_test("span") do
             sizes_configuration.span = 10
-            test_same_values(scale_size_values(sizes_configuration, [1, 2, 3]), [6, 11, 16])
+            test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [1, 2, 3]), [6, 11, 16])
             return nothing
         end
 
         nested_test("both") do
             sizes_configuration.smallest = 2
             sizes_configuration.span = 10
-            test_same_values(scale_size_values(sizes_configuration, [1, 2, 3]), [2, 7, 12])
+            test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [1, 2, 3]), [2, 7, 12])
             return nothing
         end
 
         nested_test("same") do
-            test_same_values(scale_size_values(sizes_configuration, [1]), [6])
+            test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [1]), [6])
             return nothing
         end
 
         nested_test("nothing") do
-            @test scale_size_values(sizes_configuration, nothing) === nothing
+            @test scale_size_values(some_graphs_value(sizes_configuration), nothing) === nothing
         end
 
         nested_test("log") do
@@ -255,38 +271,38 @@ nested_test("utilities") do
             sizes_configuration.scale.log_regularization = 1
 
             nested_test("()") do
-                test_same_values(scale_size_values(sizes_configuration, [0, 1, 3]), [6, 12, 18])
+                test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [0, 1, 3]), [6, 12, 18])
                 return nothing
             end
 
             nested_test("minimum") do
                 sizes_configuration.scale.minimum = 0
-                test_same_values(scale_size_values(sizes_configuration, [-1, 1, 3]), [6, 12, 18])
+                test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [-1, 1, 3]), [6, 12, 18])
                 return nothing
             end
 
             nested_test("maximum") do
                 sizes_configuration.scale.maximum = 3
-                test_same_values(scale_size_values(sizes_configuration, [0, 1, 4]), [6, 12, 18])
+                test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [0, 1, 4]), [6, 12, 18])
                 return nothing
             end
 
             nested_test("smallest") do
                 sizes_configuration.smallest = 2
-                test_same_values(scale_size_values(sizes_configuration, [0, 1, 3]), [2, 8, 14])
+                test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [0, 1, 3]), [2, 8, 14])
                 return nothing
             end
 
             nested_test("span") do
                 sizes_configuration.span = 10
-                test_same_values(scale_size_values(sizes_configuration, [0, 1, 3]), [6, 11, 16])
+                test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [0, 1, 3]), [6, 11, 16])
                 return nothing
             end
 
             nested_test("both") do
                 sizes_configuration.smallest = 2
                 sizes_configuration.span = 10
-                test_same_values(scale_size_values(sizes_configuration, [0, 1, 3]), [2, 7, 12])
+                test_same_values(scale_size_values(some_graphs_value(sizes_configuration), [0, 1, 3]), [2, 7, 12])
                 return nothing
             end
         end
@@ -296,7 +312,7 @@ nested_test("utilities") do
         sizes_configuration = SizesConfiguration()
 
         function test_entries(values, labels, pixel_sizes)::Nothing
-            entries = sizes_legend_entries(sizes_configuration, values)
+            entries = sizes_legend_entries(some_graphs_value(sizes_configuration), values)
             @test [entry.label for entry in entries] == labels
             test_same_values([entry.pixel_size for entry in entries], pixel_sizes)
             return nothing
@@ -603,7 +619,7 @@ nested_test("utilities") do
     # A legend taller than the plot is split into columns, and only the first has the title.
     nested_test("legend_n_entries_per_column") do
         legend_n_entries_per_column = SomeGraphs.Utilities.legend_n_entries_per_column
-        legend_configuration = LegendConfiguration()
+        legend_configuration = some_graphs_value(LegendConfiguration())
         @test legend_n_entries_per_column(4; title = nothing, legend_configuration, plot_height = 100) == [4]
         @test legend_n_entries_per_column(10; title = "Title", legend_configuration, plot_height = 100) == [3, 4, 3]
         @test legend_n_entries_per_column(3; title = nothing, legend_configuration, plot_height = 10) == [1, 1, 1]
@@ -617,7 +633,7 @@ nested_test("utilities") do
         plotly_tick_labels = SomeGraphs.Utilities.plotly_tick_labels
 
         # The titles Kaleido drew for these measurements were regular, not bold.
-        legend = LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 14))
+        legend = some_graphs_value(LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 14)))
 
         nested_test("legend_width") do
             @test 142 <=
@@ -638,23 +654,23 @@ nested_test("utilities") do
 
         # Kaleido drew a legend of 24 pixels 294 pixels wide, and one of 3 entries 113 pixels tall (82 at 16 pixels).
         nested_test("legend_font_size") do
-            large = LegendConfiguration(; show = true, font = FontConfiguration(; size = 24))
+            large = some_graphs_value(LegendConfiguration(; show = true, font = FontConfiguration(; size = 24)))
             @test 294 <= legend_pixel_width(["WWWWWWWWWW"]; title = nothing, legend_configuration = large) <= 295
             @test legend_pixel_height(3; title = nothing, legend_configuration = large) == 113
-            medium = LegendConfiguration(; show = true, font = FontConfiguration(; size = 16))
+            medium = some_graphs_value(LegendConfiguration(; show = true, font = FontConfiguration(; size = 16)))
             @test legend_pixel_height(3; title = nothing, legend_configuration = medium) == 82
         end
 
         # A bold legend is as wide as its bold entries.
         nested_test("legend_bold") do
-            bold = LegendConfiguration(; show = true, font = FontConfiguration(; is_bold = true))
+            bold = some_graphs_value(LegendConfiguration(; show = true, font = FontConfiguration(; is_bold = true)))
             @test legend_pixel_width(["Population of cells"]; title = nothing, legend_configuration = bold) ==
                   ceil(text_size("Population of cells"; is_bold = true).width + 46)
         end
 
         # Kaleido drew a legend of 2 entries of 12 pixels with a title of 24 pixels 266 by 80 pixels.
         nested_test("legend_title_font_size") do
-            large = LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 24))
+            large = some_graphs_value(LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 24)))
             @test 266 <=
                   legend_pixel_width(["i", "B"]; title = "A rather long legend title", legend_configuration = large) <=
                   267
@@ -663,10 +679,10 @@ nested_test("utilities") do
 
         nested_test("colors_scale_unit") do
             labels = plotly_tick_labels(
-                ScaleConfiguration(),
+                some_graphs_value(ScaleConfiguration()),
                 Range(; minimum = 0, maximum = 1),
                 9.25;
-                font = FontConfiguration(),
+                font = some_graphs_value(FontConfiguration()),
             )
             @test labels == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
             @test 47.8 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 50
@@ -674,10 +690,10 @@ nested_test("utilities") do
 
         nested_test("colors_scale_negative") do
             labels = plotly_tick_labels(
-                ScaleConfiguration(),
+                some_graphs_value(ScaleConfiguration()),
                 Range(; minimum = -3, maximum = 3),
                 9.25;
-                font = FontConfiguration(),
+                font = some_graphs_value(FontConfiguration()),
             )
             @test labels == ["\u22123", "\u22122", "\u22121", "0", "1", "2", "3"]
             @test 45 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 47
@@ -686,10 +702,10 @@ nested_test("utilities") do
         # Plotly shows "120k", but the estimate doesn't know it would, so it takes the wider "120000".
         nested_test("colors_scale_large") do
             labels = plotly_tick_labels(
-                ScaleConfiguration(),
+                some_graphs_value(ScaleConfiguration()),
                 Range(; minimum = 0, maximum = 123456),
                 9.25;
-                font = FontConfiguration(),
+                font = some_graphs_value(FontConfiguration()),
             )
             @test labels[end] == "120000"
             @test 58.9 <= colors_scale_pixel_width(labels; title = nothing, legend_configuration = legend) <= 75
@@ -699,10 +715,10 @@ nested_test("utilities") do
         # powers of 10.
         nested_test("colors_scale_log10") do
             labels = plotly_tick_labels(
-                ScaleConfiguration(; log_base = Log10Base, percent = true),
+                some_graphs_value(ScaleConfiguration(; log_base = Log10Base, percent = true)),
                 Range(; minimum = 0, maximum = 3),
                 9.75;
-                font = FontConfiguration(),
+                font = some_graphs_value(FontConfiguration()),
             )
             small(digit) = SomeGraphs.Utilities.minor_log_tick_label(digit; font_size = 12)
             @test labels == ["1%", small(2), small(5), "10%", small(2), small(5), "100%", small(2), small(5), "1k%"]
@@ -710,16 +726,16 @@ nested_test("utilities") do
 
         nested_test("colors_scale_single") do
             @test plotly_tick_labels(
-                ScaleConfiguration(),
+                some_graphs_value(ScaleConfiguration()),
                 Range(; minimum = 2, maximum = 2),
                 9.25;
-                font = FontConfiguration(),
+                font = some_graphs_value(FontConfiguration()),
             ) == ["2"]
             @test plotly_tick_labels(
-                ScaleConfiguration(),
+                some_graphs_value(ScaleConfiguration()),
                 Range(; minimum = 2.5, maximum = 2.5),
                 9.25;
-                font = FontConfiguration(),
+                font = some_graphs_value(FontConfiguration()),
             ) == ["2.5"]
         end
 
@@ -731,7 +747,7 @@ nested_test("utilities") do
 
         # Kaleido drew a color bar with a title of 24 pixels 214.67 pixels wide.
         nested_test("colors_scale_title_font_size") do
-            large = LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 24))
+            large = some_graphs_value(LegendConfiguration(; show = true, title_font = FontConfiguration(; size = 24)))
             @test 214.67 <=
                   colors_scale_pixel_width(["1"]; title = "A long color bar title", legend_configuration = large) <=
                   217
@@ -744,12 +760,24 @@ nested_test("utilities") do
 
             nested_test("counts") do
                 scaled_range = Range(; minimum = 0, maximum = 2.5)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font = FontConfiguration()) ==
-                      ["0", "1", "2"]
-                labels = plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font = FontConfiguration())
+                @test plotly_tick_labels(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range,
+                    5;
+                    font = some_graphs_value(FontConfiguration()),
+                ) == ["0", "1", "2"]
+                labels = plotly_tick_labels(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range,
+                    10;
+                    font = some_graphs_value(FontConfiguration()),
+                )
                 @test labels == ["0", "0.5", "1", "1.5", "2", "2.5"]
-                widths, positions =
-                    axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration())
+                widths, positions = axis_ticks_candidates(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range;
+                    font = some_graphs_value(FontConfiguration()),
+                )
                 @test maximum(widths) == widest(labels)
                 @test extrema(positions) == (0, 1)
                 @test 0.8f0 in positions
@@ -757,42 +785,61 @@ nested_test("utilities") do
 
             nested_test("large") do
                 scaled_range = Range(; minimum = 0, maximum = 123456)
-                widths, _ = axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration())
+                widths, _ = axis_ticks_candidates(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range;
+                    font = some_graphs_value(FontConfiguration()),
+                )
                 @test maximum(widths) == widest(["100000", "120000"])
             end
 
             # Kaleido drew "10k", "10.05k", ..., "10.4k". An SI label with decimals is wider than the plain one.
             nested_test("si") do
                 scaled_range = Range(; minimum = 10000, maximum = 10400)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 10; font = FontConfiguration()) ==
-                      ["10000", "10.05k", "10100", "10.15k", "10200", "10.25k", "10300", "10.35k", "10400"]
+                @test plotly_tick_labels(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range,
+                    10;
+                    font = some_graphs_value(FontConfiguration()),
+                ) == ["10000", "10.05k", "10100", "10.15k", "10200", "10.25k", "10300", "10.35k", "10400"]
             end
 
             # Which form is wider depends on the face of the font: here an SI label is wider in regular, and a plain one
             # in italic.
             nested_test("si_face") do
                 scaled_range = Range(; minimum = 990000, maximum = 1000000)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 6; font = FontConfiguration()) ==
-                      ["990000", "0.992M", "0.994M", "0.996M", "0.998M", "1000000"]
                 @test plotly_tick_labels(
-                    ScaleConfiguration(),
+                    some_graphs_value(ScaleConfiguration()),
                     scaled_range,
                     6;
-                    font = FontConfiguration(; is_italic = true),
+                    font = some_graphs_value(FontConfiguration()),
+                ) == ["990000", "0.992M", "0.994M", "0.996M", "0.998M", "1000000"]
+                @test plotly_tick_labels(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range,
+                    6;
+                    font = some_graphs_value(FontConfiguration(; is_italic = true)),
                 ) == ["990000", "992000", "994000", "996000", "998000", "1000000"]
             end
 
             # Beyond 10^14, Plotly writes powers of 10. The plain labels are wider, so they are the estimate.
             nested_test("huge") do
                 scaled_range = Range(; minimum = 0, maximum = 1e16)
-                @test plotly_tick_labels(ScaleConfiguration(), scaled_range, 5; font = FontConfiguration()) ==
-                      ["0", "5000000000000000", "10000000000000000"]
+                @test plotly_tick_labels(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range,
+                    5;
+                    font = some_graphs_value(FontConfiguration()),
+                ) == ["0", "5000000000000000", "10000000000000000"]
             end
 
             nested_test("font_size") do
                 scaled_range = Range(; minimum = 0, maximum = 123456)
-                widths, _ =
-                    axis_ticks_candidates(ScaleConfiguration(), scaled_range; font = FontConfiguration(; size = 20))
+                widths, _ = axis_ticks_candidates(
+                    some_graphs_value(ScaleConfiguration()),
+                    scaled_range;
+                    font = some_graphs_value(FontConfiguration(; size = 20)),
+                )
                 @test maximum(widths) == widest(["100000", "120000"]; font_size = 20)
             end
         end
@@ -830,7 +877,7 @@ nested_test("utilities") do
         # An axis without ticks has no tick labels to reach past the start of its data.
         nested_test("tick_labels_reach_before_start") do
             reach = SomeGraphs.Utilities.tick_labels_reach_before_start(
-                AxisConfiguration(; show_ticks = false),
+                some_graphs_value(AxisConfiguration(; show_ticks = false)),
                 Range(; minimum = 0, maximum = 10);
                 is_vertical_axis = false,
                 least_length = 100,
@@ -979,7 +1026,7 @@ nested_test("utilities") do
         configuration = AxisConfiguration()
         configuration.scale.log_base = Log2Base
 
-        validate_values(data_context, nothing, configuration_context, configuration)
+        validate_values(data_context, nothing, configuration_context, some_graphs_value(configuration))
 
         data = [0.0, 1.0]
 
@@ -989,12 +1036,12 @@ nested_test("utilities") do
                 ArgumentError: too low values_data.([1] + axis_configuration.scale.log_regularization): 0.0
                 is not above: 0
                 """,
-            ) validate_values(data_context, data, configuration_context, configuration)
+            ) validate_values(data_context, data, configuration_context, some_graphs_value(configuration))
         end
 
         nested_test("positive") do
             configuration.scale.log_regularization = 1
-            return validate_values(data_context, data, configuration_context, configuration)
+            return validate_values(data_context, data, configuration_context, some_graphs_value(configuration))
         end
     end
 
@@ -1003,7 +1050,7 @@ nested_test("utilities") do
         data = nothing
         configuration_context = ValidationContext(["colors_configuration"])
         configuration = ColorsConfiguration()
-        validate_colors(data_context, data, configuration_context, configuration)
+        validate_colors(data_context, data, configuration_context, some_graphs_value(configuration))
 
         nested_test("fixed") do
             configuration.fixed = "red"
@@ -1011,7 +1058,12 @@ nested_test("utilities") do
             @test_throws chomp("""
                                ArgumentError: can't specify colors_data
                                for colors_configuration.fixed: red
-                               """) validate_colors(data_context, data, configuration_context, configuration)
+                               """) validate_colors(
+                data_context,
+                data,
+                configuration_context,
+                some_graphs_value(configuration),
+            )
         end
 
         nested_test("legend") do
@@ -1021,7 +1073,12 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: must specify colors_data
                                    for colors_configuration.legend.show
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
 
             nested_test("named") do
@@ -1029,7 +1086,12 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: can't specify colors_configuration.legend.show
                                    for named colors_data
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
         end
 
@@ -1039,7 +1101,7 @@ nested_test("utilities") do
                 data_context,
                 data,
                 configuration_context,
-                configuration,
+                some_graphs_value(configuration),
             )
         end
 
@@ -1049,7 +1111,12 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: must specify (categorical) colors_data
                                    for categorical colors_configuration.palette
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
 
             nested_test("palette") do
@@ -1059,7 +1126,13 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: invalid colors_data[4]: Baz
                                    does not exist in colors_configuration.palette
-                                   """) validate_colors(data_context, data, configuration_context, configuration, mask)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                    mask,
+                )
             end
 
             nested_test("continuous") do
@@ -1068,7 +1141,12 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: categorical colors_data
                                    specified for continuous colors_configuration.palette
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
 
             nested_test("axis") do
@@ -1077,7 +1155,12 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: must specify numeric colors_data
                                    when using any of colors_configuration.scale.(minimum,maximum,log_base,percent)
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
         end
 
@@ -1087,14 +1170,19 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: must specify (numeric) colors_data
                                    for continuous colors_configuration.palette
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
 
             data = [0, 1]
 
             nested_test("()") do
                 configuration.palette = [0 => "red", 1 => "green"]
-                return validate_colors(data_context, data, configuration_context, configuration)
+                return validate_colors(data_context, data, configuration_context, some_graphs_value(configuration))
             end
 
             nested_test("palette") do
@@ -1102,7 +1190,12 @@ nested_test("utilities") do
                 @test_throws chomp("""
                                    ArgumentError: numeric colors_data
                                    specified for categorical colors_configuration.palette
-                                   """) validate_colors(data_context, data, configuration_context, configuration)
+                                   """) validate_colors(
+                    data_context,
+                    data,
+                    configuration_context,
+                    some_graphs_value(configuration),
+                )
             end
 
             nested_test("log") do
@@ -1113,10 +1206,10 @@ nested_test("utilities") do
                     ArgumentError: too low colors_data[1].(value + colors_configuration.scale.log_regularization): 0.0
                     is not above: 0
                     """,
-                ) validate_colors(data_context, data, configuration_context, configuration)
+                ) validate_colors(data_context, data, configuration_context, some_graphs_value(configuration))
 
                 configuration.scale.log_regularization = 1
-                return validate_colors(data_context, data, configuration_context, configuration)
+                return validate_colors(data_context, data, configuration_context, some_graphs_value(configuration))
             end
         end
     end

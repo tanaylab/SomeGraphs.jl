@@ -37,6 +37,7 @@ import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
 import ..Common.visit_graph_fields
+import ..SomeGraphsSchema as Schema
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
@@ -59,25 +60,7 @@ import ..Utilities.trace_uid
 import ..Utilities.vector_length
 import ..Validations.Maybe
 
-"""
-Possible styles for visualizing a distribution:
-
-`CurveDistribution` - a density curve (the default).
-
-`ViolinDistribution` - same as a density curve but mirrored below the values axis.
-
-`BoxDistribution` - a box with whiskers to show important distribution values.
-
-`BoxOutliersDistribution` - a box with outlier points and whiskers to show important distribution values.
-
-`CurveBoxDistribution` - combine a curve and a box.
-
-`ViolinBoxDistribution` - combine a violin and a box.
-
-`HistogramDistribution` - a histogram of the distribution.
-
-`CumulativeDistribution` - a cumulative distribution (aka "CDF"). This one allows for additional configuration options.
-"""
+# The hand-written `DistributionStyle`, which the layout reads. See the generated one.
 @enum DistributionStyle begin
     CurveDistribution
     ViolinDistribution
@@ -89,32 +72,7 @@ Possible styles for visualizing a distribution:
     CumulativeDistribution
 end
 
-"""
-    @kwdef mutable struct DistributionConfiguration <: Validated
-        values_orientation::ValuesOrientation = HorizontalValues
-        style::DistributionStyle = CurveDistribution
-        line::LineConfiguration = LineConfiguration(; is_filled = true)
-        normalize::Bool = false
-        cumulative_descending::Bool = false
-        points_title::Maybe{String} = nothing
-    end
-
-Configure the style of the distribution(s) in a graph.
-
-The `values_orientation` will determine the overall orientation of the graph.
-
-The `line.color` is chosen automatically by default. You can override it by the `color` of the
-[`DistributionData`](@ref) (per distribution, when showing multiple ones). By default, the distribution is filled.
-Plotly only allows for solid lines
-for distributions, and always fills histogram plots without any line.
-
-If `normalize` is set, the density axis shows the fraction of the entries instead of their count; this is only allowed
-for `HistogramDistribution` and `CumulativeDistribution`. For a `CumulativeDistribution`, if `cumulative_descending` is
-set, we count the entries down to some value (so the graph is descending) instead of up to some value (so the graph is
-ascending).
-
-The `points_title` (if any) titles the names of the values drawn as points in their hovers, as `title: name`.
-"""
+# The hand-written `DistributionConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionConfiguration <: Validated
     values_orientation::ValuesOrientation = HorizontalValues
     style::DistributionStyle = CurveDistribution
@@ -181,27 +139,7 @@ function Validations.validate(
     return nothing
 end
 
-"""
-    @kwdef mutable struct DistributionGraphConfiguration <: AbstractGraphConfiguration
-        figure::FigureConfiguration = FigureConfiguration()
-        distribution::DistributionConfiguration = DistributionConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration()
-        value_bands::BandsConfiguration = BandsConfiguration()
-        density_axis::AxisConfiguration = AxisConfiguration()
-        cumulative_bands::BandsConfiguration = BandsConfiguration()
-    end
-
-Configure a graph for showing a single distribution. The `density_axis` configures the inner density axis (the bin
-counts for a `HistogramDistribution`, the cumulative scale for a `CumulativeDistribution`). The other styles have no
-meaningful density scale, so their density axis has no ticks and isn't numeric. Then only its `title` and `title_font`
-have an effect, and specifying any other field is an error (see [`is_relevant_field`](@ref)). The density axis is titled
-by the distribution's `name`, or else by the `density_axis.title`. It can't have a `log_base`, and its `percent`
-requires the `distribution.normalize`. The `cumulative_bands` are only used if the `distribution.style` is
-`CumulativeDistribution`; their offsets are always in fractions (between 0 and 1) regardless of the
-`distribution.normalize` and `density_axis.scale.percent` settings.
-
-Neither axis is positioned (see [`AxisConfiguration`](@ref)), so their `position` and `position_value` have no effect.
-"""
+# The hand-written `DistributionGraphConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     distribution::DistributionConfiguration = DistributionConfiguration()
@@ -309,37 +247,7 @@ function Validations.validate(
     return nothing
 end
 
-"""
-    @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
-        figure::FigureConfiguration = FigureConfiguration()
-        distribution::DistributionConfiguration = DistributionConfiguration()
-        value_axis::AxisConfiguration = AxisConfiguration()
-        value_bands::BandsConfiguration = BandsConfiguration()
-        density_axis::AxisConfiguration = AxisConfiguration()
-        series_axis::AxisConfiguration = AxisConfiguration()
-        sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration(; separate = true)
-    end
-
-Configure a graph for showing multiple distributions.
-
-This is similar to [`DistributionGraphConfiguration`](@ref), with additions to deal with having multiple distributions.
-The `density_axis` configures the inner density axis as in the single-distribution graph, except for its title. If the
-distributions are overlaid, the inner density axis is titled by the `density_axis_title` of the data, or else by the
-`density_axis.title`. With separate sub-graphs, the inner density axes have no title, so the `density_axis.title` and
-`title_font` have no effect.
-
-By default, the distributions are plotted next to each other, each in its own sub-graph (see
-[`SubGraphsConfiguration`](@ref)). If `sub_graphs.separate` is false, overlay the distributions on top of each other;
-this can't be done for the box styles. Overlaid histograms are half-transparent, so the ones below show through.
-
-With separate sub-graphs, the `series_axis` configures the cross-series names axis (the per-series names shown next to
-the sub-graphs). It isn't numeric, so its `scale`, `show_grid` and `grid_color` have no effect. The `show_ticks` says
-whether to show the names. By default (no `ticks_angle`) the names are shown parallel to the axis, as if they were its
-title. With overlaid distributions, the `series_axis` isn't drawn, so none of its fields has an effect.
-
-No axis is positioned, as in the single-distribution graph (see [`AxisConfiguration`](@ref)), so their `position` and
-`position_value` have no effect. Specifying a field which has no effect is an error (see [`is_relevant_field`](@ref)).
-"""
+# The hand-written `DistributionsGraphConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionsGraphConfiguration <: AbstractGraphConfiguration
     figure::FigureConfiguration = FigureConfiguration()
     distribution::DistributionConfiguration = DistributionConfiguration()
@@ -414,25 +322,7 @@ function Common.axis_facts(configuration::DistributionsGraphConfiguration, axis_
     end
 end
 
-"""
-    @kwdef mutable struct DistributionData <: AbstractPartData
-        values::VectorValuesData = VectorValuesData()
-        points::VectorEntitiesData = VectorEntitiesData()
-        name::Maybe{String} = nothing
-        hover::Maybe{String} = nothing
-        is_shown::Bool = true
-        color::Maybe{String} = nothing
-    end
-
-One distribution of a [`DistributionGraphData`](@ref) or a [`DistributionsGraphData`](@ref). The `values` are required
-and numeric; their title is the value axis title (shared by all the distributions of a multiple distributions graph).
-The `points` hold the hovers and mask of these values; masked values are left out of the distribution. Hovers are shown
-for the values that are drawn as points (along the cumulative curve, or the outliers of a box). The `hover` (if any) is
-prefixed to the hover of each value. The `name` is used as the name of the density axis, or (in a multiple
-distributions graph) as the cross-series name or the legend entry. A distribution which is not `is_shown` is left out
-of a multiple distributions graph. The `color` overrides the configuration for this distribution; a `nothing` means the
-configuration default is used.
-"""
+# The hand-written `DistributionData`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionData <: AbstractPartData
     values::VectorValuesData = VectorValuesData()
     points::VectorEntitiesData = VectorEntitiesData()
@@ -470,21 +360,7 @@ function Validations.validate(context::ValidationContext, distribution::Distribu
     return nothing
 end
 
-"""
-    @kwdef mutable struct DistributionGraphData <: AbstractGraphData
-        figure_title::Maybe{String} = nothing
-        distribution::DistributionData = DistributionData()
-        value_bands::BandsData = BandsData()
-        cumulative_bands::BandsData = BandsData()
-    end
-
-The data for a single distribution graph: the `distribution` (see [`DistributionData`](@ref)), whose `is_shown` must
-be `true`. By default, all the titles are empty. You can specify the overall `figure_title`. You can also specify the
-`value_bands` offsets here, if they are more of a data than a configuration parameter in the specific graph. This will
-override whatever is specified in the configuration.
-
-The `cumulative_bands` should only be specified if the `distribution.style` is `CumulativeDistribution`.
-"""
+# The hand-written `DistributionGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     distribution::DistributionData = DistributionData()
@@ -508,27 +384,7 @@ function Validations.validate(context::ValidationContext, data::DistributionGrap
     return nothing
 end
 
-"""
-    @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
-        figure_title::Maybe{String} = nothing
-        distributions::Vector{DistributionData} = DistributionData[]
-        order::Maybe{Vector{Int32}} = nothing
-        density_axis_title::Maybe{String} = nothing
-        series_axis_title::Maybe{String} = nothing
-        value_bands::BandsData = BandsData()
-    end
-
-The data for a multiple distributions graph, a [`DistributionData`](@ref) per distribution. By default, all the titles
-are empty. You can specify the overall `figure_title`. The value axis title is the title of the `values` of the
-distributions: all the distributions that give one must give the same.
-
-If `order` is specified, we reorder the distributions accordingly. This allows controlling which distributions will
-appear on top of the others.
-
-The `density_axis_title` titles the inner density axis. The `series_axis_title` titles the cross-series names axis and
-may only be specified with separate sub-graphs (`sub_graphs.separate`). At most one of the two may be specified; with
-separate sub-graphs, whichever is given is used to title the series axis.
-"""
+# The hand-written `DistributionsGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
     distributions::Vector{DistributionData} = DistributionData[]
@@ -557,10 +413,7 @@ function Validations.validate(context::ValidationContext, data::DistributionsGra
     return nothing
 end
 
-"""
-A graph for visualizing a single distribution. See [`DistributionGraphData`](@ref) and
-[`DistributionGraphConfiguration`](@ref).
-"""
+# The hand-written `DistributionGraph`, which the layout reads. See the generated one.
 const DistributionGraph = Graph{DistributionGraphData, DistributionGraphConfiguration}
 
 """
@@ -572,26 +425,24 @@ const DistributionGraph = Graph{DistributionGraphData, DistributionGraphConfigur
         configuration::DistributionGraphConfiguration = DistributionGraphConfiguration()]
     )::DistributionGraph
 
-Create a [`DistributionGraph`](@ref) by initializing only the [`DistributionGraphData`](@ref) fields (with an optional
-[`DistributionGraphConfiguration`](@ref)).
+Create a [`DistributionGraph`](@ref SomeGraphs.SomeGraphsSchema.DistributionGraph) by initializing only the
+[`DistributionGraphData`](@ref SomeGraphs.SomeGraphsSchema.DistributionGraphData) fields (with an optional
+[`DistributionGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration)).
 """
 function distribution_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    distribution::DistributionData = DistributionData(),
-    value_bands::BandsData = BandsData(),
-    cumulative_bands::BandsData = BandsData(),
-    configuration::DistributionGraphConfiguration = DistributionGraphConfiguration(),
-)::DistributionGraph
-    return DistributionGraph(
-        DistributionGraphData(; figure_title, distribution, value_bands, cumulative_bands),
+    distribution::Schema.DistributionData = Schema.DistributionData(),
+    value_bands::Schema.BandsData = Schema.BandsData(),
+    cumulative_bands::Schema.BandsData = Schema.BandsData(),
+    configuration::Schema.DistributionGraphConfiguration = Schema.DistributionGraphConfiguration(),
+)::Schema.DistributionGraph
+    return Schema.DistributionGraph(
+        Schema.DistributionGraphData(; figure_title, distribution, value_bands, cumulative_bands),
         configuration,
     )
 end
 
-"""
-A graph for visualizing multiple distributions. See [`DistributionsGraphData`](@ref) and
-[`DistributionsGraphConfiguration`](@ref).
-"""
+# The hand-written `DistributionsGraph`, which the layout reads. See the generated one.
 const DistributionsGraph = Graph{DistributionsGraphData, DistributionsGraphConfiguration}
 
 """
@@ -605,20 +456,21 @@ const DistributionsGraph = Graph{DistributionsGraphData, DistributionsGraphConfi
         configuration::DistributionsGraphConfiguration = DistributionsGraphConfiguration()]
     )::DistributionsGraph
 
-Create a [`DistributionsGraph`](@ref) by initializing only the [`DistributionsGraphData`](@ref) fields (with an optional
-[`DistributionsGraphConfiguration`](@ref)).
+Create a [`DistributionsGraph`](@ref SomeGraphs.SomeGraphsSchema.DistributionsGraph) by initializing only the
+[`DistributionsGraphData`](@ref SomeGraphs.SomeGraphsSchema.DistributionsGraphData) fields (with an optional
+[`DistributionsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration)).
 """
 function distributions_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    distributions::AbstractVector{DistributionData} = DistributionData[],
+    distributions::AbstractVector{Schema.DistributionData} = Schema.DistributionData[],
     order::Maybe{AbstractVector{<:Integer}} = nothing,
     density_axis_title::Maybe{AbstractString} = nothing,
     series_axis_title::Maybe{AbstractString} = nothing,
-    value_bands::BandsData = BandsData(),
-    configuration::DistributionsGraphConfiguration = DistributionsGraphConfiguration(),
-)::DistributionsGraph
-    return DistributionsGraph(
-        DistributionsGraphData(;
+    value_bands::Schema.BandsData = Schema.BandsData(),
+    configuration::Schema.DistributionsGraphConfiguration = Schema.DistributionsGraphConfiguration(),
+)::Schema.DistributionsGraph
+    return Schema.DistributionsGraph(
+        Schema.DistributionsGraphData(;
             figure_title,
             distributions,
             order,

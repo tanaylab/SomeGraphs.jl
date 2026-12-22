@@ -107,6 +107,12 @@
 </a>
 <ul class="internal">
 <li>
+<a class="tocitem" href="#The-Schema">
+<span>The Schema
+</span>
+</a>
+</li>
+<li>
 <a class="tocitem" href="#Index">
 <span>Index
 </span>
@@ -260,6 +266,265 @@
 </section>
 </details>
 </article>
+<h2 id="The-Schema">
+<a class="docs-heading-anchor" href="#The-Schema">The Schema
+</a>
+<a id="The-Schema-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#The-Schema" title="Permalink">
+</a>
+</h2>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema">
+<code>SomeGraphs.SomeGraphsSchema
+</code>
+</a> — 
+<span class="docstring-category">Module
+</span>
+</summary>
+<section>
+<div>
+<p>The types of the graphs and of the results of drawing them, generated from the SomeGraphs schema.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION">
+<code>SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The version of the schema, which every message on the wire carries (see 
+<code>to_wire
+</code> and 
+<code>from_wire
+</code>).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.to_wire">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.to_wire">
+<code>SomeGraphs.SomeGraphsSchema.to_wire
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">to_wire(value; name::AbstractString = &quot;value&quot;)::Tuple{String, Vector{Vector{UInt8}}}
+</code>
+</pre>
+<p>Convert a value of a type of the schema to its wire form: JSON text, and the binary buffers it refers to. The text is the message 
+<code>{&quot;version&quot;: SCHEMA_VERSION, &quot;buffers&quot;: [...], &quot;value&quot;: ...}
+</code>, whose 
+<code>buffers
+</code> describe the binary buffers (the 
+<code>dtype
+</code> and the 
+<code>length
+</code> of a vector, or the 
+<code>dtype
+</code>, 
+<code>rows
+</code>, 
+<code>columns
+</code> and 
+<code>layout
+</code> of a matrix). A single index becomes 0-based, and trees become the SciPy linkage layout.
+</p>
+<p>Every vector of numbers, integers, indices, booleans or strings, and every matrix of them, is written as a buffer. A vector or a matrix whose element type is one of the buffer dtypes (
+<code>Float32
+</code>, 
+<code>Float64
+</code>, 
+<code>Int8
+</code> to 
+<code>Int32
+</code>, 
+<code>UInt8
+</code> to 
+<code>UInt32
+</code>, 
+<code>Bool
+</code>, or strings) keeps it. Any other one is converted to the default dtype of its field: 
+<code>Float32
+</code> for numbers, 
+<code>Int32
+</code> for integers and indices. There are no 64-bit integer dtypes, since JS holds every number as a double. A field converts a vector or a matrix of 
+<code>Int64
+</code> or 
+<code>UInt64
+</code> when it is set: to 
+<code>Float64
+</code> numbers, which hold them exactly up to 2^53, or to 
+<code>Int32
+</code> integers and indices. A vector or a matrix of numbers or strings is strings if its element type is a string type, and numbers otherwise. A vector of indices keeps its 1-based values, in a buffer whose reference has the base 1. A 
+<code>Matrix
+</code> is written in column-major order. A 
+<code>transpose
+</code> or an 
+<code>adjoint
+</code> of a real 
+<code>Matrix
+</code>, and a 
+<code>PermutedDimsArray(matrix, (2, 1))
+</code> of any 
+<code>Matrix
+</code>, are written in row-major order, from their parent. Any other matrix is copied to a 
+<code>Matrix
+</code> first. A vector or a matrix in several fields (the same object, with the same dtype) is written as one buffer, which all of them reference.
+</p>
+<p>Fails with an 
+<code>ArgumentError
+</code> naming the path (starting with the 
+<code>name
+</code>) of a value which can&#39;t be on the wire, such as an empty vector of scalars, a non-finite number, a value which doesn&#39;t fit in the dtype it is converted to, or 64-bit integers which got into a field around its conversion.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.from_wire">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>SomeGraphs.SomeGraphsSchema.from_wire
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">from_wire(
+    struct_type::Type,
+    json::AbstractString,
+    buffers::AbstractVector{&lt;:AbstractVector{UInt8}} = Vector{UInt8}[];
+    name::AbstractString = &quot;value&quot;,
+)
+</code>
+</pre>
+<p>Build a value of a 
+<code>struct_type
+</code> of the schema from its wire form: the 
+<code>json
+</code> text of the message 
+<code>{&quot;version&quot;: SCHEMA_VERSION, &quot;buffers&quot;: [...], &quot;value&quot;: ...}
+</code>, and the binary buffers it refers to, which its 
+<code>buffers
+</code> describe. Indices become 1-based, and trees become 
+<code>Hclust
+</code>.
+</p>
+<p>A vector or a matrix sent as a buffer keeps the buffer&#39;s dtype. A matrix in column-major order is a 
+<code>reshape
+</code> of the buffer&#39;s values, and one in row-major order is a 
+<code>PermutedDimsArray
+</code> of them. A vector or a matrix sent inline (as a JSON array, of rows for a matrix) gets the default dtype of its field: 
+<code>Float32
+</code> for numbers, 
+<code>Int32
+</code> for integers and indices. Numbers which are all integers that fit in an 
+<code>Int32
+</code> are 
+<code>Int32
+</code>, as TS and Python read them. An inline vector or matrix of numbers or strings is all numbers or all 
+<code>String
+</code>s, as its first element is. A number field is a 
+<code>Float32
+</code>. The references which read a buffer the same way get the same vector or matrix.
+</p>
+<p>Fails with an 
+<code>ArgumentError
+</code> naming the path (starting with the 
+<code>name
+</code>) of anything which doesn&#39;t fit the type, if the message is of another version of the schema, and if a buffer isn&#39;t described or isn&#39;t referenced.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.precompile_wire">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.precompile_wire">
+<code>SomeGraphs.SomeGraphsSchema.precompile_wire
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">precompile_wire(values...)::Nothing
+</code>
+</pre>
+<p>Convert each of the 
+<code>values
+</code> to the wire and back (by 
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.to_wire">
+<code>to_wire
+</code>
+</a> and 
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>from_wire
+</code>
+</a>), to compile the code of their types. A package which uses this module calls it in its precompile workload, with values holding the types it actually uses (e.g. a 
+<code>PyArray
+</code> in a vector field).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.set_driver">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.set_driver">
+<code>SomeGraphs.SomeGraphsSchema.set_driver
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">set_driver(driver)::Nothing
+</code>
+</pre>
+<p>Set the driver which makes the calls of the SomeGraphs page, or clear it with 
+<code>nothing
+</code>. SomeGraphs.jl sets its driver when it is loaded. A driver takes the name of a call and a vector of its arguments (JSON values, in which a 
+<code>JSON.JSONText
+</code> is JSON text as is), and returns the reply (a parsed JSON value). For an error of the page, it throws an 
+<code>ArgumentError
+</code> if the graph is invalid, an 
+<code>IOError
+</code> if a font failed to load, and another error otherwise.
+</p>
+</div>
+</section>
+</details>
+</article>
 <h2 id="Index">
 <a class="docs-heading-anchor" href="#Index">Index
 </a>
@@ -276,6 +541,18 @@
 </a>
 </li>
 <li>
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema">
+<code>SomeGraphs.SomeGraphsSchema
+</code>
+</a>
+</li>
+<li>
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION">
+<code>SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION
+</code>
+</a>
+</li>
+<li>
 <a href="schema_converter.html#SomeGraphs.SchemaConverter.schema_graph">
 <code>SomeGraphs.SchemaConverter.schema_graph
 </code>
@@ -284,6 +561,30 @@
 <li>
 <a href="schema_converter.html#SomeGraphs.SchemaConverter.some_graphs_graph">
 <code>SomeGraphs.SchemaConverter.some_graphs_graph
+</code>
+</a>
+</li>
+<li>
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>SomeGraphs.SomeGraphsSchema.from_wire
+</code>
+</a>
+</li>
+<li>
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.precompile_wire">
+<code>SomeGraphs.SomeGraphsSchema.precompile_wire
+</code>
+</a>
+</li>
+<li>
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.set_driver">
+<code>SomeGraphs.SomeGraphsSchema.set_driver
+</code>
+</a>
+</li>
+<li>
+<a href="schema_converter.html#SomeGraphs.SomeGraphsSchema.to_wire">
+<code>SomeGraphs.SomeGraphsSchema.to_wire
 </code>
 </a>
 </li>

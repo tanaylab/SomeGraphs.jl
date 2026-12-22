@@ -18,10 +18,22 @@ export some_graphs_graph
 import Distances
 import OrderedCollections.OrderedDict
 
+using ..Bars
 using ..Common
+using ..Distributions
+using ..Heatmaps
+using ..Scatters
+using ..Validations
 
+import ..Common.some_graphs_hover_format
 import ..SomeGraphsSchema
 import ..Validations.Maybe
+
+# The structs and enums of SomeGraphs.jl, by their names. The root module exports the schema's types of these names.
+const SOME_GRAPHS_BINDINGS = Dict{Symbol, Any}(
+    name => getfield(some_graphs_module, name) for
+    some_graphs_module in (Common, Distributions, Scatters, Bars, Heatmaps) for name in names(some_graphs_module)
+)
 
 # The fields of SomeGraphs.jl's structs which the schema doesn't have (the results of drawing), as the names of the
 # struct and the field.
@@ -244,12 +256,53 @@ Base.@nospecializeinfer function some_graphs_graph(@nospecialize(graph::SomeGrap
     return Core.invokelatest(some_graphs_struct, graph)::Graph  # NOFLOSS
 end
 
+# The placements of the heatmap graphs of the schema, by the configuration of the graph (see `graph_placement`).
+const PLACEMENT_PER_CONFIGURATION =
+    WeakKeyDict{SomeGraphsSchema.HeatmapGraphConfiguration, SomeGraphsSchema.HeatmapGraphPlacement}()
+
+# The graph of SomeGraphs.jl's structs which draws a `graph` of the schema. A heatmap gets the placement cached for the
+# `graph`, if any.
+Base.@nospecializeinfer function drawn_graph(@nospecialize(graph::SomeGraphsSchema.Graph))::Graph
+    converted_graph = some_graphs_graph(graph)
+    if graph isa SomeGraphsSchema.HeatmapGraph
+        # Reading a field specializes on the graph (see `getproperty`).
+        placement = get(PLACEMENT_PER_CONFIGURATION, graph.configuration, nothing)  # NOFLOSS
+        if placement !== nothing
+            converted_graph.configuration.final_placement = some_graphs_value(placement)
+        end
+    end
+    return converted_graph
+end
+
+# Cache the placement which the `converted_graph` computed for a heatmap `graph` of the schema, if the `graph` has none.
+Base.@nospecializeinfer function cache_drawn_placement!(
+    @nospecialize(graph::SomeGraphsSchema.Graph),
+    @nospecialize(converted_graph::Graph),
+)::Nothing
+    # Reading a field specializes on the graph (see `getproperty`).
+    if graph isa SomeGraphsSchema.HeatmapGraph && !haskey(PLACEMENT_PER_CONFIGURATION, graph.configuration)  # NOFLOSS
+        placement = converted_graph.configuration.final_placement  # NOFLOSS
+        if placement !== nothing
+            PLACEMENT_PER_CONFIGURATION[graph.configuration] = dynamic_schema_value(placement)  # NOFLOSS
+        end
+    end
+    return nothing
+end
+
+# The value of the schema for a value of SomeGraphs.jl, as a dynamic call, as in `schema_graph`.
+function dynamic_schema_value(value::Any)::Any
+    return Core.invokelatest(schema_value, value)
+end
+
 # A graph of the schema draws the figure of its graph of SomeGraphs.jl's structs.
 Base.@nospecializeinfer function Common.graph_to_figure(
     @nospecialize(graph::SomeGraphsSchema.Graph);
     kind::FigureKind = PlainFigure,
 )::PlotlyFigure
-    return graph_to_figure(some_graphs_graph(graph); kind)
+    converted_graph = drawn_graph(graph)
+    figure = graph_to_figure(converted_graph; kind)
+    cache_drawn_placement!(graph, converted_graph)
+    return figure
 end
 
 # The sizes of the figure of a graph of the schema are those of the figure of its graph of SomeGraphs.jl's structs.
@@ -257,9 +310,106 @@ Base.@nospecializeinfer function Common.graph_property(
     @nospecialize(graph::SomeGraphsSchema.Graph),
     ::Val{:sizes},
 )::SomeGraphsSchema.GraphSizes
-    sizes = some_graphs_graph(graph).sizes
-    # A dynamic call of `schema_struct`, as in `schema_graph`.
-    return Core.invokelatest(schema_struct, sizes)::SomeGraphsSchema.GraphSizes
+    converted_graph = drawn_graph(graph)
+    sizes = converted_graph.sizes
+    cache_drawn_placement!(graph, converted_graph)
+    return dynamic_schema_value(sizes)::SomeGraphsSchema.GraphSizes
+end
+
+Base.@nospecializeinfer function Validations.validate(
+    context::ValidationContext,
+    @nospecialize(graph::SomeGraphsSchema.Graph),
+)::Nothing
+    validate(context, some_graphs_graph(graph))
+    return nothing
+end
+
+# A part of a graph of the schema is valid if its struct of SomeGraphs.jl is.
+Base.@nospecializeinfer function Validations.validate(
+    context::ValidationContext,
+    @nospecialize(part::Union{Common.SchemaGraphLeaf, Common.SchemaGraphContainer}),
+)::Nothing
+    # `some_graphs_struct` specializes on the part, so the workload compiles the constructor of each struct.
+    validate(context, Core.invokelatest(some_graphs_struct, part))  # NOFLOSS
+    return nothing
+end
+
+Base.@nospecializeinfer function Common.is_relevant_field(
+    @nospecialize(configuration::SomeGraphsSchema.AbstractGraphConfiguration);
+    path::AbstractString,
+)::Bool
+    # `some_graphs_value` specializes on the configuration, so the workload compiles the conversion of each kind.
+    return is_relevant_field(Core.invokelatest(some_graphs_value, configuration); path)  # NOFLOSS
+end
+
+Base.@nospecializeinfer function Common.is_specified_field(
+    @nospecialize(configuration::SomeGraphsSchema.AbstractGraphConfiguration);
+    path::AbstractString,
+)::Bool
+    # `some_graphs_value` specializes on the configuration, so the workload compiles the conversion of each kind.
+    return is_specified_field(Core.invokelatest(some_graphs_value, configuration); path)  # NOFLOSS
+end
+
+# The placement of a heatmap graph of the schema is computed once, and cached by its configuration.
+function Heatmaps.graph_placement(graph::SomeGraphsSchema.HeatmapGraph)::SomeGraphsSchema.HeatmapGraphPlacement
+    return get!(PLACEMENT_PER_CONFIGURATION, graph.configuration) do
+        return dynamic_schema_value(graph_placement(some_graphs_graph(graph)))
+    end
+end
+
+function Heatmaps.reset_placement!(graph::SomeGraphsSchema.HeatmapGraph)::Nothing
+    delete!(PLACEMENT_PER_CONFIGURATION, graph.configuration)
+    return nothing
+end
+
+function Heatmaps.reuse_placement!(
+    graph::SomeGraphsSchema.HeatmapGraph,
+    previous_graph::SomeGraphsSchema.HeatmapGraph,
+)::Nothing
+    previous_schema_placement = get(PLACEMENT_PER_CONFIGURATION, previous_graph.configuration, nothing)
+    if haskey(PLACEMENT_PER_CONFIGURATION, graph.configuration) || previous_schema_placement === nothing
+        return nothing
+    end
+
+    converted_graph = some_graphs_graph(graph)
+    converted_previous_graph = drawn_graph(previous_graph)
+    previous_placement = converted_previous_graph.configuration.final_placement
+    reuse_placement!(converted_graph, converted_previous_graph)
+    placement = converted_graph.configuration.final_placement
+    if placement === previous_placement
+        PLACEMENT_PER_CONFIGURATION[graph.configuration] = previous_schema_placement
+    elseif placement !== nothing
+        # A reused side is the same side placement as the previous graph's.
+        schema_placement = dynamic_schema_value(placement)::SomeGraphsSchema.HeatmapGraphPlacement
+        if placement.rows === previous_placement.rows
+            schema_placement.rows = previous_schema_placement.rows
+        end
+        if placement.columns === previous_placement.columns
+            schema_placement.columns = previous_schema_placement.columns
+        end
+        PLACEMENT_PER_CONFIGURATION[graph.configuration] = schema_placement
+    end
+    return nothing
+end
+
+function Heatmaps.heatmap_data_size(
+    graph::SomeGraphsSchema.HeatmapGraph;
+    cell_size::GenericSize{<:Maybe{<:Real}},
+)::SomeGraphsSchema.MaybePixelSize
+    converted_graph = drawn_graph(graph)
+    data_size = heatmap_data_size(converted_graph; cell_size)
+    cache_drawn_placement!(graph, converted_graph)
+    return dynamic_schema_value(data_size)
+end
+
+function Heatmaps.heatmap_cell_size(
+    graph::SomeGraphsSchema.HeatmapGraph;
+    data_size::SomeGraphsSchema.PixelSize,
+)::GenericSize{Float32}
+    converted_graph = drawn_graph(graph)
+    cell_size = heatmap_cell_size(converted_graph; data_size = some_graphs_value(data_size))
+    cache_drawn_placement!(graph, converted_graph)
+    return cell_size
 end
 
 # The value of SomeGraphs.jl for a value of the schema: a struct or an enum of the same name, an array of converted
@@ -274,18 +424,21 @@ end
 
 function some_graphs_value(value::Enum)::Enum
     @assert is_schema_type(typeof(value))
-    some_graphs_enum = getfield(Base.moduleroot(@__MODULE__), Symbol(value))
+    some_graphs_enum = SOME_GRAPHS_BINDINGS[Symbol(value)]
     @assert nameof(typeof(some_graphs_enum)) == nameof(typeof(value))
     return some_graphs_enum
 end
 
-# An empty array gets SomeGraphs.jl's element type, which `map` can't tell.
+# An empty array, or one of an abstract type of the schema, gets SomeGraphs.jl's element type. `map` can't tell it
+# for an empty array, and gives `Any` for a mix of kinds (such as the lines of a hover).
 function some_graphs_value(values::AbstractArray)::AbstractArray
     element_type = eltype(values)
     if element_type <: PLAIN_ELEMENT
         return values
-    elseif isempty(values) && element_type isa DataType && is_schema_type(element_type)
-        return similar(values, some_graphs_type_of(element_type))
+    elseif element_type isa DataType &&
+           is_schema_type(element_type) &&
+           (isempty(values) || isabstracttype(element_type))
+        return map!(some_graphs_value, similar(values, some_graphs_type_of(element_type)), values)
     else
         return map(some_graphs_value, values)
     end
@@ -303,7 +456,16 @@ end
 
 # A categorical palette, in the palette's order.
 function some_graphs_value(palette::SomeGraphsSchema.CategoricalPalette)::OrderedDict{String, String}
-    return OrderedDict{String, String}(zip(palette.keys, palette.colors))
+    return categorical_palette(palette.keys, palette.colors)
+end
+
+# The color of each of the `keys`, in their order. This specializes on the types of the `keys` and the `colors`, which
+# the schema's fields don't give.
+function categorical_palette(
+    keys::AbstractVector{<:AbstractString},
+    colors::AbstractVector{<:AbstractString},
+)::OrderedDict{String, String}
+    return OrderedDict{String, String}(zip(keys, colors))
 end
 
 function some_graphs_value(metric::SomeGraphsSchema.HeatmapMetric)::Distances.PreMetric
@@ -367,31 +529,13 @@ function some_graphs_type_of(schema_type::Type)::Type
     elseif schema_type === SomeGraphsSchema.MaybePixelSize
         return MaybePixelSize
     else
-        return getfield(Base.moduleroot(@__MODULE__), nameof(schema_type))
+        return SOME_GRAPHS_BINDINGS[nameof(schema_type)]
     end
 end
 
 # Whether a type is defined by the schema.
 function is_schema_type(type::Type)::Bool
     return parentmodule(type) === SomeGraphsSchema
-end
-
-# The hover format of SomeGraphs.jl which a hover format of the schema stands for.
-function some_graphs_hover_format(format::SomeGraphsSchema.NumberFormat)::HoverFormat
-    return number_format(; digits = format.digits, sigdigits = format.sigdigits, separated = format.separated)
-end
-
-function some_graphs_hover_format(format::SomeGraphsSchema.PercentFormat)::HoverFormat
-    return percent_format(; digits = format.digits, sigdigits = format.sigdigits, separated = format.separated)
-end
-
-function some_graphs_hover_format(format::SomeGraphsSchema.ScientificFormat)::HoverFormat
-    return scientific_format(; digits = format.digits, separated = format.separated)
-end
-
-function some_graphs_hover_format(format::SomeGraphsSchema.LogFormat)::HoverFormat
-    log_base = format.log_base === SomeGraphsSchema.Log2Base ? Log2Base : Log10Base
-    return log_hover_format(some_graphs_hover_format(format.format); log_base, percent = format.percent)
 end
 
 end  # module

@@ -300,7 +300,10 @@ end
 
 # Same scale points with labels, categorical colors in a legend, and axis lines at zero.
 function interactions_points_graph()::PointsGraph
-    graph = points_graph(; x = VectorValuesData(collect(0:10) .* 10), y = VectorValuesData(collect(0:10) .^ 2))
+    graph = points_graph(;
+        x = VectorValuesData(; vector = collect(0:10) .* 10),
+        y = VectorValuesData(; vector = collect(0:10) .^ 2),
+    )
     graph.configuration.same_scale = true
     graph.configuration.x_axis.position = ZeroPosition
     graph.configuration.y_axis.position = ZeroPosition
@@ -329,11 +332,15 @@ function interactions_lines_graph()::LinesGraph
     graph = lines_graph(;
         lines = [
             LineData(;
-                x = VectorValuesData(collect(0:10) .* 10),
-                y = VectorValuesData(collect(0:10) .^ 2),
+                x = VectorValuesData(; vector = collect(0:10) .* 10),
+                y = VectorValuesData(; vector = collect(0:10) .^ 2),
                 name = "one",
             ),
-            LineData(; x = VectorValuesData([0, 90]), y = VectorValuesData([50, 0]), name = "two"),
+            LineData(;
+                x = VectorValuesData(; vector = [0, 90]),
+                y = VectorValuesData(; vector = [50, 0]),
+                name = "two",
+            ),
         ],
     )
     graph.configuration.legend.show = true
@@ -342,20 +349,21 @@ end
 
 # A heatmap with groups (gaps), annotations and dendograms on both sides.
 function interactions_heatmap_graph()::HeatmapGraph
-    graph = heatmap_graph(; entries = MatrixValuesData([
+    graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [
         0 1 2 3;
         7 6 5 4;
         8 9 10 11;
     ]))
     graph.data.rows.annotations = [
         AnnotationData(;
-            values = VectorValuesData(["yes", "maybe", "no"], "is"),
+            values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is"),
             colors = ColorsConfiguration(;
                 palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
             ),
         ),
     ]
-    graph.data.columns.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+    graph.data.columns.annotations =
+        [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))]
     graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
     graph.configuration.rows.dendogram_size = 80
     graph.configuration.columns.dendogram_size = 80
@@ -368,8 +376,8 @@ end
 
 # Bars with an annotation.
 function interactions_bars_graph()::BarsGraph
-    graph = bars_graph(; values = VectorValuesData(collect(0:3) .- 1))
-    graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+    graph = bars_graph(; values = VectorValuesData(; vector = collect(0:3) .- 1))
+    graph.data.annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))]
     return graph
 end
 
@@ -377,8 +385,11 @@ end
 function interactions_distributions_graph()::DistributionsGraph
     return distributions_graph(;
         distributions = [
-            DistributionData(; values = VectorValuesData([0.75, 5.25, 5.5, 6, 6.2, 6.6, 7.5, 10, 16]), name = "one"),
-            DistributionData(; values = VectorValuesData([4, 5, 5, 6, 7, 7, 7, 8, 12]), name = "two"),
+            DistributionData(;
+                values = VectorValuesData(; vector = [0.75, 5.25, 5.5, 6, 6.2, 6.6, 7.5, 10, 16]),
+                name = "one",
+            ),
+            DistributionData(; values = VectorValuesData(; vector = [4, 5, 5, 6, 7, 7, 7, 8, 12]), name = "two"),
         ],
     )
 end

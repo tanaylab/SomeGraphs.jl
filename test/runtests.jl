@@ -23,6 +23,7 @@ import SomeGraphs.ExportDriver.stop_export_driver
 import SomeGraphs.SchemaConverter
 import SomeGraphs.SchemaConverter.schema_graph
 import SomeGraphs.SchemaConverter.some_graphs_graph
+import SomeGraphs.SchemaConverter.some_graphs_value
 import SomeGraphs.SomeGraphsSchema
 import SomeGraphs.Utilities.SidesContent
 import SomeGraphs.Utilities.axis_screen_ticks_angle

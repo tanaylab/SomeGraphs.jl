@@ -1,5 +1,5 @@
 nested_test("bars") do
-    graph = bars_graph(; values = VectorValuesData(collect(0:3) .- 1))
+    graph = bars_graph(; values = VectorValuesData(; vector = collect(0:3) .- 1))
 
     nested_test("entities") do
         @test bars_entities(graph) === graph.data.bars
@@ -132,7 +132,7 @@ nested_test("bars") do
         @test fields.configuration.scale === graph.configuration.colors.scale
         @test fields.configuration.colors === graph.configuration.colors
 
-        annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))
+        annotation = AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))
         @test add_annotation!(graph, annotation) == 1
         @test graph.data.annotations[1] === annotation
         fields = annotations_colors_vector_fields(graph; index = 1)
@@ -149,7 +149,8 @@ nested_test("bars") do
 
     nested_test("mask") do
         graph.data.bars.names = ["Foo", "Bar", "Baz", "Vaz"]
-        graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+        graph.data.annotations =
+            [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))]
 
         nested_test("()") do
             graph.data.bars.mask = [true, false, true, true]
@@ -181,7 +182,8 @@ nested_test("bars") do
             graph.data.bars.names = ["Foo", "Bar", "Baz", "Vaz"]
             graph.data.bars.mask = [true, false, true, true]
             graph.data.colors.vector = [0, 1, 2, 3]
-            graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+            graph.data.annotations =
+                [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))]
             test_html(graph, "bars.order.mask.html")
             return nothing
         end
@@ -402,7 +404,8 @@ nested_test("bars") do
 
             nested_test("annotations") do
                 nested_test("continuous") do
-                    graph.data.annotations = [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score"))]
+                    graph.data.annotations =
+                        [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))]
 
                     nested_test("()") do
                         test_html(graph, "bars.$(orientation_name).continuous.html")
@@ -434,7 +437,9 @@ nested_test("bars") do
                     nested_test("range") do
                         push!(
                             graph.data.annotations,
-                            AnnotationData(; values = VectorValuesData([0.5, 0.6, 0.7, 0.5], "other score")),
+                            AnnotationData(;
+                                values = VectorValuesData(; vector = [0.5, 0.6, 0.7, 0.5], title = "other score"),
+                            ),
                         )
                         for annotation in graph.data.annotations
                             annotation.colors.scale.minimum = 0.25
@@ -451,7 +456,7 @@ nested_test("bars") do
                         annotation_pixels =
                             graph.configuration.annotations.size +
                             graph.configuration.annotations.gap +
-                            SomeGraphs.Bars.annotations_extra_gap(graph)
+                            SomeGraphs.Bars.annotations_extra_gap(some_graphs_graph(graph))
                         if graph.configuration.values_orientation == HorizontalValues
                             @test (sizes.data.left, sizes.data.width) ==
                                   (sizes.plot.left + annotation_pixels, sizes.plot.width - annotation_pixels)
@@ -527,7 +532,7 @@ nested_test("bars") do
                 nested_test("categorical") do
                     graph.data.annotations = [
                         AnnotationData(;
-                            values = VectorValuesData(["yes", "maybe", "no", "yes"], "is"),
+                            values = VectorValuesData(; vector = ["yes", "maybe", "no", "yes"], title = "is"),
                             colors = ColorsConfiguration(;
                                 palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                             ),
@@ -570,9 +575,9 @@ nested_test("bars") do
 
                 nested_test("both") do
                     graph.data.annotations = [
-                        AnnotationData(; values = VectorValuesData([1, 0.5, 0, 1], "score")),
+                        AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score")),
                         AnnotationData(;
-                            values = VectorValuesData(["yes", "maybe", "no", "yes"], "is"),
+                            values = VectorValuesData(; vector = ["yes", "maybe", "no", "yes"], title = "is"),
                             colors = ColorsConfiguration(;
                                 palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                             ),
@@ -616,7 +621,10 @@ nested_test("series_bars") do
     foos = collect(0:10) .* 5
     bars = collect(0:10) .^ 2
     graph = series_bars_graph(;
-        series = [SeriesData(; values = VectorValuesData(foos)), SeriesData(; values = VectorValuesData(bars))],
+        series = [
+            SeriesData(; values = VectorValuesData(; vector = foos)),
+            SeriesData(; values = VectorValuesData(; vector = bars)),
+        ],
     )
 
     nested_test("entities") do
@@ -637,7 +645,9 @@ nested_test("series_bars") do
         @test fields.data.entities === graph.data.series[2].bars
         @test fields.configuration.axis === graph.configuration.value_axis
 
-        annotation = AnnotationData(; values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"))
+        annotation = AnnotationData(;
+            values = VectorValuesData(; vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], title = "score"),
+        )
         @test add_annotation!(graph, annotation) == 1
         @test graph.data.annotations[1] === annotation
         fields = annotations_colors_vector_fields(graph; index = 1)
@@ -686,8 +696,11 @@ nested_test("series_bars") do
 
     nested_test("mask") do
         graph.data.bars.names = "Foo-" .* string.(collect(0:10))
-        graph.data.annotations =
-            [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"))]
+        graph.data.annotations = [
+            AnnotationData(;
+                values = VectorValuesData(; vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], title = "score"),
+            ),
+        ]
 
         nested_test("bars") do
             graph.data.bars.mask = [true, false, true, true, false, true, true, false, true, true, false]
@@ -724,8 +737,11 @@ nested_test("series_bars") do
             graph.data.bars.names = "Foo-" .* string.(collect(0:10))
             graph.data.bars.mask = [true, true, true, true, true, true, true, true, false, false, false]
             graph.data.series[2].bars.mask = [true, false, true, true, false, true, true, false, true, true, false]
-            graph.data.annotations =
-                [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"))]
+            graph.data.annotations = [
+                AnnotationData(;
+                    values = VectorValuesData(; vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], title = "score"),
+                ),
+            ]
             test_html(graph, "series_bars.order.bars.html")
             return nothing
         end
@@ -773,7 +789,7 @@ nested_test("series_bars") do
             # Plotly shows the legend of stacked bars in reverse order, so the first column holds the last series.
             nested_test("legend_columns") do
                 for index in 3:12
-                    push!(graph.data.series, SeriesData(; values = VectorValuesData(collect(0:10) .+ index)))
+                    push!(graph.data.series, SeriesData(; values = VectorValuesData(; vector = collect(0:10) .+ index)))
                 end
                 for (index, series) in enumerate(graph.data.series)
                     series.name = "Series $(index)"
@@ -944,8 +960,11 @@ nested_test("series_bars") do
         end
 
         nested_test("annotations") do
-            graph.data.annotations =
-                [AnnotationData(; values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"))]
+            graph.data.annotations = [
+                AnnotationData(;
+                    values = VectorValuesData(; vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], title = "score"),
+                ),
+            ]
 
             nested_test("fixed") do
                 graph.data.annotations[1].colors.fixed = "black"
@@ -980,7 +999,7 @@ nested_test("series_bars") do
 
         nested_test("values") do
             graph.configuration.stacking = StackFractions
-            foos[1] = -1
+            graph.data.series[1].values.vector[1] = -1
             @test_throws chomp("""
                                ArgumentError: too low scaled graph.data.series[1].values.vector[1]: -1.0
                                is not at least: 0
@@ -989,7 +1008,7 @@ nested_test("series_bars") do
         end
 
         nested_test("mirrored") do
-            push!(graph.data.series, SeriesData(; values = VectorValuesData(reverse(foos))))
+            push!(graph.data.series, SeriesData(; values = VectorValuesData(; vector = reverse(foos))))
             graph.configuration.mirrored = true
             @test_throws chomp("""
                                ArgumentError: odd number of graph.data.series: 3
@@ -1034,7 +1053,10 @@ nested_test("series_bars") do
                 nested_test("annotations") do
                     graph.data.annotations = [
                         AnnotationData(;
-                            values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                            values = VectorValuesData(;
+                                vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                title = "score",
+                            ),
                         ),
                     ]
                     test_html(graph, "series_bars.$(orientation_name).mirrored.annotations.html")
@@ -1045,12 +1067,15 @@ nested_test("series_bars") do
                 nested_test("sizes") do
                     graph.data.annotations = [
                         AnnotationData(;
-                            values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                            values = VectorValuesData(;
+                                vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                title = "score",
+                            ),
                         ),
                     ]
                     sizes = graph.sizes
                     annotation_pixels = graph.configuration.annotations.size + graph.configuration.annotations.gap
-                    @test sizes.data == sizes.plot
+                    @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
                     if graph.configuration.values_orientation == HorizontalValues
                         @test sizes.net_data.width == sizes.data.width - annotation_pixels
                     else
@@ -1061,10 +1086,10 @@ nested_test("series_bars") do
 
                 nested_test("pairs") do
                     graph.data.series = [
-                        SeriesData(; values = VectorValuesData(foos)),
-                        SeriesData(; values = VectorValuesData(bars)),
-                        SeriesData(; values = VectorValuesData(reverse(foos))),
-                        SeriesData(; values = VectorValuesData(reverse(bars))),
+                        SeriesData(; values = VectorValuesData(; vector = foos)),
+                        SeriesData(; values = VectorValuesData(; vector = bars)),
+                        SeriesData(; values = VectorValuesData(; vector = reverse(foos))),
+                        SeriesData(; values = VectorValuesData(; vector = reverse(bars))),
                     ]
 
                     nested_test("()") do
@@ -1076,7 +1101,10 @@ nested_test("series_bars") do
                     nested_test("annotations") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                values = VectorValuesData(;
+                                    vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                    title = "score",
+                                ),
                             ),
                         ]
                         test_html(graph, "series_bars.$(orientation_name).mirrored.pairs.annotations.html")
@@ -1096,7 +1124,10 @@ nested_test("series_bars") do
                         nested_test("annotations") do
                             graph.data.annotations = [
                                 AnnotationData(;
-                                    values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                    values = VectorValuesData(;
+                                        vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                        title = "score",
+                                    ),
                                 ),
                             ]
                             test_html(graph, "series_bars.$(orientation_name).mirrored.pairs.gap.annotations.html")
@@ -1108,7 +1139,10 @@ nested_test("series_bars") do
                         nested_test("pixels") do
                             graph.data.annotations = [
                                 AnnotationData(;
-                                    values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                    values = VectorValuesData(;
+                                        vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                        title = "score",
+                                    ),
                                 ),
                             ]
                             mismatches, n_patches = pixels_mismatches(
@@ -1200,7 +1234,10 @@ nested_test("series_bars") do
                     nested_test("continuous") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                values = VectorValuesData(;
+                                    vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                    title = "score",
+                                ),
                             ),
                         ]
 
@@ -1219,8 +1256,8 @@ nested_test("series_bars") do
                     nested_test("categorical") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData(
-                                    [
+                                values = VectorValuesData(;
+                                    vector = [
                                         "yes",
                                         "maybe",
                                         "no",
@@ -1233,7 +1270,7 @@ nested_test("series_bars") do
                                         "maybe",
                                         "no",
                                     ],
-                                    "is",
+                                    title = "is",
                                 ),
                                 colors = ColorsConfiguration(;
                                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
@@ -1256,11 +1293,14 @@ nested_test("series_bars") do
                     nested_test("both") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                values = VectorValuesData(;
+                                    vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                    title = "score",
+                                ),
                             ),
                             AnnotationData(;
-                                values = VectorValuesData(
-                                    [
+                                values = VectorValuesData(;
+                                    vector = [
                                         "yes",
                                         "maybe",
                                         "no",
@@ -1273,7 +1313,7 @@ nested_test("series_bars") do
                                         "maybe",
                                         "no",
                                     ],
-                                    "is",
+                                    title = "is",
                                 ),
                                 colors = ColorsConfiguration(;
                                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
@@ -1337,7 +1377,10 @@ nested_test("series_bars") do
                 nested_test("continuous") do
                     graph.data.annotations = [
                         AnnotationData(;
-                            values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                            values = VectorValuesData(;
+                                vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                title = "score",
+                            ),
                         ),
                     ]
 
@@ -1356,9 +1399,21 @@ nested_test("series_bars") do
                 nested_test("categorical") do
                     graph.data.annotations = [
                         AnnotationData(;
-                            values = VectorValuesData(
-                                ["yes", "maybe", "no", "maybe", "yes", "maybe", "no", "maybe", "yes", "maybe", "no"],
-                                "is",
+                            values = VectorValuesData(;
+                                vector = [
+                                    "yes",
+                                    "maybe",
+                                    "no",
+                                    "maybe",
+                                    "yes",
+                                    "maybe",
+                                    "no",
+                                    "maybe",
+                                    "yes",
+                                    "maybe",
+                                    "no",
+                                ],
+                                title = "is",
                             ),
                             colors = ColorsConfiguration(;
                                 palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
@@ -1381,12 +1436,27 @@ nested_test("series_bars") do
                 nested_test("both") do
                     graph.data.annotations = [
                         AnnotationData(;
-                            values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                            values = VectorValuesData(;
+                                vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                title = "score",
+                            ),
                         ),
                         AnnotationData(;
-                            values = VectorValuesData(
-                                ["yes", "maybe", "no", "maybe", "yes", "maybe", "no", "maybe", "yes", "maybe", "no"],
-                                "is",
+                            values = VectorValuesData(;
+                                vector = [
+                                    "yes",
+                                    "maybe",
+                                    "no",
+                                    "maybe",
+                                    "yes",
+                                    "maybe",
+                                    "no",
+                                    "maybe",
+                                    "yes",
+                                    "maybe",
+                                    "no",
+                                ],
+                                title = "is",
                             ),
                             colors = ColorsConfiguration(;
                                 palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
@@ -1442,7 +1512,10 @@ nested_test("series_bars") do
                     nested_test("continuous") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                values = VectorValuesData(;
+                                    vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                    title = "score",
+                                ),
                             ),
                         ]
 
@@ -1461,8 +1534,8 @@ nested_test("series_bars") do
                     nested_test("categorical") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData(
-                                    [
+                                values = VectorValuesData(;
+                                    vector = [
                                         "yes",
                                         "maybe",
                                         "no",
@@ -1475,7 +1548,7 @@ nested_test("series_bars") do
                                         "maybe",
                                         "no",
                                     ],
-                                    "is",
+                                    title = "is",
                                 ),
                                 colors = ColorsConfiguration(;
                                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
@@ -1498,11 +1571,14 @@ nested_test("series_bars") do
                     nested_test("both") do
                         graph.data.annotations = [
                             AnnotationData(;
-                                values = VectorValuesData([1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], "score"),
+                                values = VectorValuesData(;
+                                    vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
+                                    title = "score",
+                                ),
                             ),
                             AnnotationData(;
-                                values = VectorValuesData(
-                                    [
+                                values = VectorValuesData(;
+                                    vector = [
                                         "yes",
                                         "maybe",
                                         "no",
@@ -1515,7 +1591,7 @@ nested_test("series_bars") do
                                         "maybe",
                                         "no",
                                     ],
-                                    "is",
+                                    title = "is",
                                 ),
                                 colors = ColorsConfiguration(;
                                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),

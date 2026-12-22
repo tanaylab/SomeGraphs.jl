@@ -116,54 +116,24 @@ the interactive graph in a Python Jupyter notebook, given an appropriate wrapper
 """
 const PlotlyFigure = Plot
 
-"""
-A configuration of a [`Graph`](@ref) specifies how to display the data while being (as much as possible) independent of
-the data itself. That is, it should be possible to apply the same configuration to multiple sets of data to generate
-multiple similar graphs. In some cases (e.g., colors) you can specify a default in the configuration and override it for
-specific entities in the data.
-"""
+# The hand-written `AbstractGraphConfiguration`, which the layout reads. See the generated one.
 abstract type AbstractGraphConfiguration <: Validated end
 
 # A function is compiled once for all the kinds of configurations. It reads their fields by name, or reaches the work of
 # each kind by a dynamic dispatch.
-function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AbstractGraphConfiguration})::Bool
+function TanayLabUtilities.Types.is_unspecialized_type(
+    ::Type{<:Union{AbstractGraphConfiguration, SomeGraphsSchema.AbstractGraphConfiguration}},
+)::Bool
     return true
 end
 
-"""
-Some data of a [`Graph`](@ref) specifies what to display the data while being (as much as possible) independent of how
-to display it. That is, it should be possible to apply multiple sets of data to the same configuration to to generate
-multiple similar graphs. In some cases (e.g., colors) you can specify a default in the configuration and override it for
-specific entities in the data.
-"""
+# The hand-written `AbstractGraphData`, which the layout reads. See the generated one.
 abstract type AbstractGraphData <: Validated end
 
-"""
-One of the several parts a graph can be built from: a series of bars, a line, a distribution. Every part has its own
-`name` (shown in the legend), a `hover` prefixed to the hover of each of its entries, an `is_shown` which leaves it out
-of the graph, and a `color`. It also holds the `entities` of its entries (the `bars` of a series of bars, the `points`
-of a line). In addition it holds whatever other data is needed forthe part - `values` or `x` and `y` coordinates,
-`width`, etc.
-"""
+# The hand-written `AbstractPartData`, which the layout reads. See the generated one.
 abstract type AbstractPartData end
 
-"""
-The type of a figure we can display. This is a combination of some [`AbstractGraphData`](@ref) and
-[`AbstractGraphConfiguration`](@ref). Accessing the `.fig` property of the graph will return it as a `PlotlyFigure`,
-which can be displayed in interactive environments (such as Jupyter notebooks or a Plotly-aware IDE). Accessing the
-`.json` property will return the same figure as a JSON string, for handing the graph over to another programming
-language (e.g., to display it in a Python or R Jupyter notebook), and the `.scripted_json` property a `ScriptedFigure`
-(see [`FigureKind`](@ref)), for a front end which runs [`SOME_GRAPHS_SCRIPT`](@ref). Accessing the `.html` property will
-return it as an HTML page, which loads plotly.js and SomeGraphs.js from the internet, and the `.standalone_html`
-property as a page which includes them, so it works offline (see [`graph_to_html`](@ref)). Accessing the `.svg` or
-`.png` property will return the graph as a static image (see [`graph_to_image`](@ref)). Accessing the `.sizes` property
-will return the sizes of its figure in pixels, including the smallest figure it fits in (see [`GraphSizes`](@ref)).
-
-!!! note
-
-    You should call [`save_graph`](@ref) to save the graph to a file, instead of calling `savefig` on the `.fig`,
-    because the latter does't obey the graph size, because Plotly.
-"""
+# The hand-written `Graph`, which the layout reads. See the generated one.
 @kwdef mutable struct Graph{D <: AbstractGraphData, C <: AbstractGraphConfiguration} <: Validated  # NOJET
     data::D = D()
     configuration::C = C()
@@ -292,15 +262,6 @@ function visit_graph_leaf(visitor::Function, leaf::Any, visited::Base.IdSet)::No
     return nothing
 end
 
-Base.@nospecializeinfer function visit_graph_parts(
-    visitor::Function,
-    @nospecialize(part::Graph),
-    visited::Base.IdSet,
-)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
 # Whether the `part` was already visited, adding it to the set if it wasn't. Identity is what matters here, since two
 # distinct empty parts compare equal.
 function is_graph_part_visited(part::Any, visited::Base.IdSet)::Bool
@@ -318,6 +279,74 @@ end
 
 function is_graph_part_type(type::Type)::Bool
     return isstructtype(type) && !(type <: Enum) && Base.moduleroot(parentmodule(type)) === Base.moduleroot(@__MODULE__)
+end
+
+# The structs of the schema which a visitor handles whole, as the leaves of this package of the same names.
+const SchemaGraphLeaf = Union{
+    SomeGraphsSchema.ScaleConfiguration,
+    SomeGraphsSchema.AxisConfiguration,
+    SomeGraphsSchema.LegendConfiguration,
+    SomeGraphsSchema.SizesConfiguration,
+    SomeGraphsSchema.ColorsConfiguration,
+    SomeGraphsSchema.VectorValuesData,
+    SomeGraphsSchema.VectorEntitiesData,
+    SomeGraphsSchema.ArrangementData,
+    SomeGraphsSchema.MatrixValuesData,
+    SomeGraphsSchema.MatrixEntitiesData,
+}
+
+# The other structs of the schema which a graph holds.
+const SchemaGraphContainer = Union{
+    SomeGraphsSchema.Graph,
+    SomeGraphsSchema.AbstractGraphData,
+    SomeGraphsSchema.AbstractGraphConfiguration,
+    SomeGraphsSchema.AbstractPartData,
+    SomeGraphsSchema.PixelSize,
+    SomeGraphsSchema.MaybePixelSize,
+    SomeGraphsSchema.MarginsConfiguration,
+    SomeGraphsSchema.FontConfiguration,
+    SomeGraphsSchema.BundledFont,
+    SomeGraphsSchema.FigureConfiguration,
+    SomeGraphsSchema.LineConfiguration,
+    SomeGraphsSchema.BandConfiguration,
+    SomeGraphsSchema.BandsConfiguration,
+    SomeGraphsSchema.BandsData,
+    SomeGraphsSchema.AnnotationData,
+    SomeGraphsSchema.AnnotationSize,
+    SomeGraphsSchema.SubGraphsConfiguration,
+    SomeGraphsSchema.ScattersConfiguration,
+    SomeGraphsSchema.LabelsConfiguration,
+    SomeGraphsSchema.PointsData,
+    SomeGraphsSchema.BordersData,
+    SomeGraphsSchema.Edge,
+    SomeGraphsSchema.EdgesData,
+    SomeGraphsSchema.Box,
+    SomeGraphsSchema.Point,
+    SomeGraphsSchema.SelectionData,
+    SomeGraphsSchema.BarsConfiguration,
+    SomeGraphsSchema.DistributionConfiguration,
+    SomeGraphsSchema.HeatmapSideConfiguration,
+    SomeGraphsSchema.EntriesConfiguration,
+    SomeGraphsSchema.HeatmapSideData,
+}
+
+Base.@nospecializeinfer function visit_graph_parts(
+    visitor::Function,
+    @nospecialize(part::SchemaGraphLeaf),
+    visited::Base.IdSet,
+)::Nothing
+    # `visit_graph_leaf` specializes on the part, so the workload compiles its check for each kind of leaf.
+    Core.invokelatest(visit_graph_leaf, visitor, part, visited)  # NOFLOSS
+    return nothing
+end
+
+Base.@nospecializeinfer function visit_graph_parts(
+    visitor::Function,
+    @nospecialize(part::SchemaGraphContainer),
+    visited::Base.IdSet,
+)::Nothing
+    visit_graph_fields(visitor, part, visited)
+    return nothing
 end
 
 """
@@ -353,14 +382,15 @@ const PLOTLY_DEFAULT_HEIGHT = 450
 Render a graph as a static image in the `format`, which is `"svg"`, `"png"` or `"pdf"`, in memory. Any other format is
 an `ArgumentError`. Unlike the Plotly `savefig` function, this obeys the `size` of the graph's figure configuration: the
 image is exactly that size. A graph which doesn't set them gets Plotly's default size (700 by 450 pixels), as an
-interactive graph does, unless its content needs a larger figure (see [`GraphSizes`](@ref)). Rendering an image starts
-a headless Chrome, which is slow the first time (see [`SomeGraphs.ExportDriver`](@ref)).
+interactive graph does, unless its content needs a larger figure (see
+[`GraphSizes`](@ref SomeGraphs.SomeGraphsSchema.GraphSizes)). Rendering an image starts a headless Chrome, which is slow
+the first time (see [`SomeGraphs.ExportDriver`](@ref)).
 
 An SVG or a PNG image also holds where the graph's data is drawn in it (the `used_data` of its
-[`GraphSizes`](@ref)), so tools can align the data areas of several graphs. An SVG holds it as the attributes
-`sg:data-left`, `sg:data-top`, `sg:data-width` and `sg:data-height` of its root, in the namespace
-`xmlns:sg="https://github.com/tanaylab/SomeGraphs.jl"`. A PNG holds it as text (`tEXt`) chunks with the same keywords.
-The values are whole pixels, from the image's top-left corner.
+[`GraphSizes`](@ref SomeGraphs.SomeGraphsSchema.GraphSizes)), so tools can align the data areas of several graphs. An
+SVG holds it as the attributes `sg:data-left`, `sg:data-top`, `sg:data-width` and `sg:data-height` of its root, in the
+namespace `xmlns:sg="https://github.com/tanaylab/SomeGraphs.jl"`. A PNG holds it as text (`tEXt`) chunks with the same
+keywords. The values are whole pixels, from the image's top-left corner.
 
 You can just write `graph.svg` (as a string) or `graph.png` instead.
 """
@@ -680,7 +710,7 @@ place changes both graphs. Since the copy has the same data values,
 [`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) can reuse the placement of a heatmap for it after
 changing only how it looks.
 """
-Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::Graph))::Graph
+Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::AnyGraph))::AnyGraph
     shared_values = IdDict{Any, Any}()
     # Reading a field specializes on the graph (see `getproperty`).
     share_data_values!(shared_values, graph.data)  # NOFLOSS
@@ -722,19 +752,7 @@ function share_value!(shared_values::IdDict{Any, Any}, value::Any)::Nothing
     return nothing
 end
 
-"""
-    @kwdef mutable struct MarginsConfiguration <: Validated
-        left::Int = 10
-        bottom::Int = 10
-        right::Int = 10
-        top::Int = 10
-    end
-
-Configure the margins of the graph. Sizes are in pixels (1/96th of an inch). Each margin is the space beyond what lies
-on its side of the plot's area: the tick labels and titles of the axes, the titles of the annotations, the figure's
-title (above) and the side panel (to the right). The space these take is estimated from their texts, for the widest
-labels Plotly may draw. If an estimate falls short and something is clipped, increase that side's margin.
-"""
+# The hand-written `MarginsConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct MarginsConfiguration <: Validated
     left::Int = 10
     bottom::Int = 10
@@ -762,19 +780,7 @@ function Validations.validate(context::ValidationContext, margins_configuration:
     return nothing
 end
 
-"""
-    @kwdef mutable struct FontConfiguration <: Validated
-        size::Int = 12
-        is_bold::Bool = false
-        is_italic::Bool = false
-    end
-
-Configure the font of some text of the graph: its `size` in pixels (1/96th of an inch), and whether it `is_bold` and
-whether it `is_italic`. Every text is written in Lato. Its width is estimated from the Lato face it is drawn in. Each
-field holding a font has its own default `size`. By default the titles (of the figure, the axes, the legends and the
-annotations) and the labels of points are bold, and the tick labels, the names of entries and the entries of legends
-are not.
-"""
+# The hand-written `FontConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct FontConfiguration <: Validated
     size::Int = 12
     is_bold::Bool = false
@@ -807,22 +813,17 @@ end
         height::T
     end
 
-A `width` and a `height`, of any type `T`. Use the aliases [`PixelSize`](@ref) and [`MaybePixelSize`](@ref).
+A `width` and a `height`, of any type `T`.
 """
 @kwdef mutable struct GenericSize{T}
     width::T
     height::T
 end
 
-"""
-A [`GenericSize`](@ref) in whole pixels, which are 1/96 of an inch.
-"""
+# The hand-written `PixelSize`, which the layout reads. See the generated one.
 const PixelSize = GenericSize{Int}
 
-"""
-A [`GenericSize`](@ref) in whole pixels, which may give either or both of the `width` and `height`. A dimension which
-is `nothing` isn't given. By default, neither is given.
-"""
+# The hand-written `MaybePixelSize`, which the layout reads. See the generated one.
 const MaybePixelSize = GenericSize{Maybe{Int}}
 
 function GenericSize{Maybe{Int}}(; width::Maybe{Integer} = nothing, height::Maybe{Integer} = nothing)::MaybePixelSize
@@ -868,16 +869,7 @@ function GenericRange{Float32}(; minimum::Real, maximum::Real)::Range
     return GenericRange{Float32}(Float32(minimum, RoundDown), Float32(maximum, RoundUp))
 end
 
-"""
-    @kwdef struct PixelRectangle
-        left::Int
-        top::Int
-        width::Int
-        height::Int
-    end
-
-A rectangle in a figure, in whole pixels. Its `left` and `top` are measured from the figure's top-left corner.
-"""
+# The hand-written `PixelRectangle`, which the layout reads. See the generated one.
 @kwdef struct PixelRectangle
     left::Int
     top::Int
@@ -890,39 +882,7 @@ function visit_graph_parts(visitor::Function, part::PixelRectangle, visited::Bas
     return nothing
 end
 
-"""
-    @kwdef struct GraphSizes
-        figure::PixelSize
-        plot::PixelRectangle
-        data::PixelRectangle
-        used_data::PixelRectangle
-        net_data::PixelSize
-        minimal::PixelSize
-    end
-
-The sizes of the figure of a graph, in pixels, as its last figure was laid out. Along each axis the figure holds the
-margins, the plot's area they leave, and within it the data area, beside the annotations and the dendogram (if any).
-
-  - `figure` is the size of the whole figure.
-  - `plot` is the plot's area, which the margins leave in the figure. Its `left` and `top` are the left and top
-    margins. The right margin (which includes the side panel of the legends and color scales) is the rest of the
-    figure's width, and the bottom margin the rest of its height.
-  - `data` is the data area, which is the plot's area less what the graph spends beside it on annotations and
-    dendograms. It includes the gaps between groups of entries or between sub-graphs. The annotations between the two
-    sides of a mirrored series bars graph are such a gap. A configured `data_size` (see
-    [`FigureConfiguration`](@ref)) is the size of this area.
-  - `used_data` is the part of the data area which the data is drawn in. Usually this is all of it. A scatter graph
-    with the `same_scale` and explicit ranges on both axes is the exception, when its figure's size is known (an image's
-    always is). Its data is drawn in a part of the data area, so that a unit has the same length on both axes. This
-    part starts at the data area's left and top. SVG and PNG images and HTML pages hold the `used_data` (see
-    [`graph_to_image`](@ref) and [`graph_to_html`](@ref)).
-  - `net_data` is the size of the net data area, which is the data area less these gaps.
-  - `minimal` is the size of the smallest figure whose net data area is large enough (see the `minimal_net_data_size`
-    of [`FigureConfiguration`](@ref), the `max_entries_per_pixel` of the sides of a heatmap, and the `same_scale` of a
-    scatter graph).
-
-Access it through the graph's `sizes`. Every figure of the graph refreshes it, and asking for it first makes the figure.
-"""
+# The hand-written `GraphSizes`, which the layout reads. See the generated one.
 @kwdef struct GraphSizes
     figure::PixelSize
     plot::PixelRectangle
@@ -937,58 +897,7 @@ function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.Id
     return nothing
 end
 
-"""
-    @kwdef mutable struct FigureConfiguration <: Validated
-        margins::MarginsConfiguration = MarginsConfiguration()
-        size::MaybePixelSize = MaybePixelSize()
-        data_size::MaybePixelSize = MaybePixelSize()
-        minimal_net_data_size::PixelSize = PixelSize(100, 100)
-        background_color::String = "white"
-        paper_color::String = "white"
-        title_font::FontConfiguration = FontConfiguration(; size = 17, is_bold = true)
-        legends_gap::Int = 10
-        final_sizes::Maybe{GraphSizes} = nothing
-    end
-
-Generic configuration that applies to the whole figure. Each complete [`AbstractGraphConfiguration`](@ref) contains a
-`figure` field of this type.
-
-The optional `width` and `height` of the `size` are in pixels, that is, 1/96 of an inch. The `margins` are specified in
-the same units.
-
-Instead of the figure's size, you can specify the size of its data area, by the `width` and `height` of the
-`data_size` (see [`GraphSizes`](@ref)). The figure's size is then whatever holds this data area, beside the margins,
-annotations and dendograms. This gives graphs whose margins, legends or annotations differ data areas of the same size,
-so they can be compared on the same page. Specifying both the `size` and the `data_size` of the same dimension is an
-error.
-
-You can also manually change the `background_color` (inside the graph's area) and `paper_color` (outside the graph's
-area, that is, the margins).
-
-The `title_font` is the font of the figure's title (if the graph's data has one). The title may have several lines,
-joined by `<br>`, and the top margin grows to hold them.
-
-The legends and color scales of a graph (see [`LegendConfiguration`](@ref)) are in a side panel to the right of the
-plot. The panel is placed in columns, each as wide as its widest legend, and the right margin is the panel's width plus
-the `margins.right`. The `legends_gap` (in pixels) separates the plot from the panel, the columns from each other, and
-the legends of a column from each other. Widths are in pixels, but heights are fractions of the plot's height, so the
-legends follow the plot's height when an interactive graph is resized. When the height isn't specified, the fractions
-are computed for Plotly's default height (450 pixels).
-
-A legend taller than the plot is split into adjacent columns, from left to right. Each column but the last is as tall
-as the plot, and only the first column has the legend's title. Other legends and color scales may be placed below the
-last column. The split is computed for the graph's height, so an interactive graph shown shorter scrolls the entries
-of each column.
-
-A size too small for the graph's content is an error. The net data area (see [`GraphSizes`](@ref)) must be at least
-the `minimal_net_data_size`, and a side of a heatmap must not have more than its `max_entries_per_pixel`. A scatter
-graph with the `same_scale` and explicit ranges on both axes draws its data in a part of the net data area, whose
-sides have the ratio of the axes' spans. This part must also be at least the `minimal_net_data_size`. A size
-which isn't specified is Plotly's default size (700 by 450 pixels), grown if needed to fit.
-
-The `final_sizes` holds the sizes of the graph's last figure (see [`GraphSizes`](@ref)). Every figure refreshes it;
-access it through the graph's `sizes`.
-"""
+# The hand-written `FigureConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct FigureConfiguration <: Validated
     margins::MarginsConfiguration = MarginsConfiguration()
     size::MaybePixelSize = MaybePixelSize()
@@ -1070,62 +979,13 @@ function Validations.validate(context::ValidationContext, figure_configuration::
     return nothing
 end
 
-"""
-The orientation of the values axis in a distribution(s) or bars graph:
-
-`HorizontalValues` - The values are the X axis
-
-`VerticalValues` - The values are the Y axis.
-
-The default depends on the graph (see its configuration).
-"""
+# The hand-written `ValuesOrientation`, which the layout reads. See the generated one.
 @enum ValuesOrientation HorizontalValues VerticalValues
 
-"""
-Supported bases for taking the log of values (when log scaling is enabled):
-
-  - `Log10Base` converts values to their log (base 10). The ticks show the real values (such as 1, 10, 100 or 1, 2, 5,
-    10), using SI suffixes (such as 10k or 1M). Plotly picks the ticks, so they adapt to the size of the graph and to
-    zooming.
-
-  - `Log2Base` converts values to their log (base 2). The ticks show the log values, with a subscript 2 prefix.
-
-Stacking can't be combined with a log scale.
-"""
+# The hand-written `LogBase`, which the layout reads. See the generated one.
 @enum LogBase Log10Base Log2Base
 
-"""
-    @kwdef mutable struct ScaleConfiguration <: Validated
-        minimum::Maybe{Float32} = nothing
-        maximum::Maybe{Float32} = nothing
-        include_hidden::Bool = true
-        log_base::Maybe{LogBase} = nothing
-        log_regularization::Float32 = 0
-        percent::Bool = false
-        ticks_digits::Maybe{Int} = nothing
-    end
-
-How to map data values to the range they are shown in. This is the numeric half of an [`AxisConfiguration`](@ref), and
-is also what colors and sizes are mapped through, since neither of these is a drawn axis.
-
-Everything is optional; by default, the `minimum` and `maximum` are computed automatically from the data. Entities
-hidden by a mask (see [`VectorEntitiesData`](@ref)) still take part in this computation, so hiding some of them does not
-move the range. Set `include_hidden` to `false` to compute the range from the shown entities only.
-
-If `log_base` is specified, then the `log_regularization` is added to the value to avoid zero values, and the values
-are shown according to the [`LogBase`](@ref). Otherwise, `log_regularization` must be 0.
-
-If `percent` is set, then the values are multiplied by 100 and a `%` suffix is added to the tick labels.
-
-If `ticks_digits` is set, the tick labels show that many digits after the decimal point (e.g., `0.100` with 3 digits).
-On a linear scale, this applies to every tick. On a `Log10Base` scale, it applies only to the powers of 10 from 0.001
-to 1000 (as far as the digits can show them). The digits between them, and the smaller and larger powers (shown with SI
-prefixes, e.g. `10k`), are labeled as usual. On a `Log2Base` scale, it applies to the exponents the ticks show (e.g., an
-exponent of `-3.0` with 1 digit). It can't be used for sizes.
-
-The minimum/maximum, data values, color palette values etc. are all in the original scale. That is, you should be able
-to control log scale and/or percent scaling without changing anything else.
-"""
+# The hand-written `ScaleConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct ScaleConfiguration <: Validated
     minimum::Maybe{Float32} = nothing
     maximum::Maybe{Float32} = nothing
@@ -1134,11 +994,6 @@ to control log scale and/or percent scaling without changing anything else.
     log_regularization::Float32 = 0
     percent::Bool = false
     ticks_digits::Maybe{Int} = nothing
-end
-
-function visit_graph_parts(visitor::Function, part::ScaleConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
 end
 
 function Validations.validate(context::ValidationContext, scale_configuration::ScaleConfiguration)::Nothing
@@ -1195,62 +1050,10 @@ function Validations.validate(context::ValidationContext, scale_configuration::S
     return nothing
 end
 
-"""
-Where the line of an axis is drawn, with its ticks and their labels, across the other axis:
-
-`EdgePosition` - No line. The ticks and labels are at the edge of the plot.
-
-`MinimumPosition` - At the minimum of the other axis' values.
-
-`ZeroPosition` - At the other axis' 0, which is forced into its range. If 0 can't be shown (a log axis, or an explicit
-range which excludes it), at the minimum of the other axis' values.
-
-`ValuePosition` - At the `position_value` of the other axis, which must be in its range.
-"""
+# The hand-written `AxisPosition`, which the layout reads. See the generated one.
 @enum AxisPosition EdgePosition MinimumPosition ZeroPosition ValuePosition
 
-"""
-    @kwdef mutable struct AxisConfiguration <: Validated
-        scale::ScaleConfiguration = ScaleConfiguration()
-        position::AxisPosition = EdgePosition
-        position_value::Maybe{Float32} = nothing
-        show_ticks::Bool = true
-        ticks_angle::Maybe{Float32} = nothing
-        ticks_font::FontConfiguration = FontConfiguration(; size = 12)
-        show_grid::Bool = true
-        grid_color::String = "lightgrey"
-        title::Maybe{String} = nothing
-        title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
-    end
-
-Generic configuration for a drawn graph axis. The `scale` says how the values are mapped to the range they are shown
-in (see [`ScaleConfiguration`](@ref)); the rest says how the axis is drawn.
-
-The plot spans exactly the range of the values, after the `minimum` and `maximum` of the `scale` are applied. Markers of
-points at the ends of the range aren't clipped: they extend past the plot's border, and the margins grow to hold them.
-
-The `position` is where the line of the axis is drawn, with its ticks and their labels, across the other axis (see
-[`AxisPosition`](@ref)); the `position_value` is given only with `ValuePosition`, in the other axis' values. The title
-of a positioned axis stays at the edge of the plot. Only the axes of points, line and lines graphs are positioned, at
-the minimum of the other axis by default, and the bar axis of bars graphs, at zero by default. Each graph configuration
-says whether its axes are positioned. A field of an axis which the graph doesn't draw (e.g., the `position` of an axis
-which isn't positioned, or the `ticks_font` if the `show_ticks` isn't set) has no effect, and specifying it is an error
-(see [`is_relevant_field`](@ref)).
-
-The `show_ticks` and the `show_grid` (the lines across the plot at the ticks) can be disabled, for a cleaner (though
-less informative) graph appearance. By default the grid lines are shown in `lightgrey`. The `ticks_angle` rotates the
-tick labels and is measured relative to the axis (between -90 and 90): 0 keeps the text parallel to the axis and 90
-or -90 stands it perpendicular, positive being clockwise. By default (`nothing`) the labels are horizontal, which is
-the readable orientation for numbers regardless of the axis direction. The titles of the annotations next to the tick
-labels (in a bars graph) follow a set `ticks_angle`. By default, a title below an annotation stands up, so the titles
-of neighbouring annotations don't overlap.
-
-The `ticks_font` is the font of the tick labels. A small digit between the powers of 10 of a log scale is 3/4 of its
-size.
-
-If `title` is specified, it will be shown next to the axis, in the `title_font`. However, in some cases the correct
-title depends on the data set, so you can override this in the data.
-"""
+# The hand-written `AxisConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
     position::AxisPosition = EdgePosition
@@ -1305,35 +1108,10 @@ function Validations.validate(context::ValidationContext, axis_configuration::Ax
     return nothing
 end
 
-"""
-Styles of drawing a line
-
-  - `SolidLine` draws a solid line (the default).
-
-  - `DashLine` draws a dashed line.
-
-  - `DotLine` draws a dotted line.
-
-  - `DashDotLine` draws a dash-dotted line.
-"""
+# The hand-written `LineStyle`, which the layout reads. See the generated one.
 @enum LineStyle SolidLine DashLine DotLine DashDotLine
 
-"""
-    @kwdef mutable struct LineConfiguration <: Validated
-        width::Maybe{Float32} = nothing
-        style::Maybe{LineStyle} = SolidLine
-        is_filled::Bool = false
-        color::Maybe{String} = nothing
-    end
-
-Configure a line in a graph.
-
-If `style` is `nothing` no line is drawn. If `is_filled` then the region defined by the line (below it in a lines graph)
-is filled. A line with no style and no filled is not drawn but can still be used to define a region (e.g., for a
-[`BandsConfiguration`](@ref)).
-
-By default, the `color` is chosen automatically.
-"""
+# The hand-written `LineConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct LineConfiguration <: Validated
     width::Maybe{Float32} = nothing
     style::Maybe{LineStyle} = SolidLine
@@ -1358,20 +1136,7 @@ function Validations.validate(context::ValidationContext, line_configuration::Li
     return nothing
 end
 
-"""
-    @kwdef mutable struct BandConfiguration <: Validated
-        offset::Maybe{Float32} = nothing
-        line::LineConfiguration = LineConfiguration()
-    end
-
-Configure a region of the graph defined by some band of values.
-
-The `offset` specifies the band's defining line position. We allow up to three bands in a complete
-[`BandsConfiguration`](@ref). A band exists only if its `offset` is specified, in which case the `line` specifies how to
-render its defining line. The low and high bands are defined the region below and above their defining line's `offset`.
-If both are defined, the middle band `offset` defines the center line of the band; the band can still be filled even if
-this offset is not specified.
-"""
+# The hand-written `BandConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct BandConfiguration <: Validated
     offset::Maybe{Float32} = nothing
     line::LineConfiguration = LineConfiguration()
@@ -1382,7 +1147,7 @@ function visit_graph_parts(visitor::Function, part::BandConfiguration, visited::
     return nothing
 end
 
-function Validations.validate(  # UNTESTED
+function Validations.validate(
     context::ValidationContext,
     band_configuration::BandConfiguration,
     axis_configuration::Maybe{AxisConfiguration} = nothing,
@@ -1400,17 +1165,7 @@ function Validations.validate(  # UNTESTED
     return nothing
 end
 
-"""
-    @kwdef mutable struct BandsConfiguration <: Validated
-        low::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DotLine))
-        middle::BandConfiguration = BandConfiguration()
-        high::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DashLine))
-    end
-
-Configure the partition of the graph up to three band regions. The `low` and `high` bands are for the "outer" regions
-(so their lines are at their border, dotted and dashed by default) and the `middle` band is for the "inner" region
-between them (so its line is inside it, solid by default).
-"""
+# The hand-written `BandsConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct BandsConfiguration <: Validated
     low::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DotLine))
     middle::BandConfiguration = BandConfiguration()
@@ -1459,15 +1214,7 @@ function Validations.validate(
     return nothing
 end
 
-"""
-    @kwdef mutable struct BandsData
-        low_offset::Maybe{Float32} = nothing
-        middle_offset::Maybe{Float32} = nothing
-        high_offset::Maybe{Float32} = nothing
-    end
-
-Specify data for bands.
-"""
+# The hand-written `BandsData`, which the layout reads. See the generated one.
 @kwdef mutable struct BandsData
     low_offset::Maybe{Float32} = nothing
     middle_offset::Maybe{Float32} = nothing
@@ -1479,52 +1226,30 @@ function visit_graph_parts(visitor::Function, part::BandsData, visited::Base.IdS
     return nothing
 end
 
-"""
-A continuous colors palette, mapping numeric values to colors. We also allow specifying tuples instead of pairs to make
-it easy to invoke the API from other languages such as Python which do not have the concept of a `Pair`.
-"""
+# The hand-written `ContinuousColors`, which the layout reads. See the generated `ContinuousPalette`.
 const ContinuousColors =
     Union{AbstractVector{<:Pair{<:Real, <:AbstractString}}, AbstractVector{<:Tuple{<:Real, <:AbstractString}}}
 
-"""
-A categorical colors palette, mapping string values to colors. An empty string color means the entity will not be shown
-(as if it was masked or never included in the data). As a convenience, a named vector of strings can be specified
-instead of a dictionary.
-
-The legend lists the values in the order of the palette. A `Dict` has no order of its own, so use an `OrderedDict` (or a
-named vector) to control it.
-"""
+# The hand-written `CategoricalColors`, which the layout reads. See the generated `CategoricalPalette`.
 const CategoricalColors = Union{AbstractDict{<:AbstractString, <:AbstractString}, NamedVector{<:AbstractString}}
 
 # The palette as a dictionary, in the same order.
 function categorical_colors_dict(palette::CategoricalColors)::AbstractDict{<:AbstractString, <:AbstractString}
     if palette isa NamedVector
-        return OrderedDict(zip(keys(palette.dicts[1]), palette.array))
+        return OrderedDict(zip(keys(palette.dicts[1]), palette.array))  # UNTESTED
     else
         return palette
     end
 end
 
 """
-The color of the entities whose categorical value is empty, by default (see [`AutomaticColors`](@ref) and
-[`categorical_palette`](@ref)). The `HSV` color scale of a computed palette holds only fully saturated colors, and this
-isn't one of them.
+The color of the entities whose categorical value is empty, by default (see
+[`AutomaticColors`](@ref SomeGraphs.SomeGraphsSchema.AutomaticColors) and [`categorical_palette`](@ref)). The `HSV`
+color scale of a computed palette holds only fully saturated colors, and this isn't one of them.
 """
 const EMPTY_CATEGORY_COLOR = "grey"
 
-"""
-    @kwdef struct AutomaticColors
-        empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
-    end
-
-A marker for the `palette` of a [`ColorsConfiguration`](@ref) specifying that string color values are categorical keys
-(rather than explicit color names), to be shown as separate series whose colors are picked automatically (the same way
-colors are picked for any other series). This is the only way to have separate auto-colored series without specifying
-the colors at all.
-
-The entities whose value is empty are drawn in the `empty_color` instead. They take none of the automatic colors, keep
-their hovers, and have no legend entry. If the `empty_color` is `nothing`, the value of a shown entity can't be empty.
-"""
+# The hand-written `AutomaticColors`, which the layout reads. See the generated one.
 @kwdef struct AutomaticColors
     empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
 end
@@ -2350,35 +2075,7 @@ function validate_axis_fields(  # NOFLOSS
     return nothing
 end
 
-"""
-    @kwdef mutable struct LegendConfiguration <: Validated
-        show::Bool = false
-        width::Maybe{Int} = nothing
-        height::Maybe{Float32} = nothing
-        column::Maybe{Int} = nothing
-        order::Maybe{Float32} = nothing
-        font::FontConfiguration = FontConfiguration(; size = 12)
-        title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
-    end
-
-Configure the legend (or color scale) of something shown in a graph. It is shown only if `show` is set. The other fields
-control its place in the side panel to the right of the graph and its text, and can only be specified (or changed from
-their defaults) if `show` is set.
-
-The `width` is in pixels. By default it is computed from the legend's content. The `height` is a fraction of the
-plot's height. A legend with a specified `height` isn't split into columns (see [`FigureConfiguration`](@ref)), so
-Plotly scrolls the entries that don't fit. The `column` is the index of the side panel's column the legend is placed
-in, where 1 is the column next to the plot. A legend split into columns takes this column and the ones after it. By
-default the legends are packed into columns automatically.
-
-The legends of a column are placed from the top by their `order`. By default this is 1 for a categorical legend, 2 for
-a color scale and 3 for a legend of sizes, and legends of the same `order` keep the order of the graph's parts. For
-example, an `order` of 0 places a legend at the top of its column, and 1.5 between the categorical legends and the color
-scales.
-
-The `font` is the font of the legend's entries (or of the color scale's tick labels), and the `title_font` is the font
-of its title. A small digit between the powers of 10 of a log color scale is 3/4 of the `font`'s size.
-"""
+# The hand-written `LegendConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct LegendConfiguration <: Validated
     show::Bool = false
     width::Maybe{Int} = nothing
@@ -2450,33 +2147,7 @@ function Validations.validate(context::ValidationContext, legend_configuration::
     return nothing
 end
 
-"""
-    @kwdef mutable struct SizesConfiguration <: Validated
-        fixed::Maybe{Float32} = nothing
-        scale::ScaleConfiguration = ScaleConfiguration()
-        smallest::Float32 = 6
-        span::Float32 = 12
-        legend::LegendConfiguration = LegendConfiguration()
-        title::Maybe{String} = nothing
-    end
-
-Configure how to map sizes data to a size in pixels (1/96th of an inch). If `fixed` is specified, it is the size to be
-used, the `scale` and `legend` must be left at their defaults, the `smallest` and `span` are not used, and no sizes data
-may be specified.
-Otherwise, sizes data must be specified. The `scale` maps the sizes data: values at most its `minimum` (or the minimal
-value) are mapped to the `smallest` size in pixels, values at least its `maximum` (or the maximal value) are mapped to a
-size with an additional `span` in pixels, and if `log_base` is set the log of the values (plus the `log_regularization`)
-is used instead. The `percent` and `ticks_digits` of the `scale` do not apply to sizes and must be left unset.
-
-If the `legend` is shown, it is to the side of the graph and shows some sizes and the values they stand for (it
-requires sizes data, so it can't be combined with `fixed`). The entries are chosen as described in
-[`sizes_legend_entries`](@ref SomeGraphs.Utilities.sizes_legend_entries). The legend takes its place in the side panel
-(see [`FigureConfiguration`](@ref)). It is a Plotly legend, which can only draw a point up to 21 pixels, a border up to
-10 pixels, and an edge up to 10 pixels; larger sizes are drawn at these limits (with the right labels).
-
-If `title` is specified, it will be used when showing the legend. However, in some cases the correct title depends on
-the data set, so you can override this in the data.
-"""
+# The hand-written `SizesConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct SizesConfiguration <: Validated
     fixed::Maybe{Float32} = nothing
     scale::ScaleConfiguration = ScaleConfiguration()
@@ -2541,66 +2212,7 @@ function Validations.validate(context::ValidationContext, sizes_configuration::S
     return nothing
 end
 
-"""
-    @kwdef mutable struct ColorsConfiguration <: Validated
-        palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
-        fixed::Maybe{String} = nothing
-        scale::ScaleConfiguration = ScaleConfiguration()
-        legend::LegendConfiguration = LegendConfiguration()
-        title::Maybe{String} = nothing
-    end
-
-Configure how to color some data. Supported combinations of configuration and data are:
-
-| `fixed`    | `palette`                      | colors data | `scale`       | `legend.show` | Behavior         |
-|:---------- |:------------------------------ |:----------- |:------------- |:------------- |:---------------- |
-| color name | `nothing`                      | `nothing`   | Restricted(S) | `false`       | Named fixed (1)  |
-| `nothing`  | `nothing`                      | `nothing`   | Restricted(S) | `false`       | Auto fixed (2)   |
-| `nothing`  | `nothing`                      | str[]       | Restricted(S) | `false`       | Named data (3)   |
-| `nothing`  | `nothing`                      | num[]       | Any           | Any           | Auto scale (4)   |
-| `nothing`  | palette name                   | num[]       | Any           | Any           | Named scale (5)  |
-| `nothing`  | (value::num, color::str)[]     | num[]       | Any           | Any           | Manual scale (6) |
-| `nothing`  | Dict{value::str => color::str} | str[]       | Restricted(S) | Any           | Categorical (7)  |
-| `nothing`  | `AutomaticColors()`            | str[]       | Restricted(S) | Any           | Automatic (8)    |
-
-Any other combination of configuration is not allowed.
-
-**Restricted Scale:** The `scale` can't specify `log_base`, `percent`, `minimum`, `maximum` as they make no sense in
-this case.
-
-**Named fixed (1):** All the data entities will be given the same `fixed` color.
-
-**Auto fixed (2):** All the data entities will be given the same color, chosen automatically by Plotly.
-
-**Named data (3):** The colors data contains explicit color names. An empty color name of a shown entity is a validation
-error.
-
-**Auto scale (4):** The colors data (transformed by the `scale`) will be shown in a color scale chosen by Plotly.
-
-**Named scale (5):** The colors data (transformed by the `scale`) will be shown using the named standard Plotly
-[color scale](https://plotly.com/python/builtin-colorscales/) (see [`NAMED_COLOR_SCALES`](@ref)).
-
-**Manual scale (6):** The colors data (transformed by the `scale`) will be shown using the specified palette (whose
-values will also be transformed by the `scale`). The values must be in non-decreasing order, and the overall range of
-values must not be empty.
-
-**Categorical (7):** The colors data contains valid value keys of the categorical colors dictionary. An empty value is
-drawn in the color of the empty key of the dictionary.
-
-**Automatic (8):** The colors data contains categorical keys, whose colors are picked automatically (see
-[`AutomaticColors`](@ref)). An empty value is drawn in the `empty_color` of the `palette`. If it has none, an empty
-value of a shown entity is a validation error.
-
-If the `legend` is shown, categorical colors (cases 7 and 8 above) will be shown in a legend; numerical colors will be
-shown in a color scale. Either takes its place in the side panel (see [`FigureConfiguration`](@ref)). A color scale is
-half the plot's height by default.
-
-A categorical legend has an entry per category of the shown entities, except the empty one, so it lists only what is
-drawn. For annotations, its entries are in the order of the palette. A legend without entries isn't shown at all.
-
-If `title` is specified, it will be used when showing the legend (whatever it is). However, in some cases the correct
-title depends on the data set, so you can override this in the data.
-"""
+# The hand-written `ColorsConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct ColorsConfiguration <: Validated
     palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
     fixed::Maybe{String} = nothing
@@ -2743,26 +2355,10 @@ function palette_values(::Type{T}, palette::ContinuousColors)::Vector{T} where {
     return T[entry[1] for entry in palette]
 end
 
-"""
-If stacking elements, how to do so:
-
-`StackValues` just adds the raw values on top of each other.
-
-`StackFractions` normalizes the values so their sum is 1. This can be combined with setting the `percent` of the `scale`
-of the relevant [`AxisConfiguration`](@ref) to display percents.
-"""
+# The hand-written `Stacking`, which the layout reads. See the generated one.
 @enum Stacking StackValues StackFractions
 
-"""
-    @kwdef mutable struct VectorValuesData
-        vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
-        title::Maybe{String} = nothing
-    end
-
-A value per entity for one role of a graph (the X coordinates of points, their colors, the names of bars, ...), and
-the title of these values (which becomes the axis title, the colors title, ...). A role that is not in use has no
-`vector`. Whether string values are allowed depends on the role.
-"""
+# The hand-written `VectorValuesData`, which the layout reads. See the generated one.
 @kwdef mutable struct VectorValuesData
     vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
     title::Maybe{String} = nothing
@@ -2773,33 +2369,19 @@ function visit_graph_parts(visitor::Function, part::VectorValuesData, visited::B
     return nothing
 end
 
-function VectorValuesData(vector::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}})::VectorValuesData
-    return VectorValuesData(; vector)
-end
-
-"""
-    struct HoverFormat
-        julia::Function
-        javascript::String
-        plotly::String
-    end
-
-How to show each value as hover text (see [`put_vector_data!`](@ref SomeGraphs.Sources.put_vector_data!)), in Julia and
-in a browser. The `julia` function takes a value and returns its text. The `javascript` source is an expression whose
-value is a JavaScript function giving the same text for the same value; it may use the functions of
-[`NUMBER_TEXTS_JAVASCRIPT`](@ref). A hover built in Julia uses the `julia` function, and a hover built in a browser uses
-the `javascript` one.
-
-The `plotly` template is a fallback, for a browser which doesn't run our code. It is a Plotly hover template of the
-value as Plotly holds it, written with the variable `value` (e.g., `%{value:.2f}`). Plotly holds the scaled value: `100`
-times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if the
-format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so they may
-differ a little from the `julia` and `javascript` text.
-
-A `HoverFormat` is callable: `hover_format(value)` is `hover_format.julia(value)`. The makers [`number_format`](@ref),
-[`percent_format`](@ref), [`scientific_format`](@ref) and [`log_hover_format`](@ref) build all three from the same
-parameters.
-"""
+# How to show each value as hover text, in Julia and in a browser. The `julia` function takes a value and returns its
+# text. The `javascript` source is an expression whose value is a JavaScript function giving the same text for the same
+# value; it may use the functions of `NUMBER_TEXTS_JAVASCRIPT`. A hover built in Julia uses the `julia` function, and a
+# hover built in a browser uses the `javascript` one.
+#
+# The `plotly` template is a fallback, for a browser which doesn't run our code. It is a Plotly hover template of the
+# value as Plotly holds it, written with the variable `value` (e.g., `%{value:.2f}`). Plotly holds the scaled value:
+# `100` times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if
+# the format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so
+# they may differ a little from the `julia` and `javascript` text.
+#
+# A `HoverFormat` is callable: `hover_format(value)` is `hover_format.julia(value)`. `some_graphs_hover_format` builds
+# all three from a hover format of the schema.
 struct HoverFormat
     julia::Function
     javascript::String
@@ -2836,18 +2418,83 @@ end
         digits::Maybe{Integer} = nothing,
         sigdigits::Maybe{Integer} = nothing,
         separated::Bool = true,
-    )::HoverFormat
+    )::NumberFormat
 
-A [`HoverFormat`](@ref) showing each value as its [`number_text`](@ref) with these keywords. Exactly one of `digits`
-and `sigdigits` must be given, as in `round`. A fixed number of `digits` suits a linear scale, and `sigdigits` suits a
-log scale. If `separated`, the digits are grouped by 3. The same holds for the other formats.
+A [`NumberFormat`](@ref SomeGraphs.SomeGraphsSchema.NumberFormat) showing each value as its [`number_text`](@ref) with
+these keywords. Exactly one of `digits` and `sigdigits` must be given, as in `round`. A fixed number of `digits` suits a
+linear scale, and `sigdigits` suits a log scale. If `separated`, the digits are grouped by 3. The same holds for the
+other formats.
 """
 function number_format(;
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
-)::HoverFormat
+)::SomeGraphsSchema.NumberFormat
     @assert (digits === nothing) != (sigdigits === nothing)
+    return SomeGraphsSchema.NumberFormat(; digits, sigdigits, separated)
+end
+
+"""
+    scientific_format(; digits::Integer, separated::Bool = true)::ScientificFormat
+
+A [`ScientificFormat`](@ref SomeGraphs.SomeGraphsSchema.ScientificFormat) showing each value as its
+[`scientific_text`](@ref) with these keywords (e.g., `1.23e-02` for `0.012345` with 2 digits).
+"""
+function scientific_format(; digits::Integer, separated::Bool = true)::SomeGraphsSchema.ScientificFormat
+    @assert digits >= 0
+    return SomeGraphsSchema.ScientificFormat(; digits, separated)
+end
+
+"""
+    percent_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::PercentFormat
+
+A [`PercentFormat`](@ref SomeGraphs.SomeGraphsSchema.PercentFormat) showing each value (a fraction) as its
+[`percent_text`](@ref) with these keywords (e.g., `25.0%` for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3
+significant digits). This matches an axis whose `scale.percent` is set.
+"""
+function percent_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::SomeGraphsSchema.PercentFormat
+    @assert (digits === nothing) != (sigdigits === nothing)
+    return SomeGraphsSchema.PercentFormat(; digits, sigdigits, separated)
+end
+
+"""
+    log_hover_format(
+        hover_format::BaseHoverFormat;
+        log_base::Maybe{LogBase},
+        percent::Bool = false,
+    )::HoverFormat
+
+A [`LogFormat`](@ref SomeGraphs.SomeGraphsSchema.LogFormat) showing each value by the `hover_format`, followed by its
+exponent in the `log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a
+`Log2Base`). This matches an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent
+(`100` times the value), as for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point.
+A value which isn't positive has no exponent. Without a `log_base`, this is just the `hover_format`.
+"""
+function log_hover_format(
+    hover_format::SomeGraphsSchema.BaseHoverFormat;
+    log_base::Maybe{SomeGraphsSchema.LogBase},
+    percent::Bool = false,
+)::SomeGraphsSchema.HoverFormat
+    if log_base === nothing
+        return hover_format
+    else
+        return SomeGraphsSchema.LogFormat(; format = hover_format, log_base, percent)
+    end
+end
+
+# The hover format of this package which a hover format of the schema stands for.
+function some_graphs_hover_format(format::SomeGraphsSchema.NumberFormat)::HoverFormat
+    digits = format.digits
+    sigdigits = format.sigdigits
+    separated = format.separated
     return HoverFormat(
         value -> number_text(value; digits, sigdigits, separated),
         number_texts_javascript(
@@ -2857,14 +2504,9 @@ function number_format(;
     )
 end
 
-"""
-    scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value as its [`scientific_text`](@ref) with these keywords (e.g., `1.23e-02` for
-`0.012345` with 2 digits).
-"""
-function scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
-    @assert digits >= 0
+function some_graphs_hover_format(format::SomeGraphsSchema.ScientificFormat)::HoverFormat
+    digits = format.digits
+    separated = format.separated
     return HoverFormat(
         value -> scientific_text(value; digits, separated),
         number_texts_javascript("scientific_text(value, $(digits), $(separated))"),
@@ -2872,23 +2514,10 @@ function scientific_format(; digits::Integer, separated::Bool = true)::HoverForm
     )
 end
 
-"""
-    percent_format(;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value (a fraction) as its [`percent_text`](@ref) with these keywords (e.g., `25.0%`
-for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3 significant digits). This matches an axis whose
-`scale.percent` is set.
-"""
-function percent_format(;
-    digits::Maybe{Integer} = nothing,
-    sigdigits::Maybe{Integer} = nothing,
-    separated::Bool = true,
-)::HoverFormat
-    @assert (digits === nothing) != (sigdigits === nothing)
+function some_graphs_hover_format(format::SomeGraphsSchema.PercentFormat)::HoverFormat
+    digits = format.digits
+    sigdigits = format.sigdigits
+    separated = format.separated
     return HoverFormat(
         value -> percent_text(value; digits, sigdigits, separated),
         number_texts_javascript(
@@ -2898,23 +2527,11 @@ function percent_format(;
     )
 end
 
-"""
-    log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
-
-A [`HoverFormat`](@ref) showing each value by the `hover_format`, followed by its exponent in the `log_base`, marked as
-the ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a `Log2Base`). This matches an axis or a
-color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as for an
-axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't positive
-has no exponent. Without a `log_base`, this is just the `hover_format`, so it may wrap any `HoverFormat`.
-
-Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
-"""
-function log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
-    if log_base === nothing
-        return hover_format
-    end
-    base = log_base === Log2Base ? 2 : 10
-    scale = percent ? 100 : 1
+# The `plotly` template of a log format is the exponent alone, since that is the value Plotly holds for a log scale.
+function some_graphs_hover_format(format::SomeGraphsSchema.LogFormat)::HoverFormat
+    hover_format = some_graphs_hover_format(format.format)
+    base = format.log_base === SomeGraphsSchema.Log2Base ? 2 : 10
+    scale = format.percent ? 100 : 1
     # The exponent is computed in `Float64` as JavaScript computes it, so both give the same text.
     function log_hover(value::Real)::String
         if value <= 0
@@ -2938,12 +2555,10 @@ function log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, p
     return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
 end
 
-"""
-The [`HoverFormat`](@ref) of a value when no `hover_format` is given. A floating point value has 3 significant digits
-(as by [`number_format`](@ref) with `sigdigits = 3`), and any other value is as Julia prints it. Its `javascript` and
-`plotly` halves are those of floating point values, since a browser holds every number as one.
-"""
-const DEFAULT_HOVER_FORMAT = let float_format = number_format(; sigdigits = 3)
+# The `HoverFormat` of a value when no `hover_format` is given. A floating point value has 3 significant digits (as by
+# `number_format` with `sigdigits = 3`), and any other value is as Julia prints it. Its `javascript` and `plotly` halves
+# are those of floating point values, since a browser holds every number as one.
+const DEFAULT_HOVER_FORMAT = let float_format = some_graphs_hover_format(number_format(; sigdigits = 3))
     HoverFormat(
         value -> value isa AbstractFloat ? float_format(value) : string(value),
         float_format.javascript,
@@ -2966,49 +2581,24 @@ function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::Abstr
     return String[DEFAULT_HOVER_FORMAT(value) for value in value_per_entry]
 end
 
-"""
-    @kwdef struct VectorHoverValues
-        values::AbstractVector
-        title::Maybe{String} = nothing
-        hover_format::Maybe{HoverFormat} = nothing
-    end
-
-A line of the hover of each of some [`VectorEntitiesData`](@ref): its entry of the `values` as text, by the
-`hover_format` (if any), prefixed by the `title` (if any) as `title: value`. Without a `hover_format`, a floating point
-value has 3 significant digits, and any other value is as Julia prints it. The text is made when the figure is built,
-so the line holds the `values` themselves.
-"""
+# The hand-written `VectorHoverValues`, which the layout reads. See the generated one.
 @kwdef struct VectorHoverValues
     values::AbstractVector
     title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 
-"""
-A line of the hover of each of some [`VectorEntitiesData`](@ref): either the text of each entity, or
-[`VectorHoverValues`](@ref) to show as text.
-"""
+# The hand-written `VectorHoverLine`, which the layout reads. See the generated one.
 const VectorHoverLine = Union{AbstractVector{<:AbstractString}, VectorHoverValues}
 
-"""
-    @kwdef struct MatrixHoverValues
-        values::AbstractMatrix
-        title::Maybe{String} = nothing
-        hover_format::Maybe{HoverFormat} = nothing
-    end
-
-The [`VectorHoverValues`](@ref) of a matrix, a line of the hover of each of the cells of [`MatrixEntitiesData`](@ref).
-"""
+# The hand-written `MatrixHoverValues`, which the layout reads. See the generated one.
 @kwdef struct MatrixHoverValues
     values::AbstractMatrix
     title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 
-"""
-A line of the hover of each of the cells of [`MatrixEntitiesData`](@ref): either the text of each cell, or
-[`MatrixHoverValues`](@ref) to show as text.
-"""
+# The hand-written `MatrixHoverLine`, which the layout reads. See the generated one.
 const MatrixHoverLine = Union{AbstractMatrix{<:AbstractString}, MatrixHoverValues}
 
 # The array of the entries of a hover `line`: the texts, or the values to show as text.
@@ -3112,38 +2702,7 @@ function validate_some_are_shown(context::ValidationContext, field::AbstractStri
     return nothing
 end
 
-"""
-    @kwdef mutable struct VectorEntitiesData
-        names::Maybe{AbstractVector{<:AbstractString}} = nothing
-        hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
-        mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
-        order::Maybe{AbstractVector{<:Integer}} = nothing
-    end
-
-The names, hovers, mask and order of one set of entities of a graph (the points of a points graph, the bars of a bars
-graph, ...), shared by all the roles of these entities.
-
-The `names` identify the entities. Where the graph has room to label them, they are shown as the tick labels of their
-axis. They are also the first line of the hover of each entity, so the `hover_lines` are whatever you wish to say about
-an entity *in addition* to its name. Each line is a [`VectorHoverLine`](@ref), with an entry per entity. They are joined
-when the figure is built, in their order, and a line which the hover of an entity already has is not repeated. A put
-adds a line (see [`add_hovers!`](@ref SomeGraphs.Sources.add_hovers!)). Hovers are only shown in interactive graphs (or
-when saving an HTML file). Without any hover lines or names, an entity has no hover at all.
-
-The name line of a hover is titled by the graph's configuration, as `title: name`. Entities which are laid out along an
-axis of their own (the bars of a bars graph, the rows and columns of a heatmap) are titled by the title of that axis.
-Points (of a scatter or of a distribution) are titled by the `points_title` of the graph's configuration. Without a
-title, the name line is just the name.
-
-The mask hides an arbitrary subset of the entities. Hidden entities are still part of the data: they take part in
-whatever is computed from it (axis ranges, clustering), unless the relevant configuration says otherwise (see
-`include_hidden` in [`ScaleConfiguration`](@ref)). They are just not drawn.
-
-The `order` is a permutation of the entities. What it means depends on the graph: the order the points of a scatter
-graph are drawn in, the order of the bars of a bars graph along the bar axis, or the layout of an axis of a heatmap. It
-describes all the entities, hidden ones included. A graph which has no use for an order of some entities rejects it
-rather than ignoring it.
-"""
+# The hand-written `VectorEntitiesData`, which the layout reads. See the generated one.
 @kwdef mutable struct VectorEntitiesData
     names::Maybe{AbstractVector{<:AbstractString}} = nothing
     hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
@@ -3175,45 +2734,7 @@ function validate_entities_order(
     return nothing
 end
 
-"""
-    @kwdef mutable struct ArrangementData
-        hclust::Maybe{Hclust} = nothing
-        groups::VectorValuesData = VectorValuesData()
-        subgroups::VectorValuesData = VectorValuesData()
-        order_by::VectorValuesData = VectorValuesData()
-        arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
-    end
-
-The inputs to arranging the entries of one axis of a heatmap, other than the `order` of its entities: a clustering
-tree, the groups of the entries, the values to order them by, and the matrix to cluster them by.
-
-By default, if reordering the entries, this is based on the `entries.matrix` of the graph, as its colors show it. If
-the colors `scale` has a `log_base`, the entries are reordered by the log (in that base) of each value plus the
-`log_regularization`. This way, entries which look alike are placed near each other.
-
-You can override this by specifying an `arrange_by` matrix, which is used as is. Only the reordered dimension needs to
-match the `entries.matrix` (the rows `arrange_by` must have the same number of rows, and the columns `arrange_by` the
-same number of columns); the other dimension holds whatever features you want to cluster by, and need not match. For
-efficiency the rows `arrange_by` matrix should be in row-major layout, but that's not critical. For example, to reorder
-the entries of a log-scaled matrix by its linear values, specify the `entries.matrix` itself as the `arrange_by`.
-
-Alternatively you can give the tree of the entries as an `hclust`, and/or the `order` of the entities; see
-`HeatmapSideConfiguration` for how they take part in the layout.
-
-If `groups` values (numbers or strings, one per entry) are specified, then a gap can be added between entries of
-different groups. Groups can also be used to constrain the computed clustering. The `subgroups` are a second, finer
-level of grouping nested in the groups. Neither has a title.
-
-The `order_by` values (numbers, one per entry) give the order of the entities instead of their `order`. The entries
-are ordered by ascending value, and entries with the same value keep their order. Specifying both `order_by` and the
-`order` of the entities is an error. The `order_by` has no title.
-
-The `arrange_by` matrix and the `order_by` values do different things. The matrix holds the features the entries are
-clustered by, so it decides which entries end up next to each other. The values say where the entries should go. When
-the side is clustered, the tree is built from the matrix, and then its branches are reordered to be as close as
-possible to the `order_by` order. Otherwise the `order_by` order is the final order. The matrix then only shapes the
-tree built around that order (an `OrderTree`), if there is one.
-"""
+# The hand-written `ArrangementData`, which the layout reads. See the generated one.
 @kwdef mutable struct ArrangementData
     hclust::Maybe{Hclust} = nothing
     groups::VectorValuesData = VectorValuesData()
@@ -3227,22 +2748,7 @@ function visit_graph_parts(visitor::Function, part::ArrangementData, visited::Ba
     return nothing
 end
 
-"""
-    struct SidePlacement
-        order::AbstractVector{<:Integer}
-        hclust::Maybe{Hclust}
-    end
-
-Where the entries of one side of a heatmap were put: their final `order`, and the tree they were put by, if one was
-needed.
-
-  - `order` is the order of the entries of the data, that is, the index of the original entry shown at each position.
-    This is always a permutation of `1:n_entries`, which for a side that isn't reordered at all is the identity.
-  - `hclust` is the tree of the entries, or `nothing` if no tree was needed (see `TreeSource`).
-
-These describe the order of the data, not the order it is displayed in; applying the `origin` is up to whoever shows
-the graph, as is skipping the hidden entries (the order and the tree include them).
-"""
+# The hand-written `SidePlacement`, which the layout reads. See the generated one.
 struct SidePlacement
     order::AbstractVector{<:Integer}
     hclust::Maybe{Hclust}
@@ -3253,15 +2759,7 @@ function visit_graph_parts(visitor::Function, part::SidePlacement, visited::Base
     return nothing
 end
 
-"""
-    @kwdef mutable struct MatrixValuesData
-        matrix::Maybe{AbstractMatrix{<:Real}} = nothing
-        title::Maybe{String} = nothing
-    end
-
-A value per row per column of a graph (the entries of a heatmap), and the title of these values (which becomes the
-colors title).
-"""
+# The hand-written `MatrixValuesData`, which the layout reads. See the generated one.
 @kwdef mutable struct MatrixValuesData
     matrix::Maybe{AbstractMatrix{<:Real}} = nothing
     title::Maybe{String} = nothing
@@ -3276,18 +2774,7 @@ function MatrixValuesData(matrix::AbstractMatrix{<:Real})::MatrixValuesData
     return MatrixValuesData(; matrix)
 end
 
-"""
-    @kwdef mutable struct MatrixEntitiesData
-        hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
-    end
-
-The hovers of the entities of a graph which are arranged in rows and columns (the cells of a heatmap). Each line is a
-[`MatrixHoverLine`](@ref), with an entry per cell. They are joined as the lines of [`VectorEntitiesData`](@ref) are.
-Hovers are only shown in interactive graphs (or when saving an HTML file).
-
-There's no mask here, unlike [`VectorEntitiesData`](@ref). A cell always occupies the slot of its row and its column, so
-there's nothing to hide; to drop a cell, hide its whole row or column.
-"""
+# The hand-written `MatrixEntitiesData`, which the layout reads. See the generated one.
 @kwdef mutable struct MatrixEntitiesData
     hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
 end
@@ -3297,33 +2784,7 @@ function visit_graph_parts(visitor::Function, part::MatrixEntitiesData, visited:
     return nothing
 end
 
-"""
-    @kwdef mutable struct AnnotationData <: Validated
-        values::VectorValuesData = VectorValuesData()
-        colors::ColorsConfiguration = ColorsConfiguration()
-        is_shown::Bool = true
-    end
-
-An annotation to attach to an axis. This applies to discrete axes (bars axis for a [`BarsGraph`](@ref
-SomeGraphs.Bars.BarsGraph) or the rows and/or columns of a `HeatmapGraph`). The `values` are required, one per entry of
-the axis. Hovering an annotation shows the hovers of the axis entries, as hovering the entries does. Putting the
-`values` through the annotation's view (e.g. [`put_vector_data!`](@ref SomeGraphs.Sources.put_vector_data!) into
-[`rows_annotations_colors_vector_fields`](@ref SomeGraphs.Sources.rows_annotations_colors_vector_fields)) adds a line
-of the value to these hovers. Setting the `values`
-directly adds no such line. An annotation which is not `is_shown` is left out of the graph, and gives up its place in
-the row of annotations.
-
-The title of the annotation is the title of the `values`, falling back to the title of the `colors`. It names the
-annotation next to the axis, and titles its legend or color scale.
-
-The `colors` configuration is part of the data, because the color of annotations (in particular, categorical ones) is
-tightly coupled with the data.
-
-!!! note
-
-    If you want to show the color scale of some annotation(s) using `legend.show`, keep in mind Plotly places a limit of
-    at most two color scales in a graph, because "reasons".
-"""
+# The hand-written `AnnotationData`, which the layout reads. See the generated one.
 @kwdef mutable struct AnnotationData <: Validated
     values::VectorValuesData = VectorValuesData()
     colors::ColorsConfiguration = ColorsConfiguration()
@@ -3380,16 +2841,7 @@ function Validations.validate(
     return nothing
 end
 
-"""
-    @kwdef mutable struct AnnotationSize <: Validated
-        size::Int = 16
-        gap::Int = 2
-    end
-
-Specify the sizes of annotations shown to the side of an axis, with a gap between each other and the graph itself, in
-pixels. By default, an annotation is as tall as its title (a 12 pixels font with 2 pixels of padding on each side), and
-the gap is a hairline, so the annotations read as one block.
-"""
+# The hand-written `AnnotationSize`, which the layout reads. See the generated one.
 @kwdef mutable struct AnnotationSize <: Validated
     size::Int = 16
     gap::Int = 2
@@ -3412,19 +2864,7 @@ function Validations.validate(context::ValidationContext, annotation_size::Annot
     return nothing
 end
 
-"""
-    @kwdef mutable struct SubGraphsConfiguration <: Validated
-        separate::Bool = false
-        gap::Int = 10
-        minimal_size::Int = 10
-    end
-
-Specify whether the parts of a graph (e.g., its series or distributions) are shown in `separate` sub-graphs, next to
-each other. If so, the `gap` between the sub-graphs is in pixels; if zero, they are adjacent. Each sub-graph is at least
-`minimal_size` pixels along the axis they are laid out on. That is, the least net data area along that axis (see
-[`FigureConfiguration`](@ref)) is at least the number of sub-graphs times the `minimal_size`. If not `separate`, the
-`gap` and `minimal_size` must be left at their defaults.
-"""
+# The hand-written `SubGraphsConfiguration`, which the layout reads. See the generated one.
 @kwdef mutable struct SubGraphsConfiguration <: Validated
     separate::Bool = false
     gap::Int = 10
