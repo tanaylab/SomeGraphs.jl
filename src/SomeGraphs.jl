@@ -29,6 +29,7 @@ include("common.jl")
     clone_graph_sharing_data,
     COLOR_SCALES_LOCK,
     ContinuousColors,
+    DEFAULT_HOVER_FORMAT,
     EMPTY_CATEGORY_COLOR,
     FigureKind,
     flip_graph_axes,

@@ -340,9 +340,11 @@ nested_test("sources") do
             @test some_graphs_value(log_hover_format(number_format(; digits = 0); log_base = nothing))(100) == "100"
 
             # Without a given format, a float has 3 significant digits, and anything else is as Julia prints it.
-            @test SomeGraphs.Common.DEFAULT_HOVER_FORMAT(0.25) == "0.250"
-            @test SomeGraphs.Common.DEFAULT_HOVER_FORMAT(7) == "7"
-            @test SomeGraphs.Common.DEFAULT_HOVER_FORMAT.plotly == "%{value:.3g}"
+            @test DEFAULT_HOVER_FORMAT isa NumberFormat
+            @test DEFAULT_HOVER_FORMAT.sigdigits == 3
+            @test SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT(0.25) == "0.250"
+            @test SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT(7) == "7"
+            @test SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT.plotly == "%{value:.3g}"
 
             # The Plotly template formats the value as Plotly holds it: the percent, or the exponent on a log scale.
             @test some_graphs_value(number_format(; digits = 2)).plotly == "%{value:.2f}"

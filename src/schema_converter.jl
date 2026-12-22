@@ -25,6 +25,7 @@ using ..Heatmaps
 using ..Scatters
 using ..Validations
 
+import ..Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT
 import ..Common.some_graphs_hover_format
 import ..SomeGraphsSchema
 import ..Validations.Maybe
@@ -139,7 +140,7 @@ end
 # A hover format, from the parameters in its JavaScript. The default format is no format in the schema. Making the same
 # format from these parameters must give the same JavaScript and Plotly template.
 function schema_value(hover_format::HoverFormat)::Maybe{SomeGraphsSchema.HoverFormat}
-    if hover_format === DEFAULT_HOVER_FORMAT
+    if hover_format === DEFAULT_SOME_GRAPHS_HOVER_FORMAT
         return nothing
     end
     schema_format = schema_hover_format(hover_format.javascript)

@@ -1,7 +1,7 @@
 nested_test("schema_converter") do
     nested_test("hover_formats") do
         nested_test("default") do
-            @test SchemaConverter.schema_value(SomeGraphs.Common.DEFAULT_HOVER_FORMAT) === nothing
+            @test SchemaConverter.schema_value(SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT) === nothing
             return nothing
         end
 

@@ -2555,10 +2555,17 @@ function some_graphs_hover_format(format::SomeGraphsSchema.LogFormat)::HoverForm
     return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
 end
 
-# The `HoverFormat` of a value when no `hover_format` is given. A floating point value has 3 significant digits (as by
-# `number_format` with `sigdigits = 3`), and any other value is as Julia prints it. Its `javascript` and `plotly` halves
-# are those of floating point values, since a browser holds every number as one.
-const DEFAULT_HOVER_FORMAT = let float_format = some_graphs_hover_format(number_format(; sigdigits = 3))
+"""
+The [`HoverFormat`](@ref SomeGraphs.SomeGraphsSchema.HoverFormat) of a value when no `hover_format` is given: a
+[`NumberFormat`](@ref SomeGraphs.SomeGraphsSchema.NumberFormat) with 3 significant digits. It applies to floating point
+values. Any other value is shown as it is.
+"""
+const DEFAULT_HOVER_FORMAT = SomeGraphsSchema.NumberFormat(; sigdigits = 3)
+
+# The hand-written `HoverFormat` of `DEFAULT_HOVER_FORMAT`, which the layout reads. A floating point value has 3
+# significant digits, and any other value is as Julia prints it. Its `javascript` and `plotly` halves are those of
+# floating point values, since a browser holds every number as one.
+const DEFAULT_SOME_GRAPHS_HOVER_FORMAT = let float_format = some_graphs_hover_format(DEFAULT_HOVER_FORMAT)
     HoverFormat(
         value -> value isa AbstractFloat ? float_format(value) : string(value),
         float_format.javascript,
@@ -2578,7 +2585,7 @@ function hover_strings(value_per_entry::AbstractArray{<:AbstractString}, ::Nothi
 end
 
 function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::AbstractArray{<:AbstractString}
-    return String[DEFAULT_HOVER_FORMAT(value) for value in value_per_entry]
+    return String[DEFAULT_SOME_GRAPHS_HOVER_FORMAT(value) for value in value_per_entry]
 end
 
 # The hand-written `VectorHoverValues`, which the layout reads. See the generated one.

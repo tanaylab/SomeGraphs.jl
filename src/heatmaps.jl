@@ -60,6 +60,7 @@ import Base64
 
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
+import ..Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT
 import ..Common.SOME_GRAPHS_HOVERS_KEY
 import ..Common.hover_lines_texts
 import ..Common.validate_entities_order
@@ -3576,12 +3577,12 @@ function heatmap_scripted_hovers(
 end
 
 # The JavaScript source of the format of a hover `line` of values. Without a `hover_format`, this is the default for
-# floating point values, and plain printing for any other values (as `DEFAULT_HOVER_FORMAT` shows them).
+# floating point values, and plain printing for any other values (as `DEFAULT_SOME_GRAPHS_HOVER_FORMAT` shows them).
 function hover_values_javascript(line::MatrixHoverValues)::String
     if line.hover_format !== nothing
         return line.hover_format.javascript
     elseif line.values isa AbstractArray{<:AbstractFloat}
-        return DEFAULT_HOVER_FORMAT.javascript
+        return DEFAULT_SOME_GRAPHS_HOVER_FORMAT.javascript
     else
         return "(value) => String(value)"
     end
@@ -3596,9 +3597,9 @@ function scaled_value_template(line::MatrixHoverValues, scale::ScaleConfiguratio
     elseif scale.log_base === Log10Base
         return "<sub>10</sub>%{z:.2f}"
     elseif scale.percent
-        return replace(DEFAULT_HOVER_FORMAT.plotly, "%{value" => "%{z") * "%"
+        return replace(DEFAULT_SOME_GRAPHS_HOVER_FORMAT.plotly, "%{value" => "%{z") * "%"
     elseif line.values isa AbstractArray{<:AbstractFloat}
-        return replace(DEFAULT_HOVER_FORMAT.plotly, "%{value" => "%{z")
+        return replace(DEFAULT_SOME_GRAPHS_HOVER_FORMAT.plotly, "%{value" => "%{z")
     else
         return "%{z}"
     end

@@ -245,6 +245,7 @@ SomeGraphs.SomeGraphsSchema.NumberFormat
 SomeGraphs.SomeGraphsSchema.PercentFormat
 SomeGraphs.SomeGraphsSchema.ScientificFormat
 SomeGraphs.SomeGraphsSchema.LogFormat
+SomeGraphs.Common.DEFAULT_HOVER_FORMAT
 SomeGraphs.Common.number_format
 SomeGraphs.Common.percent_format
 SomeGraphs.Common.log_hover_format
