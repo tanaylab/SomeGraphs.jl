@@ -496,13 +496,15 @@ function figure_json(figure::PlotlyFigure)::String
     return String(take!(io))
 end
 
-# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and two which PlotlyBase's `PlotConfig` has
-# no field for. `doubleClick: "reset"`: a double click resets the axes, as the modebar's "Reset axes" button does,
+# The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and three which PlotlyBase's `PlotConfig`
+# has no field for. `doubleClick: "reset"`: a double click resets the axes, as the modebar's "Reset axes" button does,
 # rather than alternate with fitting them to the data. Both reset them to the ranges of the first figure Plotly drew in
 # the element, so a host draws a figure with another `uirevision` anew (see `SOME_GRAPHS_SCRIPT`). `showSendToCloud:
 # false`: the modebar has no "Share chart" button, which would post the figure, data included, to Plotly's cloud.
+# `showAxisRangeEntryBoxes: false`: a click on an axis end opens no box to type its range in. In JupyterLab, the Enter
+# of such a box would also enter the cell's editor.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
-    fields = Dict{Symbol, Any}(:doubleClick => "reset", :showSendToCloud => false)
+    fields = Dict{Symbol, Any}(:doubleClick => "reset", :showSendToCloud => false, :showAxisRangeEntryBoxes => false)
     for name in fieldnames(PlotConfig)
         value = getfield(config, name)
         if value !== nothing

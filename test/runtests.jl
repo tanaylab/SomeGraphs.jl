@@ -221,6 +221,7 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
         expected_figure = JSON.parse(JSON.json(graph_to_figure(graph; kind)))
         expected_figure["config"]["doubleClick"] = "reset"
         expected_figure["config"]["showSendToCloud"] = false
+        expected_figure["config"]["showAxisRangeEntryBoxes"] = false
         @test JSON.parse(graph_to_json(graph; kind)) == expected_figure
         # Each trace has a `uid` of its own, which keeps what the user did to it when a browser draws a new figure.
         traces = expected_figure["data"]
