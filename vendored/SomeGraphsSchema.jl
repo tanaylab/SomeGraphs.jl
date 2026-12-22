@@ -79,6 +79,7 @@ export EntryOrder
 export EuclideanMetric
 export FILE_SUFFIXES
 export FigureConfiguration
+export FloatSize
 export FontConfiguration
 export GivenOrder
 export GivenTree
@@ -132,6 +133,7 @@ export MatrixHoverLine
 export MatrixHoverTexts
 export MatrixHoverValues
 export MatrixValuesData
+export MaybeFloatSize
 export MaybePixelSize
 export MinimumPosition
 export NamedPalette
@@ -774,6 +776,90 @@ function Base.setproperty!(value::MaybePixelSize, name::Symbol, field_value)
         )
     end
     return setfield!(value, name, convert(fieldtype(MaybePixelSize, name), field_value))
+end
+
+"""
+    @kwdef mutable struct FloatSize
+        width::Float32
+        height::Float32
+    end
+
+A width and a height in pixels, which are 1/96 of an inch. Each may be a fraction of a pixel.
+
+  - `width`: The width.
+  - `height`: The height.
+"""
+@kwdef mutable struct FloatSize
+    """
+    The width.
+    """
+    width::Float32
+    """
+    The height.
+    """
+    height::Float32
+
+    function FloatSize(width, height)
+        return new(checked_number(width, "FloatSize.width"), checked_number(height, "FloatSize.height"))
+    end
+end
+
+function Base.setproperty!(value::FloatSize, name::Symbol, field_value)
+    if name === :width
+        return setfield!(value, :width, checked_number(field_value, "FloatSize.width"))
+    end
+    if name === :height
+        return setfield!(value, :height, checked_number(field_value, "FloatSize.height"))
+    end
+    return setfield!(value, name, convert(fieldtype(FloatSize, name), field_value))
+end
+
+"""
+    @kwdef mutable struct MaybeFloatSize
+        width::Maybe{Float32} = nothing
+        height::Maybe{Float32} = nothing
+    end
+
+A width and a height in pixels, which are 1/96 of an inch. Each may be a fraction of a pixel. Either or both may be
+given. A dimension which is `nothing` isn't given. By default, neither is given.
+
+  - `width`: The width, if given.
+  - `height`: The height, if given.
+"""
+@kwdef mutable struct MaybeFloatSize
+    """
+    The width, if given.
+    """
+    width::Maybe{Float32} = nothing
+    """
+    The height, if given.
+    """
+    height::Maybe{Float32} = nothing
+
+    function MaybeFloatSize(width, height)
+        return new(
+            (width === nothing ? nothing : checked_number(width, "MaybeFloatSize.width")),
+            (height === nothing ? nothing : checked_number(height, "MaybeFloatSize.height")),
+        )
+    end
+end
+
+function Base.setproperty!(value::MaybeFloatSize, name::Symbol, field_value)
+    if name === :width
+        return setfield!(
+            value,
+            :width,
+            (field_value === nothing ? nothing : checked_number(field_value, "MaybeFloatSize.width")),
+        )
+    end
+    if name === :height
+        return setfield!(
+            value,
+            :height,
+            (field_value === nothing ? nothing : checked_number(field_value, "MaybeFloatSize.height")),
+        )
+    end
+    return setfield!(value, name, convert(fieldtype(MaybeFloatSize, name), field_value))
 end
 
 """
@@ -5730,6 +5816,14 @@ function Base.convert(::Type{MaybePixelSize}, value::Tuple{Any, Any})::MaybePixe
     return MaybePixelSize(; width = value[1], height = value[2])
 end
 
+function Base.convert(::Type{FloatSize}, value::Tuple{Any, Any})::FloatSize
+    return FloatSize(; width = value[1], height = value[2])
+end
+
+function Base.convert(::Type{MaybeFloatSize}, value::Tuple{Any, Any})::MaybeFloatSize
+    return MaybeFloatSize(; width = value[1], height = value[2])
+end
+
 function Base.convert(::Type{MarginsConfiguration}, value::Tuple{Any, Any, Any, Any})::MarginsConfiguration
     return MarginsConfiguration(; left = value[1], bottom = value[2], right = value[3], top = value[4])
 end
@@ -8822,6 +8916,51 @@ Base.@nospecializeinfer function read_struct(
     return MaybePixelSize(
         (object["width"] === nothing ? nothing : read_field_integer(object["width"], "$(path).width")),
         (object["height"] === nothing ? nothing : read_field_integer(object["height"], "$(path).height")),
+    )
+end
+
+function write_struct(value::FloatSize, ::WireWriter, path::AbstractString)::Dict{String, Any}
+    return Dict{String, Any}(
+        "width" => write_number(value.width, "$(path).width"),
+        "height" => write_number(value.height, "$(path).height"),
+    )
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{FloatSize},
+    @nospecialize(json),
+    ::WireReader,
+    path::AbstractString,
+)::FloatSize
+    object = read_object(json, path, ("width", "height"), nothing)
+    return FloatSize(read_float32(object["width"], "$(path).width"), read_float32(object["height"], "$(path).height"))
+end
+
+function write_struct(value::MaybeFloatSize, ::WireWriter, path::AbstractString)::Dict{String, Any}
+    return Dict{String, Any}(
+        "width" => (
+            let maybe_0 = value.width
+                maybe_0 === nothing ? nothing : write_number(maybe_0, "$(path).width")
+            end
+        ),
+        "height" => (
+            let maybe_0 = value.height
+                maybe_0 === nothing ? nothing : write_number(maybe_0, "$(path).height")
+            end
+        ),
+    )
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{MaybeFloatSize},
+    @nospecialize(json),
+    ::WireReader,
+    path::AbstractString,
+)::MaybeFloatSize
+    object = read_object(json, path, ("width", "height"), nothing)
+    return MaybeFloatSize(
+        (object["width"] === nothing ? nothing : read_float32(object["width"], "$(path).width")),
+        (object["height"] === nothing ? nothing : read_float32(object["height"], "$(path).height")),
     )
 end
 

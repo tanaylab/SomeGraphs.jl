@@ -4,17 +4,18 @@ ci: vendored
 
 # The files of somegraphsts which the package vendors: its Julia schema, its export page with its scripts (the PDF code
 # and the subsetter code among them), and its page templates. Also the files of the tests: the page and the script of
-# the export page's reference test, and the fixture sets of the pages and of the template filler. Their font, Lato's
-# regular face, isn't tracked in somegraphsts, so it isn't fetched. They come from the somegraphsts commit which is the
-# second word of the first line of vendored/SOURCE. Use `make fetch_vendored SOMEGRAPHS_TS_COMMIT=<commit>` to fetch
-# another commit, and `SOMEGRAPHS_TS=<clone>` to fetch from another clone.
+# the export page's reference test, and the fixture sets of the pages, of the template filler and of the wrapper shape
+# (compile, render and save). Their font, Lato's regular face, isn't tracked in somegraphsts, so it isn't fetched. They
+# come from the somegraphsts commit which is the second word of the first line of vendored/SOURCE. Use
+# `make fetch_vendored SOMEGRAPHS_TS_COMMIT=<commit>` to fetch another commit, and `SOMEGRAPHS_TS=<clone>` to fetch from
+# another clone.
 SOMEGRAPHS_TS ?= ../somegraphsts
 SOMEGRAPHS_TS_COMMIT ?= $(shell sed -n '1s/^[^ ]* //p' vendored/SOURCE)
 VENDORED_EXPORT_FILES = \
     somegraphs.iife.js somegraphs.export.html somegraphs.export.js somegraphs.pdf.js somegraphs.subset.js
 VENDORED_PAGES_FILES = somegraphs.small.html somegraphs.standalone.html
 EXPORT_TEST_FILES = somegraphs.export_test.html somegraphs.export_test.js
-FIXTURE_SETS = pages template_filler
+FIXTURE_SETS = pages template_filler wrapper_shape
 FIXTURE_FILES = $(addsuffix /*, $(addprefix test/fixtures/, $(FIXTURE_SETS)))
 
 .PHONY: fetch_vendored
