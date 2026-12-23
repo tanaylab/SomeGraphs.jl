@@ -1306,6 +1306,14 @@ end
 const FIGURE_FORMAT = Ref{Maybe{DrawingFormat}}(nothing)
 const FIGURE_DIRECTORY = Ref{Maybe{Some{Maybe{AbstractString}}}}(nothing)
 
+# The package manifest of the vendored SomeGraphs.js.
+const SOME_GRAPHS_JS_MANIFEST_PATH = joinpath(dirname(@__DIR__), "vendored", "package.json")
+
+include_dependency(SOME_GRAPHS_JS_MANIFEST_PATH)
+
+# The version of the vendored SomeGraphs.js. It ends with `-dev` between its releases.
+const SOME_GRAPHS_JS_VERSION = String(JSON.parse(read(SOME_GRAPHS_JS_MANIFEST_PATH, String))["version"])
+
 """
     set_figure_defaults(;
         format::DrawingFormat = default_figure_format(),
@@ -1328,11 +1336,18 @@ end
     default_figure_format()::DrawingFormat
 
 The default format of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
-[`set_figure_defaults`](@ref). Until set, it is `HtmlFormat` in a notebook (Jupyter or Pluto), and `PngFormat`
-elsewhere (e.g. in a script).
+[`set_figure_defaults`](@ref). Until set, it is `PngFormat` outside a notebook (e.g. in a script). In a notebook
+(Jupyter or Pluto) it is `HtmlFormat`. Between releases of SomeGraphs.js, it is `StandaloneHtmlFormat` in a notebook
+instead, since a small page loads the released scripts from the web.
 """
 function default_figure_format()::DrawingFormat
-    return something(FIGURE_FORMAT[], is_in_notebook() ? HtmlFormat : PngFormat)
+    return something(FIGURE_FORMAT[], is_in_notebook() ? notebook_figure_format(SOME_GRAPHS_JS_VERSION) : PngFormat)
+end
+
+# The default format in a notebook, given the `version` of SomeGraphs.js: `StandaloneHtmlFormat` if it ends with
+# `-dev`, and `HtmlFormat` otherwise.
+function notebook_figure_format(version::AbstractString)::DrawingFormat
+    return endswith(version, "-dev") ? StandaloneHtmlFormat : HtmlFormat
 end
 
 """

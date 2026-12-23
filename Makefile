@@ -2,8 +2,8 @@ include deps/common.mk
 
 ci: vendored
 
-# The files of somegraphsts which the package vendors: its Julia schema, its export page with its scripts (the PDF code
-# and the subsetter code among them), and its page templates. Also the files of the tests: the page and the script of
+# The files of somegraphsts which the package vendors: its Julia schema, its package manifest (which holds its version),
+# its export page with its scripts (the PDF code and the subsetter code among them), and its page templates. Also the files of the tests: the page and the script of
 # the export page's reference test, and the fixture sets of the pages, of the template filler and of the wrapper shape
 # (compile, render and save). Their font, Lato's regular face, isn't tracked in somegraphsts, so it isn't fetched. They
 # come from the somegraphsts commit which is the second word of the first line of vendored/SOURCE. Use
@@ -23,6 +23,7 @@ fetch_vendored:
 	@set -e -o pipefail; \
 	COMMIT=$$(git -C $(SOMEGRAPHS_TS) rev-parse --short "$(SOMEGRAPHS_TS_COMMIT)"); \
 	git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/julia/SomeGraphsSchema.jl" > vendored/SomeGraphsSchema.jl; \
+	git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/package.json" > vendored/package.json; \
 	for FILE in $(VENDORED_EXPORT_FILES); \
 	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/$$FILE" > vendored/export/$$FILE; \
 	done; \
@@ -40,15 +41,15 @@ fetch_vendored:
 	    do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:$$FILE" > test/fixtures/$$SET/$$(basename $$FILE); \
 	    done; \
 	done; \
-	(echo "somegraphsts $$COMMIT"; sha256sum vendored/SomeGraphsSchema.jl vendored/export/* vendored/pages/* \
-	    $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)) > vendored/SOURCE
+	(echo "somegraphsts $$COMMIT"; sha256sum vendored/SomeGraphsSchema.jl vendored/package.json vendored/export/* \
+	    vendored/pages/* $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)) > vendored/SOURCE
 
 # The check that the vendored files are the ones recorded in vendored/SOURCE.
 .PHONY: vendored
 vendored: deps/.did.vendored
 
-deps/.did.vendored: vendored/SOURCE vendored/SomeGraphsSchema.jl vendored/export/* vendored/pages/* \
-    $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)
+deps/.did.vendored: vendored/SOURCE vendored/SomeGraphsSchema.jl vendored/package.json vendored/export/* \
+    vendored/pages/* $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)
 	@if ! tail -n +2 vendored/SOURCE | sha256sum --check --quiet; \
 	then \
 	    echo 'The vendored files differ from vendored/SOURCE (run `make fetch_vendored`).'; \

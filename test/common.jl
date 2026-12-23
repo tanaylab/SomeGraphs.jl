@@ -339,6 +339,15 @@ nested_test("common") do
         return nothing
     end
 
+    # Outside a notebook the default format is a PNG. In a notebook it is a small page, or a standalone page between
+    # releases of SomeGraphs.js.
+    nested_test("default_format") do
+        @test default_figure_format() == PngFormat
+        @test notebook_figure_format("0.1.0") == HtmlFormat
+        @test notebook_figure_format("0.1.0-dev") == StandaloneHtmlFormat
+        return nothing
+    end
+
     nested_test("image") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
         graph.configuration.figure.size.width = 300
