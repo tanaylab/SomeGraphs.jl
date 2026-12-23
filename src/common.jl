@@ -77,6 +77,7 @@ export VerticalValues
 export ZeroPosition
 export categorical_palette
 export clone_graph_sharing_data
+export compile_graph
 export figure_to_json
 export flip_graph_axes
 export flip_graph_axes!
@@ -90,6 +91,7 @@ export is_specified_field
 export log_hover_format
 export number_format
 export percent_format
+export render_graph
 export save_graph
 export scientific_format
 export validate_graph
@@ -104,6 +106,8 @@ using ..Validations
 using Colors
 using ColorVectorSpace
 
+import Base.ScopedValues.ScopedValue
+import Base.ScopedValues.with
 import Clustering.Hclust
 import JSON
 import TanayLabUtilities
@@ -515,10 +519,10 @@ function figure_json(figure::PlotlyFigure)::String
 end
 
 # The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and three which PlotlyBase's `PlotConfig`
-# has no field for. `doubleClick: "reset"`: a double click resets the axes, as the modebar's "Reset axes" button does,
+# has no field for. `doubleClick: "reset"`: a double click resets the axes, as the toolbar's "Reset axes" button does,
 # rather than alternate with fitting them to the data. Both reset them to the ranges of the first figure Plotly drew in
 # the element, so a host draws a figure with another `uirevision` anew (see `SOME_GRAPHS_SCRIPT`). `showSendToCloud:
-# false`: the modebar has no "Share chart" button, which would post the figure, data included, to Plotly's cloud.
+# false`: the toolbar has no "Share chart" button, which would post the figure, data included, to Plotly's cloud.
 # `showAxisRangeEntryBoxes: false`: a click on an axis end opens no box to type its range in. In JupyterLab, the Enter
 # of such a box would also enter the cell's editor.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
@@ -850,6 +854,10 @@ function visit_graph_parts(visitor::Function, part::GenericSize, visited::Base.I
     return nothing
 end
 
+# The size of a figure along each dimension which its configuration leaves free, before it grows to fit its content:
+# Plotly's default size, or the size which a call of `compile_graph` gives. Only the Julia layout reads it.
+const FREE_FIGURE_SIZE = ScopedValue(PixelSize(PLOTLY_DEFAULT_WIDTH, PLOTLY_DEFAULT_HEIGHT))
+
 """
     @kwdef mutable struct GenericRange{T}
         minimum::T
@@ -1024,6 +1032,77 @@ The JSON text of the Plotly `figure` of a [`GraphFigure`](@ref), which any langu
 """
 function figure_to_json(figure::GraphFigure)::String
     return figure_json(figure.figure)
+end
+
+"""
+    compile_graph(graph::Graph; size::MaybePixelSize = MaybePixelSize())::GraphFigure
+
+Compile a graph to a [`GraphFigure`](@ref): its Plotly figure, with the sizes it is laid out at.
+
+The `size` gives the length of each dimension which the graph's configuration leaves free (it gives neither its `size`
+nor its `data_size`, see [`FigureConfiguration`](@ref)). A length left out is Plotly's default: 700 for the width, and
+450 for the height. As with the default, the figure grows if its content needs more. A given length for a dimension
+which the configuration fixes is an `ArgumentError`. Leaving out the `size` never fails this way, so one call fits
+graphs with different configurations.
+"""
+Base.@nospecializeinfer function compile_graph(
+    @nospecialize(graph::Graph);
+    size::MaybePixelSize = MaybePixelSize(),
+)::GraphFigure
+    free_size = free_figure_size(graph, size)
+    figure = with(FREE_FIGURE_SIZE => free_size) do
+        return graph_to_figure(graph)
+    end
+    # Reading a field specializes on the graph (see `getproperty`).
+    sizes = graph.configuration.figure.final_sizes  # NOFLOSS
+    @assert sizes !== nothing
+    return GraphFigure(; figure, sizes, graph_kind = graph_kind_name(graph))
+end
+
+"""
+    render_graph(
+        graph::Graph;
+        format::DrawingFormat,
+        size::MaybePixelSize = MaybePixelSize(),
+    )::Drawing
+
+Render a graph as a [`Drawing`](@ref) in the `format`. A static drawing (PNG, SVG or PDF) is drawn at the `size`, as
+[`compile_graph`](@ref) takes it. Rendering it starts a headless Chrome, which is slow the first time (see
+[`SomeGraphs.ExportDriver`](@ref)). An HTML page takes no `size`, since it lays out the graph at each size it is shown
+at. Any given length for it is an `ArgumentError`.
+"""
+function render_graph end
+
+# The size of the free dimensions of the figure of a `graph`, given the `size` of a call: each given length, or Plotly's
+# default. Fails if a given length is for a dimension which the configuration fixes, by its `size` or its `data_size`.
+Base.@nospecializeinfer function free_figure_size(@nospecialize(graph::Graph), size::MaybePixelSize)::PixelSize
+    # Reading a field specializes on the graph (see `getproperty`).
+    figure_configuration = graph.configuration.figure  # NOFLOSS
+    for dimension in (:width, :height)
+        given_length = getfield(size, dimension)
+        if given_length !== nothing
+            for field in (:size, :data_size)
+                fixed = getfield(getfield(figure_configuration, field), dimension)
+                if fixed !== nothing
+                    throw(
+                        ArgumentError(
+                            "can't specify the $(dimension) of the size: $(given_length)\n" *
+                            "for graph.configuration.figure.$(field).$(dimension): $(fixed)",
+                        ),
+                    )
+                end
+            end
+        end
+    end
+    return PixelSize(something(size.width, PLOTLY_DEFAULT_WIDTH), something(size.height, PLOTLY_DEFAULT_HEIGHT))
+end
+
+# The kind of a `graph`, as the wire names it (e.g. `"PointsGraph"` for a graph of `PointsGraphData`).
+Base.@nospecializeinfer function graph_kind_name(@nospecialize(graph::Graph))::String
+    # Reading a field specializes on the graph (see `getproperty`).
+    data_name = string(nameof(typeof(graph.data)))  # NOFLOSS
+    @assert endswith(data_name, "GraphData")
+    return data_name[1:(end - length("Data"))]
 end
 
 """

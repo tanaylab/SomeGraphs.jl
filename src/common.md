@@ -26,8 +26,10 @@ SomeGraphs.Common.graph_to_image
 SomeGraphs.Common.graph_to_html
 SomeGraphs.Common.SOME_GRAPHS_SCRIPT
 SomeGraphs.Common.graph_to_wire
+SomeGraphs.Common.compile_graph
 SomeGraphs.Common.GraphFigure
 SomeGraphs.Common.figure_to_json
+SomeGraphs.Common.render_graph
 SomeGraphs.Common.Drawing
 ```
 

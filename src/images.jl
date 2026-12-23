@@ -1,6 +1,6 @@
 """
-Render a graph as a static image (see [`graph_to_image`](@ref)), through the export page of SomeGraphs.js (see
-[`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
+Render a graph (see [`render_graph`](@ref) and [`graph_to_image`](@ref)). A static drawing goes through the export page
+of SomeGraphs.js (see [`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
 """
 module Images
 
@@ -28,14 +28,65 @@ Base.@nospecializeinfer function Common.graph_to_image(
     if drawing_format === nothing
         throw(ArgumentError("an image format which isn't svg, png or pdf: $(format)"))
     end
-    # The page draws each length which the graph's figure doesn't fix at Plotly's default.
-    size = Dict{String, Any}()
-    reply = export_call("render_graph", Any[JSON.JSONText(page_message(graph)), string(drawing_format), size])
+    reply = render_reply(graph, drawing_format, MaybePixelSize())
     if format == "svg"
         return Vector{UInt8}(reply["content"])
     else
         return Base64.base64decode(reply["content"])
     end
+end
+
+Base.@nospecializeinfer function Common.render_graph(
+    @nospecialize(graph::Graph);
+    format::SomeGraphsSchema.DrawingFormat,
+    size::MaybePixelSize = MaybePixelSize(),
+)::Drawing
+    graph_kind = Common.graph_kind_name(graph)
+    if format == SomeGraphsSchema.HtmlFormat || format == SomeGraphsSchema.StandaloneHtmlFormat
+        for dimension in (:width, :height)
+            given_length = getfield(size, dimension)
+            if given_length !== nothing
+                throw(
+                    ArgumentError(
+                        "can't specify the $(dimension) of the size of an HTML render: $(given_length)\n" *
+                        "(the page lays out the graph at each size it is shown at)",
+                    ),
+                )
+            end
+        end
+        content = graph_to_html(graph; standalone = format == SomeGraphsSchema.StandaloneHtmlFormat)
+        return Drawing(; format, content, sizes = nothing, graph_kind)
+    end
+    reply = render_reply(graph, format, size)
+    content = format == SomeGraphsSchema.SvgFormat ? reply["content"] : Base64.base64decode(reply["content"])
+    return Drawing(; format, content, sizes = page_message_sizes(reply["sizes"]), graph_kind)
+end
+
+# The reply of the export page's `render_graph` of a `graph` in a static `format`, at a `size` (see
+# `compile_graph`). The page draws each length which neither the `size` nor the graph's configuration gives at
+# Plotly's default.
+Base.@nospecializeinfer function render_reply(
+    @nospecialize(graph::Graph),
+    format::SomeGraphsSchema.DrawingFormat,
+    size::MaybePixelSize,
+)::Any
+    size_options = Dict{String, Any}()
+    for dimension in (:width, :height)
+        given_length = getfield(size, dimension)
+        if given_length !== nothing
+            size_options[string(dimension)] = given_length
+        end
+    end
+    return export_call("render_graph", Any[JSON.JSONText(page_message(graph)), string(format), size_options])
+end
+
+# The sizes of a drawing, from the text of their page message (see `page_message`).
+function page_message_sizes(text::AbstractString)::GraphSizes
+    parsed = JSON.parse(text)
+    buffers = Vector{UInt8}[Base64.base64decode(buffer) for buffer in parsed["buffers"]]
+    message = JSON.json(parsed["message"])
+    schema_sizes = SomeGraphsSchema.from_wire(SomeGraphsSchema.GraphSizes, message, buffers; name = "sizes")
+    return SchemaConverter.some_graphs_value(schema_sizes)
 end
 
 # The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and

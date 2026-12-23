@@ -184,6 +184,65 @@ nested_test("common") do
         return nothing
     end
 
+    # The compile and render cases of the fixture of the wrapper shape. Each case's graph is the value of its wire form.
+    nested_test("wrapper_shape") do
+        fixtures_directory = joinpath(@__DIR__, "fixtures", "wrapper_shape")
+        for file_name in filter(file_name -> !startswith(file_name, "save."), readdir(fixtures_directory))
+            nested_test(chop(file_name; tail = length(".json"))) do
+                fixture = JSON.parse(read(joinpath(fixtures_directory, file_name), String))
+                inputs = fixture["inputs"]
+                message = JSON.json(
+                    Dict("version" => SomeGraphsSchema.SCHEMA_VERSION, "buffers" => [], "value" => inputs["graph"]),
+                )
+                graph = some_graphs_graph(SomeGraphsSchema.from_wire(SomeGraphsSchema.Graph, message))
+                size_input = get(inputs, "size", nothing)
+                call_size = if size_input === nothing
+                    MaybePixelSize()
+                else
+                    MaybePixelSize(; width = size_input["width"], height = size_input["height"])
+                end
+                is_compile = inputs["function"] == "compile"
+                call = if is_compile
+                    () -> compile_graph(graph; size = call_size)
+                else
+                    () -> render_graph(graph; format = getfield(SomeGraphs, Symbol(inputs["format"])), size = call_size)
+                end
+
+                if haskey(fixture, "error")
+                    @test fixture["error"] == "invalid"
+                    @test_throws ArgumentError call()
+                    return nothing
+                end
+
+                expected = fixture["expected"]
+                result = call()
+                @test result.graph_kind == expected["graph_kind"]
+                expected_size = expected["figure_size"]
+                if expected_size === nothing
+                    @test result.sizes === nothing
+                else
+                    @test result.sizes.figure.width == expected_size["width"]
+                    @test result.sizes.figure.height == expected_size["height"]
+                end
+                if !is_compile
+                    @test string(result.format) == expected["format"]
+                    @test (result.content isa Vector{UInt8}) == (expected["content_type"] == "bytes")
+                end
+                return nothing
+            end
+        end
+        return nothing
+    end
+
+    # A given length grows if the content needs more, as Plotly's default does.
+    nested_test("compile_grows") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        figure = compile_graph(graph; size = MaybePixelSize(; height = 10))
+        @test figure.sizes.figure.height > 10
+        @test compile_graph(graph).sizes.figure.height == 450
+        return nothing
+    end
+
     nested_test("image") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
         graph.configuration.figure.size.width = 300

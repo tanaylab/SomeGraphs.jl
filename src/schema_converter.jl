@@ -66,10 +66,7 @@ const LOG_TEXT_REGEX =
 The schema's graph of a `graph`, of the type named after its data (e.g. `PointsGraph` for a `PointsGraphData`).
 """
 Base.@nospecializeinfer function schema_graph(@nospecialize(graph::Graph))::SomeGraphsSchema.Graph
-    # Reading a field specializes on the graph (see `getproperty`).
-    data_name = string(nameof(typeof(graph.data)))  # NOFLOSS
-    @assert endswith(data_name, "GraphData")
-    type_name = Symbol(data_name[1:(end - length("Data"))])
+    type_name = Symbol(Common.graph_kind_name(graph))
     # `schema_struct` specializes on the graph, so the workload compiles the constructor of each schema struct.
     converted_graph = Core.invokelatest(schema_struct, graph)::SomeGraphsSchema.Graph  # NOFLOSS
     @assert typeof(converted_graph) === getfield(SomeGraphsSchema, type_name)

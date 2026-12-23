@@ -65,8 +65,7 @@ import NamedArrays.NamedArray
 import SHA
 
 import .Common.CACHED_COLOR_SCALES
-import .Common.PLOTLY_DEFAULT_HEIGHT
-import .Common.PLOTLY_DEFAULT_WIDTH
+import .Common.FREE_FIGURE_SIZE
 import .Common.SOME_GRAPHS_AXIS_LINES_KEY
 import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
@@ -2454,13 +2453,14 @@ function set_layout_margins!(
     return nothing
 end
 
-# The size of the plot's area in pixels which the configured margins leave in the figure (or in Plotly's default size),
-# before the margins grow to hold the content of their sides.
+# The size of the plot's area in pixels which the configured margins leave in the figure (or in its free size, see
+# `FREE_FIGURE_SIZE`), before the margins grow to hold the content of their sides.
 function configured_plot_pixel_size(figure_configuration::FigureConfiguration)::GenericSize{Float32}
     margins = figure_configuration.margins
+    free_size = FREE_FIGURE_SIZE[]
     return GenericSize{Float32}(;
-        width = prefer_data(figure_configuration.size.width, PLOTLY_DEFAULT_WIDTH) - margins.left - margins.right,
-        height = prefer_data(figure_configuration.size.height, PLOTLY_DEFAULT_HEIGHT) - margins.top - margins.bottom,
+        width = prefer_data(figure_configuration.size.width, free_size.width) - margins.left - margins.right,
+        height = prefer_data(figure_configuration.size.height, free_size.height) - margins.top - margins.bottom,
     )
 end
 
@@ -2705,18 +2705,19 @@ function least_plot_pixel_size(graph::Graph)::PixelSize  # NOFLOSS
 end
 
 # The size of the figure of a `graph` with the left, right, top and bottom `margins`: the configured one, or the one
-# which holds the configured data size, or Plotly's default one grown if needed to fit the least plot's size. A
-# configured size which doesn't fit it is an error.
+# which holds the configured data size, or its free size (see `FREE_FIGURE_SIZE`) grown if needed to fit the least
+# plot's size. A configured size which doesn't fit it is an error.
 function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize  # NOFLOSS
     figure_configuration = graph.configuration.figure
     overheads = data_overheads(graph)
     gaps = data_gaps(graph)
     least_net_size = least_net_data_size(graph)
+    free_size = FREE_FIGURE_SIZE[]
     return PixelSize(
         fitting_figure_length(;
             length = figure_configuration.size.width,
             data_length = figure_configuration.data_size.width,
-            default_length = PLOTLY_DEFAULT_WIDTH,
+            default_length = free_size.width,
             margins = margins[1] + margins[2],
             overheads = overheads.width,
             gaps = gaps.width,
@@ -2726,7 +2727,7 @@ function fitting_figure_size(graph::Graph, margins::NTuple{4, Int})::PixelSize  
         fitting_figure_length(;
             length = figure_configuration.size.height,
             data_length = figure_configuration.data_size.height,
-            default_length = PLOTLY_DEFAULT_HEIGHT,
+            default_length = free_size.height,
             margins = margins[3] + margins[4],
             overheads = overheads.height,
             gaps = gaps.height,
