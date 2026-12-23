@@ -12,10 +12,13 @@ using OrderedCollections
 using SparseArrays
 
 import Random
+import SomeGraphs.Common.CellRun
 import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.TanayLabUtilities.Types.is_unspecialized_type
+import SomeGraphs.Common.current_cell_run
 import SomeGraphs.Common.hover_lines_texts
+import SomeGraphs.Common.is_saved_again_allowed
 import SomeGraphs.ExportDriver
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver

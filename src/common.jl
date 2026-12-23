@@ -1132,10 +1132,16 @@ The file's path is the `base_path`, plus the suffix of the format (`.png`, `.svg
 case, without `Graph` (e.g. `heatmap`). A base path which already ends with one of these suffixes is an
 `ArgumentError`.
 
-An `output_file` saves the graph to that file instead, and the other parameters but `standalone` are ignored. The
-format is deduced from the suffix of the file name. An `.html` file is the page [`graph_to_html`](@ref) gives, which
-includes plotly.js if `standalone`. The downloads of the page are named by the file's name, without its `.html` (or
-`.standalone.html`, for a standalone page).
+Saving the same file twice in one Julia process is an `ArgumentError`, since the second save would overwrite the
+first. Pass another `base_path` to save another file. The exception is a notebook cell which runs again, and saves the
+file it saved in its earlier run. Saving it twice in the same run of a cell is still an error. If the front end doesn't
+identify its cells, any later run may save the file again. Pluto doesn't count the runs of a cell, so a Pluto cell may
+always save its own files again.
+
+An `output_file` saves the graph to that file instead, and the other parameters but `standalone` are ignored. It may be
+saved any number of times. The format is deduced from the suffix of the file name. An `.html` file is the page
+[`graph_to_html`](@ref) gives, which includes plotly.js if `standalone`. The downloads of the page are named by the
+file's name, without its `.html` (or `.standalone.html`, for a standalone page).
 """
 Base.@nospecializeinfer function save_graph(
     @nospecialize(graph::Graph);
@@ -1148,7 +1154,7 @@ Base.@nospecializeinfer function save_graph(
 )::Nothing
     if output_file === nothing
         path = drawing_file_path(directory, base_path, format)
-        write(path, render_graph(graph; format, size).content)
+        save_drawing_file(path, render_graph(graph; format, size).content)
     elseif endswith(output_file, ".html")
         suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
         output_base_path = output_file[1:(end - length(suffix))]
@@ -1164,8 +1170,87 @@ function save_graph(
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[drawing.graph_kind],
 )::Nothing
-    write(drawing_file_path(directory, base_path, drawing.format), drawing.content)
+    save_drawing_file(drawing_file_path(directory, base_path, drawing.format), drawing.content)
     return nothing
+end
+
+# A run of a notebook cell: the id of the cell (`nothing` if the front end gives none), and the index of the run
+# (`nothing` if the front end doesn't count its runs, as Pluto doesn't).
+struct CellRun
+    cell_id::Maybe{String}
+    run_index::Maybe{Int}
+end
+
+# The files saved by this process, each with the run of the notebook cell which saved it (`nothing` if it wasn't saved
+# in a notebook, e.g. by a script).
+const SAVED_FILES = Dict{String, Maybe{CellRun}}()
+const SAVED_FILES_LOCK = ReentrantLock()
+
+# Write the `content` of a drawing to the file at the `path`, unless this process already saved it (see
+# `is_saved_again_allowed`).
+function save_drawing_file(path::AbstractString, content::Union{Vector{UInt8}, String})::Nothing
+    absolute_path = abspath(path)
+    cell_run = current_cell_run()
+    lock(SAVED_FILES_LOCK) do
+        if haskey(SAVED_FILES, absolute_path) && !is_saved_again_allowed(SAVED_FILES[absolute_path], cell_run)
+            throw(
+                ArgumentError(
+                    "the file was already saved by another call: $(path)\n" *
+                    "(saving it again would overwrite it; pass another base_path to save another file)",
+                ),
+            )
+        end
+        write(path, content)
+        SAVED_FILES[absolute_path] = cell_run
+        return nothing
+    end
+    return nothing
+end
+
+# Whether a file which was saved in the `saved_run` may be saved again in the `cell_run`. A notebook cell may save again
+# the file it saved in an earlier run, but not one it saved in the same run, or one which another cell saved. If the
+# front end gives no cell ids, all its cells count as one. If it doesn't count its runs (as Pluto doesn't), each save
+# counts as a later run. Outside a notebook, a file is never saved again.
+function is_saved_again_allowed(saved_run::Maybe{CellRun}, cell_run::Maybe{CellRun})::Bool
+    if saved_run === nothing || cell_run === nothing || saved_run.cell_id != cell_run.cell_id
+        return false
+    else
+        return cell_run.run_index === nothing || saved_run.run_index != cell_run.run_index
+    end
+end
+
+# The run of the notebook cell which is running, or `nothing` outside a notebook. The id of the cell is read from the
+# internals of IJulia or Pluto, which have no API for it. If they change, the cell's id is `nothing`.
+function current_cell_run()::Maybe{CellRun}
+    if is_in_ijulia()
+        ijulia = getfield(Main, :IJulia)  # UNTESTED
+        return CellRun(ijulia_cell_id(ijulia), ijulia.n)  # UNTESTED
+    elseif is_in_pluto()
+        return CellRun(pluto_cell_id(getfield(Main, :PlutoRunner)), nothing)  # UNTESTED
+    else
+        return nothing
+    end
+end
+
+# The id of the running cell, which the notebook gives in the metadata of its request to run it (`nothing` if it gives
+# none, e.g. in a console).
+function ijulia_cell_id(ijulia::Module)::Maybe{String}  # UNTESTED
+    kernel = isdefined(ijulia, :_default_kernel) ? getfield(ijulia, :_default_kernel) : nothing  # UNTESTED
+    message = hasproperty(kernel, :execute_msg) ? getproperty(kernel, :execute_msg) : nothing  # UNTESTED
+    metadata = hasproperty(message, :metadata) ? getproperty(message, :metadata) : nothing  # UNTESTED
+    cell_id = metadata isa AbstractDict ? get(metadata, "cellId", nothing) : nothing  # UNTESTED
+    return cell_id isa AbstractString ? String(cell_id) : nothing  # UNTESTED
+end
+
+# The id of the running cell of a Pluto notebook.
+function pluto_cell_id(pluto_runner::Module)::Maybe{String}  # UNTESTED
+    if isdefined(pluto_runner, :currently_running_cell_id)  # UNTESTED
+        cell_id = getfield(pluto_runner, :currently_running_cell_id)  # UNTESTED
+        if cell_id isa Ref  # UNTESTED
+            return string(cell_id[])  # UNTESTED
+        end
+    end
+    return nothing  # UNTESTED
 end
 
 # The path of the file of a drawing in the `format`: the `base_path` plus the format's suffix, in the `directory` (the
@@ -1225,9 +1310,19 @@ function default_figure_directory()::Maybe{AbstractString}
     return something(FIGURE_DIRECTORY[], Some(is_in_notebook() ? nothing : "."))
 end
 
-# Whether this runs in a notebook: a Jupyter kernel (as IJulia's `inited` says) or a Pluto notebook.
+# Whether this runs in a notebook: a Jupyter kernel or a Pluto notebook.
 function is_in_notebook()::Bool
-    return (isdefined(Main, :IJulia) && getfield(Main, :IJulia).inited) || isdefined(Main, :PlutoRunner)
+    return is_in_ijulia() || is_in_pluto()
+end
+
+# Whether this runs in a Jupyter kernel, as IJulia's `inited` says.
+function is_in_ijulia()::Bool
+    return isdefined(Main, :IJulia) && getfield(Main, :IJulia).inited
+end
+
+# Whether this runs in a Pluto notebook.
+function is_in_pluto()::Bool
+    return isdefined(Main, :PlutoRunner)
 end
 
 # The size of the free dimensions of the figure of a `graph`, given the `size` of a call: each given length, or Plotly's

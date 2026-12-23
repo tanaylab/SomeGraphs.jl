@@ -200,11 +200,11 @@ nested_test("common") do
         return nothing
     end
 
-    # The cases of the fixture of the wrapper shape, but for `save.twice`. Each case's graph is the value of its wire
-    # form. A save case saves in a new directory.
+    # The cases of the fixture of the wrapper shape. Each case's graph is the value of its wire form. A save case saves
+    # in a new directory.
     nested_test("wrapper_shape") do
         fixtures_directory = joinpath(@__DIR__, "fixtures", "wrapper_shape")
-        for file_name in filter(file_name -> file_name != "save.twice.json", readdir(fixtures_directory))
+        for file_name in readdir(fixtures_directory)
             nested_test(chop(file_name; tail = length(".json"))) do
                 fixture = JSON.parse(read(joinpath(fixtures_directory, file_name), String))
                 inputs = fixture["inputs"]
@@ -226,7 +226,10 @@ nested_test("common") do
                     () -> render_graph(graph; format = getfield(SomeGraphs, Symbol(inputs["format"])), size = call_size)
                 else
                     @assert function_name == "save"
-                    () -> save_graph(graph; wrapper_shape_save_keywords(inputs, directory, call_size)...)
+                    n_saves = get(inputs, "is_saved_twice", false) ? 2 : 1
+                    () -> for _ in 1:n_saves
+                        save_graph(graph; wrapper_shape_save_keywords(inputs, directory, call_size)...)
+                    end
                 end
 
                 default_format = default_figure_format()
@@ -293,6 +296,22 @@ nested_test("common") do
             set_figure_defaults(; directory = default_directory)
         end
         @test readdir(directory) == ["distribution.svg", "saved.html", "shown.html", "working.html"]
+        return nothing
+    end
+
+    # A notebook cell may save its file again in a later run. Without cell ids, all the cells count as one. Without run
+    # indices (as in Pluto), each save counts as a later run.
+    nested_test("save_again") do
+        @test !is_saved_again_allowed(nothing, nothing)
+        @test !is_saved_again_allowed(CellRun("a", 1), nothing)
+        @test !is_saved_again_allowed(nothing, CellRun("a", 1))
+        @test !is_saved_again_allowed(CellRun("a", 1), CellRun("a", 1))
+        @test is_saved_again_allowed(CellRun("a", 1), CellRun("a", 2))
+        @test !is_saved_again_allowed(CellRun("a", 1), CellRun("b", 2))
+        @test is_saved_again_allowed(CellRun(nothing, 1), CellRun(nothing, 2))
+        @test is_saved_again_allowed(CellRun("a", nothing), CellRun("a", nothing))
+        @test !is_saved_again_allowed(CellRun("a", nothing), CellRun("b", nothing))
+        @test current_cell_run() === nothing
         return nothing
     end
 
