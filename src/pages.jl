@@ -93,12 +93,14 @@ end
 # SomeGraphs.js). Each placeholder is replaced by its value, as plain text. The page holds the `graph_message` (see
 # `page_message`), and the `placement_message` of a heatmap graph, if given. A page given the texts of `plotly`, the
 # `bundle`, the `pdf` code and the `subset` code is standalone. It holds them, and the bytes of the fonts which the
-# graph uses, from the `fonts_bytes` by their URLs.
+# graph uses, from the `fonts_bytes` by their URLs. The page of a notebook output holds the `notebook_part` at the start
+# of its body, and a file holds nothing there.
 function page_html(
     template::AbstractString,
     graph::SomeGraphsSchema.Graph,
     graph_message::AbstractString;
     placement_message::Maybe{AbstractString} = nothing,
+    notebook_part::Maybe{AbstractString} = nothing,
     title::Maybe{AbstractString} = nothing,
     base_path::Maybe{AbstractString} = nothing,
     plotly::Maybe{AbstractString} = nothing,
@@ -112,6 +114,7 @@ function page_html(
         "<!--SOMEGRAPHS_BASE_PATH-->" => base_path === nothing ? "null" : script_text(json_string(base_path)),
         "<!--SOMEGRAPHS_GRAPH-->" => graph_message,
         "<!--SOMEGRAPHS_PLACEMENT-->" => something(placement_message, "null"),
+        "<!--SOMEGRAPHS_NOTEBOOK_PART-->" => something(notebook_part, ""),
     ]
     if plotly !== nothing && bundle !== nothing && pdf !== nothing && subset !== nothing
         push!(replacements, "<!--SOMEGRAPHS_PLOTLY-->" => plotly)

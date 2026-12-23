@@ -1,0 +1,21 @@
+<!--
+    The template of a notebook output which shows a PDF drawing inside HTML. The script frames a blob URL of the PDF's
+    bytes, as a page shows a PDF drawing. The frame is larger than the figure, so it holds the viewer's toolbar and
+    margins. Each placeholder is an HTML comment, which a host replaces by its value (see the usage page).
+-->
+<div>
+    <iframe
+        style="
+            border: 0;
+            width: calc(<!--SOMEGRAPHS_WIDTH-->px + 100px);
+            height: calc(<!--SOMEGRAPHS_HEIGHT-->px + 150px);
+        "
+    ></iframe>
+    <script>
+        {
+            const frame = document.currentScript.previousElementSibling;
+            const bytes = Uint8Array.from(atob("<!--SOMEGRAPHS_BASE64-->"), (character) => character.charCodeAt(0));
+            frame.src = `${URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }))}#zoom=100`;
+        }
+    </script>
+</div>

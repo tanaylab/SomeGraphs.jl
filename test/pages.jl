@@ -21,6 +21,7 @@ nested_test("pages") do
                 graph,
                 graph_message;
                 placement_message,
+                notebook_part = inputs["notebook_part"],
                 title = inputs["title"],
                 base_path = inputs["base_path"],
                 plotly = inputs["plotly"],
