@@ -130,6 +130,60 @@ nested_test("common") do
         return nothing
     end
 
+    nested_test("graph_figure") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        figure = GraphFigure(; figure = graph.fig, sizes = graph.sizes, graph_kind = "DistributionGraph")
+        @test figure_to_json(figure) == graph.json
+        return nothing
+    end
+
+    # A drawing's content is bytes for a PNG or a PDF and text otherwise, and only an HTML page has no sizes.
+    nested_test("drawing") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        sizes = graph.sizes
+        graph_kind = "DistributionGraph"
+
+        drawing = Drawing(; format = PngFormat, content = UInt8[1, 2], sizes, graph_kind)
+        @test drawing.content == UInt8[1, 2]
+        @test drawing.sizes === sizes
+        @test Drawing(; format = SvgFormat, content = "<svg/>", sizes, graph_kind).content == "<svg/>"
+        @test Drawing(; format = HtmlFormat, content = "<html/>", sizes = nothing, graph_kind).sizes === nothing
+
+        @test_throws "the content of a drawing of PngFormat must be bytes" Drawing(;
+            format = PngFormat,
+            content = "png",
+            sizes,
+            graph_kind,
+        )
+        @test_throws "the content of a drawing of SvgFormat must be text" Drawing(;
+            format = SvgFormat,
+            content = UInt8[1],
+            sizes,
+            graph_kind,
+        )
+        @test_throws "a drawing of StandaloneHtmlFormat must have no sizes" Drawing(;
+            format = StandaloneHtmlFormat,
+            content = "<html/>",
+            sizes,
+            graph_kind,
+        )
+        @test_throws "a drawing of PdfFormat must have sizes" Drawing(;
+            format = PdfFormat,
+            content = UInt8[1],
+            sizes = nothing,
+            graph_kind,
+        )
+        return nothing
+    end
+
+    nested_test("wire") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        text, buffers = graph_to_wire(graph)
+        @test JSON.parse(text)["value"]["kind"] == "DistributionGraph"
+        @test length(buffers) == 1
+        return nothing
+    end
+
     nested_test("image") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
         graph.configuration.figure.size.width = 300

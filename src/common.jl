@@ -23,6 +23,7 @@ export DEFAULT_HOVER_FORMAT
 export DashDotLine
 export DashLine
 export DotLine
+export Drawing
 export EMPTY_CATEGORY_COLOR
 export EdgePosition
 export FigureConfiguration
@@ -31,6 +32,7 @@ export FontConfiguration
 export GenericRange
 export GenericSize
 export Graph
+export GraphFigure
 export GraphSizes
 export HorizontalValues
 export HoverFormat
@@ -75,12 +77,14 @@ export VerticalValues
 export ZeroPosition
 export categorical_palette
 export clone_graph_sharing_data
+export figure_to_json
 export flip_graph_axes
 export flip_graph_axes!
 export graph_to_figure
 export graph_to_html
 export graph_to_image
 export graph_to_json
+export graph_to_wire
 export is_relevant_field
 export is_specified_field
 export log_hover_format
@@ -104,6 +108,12 @@ import Clustering.Hclust
 import JSON
 import TanayLabUtilities
 
+import ..SomeGraphsSchema.DrawingFormat
+import ..SomeGraphsSchema.HtmlFormat
+import ..SomeGraphsSchema.PdfFormat
+import ..SomeGraphsSchema.PngFormat
+import ..SomeGraphsSchema.StandaloneHtmlFormat
+import ..SomeGraphsSchema.SvgFormat
 import ..Validations.Maybe
 
 """
@@ -477,6 +487,14 @@ You can just write `graph.json` instead of `graph_to_json(graph)`.
 function graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString  # NOFLOSS
     return figure_json(graph_to_figure(graph; kind))
 end
+
+"""
+    graph_to_wire(graph::Graph)::Tuple{String, Vector{Vector{UInt8}}}
+
+The wire message of a graph, which SomeGraphs reads in any language: its JSON text, and the binary buffers the text
+refers to.
+"""
+function graph_to_wire end
 
 # The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config` (see `config_fields`), its traces
 # (`data`), its (empty) `frames` and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary
@@ -933,6 +951,79 @@ end
 function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
+end
+
+"""
+    @kwdef struct GraphFigure
+        figure::PlotlyFigure
+        sizes::GraphSizes
+        graph_kind::String
+    end
+
+A graph compiled to a [`PlotlyFigure`](@ref), with the `sizes` it is laid out at (see [`GraphSizes`](@ref)). The
+`graph_kind` is the kind of the compiled graph, as the wire names it (e.g. `"HeatmapGraph"`). Its JSON text is given by
+[`figure_to_json`](@ref).
+"""
+@kwdef struct GraphFigure
+    figure::PlotlyFigure
+    sizes::GraphSizes
+    graph_kind::String
+end
+
+"""
+    @kwdef struct Drawing
+        format::DrawingFormat
+        content::Union{Vector{UInt8}, String}
+        sizes::Maybe{GraphSizes}
+        graph_kind::String
+    end
+
+A graph drawn in a `DrawingFormat`:
+
+  - `PngFormat` is a PNG image.
+  - `SvgFormat` is an SVG image.
+  - `PdfFormat` is a PDF document.
+  - `HtmlFormat` is a small page, which loads its scripts from the web.
+  - `StandaloneHtmlFormat` is a standalone page, which holds its scripts.
+
+The `content` is what a file of the format holds: bytes for a `PngFormat` or a `PdfFormat`, and text for the other
+formats. The `sizes` are those of the drawn figure (see [`GraphSizes`](@ref)). An HTML page has none, since it lays out
+the graph at the size it is shown at. The `graph_kind` is the kind of the drawn graph, as in a [`GraphFigure`](@ref).
+
+A `content` of the wrong type for the `format` is an `ArgumentError`. So are `sizes` for an HTML page, and no `sizes`
+for another format.
+"""
+@kwdef struct Drawing
+    format::DrawingFormat
+    content::Union{Vector{UInt8}, String}
+    sizes::Maybe{GraphSizes}
+    graph_kind::String
+
+    function Drawing(
+        format::DrawingFormat,
+        content::Union{Vector{UInt8}, String},
+        sizes::Maybe{GraphSizes},
+        graph_kind::AbstractString,
+    )
+        is_bytes = format == PngFormat || format == PdfFormat
+        if is_bytes != (content isa Vector{UInt8})
+            throw(ArgumentError("the content of a drawing of $(format) must be $(is_bytes ? "bytes" : "text")"))
+        end
+        is_html = format == HtmlFormat || format == StandaloneHtmlFormat
+        if is_html != (sizes === nothing)
+            throw(ArgumentError("a drawing of $(format) must $(is_html ? "have no" : "have") sizes"))
+        end
+        return new(format, content, sizes, graph_kind)
+    end
+end
+
+"""
+    figure_to_json(figure::GraphFigure)::String
+
+The JSON text of the Plotly `figure` of a [`GraphFigure`](@ref), which any language's Plotly binding reads.
+"""
+function figure_to_json(figure::GraphFigure)::String
+    return figure_json(figure.figure)
 end
 
 """

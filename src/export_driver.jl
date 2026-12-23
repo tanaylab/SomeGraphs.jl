@@ -474,12 +474,12 @@ function kill_chrome(chrome::Chrome)::Nothing
             rm(chrome.profile_directory; recursive = true, force = true)
             return nothing
         catch exception
-            if !(exception isa Base.IOError) || delete_index >= N_PROFILE_DELETES  # UNTESTED
-                rethrow()  # UNTESTED
+            if !(exception isa Base.IOError) || delete_index >= N_PROFILE_DELETES  # FLAKY TESTED
+                rethrow()  # FLAKY TESTED
             end
         end
-        sleep(PROFILE_DELETE_SECONDS)  # UNTESTED
-        delete_index += 1  # UNTESTED
+        sleep(PROFILE_DELETE_SECONDS)  # FLAKY TESTED
+        delete_index += 1  # FLAKY TESTED
     end
 end
 

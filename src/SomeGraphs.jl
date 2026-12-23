@@ -17,12 +17,13 @@ include("number_texts.jl")
 include("templates.jl")
 @reexport using .Templates
 
+include(joinpath("..", "vendored", "SomeGraphsSchema.jl"))
+@reexport using .SomeGraphsSchema: DrawingFormat, HtmlFormat, PdfFormat, PngFormat, StandaloneHtmlFormat, SvgFormat
+
 include("common.jl")
 @reexport using .Common
 
 include("utilities.jl")
-
-include(joinpath("..", "vendored", "SomeGraphsSchema.jl"))
 
 include("export_driver.jl")
 

@@ -76,6 +76,10 @@ Base.@nospecializeinfer function schema_graph(@nospecialize(graph::Graph))::Some
     return converted_graph
 end
 
+Base.@nospecializeinfer function Common.graph_to_wire(@nospecialize(graph::Graph))::Tuple{String, Vector{Vector{UInt8}}}
+    return SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+end
+
 # The value of the schema for a value of SomeGraphs.jl: a struct or an enum of the same name, an array of converted
 # elements, or the value itself, for the schema's constructors to take.
 function schema_value(value::Any)::Any
