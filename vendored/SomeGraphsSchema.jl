@@ -2987,7 +2987,10 @@ both axes have explicit ranges and the figure's `size` gives both a width and a 
 final size instead, so the space is wasted to the right of the legends and color scales, or at the bottom. An HTML page
 of the graph does the same whatever its width. With explicit ranges on both axes, the part of the plot area which the
 data is drawn in must be at least the `minimal_net_data_size` (see [`FigureConfiguration`](@ref)). Like
-`diagonal_bands`, `same_scale` requires both axes to have the same `log_base` and `percent`.
+`diagonal_bands`, `same_scale` requires both axes to have the same `log_base` and `percent`. If all the values of one
+axis are the same, its range is as long as the other axis' scale makes it, around the value (or from its only given
+bound). If all the values of both axes are the same, each range is first 2 units long (on a log axis, 2 powers of its
+base).
 
 A point outside an explicit `minimum` or `maximum` of an axis is drawn as an arrow pointing toward its real place. The
 arrow's tip is at that bound, inside the plot.
