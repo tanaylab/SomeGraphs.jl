@@ -14,7 +14,6 @@ SomeGraphs.Common.AbstractGraphConfiguration
 SomeGraphs.Common.AbstractGraphData
 SomeGraphs.Common.AbstractPartData
 SomeGraphs.Common.PlotlyFigure
-SomeGraphs.Common.save_graph
 SomeGraphs.Common.flip_graph_axes
 SomeGraphs.Common.flip_graph_axes!
 SomeGraphs.Common.clone_graph_sharing_data
@@ -31,6 +30,11 @@ SomeGraphs.Common.GraphFigure
 SomeGraphs.Common.figure_to_json
 SomeGraphs.Common.render_graph
 SomeGraphs.Common.Drawing
+SomeGraphs.Common.show_graph
+SomeGraphs.Common.save_graph
+SomeGraphs.Common.set_figure_defaults
+SomeGraphs.Common.default_figure_format
+SomeGraphs.Common.default_figure_directory
 ```
 
 ```@docs

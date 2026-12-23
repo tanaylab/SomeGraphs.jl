@@ -78,6 +78,8 @@ export ZeroPosition
 export categorical_palette
 export clone_graph_sharing_data
 export compile_graph
+export default_figure_directory
+export default_figure_format
 export figure_to_json
 export flip_graph_axes
 export flip_graph_axes!
@@ -94,6 +96,8 @@ export percent_format
 export render_graph
 export save_graph
 export scientific_format
+export set_figure_defaults
+export show_graph
 export validate_graph
 
 using Base.Multimedia
@@ -112,7 +116,9 @@ import Clustering.Hclust
 import JSON
 import TanayLabUtilities
 
+import ..SomeGraphsSchema.DEFAULT_BASE_PATHS
 import ..SomeGraphsSchema.DrawingFormat
+import ..SomeGraphsSchema.FILE_SUFFIXES
 import ..SomeGraphsSchema.HtmlFormat
 import ..SomeGraphsSchema.PdfFormat
 import ..SomeGraphsSchema.PngFormat
@@ -330,29 +336,6 @@ function is_graph_part_type(type::Type)::Bool
     return isstructtype(type) && !(type <: Enum) && Base.moduleroot(parentmodule(type)) === Base.moduleroot(@__MODULE__)
 end
 
-"""
-    save_graph(graph::Graph; output_file::AbstractString, standalone::Bool = false)::Nothing
-
-Save the graph to a file. Unlike the Plotly `savefig` function, this function will actually obey the `width` and
-`height` parameters specified in the graph's configuration. The format is deduced from the suffix of the file name. An
-`.html` file is the page [`graph_to_html`](@ref) gives, which includes plotly.js if `standalone`. The downloads of the
-page are named by the file's name, without its `.html` (or `.standalone.html`, for a standalone page).
-"""
-Base.@nospecializeinfer function save_graph(
-    @nospecialize(graph::Graph);
-    output_file::AbstractString,
-    standalone::Bool = false,
-)::Nothing
-    if endswith(output_file, ".html")
-        suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
-        base_path = output_file[1:(end - length(suffix))]
-        write(output_file, graph_to_html(graph; standalone, base_path))
-    else
-        write(output_file, graph_to_image(graph; format = splitext(output_file)[2][2:end]))
-    end
-    return nothing
-end
-
 # Plotly's default size of a graph, in pixels.
 const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
@@ -519,10 +502,11 @@ function figure_json(figure::PlotlyFigure)::String
 end
 
 # The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and three which PlotlyBase's `PlotConfig`
-# has no field for. `doubleClick: "reset"`: a double click resets the axes, as the toolbar's "Reset axes" button does,
-# rather than alternate with fitting them to the data. Both reset them to the ranges of the first figure Plotly drew in
-# the element, so a host draws a figure with another `uirevision` anew (see `SOME_GRAPHS_SCRIPT`). `showSendToCloud:
-# false`: the toolbar has no "Share chart" button, which would post the figure, data included, to Plotly's cloud.
+# has no field for. `doubleClick: "reset"`: a double click resets the axes, as the Plotly toolbar's "Reset axes" button
+# does, rather than alternate with fitting them to the data. Both reset them to the ranges of the first figure Plotly
+# drew in the element, so a host draws a figure with another `uirevision` anew (see `SOME_GRAPHS_SCRIPT`).
+# `showSendToCloud: false`: the Plotly toolbar has no "Share chart" button, which would post the figure, data included,
+# to Plotly's cloud.
 # `showAxisRangeEntryBoxes: false`: a click on an axis end opens no box to type its range in. In JupyterLab, the Enter
 # of such a box would also enter the cell's editor.
 function config_fields(config::PlotConfig)::Dict{Symbol, Any}
@@ -1072,6 +1056,179 @@ Render a graph as a [`Drawing`](@ref) in the `format`. A static drawing (PNG, SV
 at. Any given length for it is an `ArgumentError`.
 """
 function render_graph end
+
+"""
+    show_graph(
+        graph::Graph;
+        format::DrawingFormat = default_figure_format(),
+        directory::Maybe{AbstractString} = default_figure_directory(),
+        base_path::AbstractString = <the graph's kind>,
+        size::MaybePixelSize = MaybePixelSize(),
+    )::Nothing
+
+    show_graph(
+        drawing::Drawing;
+        directory::Maybe{AbstractString} = default_figure_directory(),
+        base_path::AbstractString = <the drawing's graph kind>,
+    )::Nothing
+
+Show a graph or a [`Drawing`](@ref). This saves it to a file in the `directory`, as [`save_graph`](@ref) does, if the
+`directory` isn't `nothing`. A graph is rendered first, in the `format` at the `size` (see [`render_graph`](@ref)).
+Nothing is displayed. The default `format` and `directory` are set by [`set_figure_defaults`](@ref). So by default, a
+script saves the graph as a PNG in the working directory.
+
+!!! warning
+
+    If the `directory` is `nothing`, nothing is saved, even if a `base_path` is given. In a notebook, the default
+    directory is `nothing`. To save the file, give a `directory` (e.g. `"."`), or use [`save_graph`](@ref).
+"""
+Base.@nospecializeinfer function show_graph(
+    @nospecialize(graph::Graph);
+    format::DrawingFormat = default_figure_format(),
+    directory::Maybe{AbstractString} = default_figure_directory(),
+    base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
+    size::MaybePixelSize = MaybePixelSize(),
+)::Nothing
+    if directory !== nothing
+        save_graph(graph; format, directory, base_path, size)
+    end
+    return nothing
+end
+
+function show_graph(
+    drawing::Drawing;
+    directory::Maybe{AbstractString} = default_figure_directory(),
+    base_path::AbstractString = DEFAULT_BASE_PATHS[drawing.graph_kind],
+)::Nothing
+    if directory !== nothing
+        save_graph(drawing; directory, base_path)
+    end
+    return nothing
+end
+
+"""
+    save_graph(
+        graph::Graph;
+        format::DrawingFormat = default_figure_format(),
+        directory::Maybe{AbstractString} = default_figure_directory(),
+        base_path::AbstractString = <the graph's kind>,
+        size::MaybePixelSize = MaybePixelSize(),
+    )::Nothing
+
+    save_graph(
+        drawing::Drawing;
+        directory::Maybe{AbstractString} = default_figure_directory(),
+        base_path::AbstractString = <the drawing's graph kind>,
+    )::Nothing
+
+    save_graph(graph::Graph; output_file::AbstractString, standalone::Bool = false)::Nothing
+
+Save a graph or a [`Drawing`](@ref) to a file, and display nothing. A graph is rendered first, in the `format` at the
+`size` (see [`render_graph`](@ref)). The default `format` and `directory` are set by [`set_figure_defaults`](@ref). If
+the `directory` is `nothing`, the file is in the working directory.
+
+The file's path is the `base_path`, plus the suffix of the format (`.png`, `.svg`, `.pdf`, `.html` or
+`.standalone.html`). A relative base path is in the `directory`. By default, the base path is the graph's kind in snake
+case, without `Graph` (e.g. `heatmap`). A base path which already ends with one of these suffixes is an
+`ArgumentError`.
+
+An `output_file` saves the graph to that file instead, and the other parameters but `standalone` are ignored. The
+format is deduced from the suffix of the file name. An `.html` file is the page [`graph_to_html`](@ref) gives, which
+includes plotly.js if `standalone`. The downloads of the page are named by the file's name, without its `.html` (or
+`.standalone.html`, for a standalone page).
+"""
+Base.@nospecializeinfer function save_graph(
+    @nospecialize(graph::Graph);
+    output_file::Maybe{AbstractString} = nothing,
+    standalone::Bool = false,
+    format::DrawingFormat = default_figure_format(),
+    directory::Maybe{AbstractString} = default_figure_directory(),
+    base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
+    size::MaybePixelSize = MaybePixelSize(),
+)::Nothing
+    if output_file === nothing
+        path = drawing_file_path(directory, base_path, format)
+        write(path, render_graph(graph; format, size).content)
+    elseif endswith(output_file, ".html")
+        suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
+        output_base_path = output_file[1:(end - length(suffix))]
+        write(output_file, graph_to_html(graph; standalone, base_path = output_base_path))
+    else
+        write(output_file, graph_to_image(graph; format = splitext(output_file)[2][2:end]))
+    end
+    return nothing
+end
+
+function save_graph(
+    drawing::Drawing;
+    directory::Maybe{AbstractString} = default_figure_directory(),
+    base_path::AbstractString = DEFAULT_BASE_PATHS[drawing.graph_kind],
+)::Nothing
+    write(drawing_file_path(directory, base_path, drawing.format), drawing.content)
+    return nothing
+end
+
+# The path of the file of a drawing in the `format`: the `base_path` plus the format's suffix, in the `directory` (the
+# working directory if it is `nothing`) if the base path is relative. A base path which already ends with the suffix of
+# a format is an `ArgumentError`.
+function drawing_file_path(directory::Maybe{AbstractString}, base_path::AbstractString, format::DrawingFormat)::String
+    for suffix in values(FILE_SUFFIXES)
+        if endswith(base_path, suffix)
+            throw(ArgumentError("the base path ends with the suffix of a format ($(suffix)): $(base_path)"))
+        end
+    end
+    return joinpath(something(directory, "."), base_path * FILE_SUFFIXES[string(format)])
+end
+
+# The format and the directory which `set_figure_defaults` set, or `nothing` until it sets them. The directory is
+# wrapped in a `Some`, since it may be `nothing`.
+const FIGURE_FORMAT = Ref{Maybe{DrawingFormat}}(nothing)
+const FIGURE_DIRECTORY = Ref{Maybe{Some{Maybe{AbstractString}}}}(nothing)
+
+"""
+    set_figure_defaults(;
+        format::DrawingFormat = default_figure_format(),
+        directory::Maybe{AbstractString} = default_figure_directory(),
+    )::Nothing
+
+Set the default `format` and the default `directory` of showing and saving a graph (see [`show_graph`](@ref) and
+[`save_graph`](@ref)). A left out argument keeps that default as it is.
+"""
+function set_figure_defaults(;
+    format::DrawingFormat = default_figure_format(),
+    directory::Maybe{AbstractString} = default_figure_directory(),
+)::Nothing
+    FIGURE_FORMAT[] = format
+    FIGURE_DIRECTORY[] = Some{Maybe{AbstractString}}(directory)
+    return nothing
+end
+
+"""
+    default_figure_format()::DrawingFormat
+
+The default format of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
+[`set_figure_defaults`](@ref). Until set, it is `HtmlFormat` in a notebook (Jupyter or Pluto), and `PngFormat`
+elsewhere (e.g. in a script).
+"""
+function default_figure_format()::DrawingFormat
+    return something(FIGURE_FORMAT[], is_in_notebook() ? HtmlFormat : PngFormat)
+end
+
+"""
+    default_figure_directory()::Maybe{AbstractString}
+
+The default directory of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
+[`set_figure_defaults`](@ref). Until set, it is `nothing` in a notebook (Jupyter or Pluto), so [`show_graph`](@ref)
+saves no file there. Elsewhere (e.g. in a script) it is `"."`.
+"""
+function default_figure_directory()::Maybe{AbstractString}
+    return something(FIGURE_DIRECTORY[], Some(is_in_notebook() ? nothing : "."))
+end
+
+# Whether this runs in a notebook: a Jupyter kernel (as IJulia's `inited` says) or a Pluto notebook.
+function is_in_notebook()::Bool
+    return (isdefined(Main, :IJulia) && getfield(Main, :IJulia).inited) || isdefined(Main, :PlutoRunner)
+end
 
 # The size of the free dimensions of the figure of a `graph`, given the `size` of a call: each given length, or Plotly's
 # default. Fails if a given length is for a dimension which the configuration fixes, by its `size` or its `data_size`.

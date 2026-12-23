@@ -215,7 +215,7 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     @test SomeGraphsSchema.to_wire(schema_graph(round_tripped_graph); name = "graph") == (message, buffers)
     @test graph_to_json(some_graphs_graph(schema_graph(round_tripped_graph))) == graph_to_json(round_tripped_graph)
 
-    # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the toolbar it
+    # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the Plotly toolbar it
     # configures (see `config_fields`).
     for kind in (PlainFigure, ScriptedFigure)
         expected_figure = JSON.parse(JSON.json(graph_to_figure(graph; kind)))

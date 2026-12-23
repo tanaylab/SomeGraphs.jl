@@ -6,6 +6,22 @@ function test_same_palette(actual_palette::ContinuousColors, expected_palette::C
     end
 end
 
+# The keywords of a `save_graph` call of a case of the fixture of the wrapper shape, which saves in the `directory`.
+function wrapper_shape_save_keywords(
+    inputs::AbstractDict,
+    directory::AbstractString,
+    call_size::MaybePixelSize,
+)::Dict{Symbol, Any}
+    keywords = Dict{Symbol, Any}(:directory => directory, :size => call_size)
+    if haskey(inputs, "format")
+        keywords[:format] = getfield(SomeGraphs, Symbol(inputs["format"]))
+    end
+    if haskey(inputs, "base_path")
+        keywords[:base_path] = inputs["base_path"]
+    end
+    return keywords
+end
+
 nested_test("common") do
     # The nearest Float32 of -3.741844438739224 is above it, and the nearest of 4.1 is below it, so a range rounded to
     # the nearest would leave out the values it was made from.
@@ -184,10 +200,11 @@ nested_test("common") do
         return nothing
     end
 
-    # The compile and render cases of the fixture of the wrapper shape. Each case's graph is the value of its wire form.
+    # The cases of the fixture of the wrapper shape, but for `save.twice`. Each case's graph is the value of its wire
+    # form. A save case saves in a new directory.
     nested_test("wrapper_shape") do
         fixtures_directory = joinpath(@__DIR__, "fixtures", "wrapper_shape")
-        for file_name in filter(file_name -> !startswith(file_name, "save."), readdir(fixtures_directory))
+        for file_name in filter(file_name -> file_name != "save.twice.json", readdir(fixtures_directory))
             nested_test(chop(file_name; tail = length(".json"))) do
                 fixture = JSON.parse(read(joinpath(fixtures_directory, file_name), String))
                 inputs = fixture["inputs"]
@@ -201,32 +218,46 @@ nested_test("common") do
                 else
                     MaybePixelSize(; width = size_input["width"], height = size_input["height"])
                 end
-                is_compile = inputs["function"] == "compile"
-                call = if is_compile
+                function_name = inputs["function"]
+                directory = mktempdir()
+                call = if function_name == "compile"
                     () -> compile_graph(graph; size = call_size)
-                else
+                elseif function_name == "render"
                     () -> render_graph(graph; format = getfield(SomeGraphs, Symbol(inputs["format"])), size = call_size)
-                end
-
-                if haskey(fixture, "error")
-                    @test fixture["error"] == "invalid"
-                    @test_throws ArgumentError call()
-                    return nothing
-                end
-
-                expected = fixture["expected"]
-                result = call()
-                @test result.graph_kind == expected["graph_kind"]
-                expected_size = expected["figure_size"]
-                if expected_size === nothing
-                    @test result.sizes === nothing
                 else
-                    @test result.sizes.figure.width == expected_size["width"]
-                    @test result.sizes.figure.height == expected_size["height"]
+                    @assert function_name == "save"
+                    () -> save_graph(graph; wrapper_shape_save_keywords(inputs, directory, call_size)...)
                 end
-                if !is_compile
-                    @test string(result.format) == expected["format"]
-                    @test (result.content isa Vector{UInt8}) == (expected["content_type"] == "bytes")
+
+                default_format = default_figure_format()
+                if haskey(inputs, "default_format")
+                    set_figure_defaults(; format = getfield(SomeGraphs, Symbol(inputs["default_format"])))
+                end
+                try
+                    if haskey(fixture, "error")
+                        @test fixture["error"] == "invalid"
+                        @test_throws ArgumentError call()
+                    elseif function_name == "save"
+                        call()
+                        @test readdir(directory) == [fixture["expected"]["file_name"]]
+                    else
+                        expected = fixture["expected"]
+                        result = call()
+                        @test result.graph_kind == expected["graph_kind"]
+                        expected_size = expected["figure_size"]
+                        if expected_size === nothing
+                            @test result.sizes === nothing
+                        else
+                            @test result.sizes.figure.width == expected_size["width"]
+                            @test result.sizes.figure.height == expected_size["height"]
+                        end
+                        if function_name == "render"
+                            @test string(result.format) == expected["format"]
+                            @test (result.content isa Vector{UInt8}) == (expected["content_type"] == "bytes")
+                        end
+                    end
+                finally
+                    set_figure_defaults(; format = default_format)
                 end
                 return nothing
             end
@@ -240,6 +271,28 @@ nested_test("common") do
         figure = compile_graph(graph; size = MaybePixelSize(; height = 10))
         @test figure.sizes.figure.height > 10
         @test compile_graph(graph).sizes.figure.height == 450
+        return nothing
+    end
+
+    # Showing saves a file only in a directory. A drawing is shown and saved as it is.
+    nested_test("show_and_save") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        directory = mktempdir()
+        show_graph(graph; format = SvgFormat, directory = nothing)
+        default_directory = default_figure_directory()
+        @test default_directory == "."
+        set_figure_defaults(; directory)
+        try
+            show_graph(graph; format = SvgFormat)
+            drawing = render_graph(graph; format = HtmlFormat)
+            show_graph(drawing; base_path = "shown")
+            show_graph(drawing; directory = nothing, base_path = "hidden")
+            save_graph(drawing; base_path = "saved")
+            save_graph(drawing; directory = nothing, base_path = joinpath(directory, "working"))
+        finally
+            set_figure_defaults(; directory = default_directory)
+        end
+        @test readdir(directory) == ["distribution.svg", "saved.html", "shown.html", "working.html"]
         return nothing
     end
 
