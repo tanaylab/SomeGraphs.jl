@@ -12,6 +12,7 @@ using ..ExportDriver
 using ..SchemaConverter
 
 import ..SomeGraphsSchema
+import ..Validations.Maybe
 
 # The drawing format of the export page, by the format of an image.
 const DRAWING_FORMAT_PER_IMAGE_FORMAT = Dict{String, SomeGraphsSchema.DrawingFormat}(
@@ -41,6 +42,15 @@ Base.@nospecializeinfer function Common.render_graph(
     format::SomeGraphsSchema.DrawingFormat,
     size::MaybePixelSize = MaybePixelSize(),
 )::Drawing
+    return Common.rendered_drawing(graph, format, size, nothing)
+end
+
+Base.@nospecializeinfer function Common.rendered_drawing(
+    @nospecialize(graph::Graph),
+    format::SomeGraphsSchema.DrawingFormat,
+    size::MaybePixelSize,
+    base_path::Maybe{AbstractString},
+)::Drawing
     graph_kind = Common.graph_kind_name(graph)
     if format == SomeGraphsSchema.HtmlFormat || format == SomeGraphsSchema.StandaloneHtmlFormat
         for dimension in (:width, :height)
@@ -54,7 +64,7 @@ Base.@nospecializeinfer function Common.render_graph(
                 )
             end
         end
-        content = graph_to_html(graph; standalone = format == SomeGraphsSchema.StandaloneHtmlFormat)
+        content = graph_to_html(graph; standalone = format == SomeGraphsSchema.StandaloneHtmlFormat, base_path)
         return Drawing(; format, content, sizes = nothing, graph_kind)
     end
     reply = render_reply(graph, format, size)

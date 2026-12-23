@@ -281,21 +281,45 @@ nested_test("common") do
     nested_test("show_and_save") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
         directory = mktempdir()
-        show_graph(graph; format = SvgFormat, directory = nothing)
+        @test show_graph(graph; format = SvgFormat, directory = nothing).format == SvgFormat
         default_directory = default_figure_directory()
         @test default_directory == "."
         set_figure_defaults(; directory)
         try
-            show_graph(graph; format = SvgFormat)
+            @test show_graph(graph; format = SvgFormat).format == SvgFormat
             drawing = render_graph(graph; format = HtmlFormat)
-            show_graph(drawing; base_path = "shown")
-            show_graph(drawing; directory = nothing, base_path = "hidden")
+            @test show_graph(drawing; base_path = "shown") === drawing
+            @test show_graph(drawing; directory = nothing, base_path = "hidden") === drawing
             save_graph(drawing; base_path = "saved")
             save_graph(drawing; directory = nothing, base_path = joinpath(directory, "working"))
+            save_graph(graph; format = HtmlFormat, base_path = "named")
+            show_graph(graph; format = HtmlFormat, base_path = "default")
         finally
             set_figure_defaults(; directory = default_directory)
         end
-        @test readdir(directory) == ["distribution.svg", "saved.html", "shown.html", "working.html"]
+        @test readdir(directory) ==
+              ["default.html", "distribution.svg", "named.html", "saved.html", "shown.html", "working.html"]
+        base_path_script = r"id=\"somegraphs-base-path\">\s*(\S+)\s*</script>"
+        @test match(base_path_script, read(joinpath(directory, "named.html"), String)).captures[1] == "\"named\""
+        @test match(base_path_script, read(joinpath(directory, "default.html"), String)).captures[1] == "\"default\""
+        @test match(base_path_script, read(joinpath(directory, "saved.html"), String)).captures[1] == "null"
+        return nothing
+    end
+
+    nested_test("notebook_display") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        png_drawing = render_graph(graph; format = PngFormat)
+        @test showable(MIME"image/png"(), png_drawing)
+        @test !showable(MIME"image/svg+xml"(), png_drawing)
+        @test repr(MIME"image/png"(), png_drawing) == png_drawing.content
+        svg_drawing = render_graph(graph; format = SvgFormat)
+        @test showable(MIME"image/svg+xml"(), svg_drawing)
+        @test !showable(MIME"image/png"(), svg_drawing)
+        @test repr(MIME"image/svg+xml"(), svg_drawing) == svg_drawing.content
+        html_drawing = render_graph(graph; format = HtmlFormat)
+        @test repr(MIME"text/plain"(), html_drawing) ==
+              "Drawing(HtmlFormat, DistributionGraph, $(sizeof(html_drawing.content)) bytes)"
+        @test repr(png_drawing) == "Drawing(PngFormat, DistributionGraph, $(length(png_drawing.content)) bytes)"
         return nothing
     end
 

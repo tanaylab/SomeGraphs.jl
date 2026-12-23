@@ -1057,6 +1057,10 @@ at. Any given length for it is an `ArgumentError`.
 """
 function render_graph end
 
+# Render a `graph` as a drawing in the `format` at the `size` (see `render_graph`). An HTML page names the files of its
+# downloads by the `base_path` (see `graph_to_html`), or by the graph's kind if it is `nothing`.
+function rendered_drawing end
+
 """
     show_graph(
         graph::Graph;
@@ -1064,18 +1068,21 @@ function render_graph end
         directory::Maybe{AbstractString} = default_figure_directory(),
         base_path::AbstractString = <the graph's kind>,
         size::MaybePixelSize = MaybePixelSize(),
-    )::Nothing
+    )::Drawing
 
     show_graph(
         drawing::Drawing;
         directory::Maybe{AbstractString} = default_figure_directory(),
         base_path::AbstractString = <the drawing's graph kind>,
-    )::Nothing
+    )::Drawing
 
-Show a graph or a [`Drawing`](@ref). This saves it to a file in the `directory`, as [`save_graph`](@ref) does, if the
-`directory` isn't `nothing`. A graph is rendered first, in the `format` at the `size` (see [`render_graph`](@ref)).
-Nothing is displayed. The default `format` and `directory` are set by [`set_figure_defaults`](@ref). So by default, a
-script saves the graph as a PNG in the working directory.
+Show a graph or a [`Drawing`](@ref), and return the drawing. A graph is rendered first, in the `format` at the `size`
+(see [`render_graph`](@ref)). The drawing is saved to a file in the `directory`, as [`save_graph`](@ref) does, if the
+`directory` isn't `nothing`. The default `format` and `directory` are set by [`set_figure_defaults`](@ref). So by
+default, a script saves the graph as a PNG in the working directory.
+
+This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_graph` which
+isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image.
 
 !!! warning
 
@@ -1088,21 +1095,43 @@ Base.@nospecializeinfer function show_graph(
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
     size::MaybePixelSize = MaybePixelSize(),
-)::Nothing
-    if directory !== nothing
-        save_graph(graph; format, directory, base_path, size)
-    end
-    return nothing
+)::Drawing
+    return show_graph(rendered_drawing(graph, format, size, base_path); directory, base_path)
 end
 
 function show_graph(
     drawing::Drawing;
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[drawing.graph_kind],
-)::Nothing
+)::Drawing
     if directory !== nothing
         save_graph(drawing; directory, base_path)
     end
+    return drawing
+end
+
+function Base.show(io::IO, drawing::Drawing)::Nothing
+    print(io, "Drawing($(drawing.format), $(drawing.graph_kind), $(sizeof(drawing.content)) bytes)")
+    return nothing
+end
+
+function Base.showable(::MIME"image/png", drawing::Drawing)::Bool
+    return drawing.format == PngFormat
+end
+
+function Base.show(io::IO, ::MIME"image/png", drawing::Drawing)::Nothing
+    @assert drawing.format == PngFormat
+    write(io, drawing.content)
+    return nothing
+end
+
+function Base.showable(::MIME"image/svg+xml", drawing::Drawing)::Bool
+    return drawing.format == SvgFormat
+end
+
+function Base.show(io::IO, ::MIME"image/svg+xml", drawing::Drawing)::Nothing
+    @assert drawing.format == SvgFormat
+    write(io, drawing.content)
     return nothing
 end
 
@@ -1130,7 +1159,8 @@ the `directory` is `nothing`, the file is in the working directory.
 The file's path is the `base_path`, plus the suffix of the format (`.png`, `.svg`, `.pdf`, `.html` or
 `.standalone.html`). A relative base path is in the `directory`. By default, the base path is the graph's kind in snake
 case, without `Graph` (e.g. `heatmap`). A base path which already ends with one of these suffixes is an
-`ArgumentError`.
+`ArgumentError`. When a graph is saved as an HTML page, the page's download button names its files by the base path
+too.
 
 Saving the same file twice in one Julia process is an `ArgumentError`, since the second save would overwrite the
 first. Pass another `base_path` to save another file. The exception is a notebook cell which runs again, and saves the
@@ -1154,7 +1184,7 @@ Base.@nospecializeinfer function save_graph(
 )::Nothing
     if output_file === nothing
         path = drawing_file_path(directory, base_path, format)
-        save_drawing_file(path, render_graph(graph; format, size).content)
+        save_drawing_file(path, rendered_drawing(graph, format, size, base_path).content)
     elseif endswith(output_file, ".html")
         suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
         output_base_path = output_file[1:(end - length(suffix))]
