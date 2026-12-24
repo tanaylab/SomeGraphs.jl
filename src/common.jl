@@ -24,6 +24,7 @@ export DashDotLine
 export DashLine
 export DotLine
 export Drawing
+export Drawings
 export EMPTY_CATEGORY_COLOR
 export EdgePosition
 export FigureConfiguration
@@ -1028,6 +1029,23 @@ for another format.
 end
 
 """
+    struct Drawings
+        vector::Vector{Drawing}
+    end
+
+Some [`Drawing`](@ref)s, in order. It is made from any vector or tuple of drawings, and its `vector` holds a copy of
+them. A notebook displays the drawings one after another, in one output, when this is the value of a cell. This needs
+each HTML drawing to be rendered in the notebook (see [`show_graph`](@ref)).
+"""
+struct Drawings
+    vector::Vector{Drawing}
+
+    function Drawings(drawings::Union{AbstractVector{<:Drawing}, Tuple{Vararg{Drawing}}})
+        return new(collect(Drawing, drawings))
+    end
+end
+
+"""
     figure_to_json(figure::GraphFigure)::String
 
 The JSON text of the Plotly `figure` of a [`GraphFigure`](@ref), which any language's Plotly binding reads.
@@ -1104,7 +1122,8 @@ default, a script saves the graph as a PNG in the working directory.
 This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_graph` which
 isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An HTML drawing
 displays only if it was rendered in the notebook. It then displays as its page, and also holds a PNG of the graph. The
-notebook shows the PNG wherever the page doesn't show (e.g. in an untrusted notebook).
+notebook shows the PNG wherever the page doesn't show (e.g. in an untrusted notebook). Some [`Drawings`](@ref) display
+one after another, in one output.
 
 !!! warning
 

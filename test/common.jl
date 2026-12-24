@@ -358,6 +358,46 @@ nested_test("common") do
         return nothing
     end
 
+    # Some drawings show as one output: the output of each drawing, in order. They don't show if one of them is an HTML
+    # drawing rendered outside a notebook.
+    nested_test("notebook_drawings") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        png_drawing = render_graph(graph; format = PngFormat)
+        svg_drawing = render_graph(graph; format = SvgFormat)
+        pdf_drawing = render_graph(graph; format = PdfFormat)
+        html_drawing = rendered_drawing(graph, HtmlFormat, MaybePixelSize(), nothing, true)
+        base64encode = SomeGraphs.Pages.Base64.base64encode
+        notebook_output = SomeGraphs.Pages.notebook_output
+
+        drawings = Drawings((png_drawing, svg_drawing, pdf_drawing, html_drawing))
+        @test drawings.vector == [png_drawing, svg_drawing, pdf_drawing, html_drawing]
+        @test showable(MIME"text/html"(), drawings)
+        output = repr(MIME"text/html"(), drawings)
+        @test output == join(notebook_output.(drawings.vector))
+        @test !occursin("<!--SOMEGRAPHS_", output)
+
+        png_output = notebook_output(png_drawing)
+        @test occursin("src=\"data:image/png;base64,$(base64encode(png_drawing.content))\"", png_output)
+        @test occursin("width=\"$(png_drawing.sizes.figure.width)\"", png_output)
+        @test occursin("height=\"$(png_drawing.sizes.figure.height)\"", png_output)
+        svg_output = notebook_output(svg_drawing)
+        @test occursin("src=\"data:image/svg+xml;base64,$(base64encode(svg_drawing.content))\"", svg_output)
+        pdf_output = notebook_output(pdf_drawing)
+        @test occursin("atob(\"$(base64encode(pdf_drawing.content))\")", pdf_output)
+        @test occursin("width: calc($(pdf_drawing.sizes.figure.width)px + 100px)", pdf_output)
+        @test occursin("height: calc($(pdf_drawing.sizes.figure.height)px + 150px)", pdf_output)
+        @test notebook_output(html_drawing) == repr(MIME"text/html"(), html_drawing)
+
+        vector = [png_drawing]
+        @test Drawings(vector).vector == vector
+        @test Drawings(vector).vector !== vector
+        @test repr(Drawings(vector)) == "Drawings(Drawing[$(repr(png_drawing))])"
+        @test showable(MIME"text/html"(), Drawings(()))
+        @test isempty(repr(MIME"text/html"(), Drawings(())))
+        @test !showable(MIME"text/html"(), Drawings((png_drawing, render_graph(graph; format = HtmlFormat))))
+        return nothing
+    end
+
     # A notebook cell may save its file again in a later run. Without cell ids, all the cells count as one. Without run
     # indices (as in Pluto), each save counts as a later run.
     nested_test("save_again") do

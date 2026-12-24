@@ -1,7 +1,7 @@
 """
 Render a graph as an HTML page (see [`graph_to_html`](@ref)), by filling a page template of SomeGraphs.js (see "Pages"
-in its usage page). Show an HTML drawing in a notebook (see [`show_graph`](@ref)), by filling a notebook template of
-SomeGraphs.js. This module has no functions of its own.
+in its usage page). Show an HTML drawing or some [`Drawings`](@ref) in a notebook (see [`show_graph`](@ref)), by
+filling the notebook templates of SomeGraphs.js. This module has no functions of its own.
 """
 module Pages
 
@@ -40,11 +40,19 @@ const SMALL_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.small.html"), 
 # the bundle's integrity.
 const STANDALONE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.standalone.html"), String)
 
+include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_image.html"))
 include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_page.html"))
 include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_part.html"))
+include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_pdf.html"))
+
+# The template of the notebook output of a PNG or an SVG drawing, as an image.
+const NOTEBOOK_IMAGE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_image.html"), String)
 
 # The template of the notebook output of an HTML drawing: its PNG, and its page in an iframe.
 const NOTEBOOK_PAGE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_page.html"), String)
+
+# The template of the notebook output of a PDF drawing, as an iframe of the PDF.
+const NOTEBOOK_PDF_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_pdf.html"), String)
 
 # The part which the page of a notebook output holds at the start of its body. It shows the output's PNG until the
 # graph draws.
@@ -113,35 +121,95 @@ function Base.showable(::MIME"text/html", drawing::Drawing)::Bool
     return drawing._notebook_page !== nothing
 end
 
-# The notebook output of an HTML drawing rendered in a notebook: its PNG, and its page in an iframe (see "The notebook
-# templates" in the usage page of SomeGraphs.js). The id which pairs the PNG with the iframe is a hash of the PNG and
-# the page, so the same drawing always writes the same output.
 function Base.show(io::IO, ::MIME"text/html", drawing::Drawing)::Nothing
+    @assert drawing._notebook_page !== nothing
+    print(io, notebook_output(drawing))
+    return nothing
+end
+
+function Base.showable(::MIME"text/html", drawings::Drawings)::Bool
+    return all(has_notebook_output, drawings.vector)
+end
+
+function Base.show(io::IO, ::MIME"text/html", drawings::Drawings)::Nothing
+    for drawing in drawings.vector
+        print(io, notebook_output(drawing))
+    end
+    return nothing
+end
+
+# Whether a `drawing` has a notebook output. An HTML drawing has one only if it was rendered in a notebook.
+function has_notebook_output(drawing::Drawing)::Bool
+    is_html = drawing.format == SomeGraphsSchema.HtmlFormat || drawing.format == SomeGraphsSchema.StandaloneHtmlFormat
+    return !is_html || drawing._notebook_page !== nothing
+end
+
+# The notebook output of a `drawing` (see "The notebook templates" in the usage page of SomeGraphs.js). A PNG or an SVG
+# drawing is an image, and a PDF drawing is an iframe of the PDF. An HTML drawing is its PNG, and its page in an iframe.
+function notebook_output(drawing::Drawing)::String
+    format = drawing.format
+    if format == SomeGraphsSchema.PngFormat
+        return notebook_image_output(drawing, "image/png")
+    elseif format == SomeGraphsSchema.SvgFormat
+        return notebook_image_output(drawing, "image/svg+xml")
+    elseif format == SomeGraphsSchema.PdfFormat
+        return notebook_pdf_output(drawing)
+    else
+        return notebook_page_output(drawing)
+    end
+end
+
+# The notebook output of a PNG or an SVG `drawing`, as an image of a data URI of the `mime_type`.
+function notebook_image_output(drawing::Drawing, mime_type::AbstractString)::String
+    sizes = drawing.sizes
+    @assert sizes !== nothing
+    return replace(
+        NOTEBOOK_IMAGE_TEMPLATE,
+        "<!--SOMEGRAPHS_IMAGE-->" => data_uri(mime_type, drawing.content),
+        "<!--SOMEGRAPHS_WIDTH-->" => string(sizes.figure.width),
+        "<!--SOMEGRAPHS_HEIGHT-->" => string(sizes.figure.height),
+    )
+end
+
+# The notebook output of a PDF `drawing`, as an iframe of the PDF.
+function notebook_pdf_output(drawing::Drawing)::String
+    sizes = drawing.sizes
+    @assert sizes !== nothing
+    return replace(
+        NOTEBOOK_PDF_TEMPLATE,
+        "<!--SOMEGRAPHS_BASE64-->" => Base64.base64encode(drawing.content),
+        "<!--SOMEGRAPHS_WIDTH-->" => string(sizes.figure.width),
+        "<!--SOMEGRAPHS_HEIGHT-->" => string(sizes.figure.height),
+    )
+end
+
+# The notebook output of an HTML `drawing` rendered in a notebook: its PNG, and its page in an iframe. The id which
+# pairs the PNG with the iframe is a hash of the PNG and the page, so the same drawing always writes the same output.
+function notebook_page_output(drawing::Drawing)::String
     notebook_png = drawing._notebook_png
     notebook_page = drawing._notebook_page
     @assert notebook_png !== nothing && notebook_page !== nothing
     sizes = notebook_png.sizes
     @assert sizes !== nothing
-    figure_size = sizes.figure
     png_bytes = notebook_png.content
     @assert png_bytes isa Vector{UInt8}
     context = SHA.SHA2_256_CTX()
     SHA.update!(context, png_bytes)
     SHA.update!(context, codeunits(notebook_page))
     output_id = bytes2hex(SHA.digest!(context))[1:32]
-    image_uri = "data:image/png;base64,$(Base64.base64encode(png_bytes))"
-    print(
-        io,
-        replace(
-            NOTEBOOK_PAGE_TEMPLATE,
-            "<!--SOMEGRAPHS_ID-->" => output_id,
-            "<!--SOMEGRAPHS_IMAGE-->" => image_uri,
-            "<!--SOMEGRAPHS_WIDTH-->" => string(figure_size.width),
-            "<!--SOMEGRAPHS_HEIGHT-->" => string(figure_size.height),
-            "<!--SOMEGRAPHS_PAGE-->" => html_attribute_text(notebook_page),
-        ),
+    return replace(
+        NOTEBOOK_PAGE_TEMPLATE,
+        "<!--SOMEGRAPHS_ID-->" => output_id,
+        "<!--SOMEGRAPHS_IMAGE-->" => data_uri("image/png", png_bytes),
+        "<!--SOMEGRAPHS_WIDTH-->" => string(sizes.figure.width),
+        "<!--SOMEGRAPHS_HEIGHT-->" => string(sizes.figure.height),
+        "<!--SOMEGRAPHS_PAGE-->" => html_attribute_text(notebook_page),
     )
-    return nothing
+end
+
+# The base64 data URI of a `content` of the `mime_type`.
+function data_uri(mime_type::AbstractString, content::Union{Vector{UInt8}, String})::String
+    return "data:$(mime_type);base64,$(Base64.base64encode(content))"
 end
 
 # The page message of the placement of a heatmap `graph` of the schema, from the export page's `place_heatmap` call of

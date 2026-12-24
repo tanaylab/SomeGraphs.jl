@@ -30,6 +30,7 @@ SomeGraphs.Common.GraphFigure
 SomeGraphs.Common.figure_to_json
 SomeGraphs.Common.render_graph
 SomeGraphs.Common.Drawing
+SomeGraphs.Common.Drawings
 SomeGraphs.Common.show_graph
 SomeGraphs.Common.save_graph
 SomeGraphs.Common.set_figure_defaults
