@@ -20,6 +20,7 @@ import SomeGraphs.Common.current_cell_run
 import SomeGraphs.Common.hover_lines_texts
 import SomeGraphs.Common.is_saved_again_allowed
 import SomeGraphs.Common.notebook_figure_format
+import SomeGraphs.Common.rendered_drawing
 import SomeGraphs.ExportDriver
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver

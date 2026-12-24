@@ -1,11 +1,13 @@
 """
 Render a graph as an HTML page (see [`graph_to_html`](@ref)), by filling a page template of SomeGraphs.js (see "Pages"
-in its usage page). This module has no functions of its own.
+in its usage page). Show an HTML drawing in a notebook (see [`show_graph`](@ref)), by filling a notebook template of
+SomeGraphs.js. This module has no functions of its own.
 """
 module Pages
 
 import Base64
 import JSON
+import SHA
 
 using ..Common
 using ..SchemaConverter
@@ -38,6 +40,16 @@ const SMALL_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.small.html"), 
 # the bundle's integrity.
 const STANDALONE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.standalone.html"), String)
 
+include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_page.html"))
+include_dependency(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_part.html"))
+
+# The template of the notebook output of an HTML drawing: its PNG, and its page in an iframe.
+const NOTEBOOK_PAGE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_page.html"), String)
+
+# The part which the page of a notebook output holds at the start of its body. It shows the output's PNG until the
+# graph draws.
+const NOTEBOOK_PART_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_part.html"), String)
+
 # The escapes of the characters which JavaScript's `JSON.stringify` writes by a short escape.
 const JSON_ESCAPES = Dict{Char, String}(
     '"' => "\\\"",
@@ -54,29 +66,82 @@ Base.@nospecializeinfer function Common.graph_to_html(
     standalone::Bool = false,
     base_path::Maybe{AbstractString} = nothing,
 )::String
+    page, _ = Common.graph_pages(graph, standalone, base_path, false)
+    return page
+end
+
+Base.@nospecializeinfer function Common.graph_pages(
+    @nospecialize(graph::Graph),
+    standalone::Bool,
+    base_path::Maybe{AbstractString},
+    is_shown::Bool,
+)::Tuple{String, Maybe{String}}
     converted_graph = schema_graph(graph)
     message, buffers = SomeGraphsSchema.to_wire(converted_graph; name = "graph")
     graph_message = page_message(message, buffers)
     placement_message = graph_placement_message(converted_graph, graph_message)
     if standalone
-        plotly = read(plotly_js_path(), String)
-        bundle = read(BUNDLE_PATH, String)
-        pdf = read(PDF_PATH, String)
-        subset = read(SUBSET_PATH, String)
-        return page_html(
-            STANDALONE_TEMPLATE,
+        template = STANDALONE_TEMPLATE
+        scripts = (
+            plotly = read(plotly_js_path(), String),
+            bundle = read(BUNDLE_PATH, String),
+            pdf = read(PDF_PATH, String),
+            subset = read(SUBSET_PATH, String),
+        )
+    else
+        template = SMALL_TEMPLATE
+        scripts = NamedTuple()
+    end
+    page = page_html(template, converted_graph, graph_message; placement_message, base_path, scripts...)
+    if is_shown
+        notebook_page = page_html(
+            template,
             converted_graph,
             graph_message;
             placement_message,
+            notebook_part = NOTEBOOK_PART_TEMPLATE,
             base_path,
-            plotly,
-            bundle,
-            pdf,
-            subset,
+            scripts...,
         )
     else
-        return page_html(SMALL_TEMPLATE, converted_graph, graph_message; placement_message, base_path)
+        notebook_page = nothing
     end
+    return (page, notebook_page)
+end
+
+function Base.showable(::MIME"text/html", drawing::Drawing)::Bool
+    return drawing._notebook_page !== nothing
+end
+
+# The notebook output of an HTML drawing rendered in a notebook: its PNG, and its page in an iframe (see "The notebook
+# templates" in the usage page of SomeGraphs.js). The id which pairs the PNG with the iframe is a hash of the PNG and
+# the page, so the same drawing always writes the same output.
+function Base.show(io::IO, ::MIME"text/html", drawing::Drawing)::Nothing
+    notebook_png = drawing._notebook_png
+    notebook_page = drawing._notebook_page
+    @assert notebook_png !== nothing && notebook_page !== nothing
+    sizes = notebook_png.sizes
+    @assert sizes !== nothing
+    figure_size = sizes.figure
+    png_bytes = notebook_png.content
+    @assert png_bytes isa Vector{UInt8}
+    context = SHA.SHA2_256_CTX()
+    SHA.update!(context, png_bytes)
+    SHA.update!(context, codeunits(notebook_page))
+    output_id = bytes2hex(SHA.digest!(context))[1:32]
+    image_uri = "data:image/png;base64,$(Base64.base64encode(png_bytes))"
+    print(
+        io,
+        replace(
+            NOTEBOOK_PAGE_TEMPLATE,
+            "<!--SOMEGRAPHS_ID-->" => output_id,
+            "<!--SOMEGRAPHS_IMAGE-->" => image_uri,
+            "<!--SOMEGRAPHS_WIDTH-->" => string(figure_size.width),
+            "<!--SOMEGRAPHS_HEIGHT-->" => string(figure_size.height),
+            "<!--SOMEGRAPHS_PAGE-->" => html_attribute_text(notebook_page),
+        ),
+    )
+    return nothing
 end
 
 # The page message of the placement of a heatmap `graph` of the schema, from the export page's `place_heatmap` call of
@@ -191,6 +256,11 @@ end
 # A text which can be in an HTML element: `&`, `<` and `>` are written as their entities.
 function html_text(text::AbstractString)::String
     return replace(text, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;")
+end
+
+# A text which can be in a quoted HTML attribute: `&`, `<`, `>`, `"` and `'` are written as their entities.
+function html_attribute_text(text::AbstractString)::String
+    return replace(text, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;", "'" => "&#x27;")
 end
 
 end  # module

@@ -387,6 +387,10 @@ You can just write `graph.html` (or `graph.standalone_html`) instead.
 """
 function graph_to_html end
 
+# The page of a `graph` (see `graph_to_html`), and its page for a notebook if it `is_shown` there, or `nothing`. The
+# page for a notebook holds the notebook part of SomeGraphs.js.
+function graph_pages end
+
 include_dependency(joinpath(@__DIR__, "some_graphs.js"))
 
 """
@@ -996,12 +1000,18 @@ for another format.
     content::Union{Vector{UInt8}, String}
     sizes::Maybe{GraphSizes}
     graph_kind::String
+    # The PNG of the graph of an HTML drawing rendered in a notebook, which shows where the page doesn't.
+    _notebook_png::Maybe{Drawing} = nothing
+    # The page of an HTML drawing rendered in a notebook, which holds the notebook part of SomeGraphs.js.
+    _notebook_page::Maybe{String} = nothing
 
     function Drawing(
         format::DrawingFormat,
         content::Union{Vector{UInt8}, String},
         sizes::Maybe{GraphSizes},
         graph_kind::AbstractString,
+        _notebook_png::Maybe{Drawing} = nothing,
+        _notebook_page::Maybe{AbstractString} = nothing,
     )
         is_bytes = format == PngFormat || format == PdfFormat
         if is_bytes != (content isa Vector{UInt8})
@@ -1011,7 +1021,9 @@ for another format.
         if is_html != (sizes === nothing)
             throw(ArgumentError("a drawing of $(format) must $(is_html ? "have no" : "have") sizes"))
         end
-        return new(format, content, sizes, graph_kind)
+        @assert (_notebook_png === nothing) == (_notebook_page === nothing)
+        @assert _notebook_png === nothing || (is_html && _notebook_png.format == PngFormat)
+        return new(format, content, sizes, graph_kind, _notebook_png, _notebook_page)
     end
 end
 
@@ -1059,12 +1071,14 @@ end
 Render a graph as a [`Drawing`](@ref) in the `format`. A static drawing (PNG, SVG or PDF) is drawn at the `size`, as
 [`compile_graph`](@ref) takes it. Rendering it starts a headless Chrome, which is slow the first time (see
 [`SomeGraphs.ExportDriver`](@ref)). An HTML page takes no `size`, since it lays out the graph at each size it is shown
-at. Any given length for it is an `ArgumentError`.
+at. Any given length for it is an `ArgumentError`. In a notebook, rendering an HTML page also renders the graph's PNG,
+which the notebook shows where the page doesn't show (see [`show_graph`](@ref)).
 """
 function render_graph end
 
 # Render a `graph` as a drawing in the `format` at the `size` (see `render_graph`). An HTML page names the files of its
-# downloads by the `base_path` (see `graph_to_html`), or by the graph's kind if it is `nothing`.
+# downloads by the `base_path` (see `graph_to_html`), or by the graph's kind if it is `nothing`. An HTML drawing which
+# `is_shown` in a notebook also holds the graph's PNG and its page for the notebook.
 function rendered_drawing end
 
 """
@@ -1088,7 +1102,9 @@ Show a graph or a [`Drawing`](@ref), and return the drawing. A graph is rendered
 default, a script saves the graph as a PNG in the working directory.
 
 This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_graph` which
-isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image.
+isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An HTML drawing
+displays only if it was rendered in the notebook. It then displays as its page, and also holds a PNG of the graph. The
+notebook shows the PNG wherever the page doesn't show (e.g. in an untrusted notebook).
 
 !!! warning
 
@@ -1102,7 +1118,7 @@ Base.@nospecializeinfer function show_graph(
     base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
     size::MaybePixelSize = MaybePixelSize(),
 )::Drawing
-    return show_graph(rendered_drawing(graph, format, size, base_path); directory, base_path)
+    return show_graph(rendered_drawing(graph, format, size, base_path, is_in_notebook()); directory, base_path)
 end
 
 function show_graph(
@@ -1190,7 +1206,7 @@ Base.@nospecializeinfer function save_graph(
 )::Nothing
     if output_file === nothing
         path = drawing_file_path(directory, base_path, format)
-        save_drawing_file(path, rendered_drawing(graph, format, size, base_path).content)
+        save_drawing_file(path, rendered_drawing(graph, format, size, base_path, false).content)
     elseif endswith(output_file, ".html")
         suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
         output_base_path = output_file[1:(end - length(suffix))]

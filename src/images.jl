@@ -42,7 +42,7 @@ Base.@nospecializeinfer function Common.render_graph(
     format::SomeGraphsSchema.DrawingFormat,
     size::MaybePixelSize = MaybePixelSize(),
 )::Drawing
-    return Common.rendered_drawing(graph, format, size, nothing)
+    return Common.rendered_drawing(graph, format, size, nothing, Common.is_in_notebook())
 end
 
 Base.@nospecializeinfer function Common.rendered_drawing(
@@ -50,6 +50,7 @@ Base.@nospecializeinfer function Common.rendered_drawing(
     format::SomeGraphsSchema.DrawingFormat,
     size::MaybePixelSize,
     base_path::Maybe{AbstractString},
+    is_shown::Bool,
 )::Drawing
     graph_kind = Common.graph_kind_name(graph)
     if format == SomeGraphsSchema.HtmlFormat || format == SomeGraphsSchema.StandaloneHtmlFormat
@@ -64,8 +65,21 @@ Base.@nospecializeinfer function Common.rendered_drawing(
                 )
             end
         end
-        content = graph_to_html(graph; standalone = format == SomeGraphsSchema.StandaloneHtmlFormat, base_path)
-        return Drawing(; format, content, sizes = nothing, graph_kind)
+        standalone = format == SomeGraphsSchema.StandaloneHtmlFormat
+        content, notebook_page = Common.graph_pages(graph, standalone, base_path, is_shown)
+        notebook_png = if is_shown
+            Common.rendered_drawing(graph, SomeGraphsSchema.PngFormat, size, nothing, false)
+        else
+            nothing
+        end
+        return Drawing(;
+            format,
+            content,
+            sizes = nothing,
+            graph_kind,
+            _notebook_png = notebook_png,
+            _notebook_page = notebook_page,
+        )
     end
     reply = render_reply(graph, format, size)
     content = format == SomeGraphsSchema.SvgFormat ? reply["content"] : Base64.base64decode(reply["content"])

@@ -323,6 +323,41 @@ nested_test("common") do
         return nothing
     end
 
+    # An HTML drawing rendered outside a notebook has no notebook output. One rendered in a notebook shows as one output
+    # of its PNG and its page for the notebook. Its id is a hash of these, so the same drawing writes the same output.
+    nested_test("notebook_html") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        @test !showable(MIME"text/html"(), render_graph(graph; format = HtmlFormat))
+        @test !showable(MIME"text/html"(), render_graph(graph; format = PngFormat))
+
+        drawing = rendered_drawing(graph, HtmlFormat, MaybePixelSize(), nothing, true)
+        @test drawing.content == graph_to_html(graph)
+        notebook_png = drawing._notebook_png
+        notebook_page = drawing._notebook_page
+        @test notebook_png.format == PngFormat
+        @test occursin(SomeGraphs.Pages.NOTEBOOK_PART_TEMPLATE, notebook_page)
+        @test replace(notebook_page, SomeGraphs.Pages.NOTEBOOK_PART_TEMPLATE => "") == drawing.content
+
+        @test showable(MIME"text/html"(), drawing)
+        output = repr(MIME"text/html"(), drawing)
+        id_match = match(r"data-somegraphs-page=\"([0-9a-f]{32})\"", output)
+        @test id_match !== nothing
+        output_id = id_match[1]
+        hashed_bytes = vcat(notebook_png.content, codeunits(notebook_page))
+        @test output_id == bytes2hex(SomeGraphs.Pages.SHA.sha256(hashed_bytes))[1:32]
+        @test count(output_id, output) == 4
+        @test !occursin("<!--SOMEGRAPHS_", output)
+        image_uri = "data:image/png;base64,$(SomeGraphs.Pages.Base64.base64encode(notebook_png.content))"
+        @test occursin("src=\"$(image_uri)\"", output)
+        figure_size = notebook_png.sizes.figure
+        @test count("width=\"$(figure_size.width)\"", output) == 2
+        @test count("height=\"$(figure_size.height)\"", output) == 2
+        @test occursin("srcdoc=\"$(SomeGraphs.Pages.html_attribute_text(notebook_page))\"", output)
+        @test SomeGraphs.Pages.html_attribute_text("&<>\"'") == "&amp;&lt;&gt;&quot;&#x27;"
+        @test repr(MIME"text/html"(), drawing) == output
+        return nothing
+    end
+
     # A notebook cell may save its file again in a later run. Without cell ids, all the cells count as one. Without run
     # indices (as in Pluto), each save counts as a later run.
     nested_test("save_again") do
