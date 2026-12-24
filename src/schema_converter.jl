@@ -30,8 +30,11 @@ const SKIPPED_FIELDS =
 
 # The fields of the schema's structs which SomeGraphs.jl's structs don't have, as the names of the struct and the
 # field. A converted struct gives them their defaults.
-const DEFAULTED_FIELDS =
-    Set{Tuple{Symbol, Symbol}}([(:FigureConfiguration, :font_family), (:FigureConfiguration, :fonts)])
+const DEFAULTED_FIELDS = Set{Tuple{Symbol, Symbol}}([
+    (:FigureConfiguration, :font_family),
+    (:FigureConfiguration, :fonts),
+    (:ColorsConfiguration, :by_density),
+])
 
 # The metrics of SomeGraphs.jl which the schema has, with their schema values.
 const SCHEMA_METRICS = (

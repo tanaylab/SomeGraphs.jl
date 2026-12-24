@@ -1967,6 +1967,7 @@ end
     @kwdef mutable struct ColorsConfiguration
         palette::Maybe{Palette} = nothing
         fixed::Maybe{String} = nothing
+        by_density::Bool = false
         scale::ScaleConfiguration = ScaleConfiguration()
         legend::LegendConfiguration = LegendConfiguration()
         title::Maybe{String} = nothing
@@ -1974,21 +1975,24 @@ end
 
 Configure how to color some data. Supported combinations of configuration and data are:
 
-| `fixed`    | `palette`                    | colors data | `scale`       | `legend.show` | Behavior         |
-|:---------- |:---------------------------- |:----------- |:------------- |:------------- |:---------------- |
-| color name | `nothing`                    | `nothing`   | Restricted(S) | `false`       | Named fixed (1)  |
-| `nothing`  | `nothing`                    | `nothing`   | Restricted(S) | `false`       | Auto fixed (2)   |
-| `nothing`  | `nothing`                    | str[]       | Restricted(S) | `false`       | Named data (3)   |
-| `nothing`  | `nothing`                    | num[]       | Any           | Any           | Auto scale (4)   |
-| `nothing`  | [`NamedPalette`](@ref)       | num[]       | Any           | Any           | Named scale (5)  |
-| `nothing`  | [`ContinuousPalette`](@ref)  | num[]       | Any           | Any           | Manual scale (6) |
-| `nothing`  | [`CategoricalPalette`](@ref) | str[]       | Restricted(S) | Any           | Categorical (7)  |
-| `nothing`  | [`AutomaticColors`](@ref)    | str[]       | Restricted(S) | Any           | Automatic (8)    |
+| `fixed`    | `palette`                    | colors data  | `scale`       | `legend.show` | Behavior         |
+|:---------- |:---------------------------- |:------------ |:------------- |:------------- |:---------------- |
+| color name | `nothing`                    | `nothing`    | Restricted(S) | `false`       | Named fixed (1)  |
+| `nothing`  | `nothing`                    | `nothing`    | Restricted(S) | `false`       | Auto fixed (2)   |
+| `nothing`  | `nothing`                    | str[]        | Restricted(S) | `false`       | Named data (3)   |
+| `nothing`  | `nothing`                    | num[]        | Any           | Any           | Auto scale (4)   |
+| `nothing`  | [`NamedPalette`](@ref)       | num[]        | Any           | Any           | Named scale (5)  |
+| `nothing`  | [`ContinuousPalette`](@ref)  | num[]        | Any           | Any           | Manual scale (6) |
+| `nothing`  | [`CategoricalPalette`](@ref) | str[]        | Restricted(S) | Any           | Categorical (7)  |
+| `nothing`  | [`AutomaticColors`](@ref)    | str[]        | Restricted(S) | Any           | Automatic (8)    |
+| `nothing`  | Numeric(P)                   | `by_density` | Any           | Any           | By density (9)   |
 
 Any other combination of configuration is not allowed.
 
 **Restricted Scale:** The `scale` can't specify `log_base`, `percent`, `minimum`, `maximum` as they make no sense in
 this case.
+
+**Numeric Palette:** The `palette` is `nothing`, a [`NamedPalette`](@ref) or a [`ContinuousPalette`](@ref).
 
 **Named fixed (1):** All the data entities will be given the same `fixed` color.
 
@@ -2015,6 +2019,11 @@ entry for the empty value.
 [`AutomaticColors`](@ref), which is `grey` by default. The empty value takes none of the automatic colors. The legend
 has no entry for it. A `nothing` `empty_color` rejects an empty value of a shown entity.
 
+**By density (9):** The `by_density` is `true`, and no colors data is given. The colors data is the density of the shown
+points around each of them, as drawn (so along a log axis, of the logs). It is divided by the largest density, so it is
+in (0, 1], and the densest point has 1. It is shown as numeric colors data. Only the points colors of a
+[`PointsGraph`](@ref) can be by density.
+
 If the `legend` is shown, categorical colors (cases 7 and 8 above) will be shown in a legend; numerical colors will be
 shown in a color scale. Either takes its place in the side panel (see [`FigureConfiguration`](@ref)). A color scale is
 half the plot's height by default.
@@ -2028,6 +2037,7 @@ title depends on the data set, so you can override this in the data.
 
   - `palette`: How to map the colors data to actual colors.
   - `fixed`: Give all the entities this same color.
+  - `by_density`: Color the points by their density, instead of by colors data.
   - `scale`: How to scale the (numeric) colors data.
   - `legend`: The legend (or color scale) of the colors.
   - `title`: The title to use when showing the legend.
@@ -2041,6 +2051,10 @@ title depends on the data set, so you can override this in the data.
     Give all the entities this same color.
     """
     fixed::Maybe{String} = nothing
+    """
+    Color the points by their density, instead of by colors data.
+    """
+    by_density::Bool = false
     """
     How to scale the (numeric) colors data.
     """
@@ -5950,13 +5964,14 @@ function Base.convert(::Type{SizesConfiguration}, value::Tuple{Any, Any, Any, An
     )
 end
 
-function Base.convert(::Type{ColorsConfiguration}, value::Tuple{Any, Any, Any, Any, Any})::ColorsConfiguration
+function Base.convert(::Type{ColorsConfiguration}, value::Tuple{Any, Any, Any, Any, Any, Any})::ColorsConfiguration
     return ColorsConfiguration(;
         palette = value[1],
         fixed = value[2],
-        scale = value[3],
-        legend = value[4],
-        title = value[5],
+        by_density = value[3],
+        scale = value[4],
+        legend = value[5],
+        title = value[6],
     )
 end
 
@@ -9552,6 +9567,7 @@ function write_struct(value::ColorsConfiguration, writer::WireWriter, path::Abst
                 maybe_0 === nothing ? nothing : write_string(maybe_0, "$(path).fixed")
             end
         ),
+        "by_density" => write_boolean(value.by_density, "$(path).by_density"),
         "scale" => write_struct(value.scale, writer, "$(path).scale"),
         "legend" => write_struct(value.legend, writer, "$(path).legend"),
         "title" => (
@@ -9568,10 +9584,11 @@ Base.@nospecializeinfer function read_struct(
     reader::WireReader,
     path::AbstractString,
 )::ColorsConfiguration
-    object = read_object(json, path, ("palette", "fixed", "scale", "legend", "title"), nothing)
+    object = read_object(json, path, ("palette", "fixed", "by_density", "scale", "legend", "title"), nothing)
     return ColorsConfiguration(
         (object["palette"] === nothing ? nothing : read_struct(Palette, object["palette"], reader, "$(path).palette")),
         (object["fixed"] === nothing ? nothing : read_string(object["fixed"], "$(path).fixed")),
+        read_boolean(object["by_density"], "$(path).by_density"),
         read_struct(ScaleConfiguration, object["scale"], reader, "$(path).scale"),
         read_struct(LegendConfiguration, object["legend"], reader, "$(path).legend"),
         (object["title"] === nothing ? nothing : read_string(object["title"], "$(path).title")),
