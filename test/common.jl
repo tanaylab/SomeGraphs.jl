@@ -358,13 +358,40 @@ nested_test("common") do
         return nothing
     end
 
+    # A PDF drawing rendered outside a notebook has no notebook output. One rendered in a notebook shows as one output
+    # of its PNG and the PDF in an iframe.
+    nested_test("notebook_pdf") do
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
+        @test !showable(MIME"text/html"(), render_graph(graph; format = PdfFormat))
+
+        drawing = rendered_drawing(graph, PdfFormat, MaybePixelSize(), nothing, true)
+        notebook_png = drawing._notebook_png
+        @test notebook_png.format == PngFormat
+        @test drawing._notebook_page === nothing
+        figure_size = drawing.sizes.figure
+        @test notebook_png.sizes.figure.width == figure_size.width
+        @test notebook_png.sizes.figure.height == figure_size.height
+
+        @test showable(MIME"text/html"(), drawing)
+        output = repr(MIME"text/html"(), drawing)
+        @test !occursin("<!--SOMEGRAPHS_", output)
+        base64encode = SomeGraphs.Pages.Base64.base64encode
+        @test occursin("src=\"data:image/png;base64,$(base64encode(notebook_png.content))\"", output)
+        @test occursin("width=\"$(figure_size.width)\"", output)
+        @test occursin("height=\"$(figure_size.height)\"", output)
+        @test occursin("atob(\"$(base64encode(drawing.content))\")", output)
+        @test occursin("width: calc($(figure_size.width)px + 100px)", output)
+        @test occursin("height: calc($(figure_size.height)px + 150px)", output)
+        return nothing
+    end
+
     # Some drawings show as one output: the output of each drawing, in order. They don't show if one of them is an HTML
-    # drawing rendered outside a notebook.
+    # or a PDF drawing rendered outside a notebook.
     nested_test("notebook_drawings") do
         graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData([0, 0, 1, 1, 1, 3])))
         png_drawing = render_graph(graph; format = PngFormat)
         svg_drawing = render_graph(graph; format = SvgFormat)
-        pdf_drawing = render_graph(graph; format = PdfFormat)
+        pdf_drawing = rendered_drawing(graph, PdfFormat, MaybePixelSize(), nothing, true)
         html_drawing = rendered_drawing(graph, HtmlFormat, MaybePixelSize(), nothing, true)
         base64encode = SomeGraphs.Pages.Base64.base64encode
         notebook_output = SomeGraphs.Pages.notebook_output
@@ -382,10 +409,7 @@ nested_test("common") do
         @test occursin("height=\"$(png_drawing.sizes.figure.height)\"", png_output)
         svg_output = notebook_output(svg_drawing)
         @test occursin("src=\"data:image/svg+xml;base64,$(base64encode(svg_drawing.content))\"", svg_output)
-        pdf_output = notebook_output(pdf_drawing)
-        @test occursin("atob(\"$(base64encode(pdf_drawing.content))\")", pdf_output)
-        @test occursin("width: calc($(pdf_drawing.sizes.figure.width)px + 100px)", pdf_output)
-        @test occursin("height: calc($(pdf_drawing.sizes.figure.height)px + 150px)", pdf_output)
+        @test notebook_output(pdf_drawing) == repr(MIME"text/html"(), pdf_drawing)
         @test notebook_output(html_drawing) == repr(MIME"text/html"(), html_drawing)
 
         vector = [png_drawing]
@@ -395,6 +419,7 @@ nested_test("common") do
         @test showable(MIME"text/html"(), Drawings(()))
         @test isempty(repr(MIME"text/html"(), Drawings(())))
         @test !showable(MIME"text/html"(), Drawings((png_drawing, render_graph(graph; format = HtmlFormat))))
+        @test !showable(MIME"text/html"(), Drawings((png_drawing, render_graph(graph; format = PdfFormat))))
         return nothing
     end
 

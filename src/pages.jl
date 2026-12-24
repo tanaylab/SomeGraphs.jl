@@ -1,7 +1,7 @@
 """
 Render a graph as an HTML page (see [`graph_to_html`](@ref)), by filling a page template of SomeGraphs.js (see "Pages"
-in its usage page). Show an HTML drawing or some [`Drawings`](@ref) in a notebook (see [`show_graph`](@ref)), by
-filling the notebook templates of SomeGraphs.js. This module has no functions of its own.
+in its usage page). Show an HTML or a PDF drawing, or some [`Drawings`](@ref), in a notebook (see [`show_graph`](@ref)),
+by filling the notebook templates of SomeGraphs.js. This module has no functions of its own.
 """
 module Pages
 
@@ -51,7 +51,7 @@ const NOTEBOOK_IMAGE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.noteb
 # The template of the notebook output of an HTML drawing: its PNG, and its page in an iframe.
 const NOTEBOOK_PAGE_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_page.html"), String)
 
-# The template of the notebook output of a PDF drawing, as an iframe of the PDF.
+# The template of the notebook output of a PDF drawing: its PNG, and the PDF in an iframe.
 const NOTEBOOK_PDF_TEMPLATE = read(joinpath(PAGES_DIRECTORY, "somegraphs.notebook_pdf.html"), String)
 
 # The part which the page of a notebook output holds at the start of its body. It shows the output's PNG until the
@@ -118,11 +118,11 @@ Base.@nospecializeinfer function Common.graph_pages(
 end
 
 function Base.showable(::MIME"text/html", drawing::Drawing)::Bool
-    return drawing._notebook_page !== nothing
+    return drawing._notebook_png !== nothing
 end
 
 function Base.show(io::IO, ::MIME"text/html", drawing::Drawing)::Nothing
-    @assert drawing._notebook_page !== nothing
+    @assert drawing._notebook_png !== nothing
     print(io, notebook_output(drawing))
     return nothing
 end
@@ -138,14 +138,15 @@ function Base.show(io::IO, ::MIME"text/html", drawings::Drawings)::Nothing
     return nothing
 end
 
-# Whether a `drawing` has a notebook output. An HTML drawing has one only if it was rendered in a notebook.
+# Whether a `drawing` has a notebook output. An HTML or a PDF drawing has one only if it was rendered in a notebook.
 function has_notebook_output(drawing::Drawing)::Bool
-    is_html = drawing.format == SomeGraphsSchema.HtmlFormat || drawing.format == SomeGraphsSchema.StandaloneHtmlFormat
-    return !is_html || drawing._notebook_page !== nothing
+    is_image = drawing.format == SomeGraphsSchema.PngFormat || drawing.format == SomeGraphsSchema.SvgFormat
+    return is_image || drawing._notebook_png !== nothing
 end
 
 # The notebook output of a `drawing` (see "The notebook templates" in the usage page of SomeGraphs.js). A PNG or an SVG
-# drawing is an image, and a PDF drawing is an iframe of the PDF. An HTML drawing is its PNG, and its page in an iframe.
+# drawing is an image. A PDF drawing is its PNG, and the PDF in an iframe. An HTML drawing is its PNG, and its page in
+# an iframe.
 function notebook_output(drawing::Drawing)::String
     format = drawing.format
     if format == SomeGraphsSchema.PngFormat
@@ -171,12 +172,15 @@ function notebook_image_output(drawing::Drawing, mime_type::AbstractString)::Str
     )
 end
 
-# The notebook output of a PDF `drawing`, as an iframe of the PDF.
+# The notebook output of a PDF `drawing` rendered in a notebook: its PNG, and the PDF in an iframe.
 function notebook_pdf_output(drawing::Drawing)::String
+    notebook_png = drawing._notebook_png
+    @assert notebook_png !== nothing
     sizes = drawing.sizes
     @assert sizes !== nothing
     return replace(
         NOTEBOOK_PDF_TEMPLATE,
+        "<!--SOMEGRAPHS_IMAGE-->" => data_uri("image/png", notebook_png.content),
         "<!--SOMEGRAPHS_BASE64-->" => Base64.base64encode(drawing.content),
         "<!--SOMEGRAPHS_WIDTH-->" => string(sizes.figure.width),
         "<!--SOMEGRAPHS_HEIGHT-->" => string(sizes.figure.height),

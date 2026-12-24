@@ -83,7 +83,18 @@ Base.@nospecializeinfer function Common.rendered_drawing(
     end
     reply = render_reply(graph, format, size)
     content = format == SomeGraphsSchema.SvgFormat ? reply["content"] : Base64.base64decode(reply["content"])
-    return Drawing(; format, content, sizes = page_message_sizes(reply["sizes"]), graph_kind)
+    notebook_png = if is_shown && format == SomeGraphsSchema.PdfFormat
+        Common.rendered_drawing(graph, SomeGraphsSchema.PngFormat, size, nothing, false)
+    else
+        nothing
+    end
+    return Drawing(;
+        format,
+        content,
+        sizes = page_message_sizes(reply["sizes"]),
+        graph_kind,
+        _notebook_png = notebook_png,
+    )
 end
 
 # The reply of the export page's `render_graph` of a `graph` in a static `format`, at a `size` (see

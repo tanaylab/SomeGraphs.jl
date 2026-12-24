@@ -1001,7 +1001,8 @@ for another format.
     content::Union{Vector{UInt8}, String}
     sizes::Maybe{GraphSizes}
     graph_kind::String
-    # The PNG of the graph of an HTML drawing rendered in a notebook, which shows where the page doesn't.
+    # The PNG of the graph of an HTML or a PDF drawing rendered in a notebook, which shows where the page or the PDF
+    # doesn't.
     _notebook_png::Maybe{Drawing} = nothing
     # The page of an HTML drawing rendered in a notebook, which holds the notebook part of SomeGraphs.js.
     _notebook_page::Maybe{String} = nothing
@@ -1022,8 +1023,9 @@ for another format.
         if is_html != (sizes === nothing)
             throw(ArgumentError("a drawing of $(format) must $(is_html ? "have no" : "have") sizes"))
         end
-        @assert (_notebook_png === nothing) == (_notebook_page === nothing)
-        @assert _notebook_png === nothing || (is_html && _notebook_png.format == PngFormat)
+        @assert _notebook_page === nothing || (is_html && _notebook_png !== nothing)
+        @assert _notebook_png === nothing ||
+                (_notebook_png.format == PngFormat && (format == PdfFormat || _notebook_page !== nothing))
         return new(format, content, sizes, graph_kind, _notebook_png, _notebook_page)
     end
 end
@@ -1035,7 +1037,7 @@ end
 
 Some [`Drawing`](@ref)s, in order. It is made from any vector or tuple of drawings, and its `vector` holds a copy of
 them. A notebook displays the drawings one after another, in one output, when this is the value of a cell. This needs
-each HTML drawing to be rendered in the notebook (see [`show_graph`](@ref)).
+each HTML or PDF drawing to be rendered in the notebook (see [`show_graph`](@ref)).
 """
 struct Drawings
     vector::Vector{Drawing}
@@ -1089,14 +1091,14 @@ end
 Render a graph as a [`Drawing`](@ref) in the `format`. A static drawing (PNG, SVG or PDF) is drawn at the `size`, as
 [`compile_graph`](@ref) takes it. Rendering it starts a headless Chrome, which is slow the first time (see
 [`SomeGraphs.ExportDriver`](@ref)). An HTML page takes no `size`, since it lays out the graph at each size it is shown
-at. Any given length for it is an `ArgumentError`. In a notebook, rendering an HTML page also renders the graph's PNG,
-which the notebook shows where the page doesn't show (see [`show_graph`](@ref)).
+at. Any given length for it is an `ArgumentError`. In a notebook, rendering an HTML page or a PDF also renders the
+graph's PNG, which the notebook shows where the page or the PDF doesn't show (see [`show_graph`](@ref)).
 """
 function render_graph end
 
 # Render a `graph` as a drawing in the `format` at the `size` (see `render_graph`). An HTML page names the files of its
-# downloads by the `base_path` (see `graph_to_html`), or by the graph's kind if it is `nothing`. An HTML drawing which
-# `is_shown` in a notebook also holds the graph's PNG and its page for the notebook.
+# downloads by the `base_path` (see `graph_to_html`), or by the graph's kind if it is `nothing`. An HTML or a PDF
+# drawing which `is_shown` in a notebook also holds the graph's PNG. An HTML one also holds its page for the notebook.
 function rendered_drawing end
 
 """
@@ -1120,10 +1122,11 @@ Show a graph or a [`Drawing`](@ref), and return the drawing. A graph is rendered
 default, a script saves the graph as a PNG in the working directory.
 
 This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_graph` which
-isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An HTML drawing
-displays only if it was rendered in the notebook. It then displays as its page, and also holds a PNG of the graph. The
-notebook shows the PNG wherever the page doesn't show (e.g. in an untrusted notebook). Some [`Drawings`](@ref) display
-one after another, in one output.
+isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An HTML or a PDF
+drawing displays only if it was rendered in the notebook. An HTML drawing then displays as its page. A PDF drawing
+then displays in the browser's PDF viewer. Each also holds a PNG of the graph. The notebook shows the PNG wherever the
+page or the PDF doesn't show (e.g. in an untrusted notebook). Some [`Drawings`](@ref) display one after another, in one
+output.
 
 !!! warning
 
