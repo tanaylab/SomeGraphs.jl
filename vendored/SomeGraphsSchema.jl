@@ -215,6 +215,7 @@ export add_rows_annotation!
 export add_series!
 export annotations_colors_vector_fields
 export bars_entities
+export bars_graph
 export borders_colors_vector_fields
 export borders_sizes_vector_fields
 export colors_vector_fields
@@ -227,15 +228,21 @@ export columns_side
 export columns_subgroups_vector_data_fields
 export distribution_axis_vector_fields
 export distribution_entities
+export distribution_graph
 export distribution_part_fields
+export distributions_graph
 export edges_colors_vector_fields
 export edges_entities
 export edges_sizes_vector_fields
 export entries_matrix_fields
 export from_wire
+export heatmap_graph
+export line_graph
 export line_part_fields
+export lines_graph
 export points_colors_vector_fields
 export points_entities
+export points_graph
 export points_sizes_vector_fields
 export precompile_wire
 export rows_annotations_colors_vector_fields
@@ -245,6 +252,7 @@ export rows_groups_vector_data_fields
 export rows_order_by_vector_data_fields
 export rows_side
 export rows_subgroups_vector_data_fields
+export series_bars_graph
 export series_part_fields
 export set_driver
 export side_configuration
@@ -6450,6 +6458,237 @@ function Base.convert(::Type{HeatmapGraphPlacement}, value::Tuple{Any, Any})::He
 end
 
 """
+    points_graph(;
+        figure_title,
+        x,
+        y,
+        points,
+        borders,
+        edges,
+        vertical_bands,
+        horizontal_bands,
+        diagonal_bands,
+        selection,
+        configuration,
+    )::PointsGraph
+
+A [`PointsGraph`](@ref) of the fields of its [`PointsGraphData`](@ref), and its [`PointsGraphConfiguration`](@ref). A
+field which isn't given has its default.
+"""
+function points_graph(;
+    figure_title = nothing,
+    x = VectorValuesData(),
+    y = VectorValuesData(),
+    points = PointsData(),
+    borders = BordersData(),
+    edges = EdgesData(),
+    vertical_bands = BandsData(),
+    horizontal_bands = BandsData(),
+    diagonal_bands = BandsData(),
+    selection = SelectionData(),
+    configuration = PointsGraphConfiguration(),
+)::PointsGraph
+    return PointsGraph(;
+        data = PointsGraphData(;
+            figure_title,
+            x,
+            y,
+            points,
+            borders,
+            edges,
+            vertical_bands,
+            horizontal_bands,
+            diagonal_bands,
+            selection,
+        ),
+        configuration,
+    )
+end
+
+"""
+    line_graph(; figure_title, x, y, points, vertical_bands, horizontal_bands, diagonal_bands, configuration)::LineGraph
+
+A [`LineGraph`](@ref) of the fields of its [`LineGraphData`](@ref), and its [`LineGraphConfiguration`](@ref). A field
+which isn't given has its default.
+"""
+function line_graph(;
+    figure_title = nothing,
+    x = VectorValuesData(),
+    y = VectorValuesData(),
+    points = VectorEntitiesData(),
+    vertical_bands = BandsData(),
+    horizontal_bands = BandsData(),
+    diagonal_bands = BandsData(),
+    configuration = LineGraphConfiguration(),
+)::LineGraph
+    return LineGraph(;
+        data = LineGraphData(; figure_title, x, y, points, vertical_bands, horizontal_bands, diagonal_bands),
+        configuration,
+    )
+end
+
+"""
+    lines_graph(;
+        figure_title,
+        lines,
+        order,
+        vertical_bands,
+        horizontal_bands,
+        diagonal_bands,
+        configuration,
+    )::LinesGraph
+
+A [`LinesGraph`](@ref) of the fields of its [`LinesGraphData`](@ref), and its [`LinesGraphConfiguration`](@ref). A field
+which isn't given has its default.
+"""
+function lines_graph(;
+    figure_title = nothing,
+    lines = LineData[],
+    order = nothing,
+    vertical_bands = BandsData(),
+    horizontal_bands = BandsData(),
+    diagonal_bands = BandsData(),
+    configuration = LinesGraphConfiguration(),
+)::LinesGraph
+    return LinesGraph(;
+        data = LinesGraphData(; figure_title, lines, order, vertical_bands, horizontal_bands, diagonal_bands),
+        configuration,
+    )
+end
+
+"""
+    bars_graph(;
+        figure_title,
+        values,
+        bars,
+        colors,
+        annotations,
+        annotations_order,
+        value_bands,
+        configuration,
+    )::BarsGraph
+
+A [`BarsGraph`](@ref) of the fields of its [`BarsGraphData`](@ref), and its [`BarsGraphConfiguration`](@ref). A field
+which isn't given has its default.
+"""
+function bars_graph(;
+    figure_title = nothing,
+    values = VectorValuesData(),
+    bars = VectorEntitiesData(),
+    colors = VectorValuesData(),
+    annotations = AnnotationData[],
+    annotations_order = nothing,
+    value_bands = BandsData(),
+    configuration = BarsGraphConfiguration(),
+)::BarsGraph
+    return BarsGraph(;
+        data = BarsGraphData(; figure_title, values, bars, colors, annotations, annotations_order, value_bands),
+        configuration,
+    )
+end
+
+"""
+    series_bars_graph(;
+        figure_title,
+        series,
+        order,
+        bars,
+        annotations,
+        annotations_order,
+        configuration,
+    )::SeriesBarsGraph
+
+A [`SeriesBarsGraph`](@ref) of the fields of its [`SeriesBarsGraphData`](@ref), and its
+[`SeriesBarsGraphConfiguration`](@ref). A field which isn't given has its default.
+"""
+function series_bars_graph(;
+    figure_title = nothing,
+    series = SeriesData[],
+    order = nothing,
+    bars = VectorEntitiesData(),
+    annotations = AnnotationData[],
+    annotations_order = nothing,
+    configuration = SeriesBarsGraphConfiguration(),
+)::SeriesBarsGraph
+    return SeriesBarsGraph(;
+        data = SeriesBarsGraphData(; figure_title, series, order, bars, annotations, annotations_order),
+        configuration,
+    )
+end
+
+"""
+    distribution_graph(; figure_title, distribution, value_bands, cumulative_bands, configuration)::DistributionGraph
+
+A [`DistributionGraph`](@ref) of the fields of its [`DistributionGraphData`](@ref), and its
+[`DistributionGraphConfiguration`](@ref). A field which isn't given has its default.
+"""
+function distribution_graph(;
+    figure_title = nothing,
+    distribution = DistributionData(),
+    value_bands = BandsData(),
+    cumulative_bands = BandsData(),
+    configuration = DistributionGraphConfiguration(),
+)::DistributionGraph
+    return DistributionGraph(;
+        data = DistributionGraphData(; figure_title, distribution, value_bands, cumulative_bands),
+        configuration,
+    )
+end
+
+"""
+    distributions_graph(;
+        figure_title,
+        distributions,
+        order,
+        density_axis_title,
+        series_axis_title,
+        value_bands,
+        configuration,
+    )::DistributionsGraph
+
+A [`DistributionsGraph`](@ref) of the fields of its [`DistributionsGraphData`](@ref), and its
+[`DistributionsGraphConfiguration`](@ref). A field which isn't given has its default.
+"""
+function distributions_graph(;
+    figure_title = nothing,
+    distributions = DistributionData[],
+    order = nothing,
+    density_axis_title = nothing,
+    series_axis_title = nothing,
+    value_bands = BandsData(),
+    configuration = DistributionsGraphConfiguration(),
+)::DistributionsGraph
+    return DistributionsGraph(;
+        data = DistributionsGraphData(;
+            figure_title,
+            distributions,
+            order,
+            density_axis_title,
+            series_axis_title,
+            value_bands,
+        ),
+        configuration,
+    )
+end
+
+"""
+    heatmap_graph(; figure_title, entries, cells, rows, columns, configuration)::HeatmapGraph
+
+A [`HeatmapGraph`](@ref) of the fields of its [`HeatmapGraphData`](@ref), and its [`HeatmapGraphConfiguration`](@ref). A
+field which isn't given has its default.
+"""
+function heatmap_graph(;
+    figure_title = nothing,
+    entries = MatrixValuesData(),
+    cells = MatrixEntitiesData(),
+    rows = HeatmapSideData(),
+    columns = HeatmapSideData(),
+    configuration = HeatmapGraphConfiguration(),
+)::HeatmapGraph
+    return HeatmapGraph(; data = HeatmapGraphData(; figure_title, entries, cells, rows, columns), configuration)
+end
+
+"""
     struct VectorDataFields
         values::VectorValuesData
         entities::VectorEntitiesData
@@ -12092,17 +12331,17 @@ struct CompileCase
     call::Function
 end
 
-# The values the cases write and read, by name: a default value of each graph kind, and a value holding a vector or a
-# matrix of each kind of elements, in the first field which may hold it.
+# The values the cases write and read, by name: a default graph of each graph kind (by its builder), and a value holding
+# a vector or a matrix of each kind of elements, in the first field which may hold it.
 const VALUES = Pair{String, Function}[
-    "points_graph" => () -> SomeGraphsSchema.PointsGraph(),
-    "line_graph" => () -> SomeGraphsSchema.LineGraph(),
-    "lines_graph" => () -> SomeGraphsSchema.LinesGraph(),
-    "bars_graph" => () -> SomeGraphsSchema.BarsGraph(),
-    "series_bars_graph" => () -> SomeGraphsSchema.SeriesBarsGraph(),
-    "distribution_graph" => () -> SomeGraphsSchema.DistributionGraph(),
-    "distributions_graph" => () -> SomeGraphsSchema.DistributionsGraph(),
-    "heatmap_graph" => () -> SomeGraphsSchema.HeatmapGraph(),
+    "points_graph" => () -> SomeGraphsSchema.points_graph(),
+    "line_graph" => () -> SomeGraphsSchema.line_graph(),
+    "lines_graph" => () -> SomeGraphsSchema.lines_graph(),
+    "bars_graph" => () -> SomeGraphsSchema.bars_graph(),
+    "series_bars_graph" => () -> SomeGraphsSchema.series_bars_graph(),
+    "distribution_graph" => () -> SomeGraphsSchema.distribution_graph(),
+    "distributions_graph" => () -> SomeGraphsSchema.distributions_graph(),
+    "heatmap_graph" => () -> SomeGraphsSchema.heatmap_graph(),
     "vector_float32" => () -> SomeGraphsSchema.VectorValuesData(; vector = Float32[1, 2]),
     "vector_int64" => () -> SomeGraphsSchema.VectorValuesData(; vector = [1, 2]),
     "vector_string" => () -> SomeGraphsSchema.VectorHoverTexts(; texts = ["a", "b"]),
