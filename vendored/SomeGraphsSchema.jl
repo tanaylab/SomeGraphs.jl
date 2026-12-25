@@ -47,6 +47,7 @@ export ColorsConfiguration
 export ColorsConfigurationFields
 export ColorsVectorFields
 export CompleteLinkage
+export ComputedCategoricalPalette
 export ContinuousPalette
 export CorrelationMetric
 export CosineMetric
@@ -54,6 +55,7 @@ export CumulativeDistribution
 export CurveBoxDistribution
 export CurveDistribution
 export DEFAULT_BASE_PATHS
+export DEFAULT_HOVER_FORMAT
 export DashDotLine
 export DashLine
 export DistributionConfiguration
@@ -70,6 +72,7 @@ export DownDirection
 export DownLeftDirection
 export DownRightDirection
 export DrawingFormat
+export EMPTY_CATEGORY_COLOR
 export Edge
 export EdgePosition
 export EdgesData
@@ -136,8 +139,10 @@ export MatrixValuesData
 export MaybeFloatSize
 export MaybePixelSize
 export MinimumPosition
+export NAMED_COLOR_SCALES
 export NamedPalette
 export NumberFormat
+export NumericPalette
 export OrderSource
 export OrderTree
 export Palette
@@ -343,9 +348,17 @@ abstract type AbstractPartData end
     abstract type Palette end
 
 How to map colors data to colors (see [`ColorsConfiguration`](@ref)): [`AutomaticColors`](@ref), a
-[`NamedPalette`](@ref), a [`ContinuousPalette`](@ref) or a [`CategoricalPalette`](@ref).
+[`NumericPalette`](@ref) (a [`NamedPalette`](@ref) or a [`ContinuousPalette`](@ref)), a [`CategoricalPalette`](@ref) or
+a [`ComputedCategoricalPalette`](@ref).
 """
 abstract type Palette end
+
+"""
+    abstract type NumericPalette <: Palette end
+
+A color scale for numeric values: a [`NamedPalette`](@ref) or a [`ContinuousPalette`](@ref).
+"""
+abstract type NumericPalette <: Palette end
 
 """
     abstract type HoverFormat end
@@ -1633,7 +1646,7 @@ end
         empty_color::Maybe{String} = "grey"
     end
 
-The `palette` of a [`ColorsConfiguration`](@ref) specifying that string color values are categorical keys (rather than
+The `palette` of a [`ColorsConfiguration`](@ref) specifying that string color values are categories (rather than
 explicit color names), to be shown as separate series whose colors are picked automatically (the same way colors are
 picked for any other series). This is the only way to have separate auto-colored series without specifying the colors at
 all. An entity whose value is empty is drawn in the `empty_color`. The empty value takes none of the automatic colors.
@@ -1651,7 +1664,7 @@ The legend has no entry for it.
 end
 
 """
-    @kwdef mutable struct NamedPalette <: Palette
+    @kwdef mutable struct NamedPalette <: NumericPalette
         name::String
     end
 
@@ -1685,7 +1698,7 @@ The suffixes use `1e-6` as a color difference "too small to matter". Don't use f
 
   - `name`: The name of the color scale, with its suffixes (if any).
 """
-@kwdef mutable struct NamedPalette <: Palette
+@kwdef mutable struct NamedPalette <: NumericPalette
     """
     The name of the color scale, with its suffixes (if any).
     """
@@ -1693,7 +1706,7 @@ The suffixes use `1e-6` as a color difference "too small to matter". Don't use f
 end
 
 """
-    @kwdef mutable struct ContinuousPalette <: Palette
+    @kwdef mutable struct ContinuousPalette <: NumericPalette
         values::AbstractVector{<:Real}
         colors::AbstractVector{<:AbstractString}
     end
@@ -1704,7 +1717,7 @@ range of values must not be empty.
   - `values`: The values, in non-decreasing order.
   - `colors`: The color of each value.
 """
-@kwdef mutable struct ContinuousPalette <: Palette
+@kwdef mutable struct ContinuousPalette <: NumericPalette
     """
     The values, in non-decreasing order.
     """
@@ -1735,40 +1748,91 @@ end
 
 """
     @kwdef mutable struct CategoricalPalette <: Palette
-        keys::AbstractVector{<:AbstractString}
+        categories::AbstractVector{<:AbstractString}
         colors::AbstractVector{<:AbstractString}
     end
 
-A categorical palette, mapping string values to colors. An entity whose value is empty is drawn in the color of the
-empty key, so the palette needs one if a shown entity has the empty value. The legend lists the values in the order of
-the palette, except the empty value, which has no entry in it.
+A categorical palette, mapping string values (categories) to colors. An entity whose value is empty is drawn in the
+color of the empty category, so the palette needs one if a shown entity has the empty value. The legend lists the
+categories in the order of the palette, except the empty one, which has no entry in it.
 
-  - `keys`: The values, in the order of the legend.
-  - `colors`: The color of each value.
+  - `categories`: The categories, in the order of the legend.
+  - `colors`: The color of each category.
 """
 @kwdef mutable struct CategoricalPalette <: Palette
     """
-    The values, in the order of the legend.
+    The categories, in the order of the legend.
     """
-    keys::AbstractVector{<:AbstractString}
+    categories::AbstractVector{<:AbstractString}
     """
-    The color of each value.
+    The color of each category.
     """
     colors::AbstractVector{<:AbstractString}
 
-    function CategoricalPalette(keys, colors)
-        return new(checked_strings(keys), checked_strings(colors))
+    function CategoricalPalette(categories, colors)
+        return new(checked_strings(categories), checked_strings(colors))
     end
 end
 
 function Base.setproperty!(value::CategoricalPalette, name::Symbol, field_value)
-    if name === :keys
-        return setfield!(value, :keys, convert(fieldtype(CategoricalPalette, :keys), checked_strings(field_value)))
+    if name === :categories
+        return setfield!(
+            value,
+            :categories,
+            convert(fieldtype(CategoricalPalette, :categories), checked_strings(field_value)),
+        )
     end
     if name === :colors
         return setfield!(value, :colors, convert(fieldtype(CategoricalPalette, :colors), checked_strings(field_value)))
     end
     return setfield!(value, name, convert(fieldtype(CategoricalPalette, name), field_value))
+end
+
+"""
+    @kwdef mutable struct ComputedCategoricalPalette <: Palette
+        categories::AbstractVector{<:AbstractString}
+        palette::NumericPalette = NamedPalette(; name = "HSV")
+        empty_color::Maybe{String} = "grey"
+    end
+
+A categorical palette whose colors are taken from a color scale when the graph is drawn. Each of the (unique) non-empty
+categories, sorted by their UTF-16 code units, gets the color of the `palette` at `index / n`, where `index` (from 1) is
+its place among the `n` of them, so the colors of a cyclical scale (such as the default `HSV`) don't repeat. The empty
+category takes none of these colors. If it is one of the categories, it gets the `empty_color`, after the others. The
+result is drawn as the [`CategoricalPalette`](@ref) of the categories in this order, and their colors.
+
+  - `categories`: The categories, in any order, possibly repeated.
+  - `palette`: The color scale the colors are taken from.
+  - `empty_color`: The color of the empty category. If it is `nothing`, the categories can't include the empty one.
+"""
+@kwdef mutable struct ComputedCategoricalPalette <: Palette
+    """
+    The categories, in any order, possibly repeated.
+    """
+    categories::AbstractVector{<:AbstractString}
+    """
+    The color scale the colors are taken from.
+    """
+    palette::NumericPalette = NamedPalette(; name = "HSV")
+    """
+    The color of the empty category. If it is `nothing`, the categories can't include the empty one.
+    """
+    empty_color::Maybe{String} = "grey"
+
+    function ComputedCategoricalPalette(categories, palette, empty_color)
+        return new(checked_strings(categories), palette, empty_color)
+    end
+end
+
+function Base.setproperty!(value::ComputedCategoricalPalette, name::Symbol, field_value)
+    if name === :categories
+        return setfield!(
+            value,
+            :categories,
+            convert(fieldtype(ComputedCategoricalPalette, :categories), checked_strings(field_value)),
+        )
+    end
+    return setfield!(value, name, convert(fieldtype(ComputedCategoricalPalette, name), field_value))
 end
 
 """
@@ -1983,17 +2047,18 @@ end
 
 Configure how to color some data. Supported combinations of configuration and data are:
 
-| `fixed`    | `palette`                    | colors data  | `scale`       | `legend.show` | Behavior         |
-|:---------- |:---------------------------- |:------------ |:------------- |:------------- |:---------------- |
-| color name | `nothing`                    | `nothing`    | Restricted(S) | `false`       | Named fixed (1)  |
-| `nothing`  | `nothing`                    | `nothing`    | Restricted(S) | `false`       | Auto fixed (2)   |
-| `nothing`  | `nothing`                    | str[]        | Restricted(S) | `false`       | Named data (3)   |
-| `nothing`  | `nothing`                    | num[]        | Any           | Any           | Auto scale (4)   |
-| `nothing`  | [`NamedPalette`](@ref)       | num[]        | Any           | Any           | Named scale (5)  |
-| `nothing`  | [`ContinuousPalette`](@ref)  | num[]        | Any           | Any           | Manual scale (6) |
-| `nothing`  | [`CategoricalPalette`](@ref) | str[]        | Restricted(S) | Any           | Categorical (7)  |
-| `nothing`  | [`AutomaticColors`](@ref)    | str[]        | Restricted(S) | Any           | Automatic (8)    |
-| `nothing`  | Numeric(P)                   | `by_density` | Any           | Any           | By density (9)   |
+| `fixed`    | `palette`                            | colors data  | `scale`       | `legend.show` | Behavior         |
+|:---------- |:------------------------------------ |:------------ |:------------- |:------------- |:---------------- |
+| color name | `nothing`                            | `nothing`    | Restricted(S) | `false`       | Named fixed (1)  |
+| `nothing`  | `nothing`                            | `nothing`    | Restricted(S) | `false`       | Auto fixed (2)   |
+| `nothing`  | `nothing`                            | str[]        | Restricted(S) | `false`       | Named data (3)   |
+| `nothing`  | `nothing`                            | num[]        | Any           | Any           | Auto scale (4)   |
+| `nothing`  | [`NamedPalette`](@ref)               | num[]        | Any           | Any           | Named scale (5)  |
+| `nothing`  | [`ContinuousPalette`](@ref)          | num[]        | Any           | Any           | Manual scale (6) |
+| `nothing`  | [`CategoricalPalette`](@ref)         | str[]        | Restricted(S) | Any           | Categorical (7)  |
+| `nothing`  | [`ComputedCategoricalPalette`](@ref) | str[]        | Restricted(S) | Any           | Categorical (7)  |
+| `nothing`  | [`AutomaticColors`](@ref)            | str[]        | Restricted(S) | Any           | Automatic (8)    |
+| `nothing`  | Numeric(P)                           | `by_density` | Any           | Any           | By density (9)   |
 
 Any other combination of configuration is not allowed.
 
@@ -2018,11 +2083,12 @@ it can't be empty.
 values will also be transformed by the `scale`). The values must be in non-decreasing order, and the overall range of
 values must not be empty.
 
-**Categorical (7):** The colors data contains values of the categorical palette. Each value of a shown entity must be a
-key of the palette. An entity whose value is empty is drawn in the color of the palette's empty key. The legend has no
-entry for the empty value.
+**Categorical (7):** The colors data contains categories of the categorical palette (a
+[`ComputedCategoricalPalette`](@ref) is first turned into its [`CategoricalPalette`](@ref)). Each value of a shown
+entity must be a category of the palette. An entity whose value is empty is drawn in the color of the palette's empty
+category. The legend has no entry for the empty value.
 
-**Automatic (8):** The colors data contains categorical keys, whose colors are picked automatically (see
+**Automatic (8):** The colors data contains categories, whose colors are picked automatically (see
 [`AutomaticColors`](@ref)). An entity whose value is empty is drawn in the `empty_color` of the
 [`AutomaticColors`](@ref), which is `grey` by default. The empty value takes none of the automatic colors. The legend
 has no entry for it. A `nothing` `empty_color` rejects an empty value of a shown entity.
@@ -5790,20 +5856,38 @@ Base.@nospecializeinfer function Base.convert(
 end
 
 function Base.convert(::Type{Palette}, value::OrderedDict)::CategoricalPalette
-    return CategoricalPalette(; keys = collect(Base.keys(value)), colors = collect(Base.values(value)))
+    return CategoricalPalette(; categories = collect(Base.keys(value)), colors = collect(Base.values(value)))
 end
 
 function Base.convert(::Type{Palette}, value::NamedVector)::CategoricalPalette
     names_of_keys = collect(Base.keys(value.dicts[1]))
-    return CategoricalPalette(; keys = names_of_keys, colors = collect(value.array))
+    return CategoricalPalette(; categories = names_of_keys, colors = collect(value.array))
 end
 
 function Base.convert(::Type{Palette}, value::Dict)::CategoricalPalette
     sorted = sort!(OrderedDict(value))
-    return CategoricalPalette(; keys = collect(Base.keys(sorted)), colors = collect(Base.values(sorted)))
+    return CategoricalPalette(; categories = collect(Base.keys(sorted)), colors = collect(Base.values(sorted)))
 end
 
 function Base.convert(::Type{Palette}, value::AbstractVector{<:Union{Pair, Tuple{Any, Any}}})::ContinuousPalette
+    return ContinuousPalette(; values = first.(value), colors = last.(value))
+end
+
+Base.@nospecializeinfer function Base.convert(
+    ::Type{NumericPalette},
+    @nospecialize(value::AbstractString),
+)::NamedPalette
+    return NamedPalette(; name = value)
+end
+
+Base.@nospecializeinfer function Base.convert(
+    ::Type{NumericPalette},
+    @nospecialize(value::CategoricalArrays.CategoricalValue{<:AbstractString}),
+)::NamedPalette
+    return NamedPalette(; name = String(value))
+end
+
+function Base.convert(::Type{NumericPalette}, value::AbstractVector{<:Union{Pair, Tuple{Any, Any}}})::ContinuousPalette
     return ContinuousPalette(; values = first.(value), colors = last.(value))
 end
 
@@ -5946,7 +6030,11 @@ function Base.convert(::Type{ContinuousPalette}, value::Tuple{Any, Any})::Contin
 end
 
 function Base.convert(::Type{CategoricalPalette}, value::Tuple{Any, Any})::CategoricalPalette
-    return CategoricalPalette(; keys = value[1], colors = value[2])
+    return CategoricalPalette(; categories = value[1], colors = value[2])
+end
+
+function Base.convert(::Type{ComputedCategoricalPalette}, value::Tuple{Any, Any, Any})::ComputedCategoricalPalette
+    return ComputedCategoricalPalette(; categories = value[1], palette = value[2], empty_color = value[3])
 end
 
 function Base.convert(::Type{LegendConfiguration}, value::Tuple{Any, Any, Any, Any, Any, Any, Any})::LegendConfiguration
@@ -9622,8 +9710,26 @@ Base.@nospecializeinfer function read_struct(
         return read_struct(ContinuousPalette, json, reader, path)
     elseif kind == "CategoricalPalette"
         return read_struct(CategoricalPalette, json, reader, path)
+    elseif kind == "ComputedCategoricalPalette"
+        return read_struct(ComputedCategoricalPalette, json, reader, path)
     else
         wire_error("$(path).kind", "is not a kind of Palette: $(repr(kind))")
+    end
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{NumericPalette},
+    @nospecialize(json),
+    reader::WireReader,
+    path::AbstractString,
+)::NumericPalette
+    kind = read_kind(json, path)
+    if kind == "NamedPalette"
+        return read_struct(NamedPalette, json, reader, path)
+    elseif kind == "ContinuousPalette"
+        return read_struct(ContinuousPalette, json, reader, path)
+    else
+        wire_error("$(path).kind", "is not a kind of NumericPalette: $(repr(kind))")
     end
 end
 
@@ -9689,7 +9795,8 @@ end
 function write_struct(value::CategoricalPalette, writer::WireWriter, path::AbstractString)::Dict{String, Any}
     return Dict{String, Any}(
         "kind" => "CategoricalPalette",
-        "keys" => Core.invokelatest(write_buffer, value.keys, writer, "$(path).keys", :string)::Dict{String, Any},
+        "categories" =>
+            Core.invokelatest(write_buffer, value.categories, writer, "$(path).categories", :string)::Dict{String, Any},
         "colors" => Core.invokelatest(write_buffer, value.colors, writer, "$(path).colors", :string)::Dict{String, Any},
     )
 end
@@ -9700,12 +9807,41 @@ Base.@nospecializeinfer function read_struct(
     reader::WireReader,
     path::AbstractString,
 )::CategoricalPalette
-    object = read_object(json, path, ("keys", "colors"), "CategoricalPalette")
+    object = read_object(json, path, ("categories", "colors"), "CategoricalPalette")
     return Core.invokelatest(  # NOLINT
         CategoricalPalette,
-        read_bufferable(object["keys"], reader, "$(path).keys", :string),
+        read_bufferable(object["categories"], reader, "$(path).categories", :string),
         read_bufferable(object["colors"], reader, "$(path).colors", :string),
     )::CategoricalPalette
+end
+
+function write_struct(value::ComputedCategoricalPalette, writer::WireWriter, path::AbstractString)::Dict{String, Any}
+    return Dict{String, Any}(
+        "kind" => "ComputedCategoricalPalette",
+        "categories" =>
+            Core.invokelatest(write_buffer, value.categories, writer, "$(path).categories", :string)::Dict{String, Any},
+        "palette" => Core.invokelatest(write_struct, value.palette, writer, "$(path).palette")::Dict{String, Any},
+        "empty_color" => (
+            let maybe_0 = value.empty_color
+                maybe_0 === nothing ? nothing : write_string(maybe_0, "$(path).empty_color")
+            end
+        ),
+    )
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{ComputedCategoricalPalette},
+    @nospecialize(json),
+    reader::WireReader,
+    path::AbstractString,
+)::ComputedCategoricalPalette
+    object = read_object(json, path, ("categories", "palette", "empty_color"), "ComputedCategoricalPalette")
+    return Core.invokelatest(  # NOLINT
+        ComputedCategoricalPalette,
+        read_bufferable(object["categories"], reader, "$(path).categories", :string),
+        read_struct(NumericPalette, object["palette"], reader, "$(path).palette"),
+        (object["empty_color"] === nothing ? nothing : read_string(object["empty_color"], "$(path).empty_color")),
+    )::ComputedCategoricalPalette
 end
 
 function write_struct(value::LegendConfiguration, writer::WireWriter, path::AbstractString)::Dict{String, Any}
@@ -12319,6 +12455,408 @@ Base.@nospecializeinfer function read_struct(
     )
 end
 
+"""
+The color scales which a [`NamedPalette`](@ref) names. Its name may add suffixes, which change the scale (see
+[`NamedPalette`](@ref)). Each scale is the value of each of its colors, in non-decreasing order, from 0 to 1.
+"""
+const NAMED_COLOR_SCALES = Dict{String, Vector{Tuple{Float32, String}}}(
+    "Twilight" => [
+        (0, "#e2d9e2"),
+        (0.1111111111111111, "#9ebbc9"),
+        (0.2222222222222222, "#6785be"),
+        (0.3333333333333333, "#5e43a5"),
+        (0.4444444444444444, "#421257"),
+        (0.5555555555555556, "#471340"),
+        (0.6666666666666666, "#8e2c50"),
+        (0.7777777777777778, "#ba6657"),
+        (0.8888888888888888, "#ceac94"),
+        (1, "#e2d9e2"),
+    ],
+    "IceFire" => [
+        (0, "#000000"),
+        (0.0625, "#001f4d"),
+        (0.125, "#003786"),
+        (0.1875, "#0e58a8"),
+        (0.25, "#217eb8"),
+        (0.3125, "#30a4ca"),
+        (0.375, "#54c8df"),
+        (0.4375, "#9be4ef"),
+        (0.5, "#e1e9d1"),
+        (0.5625, "#f3d573"),
+        (0.625, "#e7b000"),
+        (0.6875, "#da8200"),
+        (0.75, "#c65400"),
+        (0.8125, "#ac2301"),
+        (0.875, "#820000"),
+        (0.9375, "#4c0000"),
+        (1, "#000000"),
+    ],
+    "Edge" => [
+        (0, "#313131"),
+        (0.0625, "#3d019d"),
+        (0.125, "#3810dc"),
+        (0.1875, "#2d47f9"),
+        (0.25, "#2593ff"),
+        (0.3125, "#2adef6"),
+        (0.375, "#60fdfa"),
+        (0.4375, "#aefdff"),
+        (0.5, "#f3f3f1"),
+        (0.5625, "#fffda9"),
+        (0.625, "#fafd5b"),
+        (0.6875, "#f7da29"),
+        (0.75, "#ff8e25"),
+        (0.8125, "#f8432d"),
+        (0.875, "#d90d39"),
+        (0.9375, "#97023d"),
+        (1, "#313131"),
+    ],
+    "Phase" => [
+        (0, "rgb(167, 119, 12)"),
+        (0.09090909090909091, "rgb(197, 96, 51)"),
+        (0.18181818181818182, "rgb(217, 67, 96)"),
+        (0.2727272727272727, "rgb(221, 38, 163)"),
+        (0.36363636363636365, "rgb(196, 59, 224)"),
+        (0.45454545454545453, "rgb(153, 97, 244)"),
+        (0.5454545454545454, "rgb(95, 127, 228)"),
+        (0.6363636363636364, "rgb(40, 144, 183)"),
+        (0.7272727272727273, "rgb(15, 151, 136)"),
+        (0.8181818181818182, "rgb(39, 153, 79)"),
+        (0.9090909090909091, "rgb(119, 141, 17)"),
+        (1, "rgb(167, 119, 12)"),
+    ],
+    "HSV" => [
+        (0, "#ff0000"),
+        (0.1111111111111111, "#ffa700"),
+        (0.2222222222222222, "#afff00"),
+        (0.3333333333333333, "#08ff00"),
+        (0.4444444444444444, "#00ff9f"),
+        (0.5555555555555556, "#00b7ff"),
+        (0.6666666666666666, "#0010ff"),
+        (0.7777777777777778, "#9700ff"),
+        (0.8888888888888888, "#ff00bf"),
+        (1, "#ff0000"),
+    ],
+    "mrybm" => [
+        (0, "#f884f7"),
+        (0.0625, "#f968c4"),
+        (0.125, "#ea4388"),
+        (0.1875, "#cf244b"),
+        (0.25, "#b51a15"),
+        (0.3125, "#bd4304"),
+        (0.375, "#cc6904"),
+        (0.4375, "#d58f04"),
+        (0.5, "#cfaa27"),
+        (0.5625, "#a19f62"),
+        (0.625, "#588a93"),
+        (0.6875, "#2269c4"),
+        (0.75, "#3e3ef0"),
+        (0.8125, "#6b4ef9"),
+        (0.875, "#956bfa"),
+        (0.9375, "#cd7dfe"),
+        (1, "#f884f7"),
+    ],
+    "mygbm" => [
+        (0, "#ef55f1"),
+        (0.0625, "#fb84ce"),
+        (0.125, "#fbafa1"),
+        (0.1875, "#fcd471"),
+        (0.25, "#f0ed35"),
+        (0.3125, "#c6e516"),
+        (0.375, "#96d310"),
+        (0.4375, "#61c10b"),
+        (0.5, "#31ac28"),
+        (0.5625, "#439064"),
+        (0.625, "#3d719a"),
+        (0.6875, "#284ec8"),
+        (0.75, "#2e21ea"),
+        (0.8125, "#6324f5"),
+        (0.875, "#9139fa"),
+        (0.9375, "#c543fa"),
+        (1, "#ef55f1"),
+    ],
+    "Blackbody" => [
+        (0, "rgb(0,0,0)"),
+        (0.2, "rgb(230,0,0)"),
+        (0.4, "rgb(230,210,0)"),
+        (0.7, "rgb(255,255,255)"),
+        (1, "rgb(160,200,255)"),
+    ],
+    "Bluered" => [(0, "rgb(0,0,255)"), (1, "rgb(255,0,0)")],
+    "Blues" => [
+        (0, "rgb(5,10,172)"),
+        (0.35, "rgb(40,60,190)"),
+        (0.5, "rgb(70,100,245)"),
+        (0.6, "rgb(90,120,245)"),
+        (0.7, "rgb(106,137,247)"),
+        (1, "rgb(220,220,220)"),
+    ],
+    "Cividis" => [
+        (0, "rgb(0,32,76)"),
+        (0.058823529411764705, "rgb(0,42,102)"),
+        (0.11764705882352941, "rgb(0,52,110)"),
+        (0.17647058823529413, "rgb(39,63,108)"),
+        (0.23529411764705882, "rgb(60,74,107)"),
+        (0.29411764705882354, "rgb(76,85,107)"),
+        (0.35294117647058826, "rgb(91,95,109)"),
+        (0.4117647058823529, "rgb(104,106,112)"),
+        (0.47058823529411764, "rgb(117,117,117)"),
+        (0.5294117647058824, "rgb(131,129,120)"),
+        (0.5882352941176471, "rgb(146,140,120)"),
+        (0.6470588235294118, "rgb(161,152,118)"),
+        (0.7058823529411765, "rgb(176,165,114)"),
+        (0.7647058823529411, "rgb(192,177,109)"),
+        (0.8235294117647058, "rgb(209,191,102)"),
+        (0.8823529411764706, "rgb(225,204,92)"),
+        (0.9411764705882353, "rgb(243,219,79)"),
+        (1, "rgb(255,233,69)"),
+    ],
+    "Earth" => [
+        (0, "rgb(0,0,130)"),
+        (0.1, "rgb(0,180,180)"),
+        (0.2, "rgb(40,210,40)"),
+        (0.4, "rgb(230,230,50)"),
+        (0.6, "rgb(120,70,20)"),
+        (1, "rgb(255,255,255)"),
+    ],
+    "Electric" => [
+        (0, "rgb(0,0,0)"),
+        (0.15, "rgb(30,0,100)"),
+        (0.4, "rgb(120,0,100)"),
+        (0.6, "rgb(160,90,0)"),
+        (0.8, "rgb(230,200,0)"),
+        (1, "rgb(255,250,220)"),
+    ],
+    "Greens" => [
+        (0, "rgb(0,68,27)"),
+        (0.125, "rgb(0,109,44)"),
+        (0.25, "rgb(35,139,69)"),
+        (0.375, "rgb(65,171,93)"),
+        (0.5, "rgb(116,196,118)"),
+        (0.625, "rgb(161,217,155)"),
+        (0.75, "rgb(199,233,192)"),
+        (0.875, "rgb(229,245,224)"),
+        (1, "rgb(247,252,245)"),
+    ],
+    "Greys" => [(0, "rgb(0,0,0)"), (1, "rgb(255,255,255)")],
+    "Hot" => [(0, "rgb(0,0,0)"), (0.3, "rgb(230,0,0)"), (0.6, "rgb(255,210,0)"), (1, "rgb(255,255,255)")],
+    "Jet" => [
+        (0, "rgb(0,0,131)"),
+        (0.125, "rgb(0,60,170)"),
+        (0.375, "rgb(5,255,255)"),
+        (0.625, "rgb(255,255,0)"),
+        (0.875, "rgb(250,0,0)"),
+        (1, "rgb(128,0,0)"),
+    ],
+    "Picnic" => [
+        (0, "rgb(0,0,255)"),
+        (0.1, "rgb(51,153,255)"),
+        (0.2, "rgb(102,204,255)"),
+        (0.3, "rgb(153,204,255)"),
+        (0.4, "rgb(204,204,255)"),
+        (0.5, "rgb(255,255,255)"),
+        (0.6, "rgb(255,204,255)"),
+        (0.7, "rgb(255,153,255)"),
+        (0.8, "rgb(255,102,204)"),
+        (0.9, "rgb(255,102,102)"),
+        (1, "rgb(255,0,0)"),
+    ],
+    "Portland" => [
+        (0, "rgb(12,51,131)"),
+        (0.25, "rgb(10,136,186)"),
+        (0.5, "rgb(242,211,56)"),
+        (0.75, "rgb(242,143,56)"),
+        (1, "rgb(217,30,30)"),
+    ],
+    "Rainbow" => [
+        (0, "rgb(150,0,90)"),
+        (0.125, "rgb(0,0,200)"),
+        (0.25, "rgb(0,25,255)"),
+        (0.375, "rgb(0,152,255)"),
+        (0.5, "rgb(44,255,150)"),
+        (0.625, "rgb(151,255,0)"),
+        (0.75, "rgb(255,234,0)"),
+        (0.875, "rgb(255,111,0)"),
+        (1, "rgb(255,0,0)"),
+    ],
+    "RdBu" => [
+        (0, "rgb(5,10,172)"),
+        (0.35, "rgb(106,137,247)"),
+        (0.5, "rgb(190,190,190)"),
+        (0.6, "rgb(220,170,132)"),
+        (0.7, "rgb(230,145,90)"),
+        (1, "rgb(178,10,28)"),
+    ],
+    "BuWtRd" => [(0, "rgb(5,10,172)"), (0.5, "rgb(255,255,255)"), (1, "rgb(178,10,28)")],
+    "WtYlOrRdDm" => [(0, "white"), (0.25, "yellow"), (0.5, "orange"), (0.75, "darkred"), (1, "dimgray")],
+    "Reds" =>
+        [(0, "rgb(220,220,220)"), (0.2, "rgb(245,195,157)"), (0.4, "rgb(245,160,105)"), (1, "rgb(178,10,28)")],
+    "Viridis" => [
+        (0, "#440154"),
+        (0.06274509803921569, "#48186a"),
+        (0.12549019607843137, "#472d7b"),
+        (0.18823529411764706, "#424086"),
+        (0.25098039215686274, "#3b528b"),
+        (0.3137254901960784, "#33638d"),
+        (0.3764705882352941, "#2c728e"),
+        (0.4392156862745098, "#26828e"),
+        (0.5019607843137255, "#21918c"),
+        (0.5647058823529412, "#1fa088"),
+        (0.6274509803921569, "#28ae80"),
+        (0.6901960784313725, "#3fbc73"),
+        (0.7529411764705882, "#5ec962"),
+        (0.8156862745098039, "#84d44b"),
+        (0.8784313725490196, "#addc30"),
+        (0.9411764705882353, "#d8e219"),
+        (1, "#fde725"),
+    ],
+    "YlGnBu" => [
+        (0, "rgb(8,29,88)"),
+        (0.125, "rgb(37,52,148)"),
+        (0.25, "rgb(34,94,168)"),
+        (0.375, "rgb(29,145,192)"),
+        (0.5, "rgb(65,182,196)"),
+        (0.625, "rgb(127,205,187)"),
+        (0.75, "rgb(199,233,180)"),
+        (0.875, "rgb(237,248,217)"),
+        (1, "rgb(255,255,217)"),
+    ],
+    "YlOrRd" => [
+        (0, "rgb(128,0,38)"),
+        (0.125, "rgb(189,0,38)"),
+        (0.25, "rgb(227,26,28)"),
+        (0.375, "rgb(252,78,42)"),
+        (0.5, "rgb(253,141,60)"),
+        (0.625, "rgb(254,178,76)"),
+        (0.75, "rgb(254,217,118)"),
+        (0.875, "rgb(255,237,160)"),
+        (1, "rgb(255,255,204)"),
+    ],
+)
+
+"""
+The color of the entities whose categorical value is empty, by default. The `HSV` color scale of a computed palette
+holds only fully saturated colors, and this isn't one of them.
+"""
+const EMPTY_CATEGORY_COLOR = "grey"
+
+"""
+The format of a value of a hover when no `hover_format` is given, for a floating point value: 3 significant digits. An
+integer value is shown in full.
+"""
+const DEFAULT_HOVER_FORMAT = NumberFormat(; sigdigits = 3)
+
+"""
+The separator of the groups of digits of the text of a number: a narrow no-break space, the SI digit group separator.
+"""
+const DIGITS_SEPARATOR = "\u202F"
+
+"""
+The number of digits of each group of the text of a number, on both sides of the decimal point.
+"""
+const DIGITS_PER_GROUP = 3
+
+"""
+The least number of digits of the exponent of a scientific text (e.g. `1.23e+05`).
+"""
+const EXPONENT_DIGITS = 2
+
+"""
+The mark before the exponent of a scientific text.
+"""
+const EXPONENT_MARK = "e"
+
+"""
+The sign after the text of a percent.
+"""
+const PERCENT_SIGN = "%"
+
+"""
+The text of a value which isn't a number.
+"""
+const NAN_TEXT = "NaN"
+
+"""
+The text of the positive infinity.
+"""
+const INFINITY_TEXT = "Inf"
+
+"""
+The text of the negative infinity.
+"""
+const NEGATIVE_INFINITY_TEXT = "-Inf"
+
+"""
+The styles of a distribution which have a density scale.
+"""
+const DENSITY_STYLES = DistributionStyle[HistogramDistribution, CumulativeDistribution]
+
+"""
+The leaf fields of an [`AxisConfiguration`](@ref), in their order in the schema, each with what hides it: `no_title`,
+`no_ticks`, `not_numeric` or `not_positioned` (the facts of `AXIS_FACTS`), `ticks_hidden` (`show_ticks: false`) or
+`grid_hidden` (`show_grid: false`). A graph draws a field unless one of these holds.
+"""
+const AXIS_FIELD_HIDERS = Tuple{String, Vector{String}}[
+    ("scale.minimum", ["not_numeric"]),
+    ("scale.maximum", ["not_numeric"]),
+    ("scale.include_hidden", ["not_numeric"]),
+    ("scale.log_base", ["not_numeric"]),
+    ("scale.log_regularization", ["not_numeric"]),
+    ("scale.percent", ["not_numeric"]),
+    ("scale.ticks_digits", ["no_ticks", "ticks_hidden", "not_numeric"]),
+    ("position", ["not_positioned"]),
+    ("position_value", ["not_positioned"]),
+    ("show_ticks", ["no_ticks"]),
+    ("ticks_angle", ["no_ticks", "ticks_hidden"]),
+    ("ticks_font.size", ["no_ticks", "ticks_hidden"]),
+    ("ticks_font.is_bold", ["no_ticks", "ticks_hidden"]),
+    ("ticks_font.is_italic", ["no_ticks", "ticks_hidden"]),
+    ("show_grid", ["not_numeric"]),
+    ("grid_color", ["not_numeric", "grid_hidden"]),
+    ("title", ["no_title"]),
+    ("title_font.size", ["no_title"]),
+    ("title_font.is_bold", ["no_title"]),
+    ("title_font.is_italic", ["no_title"]),
+]
+
+"""
+The facts of each axis of each kind of graph configuration: whether the axis has `no_title`, `no_ticks`, is
+`not_numeric` (has no scale and no grid) or is `not_positioned`. A fact holds `always`, if `separate`
+(`sub_graphs.separate`), if `overlay` (not `sub_graphs.separate`), or if `no_density_scale` (the style of the
+distribution isn't one of `DENSITY_STYLES`).
+"""
+const AXIS_FACTS = Dict{String, Dict{String, Dict{String, String}}}(
+    "PointsGraphConfiguration" => Dict("x_axis" => Dict(), "y_axis" => Dict()),
+    "LineGraphConfiguration" => Dict("x_axis" => Dict(), "y_axis" => Dict()),
+    "LinesGraphConfiguration" => Dict("x_axis" => Dict(), "y_axis" => Dict()),
+    "BarsGraphConfiguration" =>
+        Dict("value_axis" => Dict("not_positioned" => "always"), "bar_axis" => Dict("not_numeric" => "always")),
+    "SeriesBarsGraphConfiguration" =>
+        Dict("value_axis" => Dict("not_positioned" => "always"), "bar_axis" => Dict("not_numeric" => "always")),
+    "DistributionGraphConfiguration" => Dict(
+        "value_axis" => Dict("not_positioned" => "always"),
+        "density_axis" => Dict(
+            "no_ticks" => "no_density_scale",
+            "not_numeric" => "no_density_scale",
+            "not_positioned" => "always",
+        ),
+    ),
+    "DistributionsGraphConfiguration" => Dict(
+        "value_axis" => Dict("not_positioned" => "always"),
+        "density_axis" => Dict(
+            "no_title" => "separate",
+            "no_ticks" => "no_density_scale",
+            "not_numeric" => "no_density_scale",
+            "not_positioned" => "always",
+        ),
+        "series_axis" => Dict(
+            "no_title" => "overlay",
+            "no_ticks" => "overlay",
+            "not_numeric" => "always",
+            "not_positioned" => "always",
+        ),
+    ),
+)
+
 # The cases of the precompile workload. The module has no workload of its own: a package which includes it runs these in
 # its own `@compile_workload` (by `run_workload`), and its compile test runs each of them in a fresh process.
 module Workloads
@@ -12344,7 +12882,7 @@ const VALUES = Pair{String, Function}[
     "heatmap_graph" => () -> SomeGraphsSchema.heatmap_graph(),
     "vector_float32" => () -> SomeGraphsSchema.VectorValuesData(; vector = Float32[1, 2]),
     "vector_int64" => () -> SomeGraphsSchema.VectorValuesData(; vector = [1, 2]),
-    "vector_string" => () -> SomeGraphsSchema.VectorHoverTexts(; texts = ["a", "b"]),
+    "vector_string" => () -> SomeGraphsSchema.ComputedCategoricalPalette(; categories = ["a", "b"]),
     "vector_bool" => () -> SomeGraphsSchema.VectorEntitiesData(; mask = [true, false]),
     "vector_int32_index" => () -> SomeGraphsSchema.VectorEntitiesData(; order = Int32[1, 2]),
     "vector_int64_index" => () -> SomeGraphsSchema.VectorEntitiesData(; order = [1, 2]),

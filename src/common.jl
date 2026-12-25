@@ -117,6 +117,7 @@ import Clustering.Hclust
 import JSON
 import TanayLabUtilities
 
+import ..NumberTexts.validate_text_digits
 import ..SomeGraphsSchema.DEFAULT_BASE_PATHS
 import ..SomeGraphsSchema.DrawingFormat
 import ..SomeGraphsSchema.FILE_SUFFIXES
@@ -2738,10 +2739,14 @@ end
 
 const AXIS_FIELD_PATHS = leaf_field_paths(AxisConfiguration)
 
-# The value of the field at the dotted `path` in a `value`.
+# The value of the field at the dotted `path` in a `value`. A `path` which isn't a field's is an `ArgumentError`.
 Base.@nospecializeinfer function field_value(@nospecialize(value::Any), path::AbstractString)::Any
     for field in split(path, ".")
-        value = getfield(value, Symbol(field))
+        field_name = Symbol(field)
+        if !hasfield(typeof(value), field_name)
+            throw(ArgumentError("no field at the path: $(path)"))
+        end
+        value = getfield(value, field_name)
     end
     return value
 end
@@ -3356,7 +3361,7 @@ function number_format(;
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
 )::HoverFormat
-    @assert (digits === nothing) != (sigdigits === nothing)
+    validate_text_digits(digits, sigdigits)
     return HoverFormat(
         value -> number_text(value; digits, sigdigits, separated),
         number_texts_javascript(
@@ -3373,7 +3378,7 @@ A [`HoverFormat`](@ref) showing each value as its [`scientific_text`](@ref) with
 `0.012345` with 2 digits).
 """
 function scientific_format(; digits::Integer, separated::Bool = true)::HoverFormat
-    @assert digits >= 0
+    validate_text_digits(digits, nothing)
     return HoverFormat(
         value -> scientific_text(value; digits, separated),
         number_texts_javascript("scientific_text(value, $(digits), $(separated))"),
@@ -3397,7 +3402,7 @@ function percent_format(;
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
 )::HoverFormat
-    @assert (digits === nothing) != (sigdigits === nothing)
+    validate_text_digits(digits, sigdigits)
     return HoverFormat(
         value -> percent_text(value; digits, sigdigits, separated),
         number_texts_javascript(
@@ -3414,13 +3419,17 @@ A [`HoverFormat`](@ref) showing each value by the `hover_format`, followed by it
 the ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a `Log2Base`). This matches an axis or a
 color scale with this `log_base`. If `percent`, the exponent is of the percent (`100` times the value), as for an
 axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point. A value which isn't positive
-has no exponent. Without a `log_base`, this is just the `hover_format`, so it may wrap any `HoverFormat`.
+has no exponent. Without a `log_base`, this is just the `hover_format`, so it may wrap any `HoverFormat`. With a
+`log_base`, the `hover_format` must not already have an exponent.
 
 Its `plotly` template is the exponent alone, since that is the value Plotly holds for a log scale.
 """
 function log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
     if log_base === nothing
         return hover_format
+    end
+    if occursin(LOG_PLOTLY_TEMPLATE_REGEX, hover_format.plotly)
+        throw(ArgumentError("the hover_format of a log_hover_format already has an exponent"))
     end
     base = log_base === Log2Base ? 2 : 10
     scale = percent ? 100 : 1
@@ -3446,6 +3455,9 @@ function log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, p
         })()"""
     return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
 end
+
+# The `plotly` template of a `log_hover_format` with a `log_base`, which only it has.
+const LOG_PLOTLY_TEMPLATE_REGEX = r"^<sub>(2|10)</sub>%\{value:\.2f\}$"
 
 """
 The [`HoverFormat`](@ref) of a value when no `hover_format` is given. A floating point value has 3 significant digits

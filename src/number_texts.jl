@@ -14,6 +14,14 @@ export number_text
 export percent_text
 export scientific_text
 
+import ..SomeGraphsSchema.DIGITS_PER_GROUP
+import ..SomeGraphsSchema.DIGITS_SEPARATOR
+import ..SomeGraphsSchema.EXPONENT_DIGITS
+import ..SomeGraphsSchema.EXPONENT_MARK
+import ..SomeGraphsSchema.INFINITY_TEXT
+import ..SomeGraphsSchema.NAN_TEXT
+import ..SomeGraphsSchema.NEGATIVE_INFINITY_TEXT
+import ..SomeGraphsSchema.PERCENT_SIGN
 import ..Validations.Maybe
 
 include_dependency(joinpath(@__DIR__, "number_texts.js"))
@@ -27,8 +35,8 @@ text in a browser (e.g., a graph's hovers) includes this source.
 """
 const NUMBER_TEXTS_JAVASCRIPT = read(joinpath(@__DIR__, "number_texts.js"), String)
 
-# The separator of the groups of digits: a narrow no-break space, the SI digit group separator.
-const DIGITS_SEPARATOR = "\u202f"
+# The places between the groups of `DIGITS_PER_GROUP` digits of an integer, from the right.
+const INTEGER_GROUPS_REGEX = Regex("(?<=[0-9])(?=(?:[0-9]{$(DIGITS_PER_GROUP)})+\$)")
 
 """
     number_text(
@@ -70,16 +78,15 @@ function number_text(
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
 )::String
-    @assert (digits === nothing) != (sigdigits === nothing)
+    validate_text_digits(digits, sigdigits)
     special = special_text(value)
     if special !== nothing
         return special
     end
     if digits !== nothing
-        @assert digits >= 0
         text = place_point(round_scaled(value, digits), digits)
     else
-        @assert sigdigits !== nothing && sigdigits > 0
+        @assert sigdigits !== nothing
         if iszero(value)
             text = place_point(0, sigdigits - 1)
         else
@@ -120,12 +127,13 @@ function percent_text(
     sigdigits::Maybe{Integer} = nothing,
     separated::Bool = true,
 )::String
+    validate_text_digits(digits, sigdigits)
     special = special_text(value)
     if special !== nothing
         return special
     end
     # In `Float64`, as JavaScript multiplies, so a `Float32` value gives the same text in both.
-    return number_text(100 * Float64(value); digits, sigdigits, separated) * "%"
+    return number_text(100 * Float64(value); digits, sigdigits, separated) * PERCENT_SIGN
 end
 
 """
@@ -148,7 +156,7 @@ println(scientific_text(-98765.0; digits = 1))
 ```
 """
 function scientific_text(value::Real; digits::Integer, separated::Bool = true)::String
-    @assert digits >= 0
+    validate_text_digits(digits, nothing)
     special = special_text(value)
     if special !== nothing
         return special
@@ -161,17 +169,32 @@ function scientific_text(value::Real; digits::Integer, separated::Bool = true)::
         power = digits - decimals
     end
     mantissa = place_point(scaled, digits)
-    exponent = (power < 0 ? "-" : "+") * lpad(string(abs(power)), 2, '0')
-    return "$(separated ? separate_digits(mantissa) : mantissa)e$(exponent)"
+    exponent = (power < 0 ? "-" : "+") * lpad(string(abs(power)), EXPONENT_DIGITS, '0')
+    return "$(separated ? separate_digits(mantissa) : mantissa)$(EXPONENT_MARK)$(exponent)"
+end
+
+# Throw an `ArgumentError` unless exactly one of `digits` and `sigdigits` is given, `digits` isn't negative, and
+# `sigdigits` is positive.
+function validate_text_digits(digits::Maybe{Integer}, sigdigits::Maybe{Integer})::Nothing
+    if (digits === nothing) == (sigdigits === nothing)
+        throw(ArgumentError("exactly one of digits and sigdigits must be given"))
+    end
+    if digits !== nothing && digits < 0
+        throw(ArgumentError("negative digits: $(digits)"))
+    end
+    if sigdigits !== nothing && sigdigits <= 0
+        throw(ArgumentError("non-positive sigdigits: $(sigdigits)"))
+    end
+    return nothing
 end
 
 # The text of a `value` which isn't finite, or `nothing` for a finite one.
 function special_text(value::Real)::Maybe{String}
     if value isa AbstractFloat
         if isnan(value)
-            return "NaN"
+            return NAN_TEXT
         elseif isinf(value)
-            return value > 0 ? "Inf" : "-Inf"
+            return value > 0 ? INFINITY_TEXT : NEGATIVE_INFINITY_TEXT
         end
     end
     return nothing
@@ -263,11 +286,11 @@ function separate_digits(text::AbstractString)::String
     end
     sign, integer, fraction, rest = parts.captures
     @assert integer !== nothing
-    integer = replace(integer, r"(?<=[0-9])(?=(?:[0-9]{3})+$)" => DIGITS_SEPARATOR)
+    integer = replace(integer, INTEGER_GROUPS_REGEX => DIGITS_SEPARATOR)
     if fraction === nothing
         return "$(sign)$(integer)$(rest)"
     else
-        fraction = join((String(chunk) for chunk in Iterators.partition(fraction, 3)), DIGITS_SEPARATOR)
+        fraction = join((String(chunk) for chunk in Iterators.partition(fraction, DIGITS_PER_GROUP)), DIGITS_SEPARATOR)
         return "$(sign)$(integer).$(fraction)$(rest)"
     end
 end

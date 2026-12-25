@@ -363,9 +363,9 @@ nested_test("sources") do
             @test log_hover_format(number_format(; digits = 0); log_base = nothing).plotly == "%{value:.0f}"
 
             # Exactly one of the digits and the significant digits.
-            @test_throws AssertionError number_format()
-            @test_throws AssertionError number_format(; digits = 2, sigdigits = 3)
-            @test_throws AssertionError percent_format(; digits = 2, sigdigits = 3)
+            @test_throws "exactly one of digits and sigdigits must be given" number_format()
+            @test_throws "exactly one of digits and sigdigits must be given" number_format(; digits = 2, sigdigits = 3)
+            @test_throws "exactly one of digits and sigdigits must be given" percent_format(; digits = 2, sigdigits = 3)
 
             put_matrix_data!(
                 entries_matrix_fields(heatmap),

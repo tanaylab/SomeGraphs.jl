@@ -5,7 +5,8 @@ ci: vendored
 # The files of somegraphsts which the package vendors: its Julia schema, its package manifest (which holds its version),
 # its export page with its scripts (the PDF code and the subsetter code among them), its page templates, and the
 # templates of a notebook's outputs. Also the files of the tests: the page and the script of the export page's reference
-# test, and the fixture sets of the pages, of the template filler and of the wrapper shape (compile, render and save).
+# test, and the fixture sets of the pages, of the template filler, of the wrapper shape (compile, render and save) and
+# of the helpers.
 # Their font, Lato's regular face, isn't tracked in somegraphsts, so it isn't fetched. They come from the somegraphsts
 # commit which is the second word of the first line of vendored/SOURCE. Use `make fetch_vendored
 # SOMEGRAPHS_TS_COMMIT=<commit>` to fetch another commit, and `SOMEGRAPHS_TS=<clone>` to fetch from another clone.
@@ -17,7 +18,7 @@ VENDORED_PAGES_FILES = \
     somegraphs.small.html somegraphs.standalone.html somegraphs.notebook_page.html somegraphs.notebook_part.html \
     somegraphs.notebook_image.html somegraphs.notebook_pdf.html
 EXPORT_TEST_FILES = somegraphs.export_test.html somegraphs.export_test.js
-FIXTURE_SETS = pages template_filler wrapper_shape
+FIXTURE_SETS = pages template_filler wrapper_shape helpers
 FIXTURE_FILES = $(addsuffix /*, $(addprefix test/fixtures/, $(FIXTURE_SETS)))
 
 .PHONY: fetch_vendored

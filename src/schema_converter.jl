@@ -111,7 +111,7 @@ end
 
 # A categorical palette, as `CategoricalColors` gives it, in the dictionary's order.
 function schema_value(palette::AbstractDict)::SomeGraphsSchema.CategoricalPalette
-    return SomeGraphsSchema.CategoricalPalette(; keys = collect(keys(palette)), colors = collect(values(palette)))
+    return SomeGraphsSchema.CategoricalPalette(; categories = collect(keys(palette)), colors = collect(values(palette)))
 end
 
 function schema_value(metric::Distances.PreMetric)::SomeGraphsSchema.HeatmapMetric
@@ -284,7 +284,7 @@ end
 
 # A categorical palette, in the palette's order.
 function some_graphs_value(palette::SomeGraphsSchema.CategoricalPalette)::OrderedDict{String, String}
-    return OrderedDict{String, String}(zip(palette.keys, palette.colors))
+    return OrderedDict{String, String}(zip(palette.categories, palette.colors))
 end
 
 function some_graphs_value(metric::SomeGraphsSchema.HeatmapMetric)::Distances.PreMetric

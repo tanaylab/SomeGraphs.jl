@@ -11,14 +11,14 @@ using Reexport
 
 include("validations.jl")
 
+include(joinpath("..", "vendored", "SomeGraphsSchema.jl"))
+@reexport using .SomeGraphsSchema: DrawingFormat, HtmlFormat, PdfFormat, PngFormat, StandaloneHtmlFormat, SvgFormat
+
 include("number_texts.jl")
 @reexport using .NumberTexts
 
 include("templates.jl")
 @reexport using .Templates
-
-include(joinpath("..", "vendored", "SomeGraphsSchema.jl"))
-@reexport using .SomeGraphsSchema: DrawingFormat, HtmlFormat, PdfFormat, PngFormat, StandaloneHtmlFormat, SvgFormat
 
 include("common.jl")
 @reexport using .Common
