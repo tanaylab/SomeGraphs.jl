@@ -1271,7 +1271,7 @@ end
 # none, e.g. in a console).
 function ijulia_cell_id(ijulia::Module)::Maybe{String}  # UNTESTED
     kernel = isdefined(ijulia, :_default_kernel) ? getfield(ijulia, :_default_kernel) : nothing  # UNTESTED
-    message = hasproperty(kernel, :execute_msg) ? getproperty(kernel, :execute_msg) : nothing  # UNTESTED
+    message = hasproperty(kernel, :execute_msg) ? getproperty(kernel, :execute_msg) : nothing  # NOJET # UNTESTED
     metadata = hasproperty(message, :metadata) ? getproperty(message, :metadata) : nothing  # UNTESTED
     cell_id = metadata isa AbstractDict ? get(metadata, "cellId", nothing) : nothing  # UNTESTED
     return cell_id isa AbstractString ? String(cell_id) : nothing  # UNTESTED

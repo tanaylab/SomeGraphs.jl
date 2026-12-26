@@ -45,14 +45,12 @@ export UpLeftDirection
 export UpRightDirection
 export line_graph
 export lines_graph
-export points_density
 export points_graph
 
 using ..Common
 using ..Utilities
 using ..Validations
 
-using KernelDensity
 using PlotlyBase
 
 import ..Common.SOME_GRAPHS_AXIS_LINES_KEY
@@ -4050,23 +4048,6 @@ function set_layout_point_labels_meta!(
         "radius_per_marker" => markers.radii,
     )
     return nothing
-end
-
-"""
-    points_density(;
-        points_xs::AbstractVector{<:Real},
-        points_ys::AbstractVector{<:Real},
-    )::AbstractVector{<:AbstractFloat}
-
-Given a set of point coordinates, compute for each one the density of its environment. This can be used to color the
-points by density.
-"""
-function points_density(;
-    points_xs::AbstractVector{<:Real},
-    points_ys::AbstractVector{<:Real},
-)::AbstractVector{<:AbstractFloat}
-    itk = InterpKDE(kde((points_xs, points_ys)))  # NOJET
-    return Float32[itk.itp(point_x, point_y) for (point_x, point_y) in zip(points_xs, points_ys)]
 end
 
 # The same selection with its X and Y swapped.

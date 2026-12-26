@@ -74,7 +74,7 @@ include("distributions.jl")
 @reexport using .Distributions: distribution_graph, distributions_graph
 
 include("scatters.jl")
-@reexport using .Scatters: line_graph, lines_graph, points_density, points_graph
+@reexport using .Scatters: line_graph, lines_graph, points_graph
 
 include("bars.jl")
 @reexport using .Bars: bars_graph, series_bars_graph

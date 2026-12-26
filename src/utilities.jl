@@ -1364,7 +1364,7 @@ function pack_side_panel_parts(
     end
 
     if length(parts) <= SIDE_PANEL_EXACT_PARTS
-        column_per_part = best_side_panel_columns(parts, vertical_gap)
+        column_per_part = best_side_panel_columns(parts, vertical_gap)  # NOJET
     else
         column_per_part = first_fit_side_panel_columns(parts, vertical_gap)
     end

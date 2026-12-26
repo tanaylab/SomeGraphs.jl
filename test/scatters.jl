@@ -2714,8 +2714,29 @@ nested_test("points") do
             0.9034430051864035,
             -0.631083973233279,
         ]
-        graph.data.points.colors.vector =
-            points_density(; points_xs = graph.data.x.vector, points_ys = graph.data.y.vector)
+        # The density of the environment of each point, as a kernel density estimate gives it.
+        graph.data.points.colors.vector = Float32[
+            0.1412793,
+            0.124310866,
+            0.09647551,
+            0.14162605,
+            0.08003335,
+            0.09455735,
+            0.069288544,
+            0.06840274,
+            0.14863892,
+            0.113590084,
+            0.0717934,
+            0.095127925,
+            0.07026497,
+            0.048160434,
+            0.09732084,
+            0.04597382,
+            0.0656635,
+            0.1372394,
+            0.074083805,
+            0.14332993,
+        ]
         graph.configuration.points.colors.palette = "Viridis"
         graph.configuration.points.sizes.fixed = 16
         graph.configuration.figure.size.width = 200
