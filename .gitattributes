@@ -1,3 +1,4 @@
 test/expected/** linguist-generated
 test/export/** linguist-generated
+test/fixtures/** linguist-generated
 vendored/** linguist-generated

@@ -5,17 +5,31 @@ module Workloads
 using OrderedCollections
 using PrecompileTools
 
-using ..Bars
-using ..Common
-using ..Distributions
-using ..Heatmaps
-using ..Scatters
-using ..Sources
+using ..SomeGraphsSchema
 
+import ..Bars.bars_graph
+import ..Bars.series_bars_graph
+import ..Common.GenericSize
+import ..Common.ScriptedFigure
+import ..Common.clone_graph_sharing_data
 import ..Common.graph_to_html
 import ..Common.graph_to_json
 import ..Common.visit_graph_parts
+import ..Distributions.distribution_graph
+import ..Distributions.distributions_graph
+import ..Heatmaps.graph_placement
+import ..Heatmaps.heatmap_cell_size
+import ..Heatmaps.heatmap_data_size
+import ..Heatmaps.heatmap_graph
+import ..Heatmaps.reuse_placement!
 import ..Images.page_message
+import ..Scatters.line_graph
+import ..Scatters.lines_graph
+import ..Scatters.points_graph
+import ..Sources.put_matrix_names_data!
+import ..Sources.put_vector_data!
+import ..Sources.put_vector_mask_data!
+import ..Sources.put_vector_names_data!
 import ..Validations.Maybe
 
 # A case of the workload: its `name`, the `graph` it uses (a key of `GRAPHS`), and the `call` to make on that graph.
@@ -54,8 +68,8 @@ end
 function build_points()::PointsGraph
     points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData, VALUES),
-        y = Core.invokelatest(VectorValuesData, VALUES .* 2),
+        x = Core.invokelatest(VectorValuesData; vector = VALUES),
+        y = Core.invokelatest(VectorValuesData; vector = VALUES .* 2),
     )::PointsGraph
     Core.invokelatest(
         put_vector_data!,
@@ -72,8 +86,8 @@ end
 function build_sized_points()::PointsGraph
     sized_points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData, VALUES),
-        y = Core.invokelatest(VectorValuesData, VALUES .* 2),
+        x = Core.invokelatest(VectorValuesData; vector = VALUES),
+        y = Core.invokelatest(VectorValuesData; vector = VALUES .* 2),
     )::PointsGraph
     sized_points.configuration.figure.data_size = Core.invokelatest(MaybePixelSize; width = 300, height = 300)
     return sized_points
@@ -84,8 +98,8 @@ end
 function build_labeled_points()::PointsGraph
     labeled_points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData, VALUES ./ 1000),
-        y = Core.invokelatest(VectorValuesData, VALUES ./ 500),
+        x = Core.invokelatest(VectorValuesData; vector = VALUES ./ 1000),
+        y = Core.invokelatest(VectorValuesData; vector = VALUES ./ 500),
     )::PointsGraph
     Core.invokelatest(put_vector_data!, Core.invokelatest(points_colors_vector_fields, labeled_points), ["a", "b", "a"])
     Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, labeled_points), NAMES)
@@ -114,7 +128,7 @@ end
 function small_heatmap()::HeatmapGraph
     heatmap = Core.invokelatest(
         heatmap_graph;
-        entries = Core.invokelatest(MatrixValuesData, Float32[1 2 3; 4 5 6; 7 8 10]),
+        entries = Core.invokelatest(MatrixValuesData; matrix = Float32[1 2 3; 4 5 6; 7 8 10]),
     )::HeatmapGraph
     Core.invokelatest(
         put_matrix_names_data!,
@@ -254,8 +268,8 @@ function build_series_bars()::SeriesBarsGraph
     return Core.invokelatest(
         series_bars_graph;
         series = [
-            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, VALUES)),
-            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData, VALUES)),
+            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData; vector = VALUES)),
+            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData; vector = VALUES)),
         ],
     )
 end
@@ -267,8 +281,8 @@ function build_lines()::LinesGraph
         lines = [
             Core.invokelatest(
                 LineData;
-                x = Core.invokelatest(VectorValuesData, VALUES),
-                y = Core.invokelatest(VectorValuesData, VALUES),
+                x = Core.invokelatest(VectorValuesData; vector = VALUES),
+                y = Core.invokelatest(VectorValuesData; vector = VALUES),
             ),
         ],
     )
@@ -279,8 +293,8 @@ function build_distributions()::DistributionsGraph
     return Core.invokelatest(
         distributions_graph;
         distributions = [
-            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, SAMPLES)),
-            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, SAMPLES .* 2)),
+            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData; vector = SAMPLES)),
+            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData; vector = SAMPLES .* 2)),
         ],
     )
 end
@@ -304,19 +318,22 @@ const GRAPHS = Dict{String, Function}(
     "given_tree_heatmap" => build_given_tree_heatmap,
     "slanted_heatmap" => build_slanted_heatmap,
     "slanted_rows_heatmap" => build_slanted_rows_heatmap,
-    "bars" => () -> Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData, VALUES)),
+    "bars" => () -> Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData; vector = VALUES)),
     "series_bars" => build_series_bars,
     "line" =>
         () -> Core.invokelatest(
             line_graph;
-            x = Core.invokelatest(VectorValuesData, VALUES),
-            y = Core.invokelatest(VectorValuesData, VALUES),
+            x = Core.invokelatest(VectorValuesData; vector = VALUES),
+            y = Core.invokelatest(VectorValuesData; vector = VALUES),
         ),
     "lines" => build_lines,
     "distribution" =>
         () -> Core.invokelatest(
             distribution_graph;
-            distribution = Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData, SAMPLES)),
+            distribution = Core.invokelatest(
+                DistributionData;
+                values = Core.invokelatest(VectorValuesData; vector = SAMPLES),
+            ),
         ),
     "distributions" => build_distributions,
 )

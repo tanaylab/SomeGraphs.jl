@@ -13,9 +13,9 @@ const HELPER_FUNCTIONS = Dict{String, Function}(
     "is_specified_field" => is_specified_field,
 )
 
-# The cases of the helpers' fixture whose values SomeGraphs.jl doesn't have: the computed palettes, and the constants
-# which differ from the generated ones.
-const SKIPPED_HELPER_CASES = ("categorical_palette.", "constant.default_hover_format.", "constant.named_color_scales.")
+# The cases of the helpers' fixture whose values SomeGraphs.jl doesn't have: the computed palettes, and the constant
+# which differs from the generated one.
+const SKIPPED_HELPER_CASES = ("categorical_palette.", "constant.named_color_scales.")
 
 # The refused cases of the helpers' fixture whose arguments the types of the keywords refuse (with a `TypeError`). A
 # helper refuses any other invalid case with an `ArgumentError`.
@@ -24,9 +24,8 @@ const TYPE_ERROR_CASES = ("number_text.fractional_digits.json",)
 # The numbers which aren't finite, as the helpers' fixture writes them.
 const SPECIAL_NUMBERS = Dict("NaN" => NaN, "Inf" => Inf, "-Inf" => -Inf)
 
-# The value of SomeGraphs.jl of the object of a case of the helpers' fixture: a number, or the wire form of a value of
-# the schema. A graph is in the form of the puts' and copies' fixture, so a graph without a configuration has the
-# default one.
+# The value of the object of a case of the helpers' fixture: a number, or the wire form of a value of the schema. A
+# graph is in the form of the puts' and copies' fixture, so a graph without a configuration has the default one.
 function helper_object(object::Any)::Any
     if object isa AbstractString
         return SPECIAL_NUMBERS[object]
@@ -39,7 +38,7 @@ function helper_object(object::Any)::Any
         end
         message = JSON.json(Dict("version" => SomeGraphsSchema.SCHEMA_VERSION, "buffers" => [], "value" => object))
         schema_type = getfield(SomeGraphsSchema, Symbol(object["kind"]))
-        return SchemaConverter.some_graphs_value(SomeGraphsSchema.from_wire(schema_type, message))
+        return SomeGraphsSchema.from_wire(schema_type, message)
     else
         return object
     end
@@ -61,9 +60,9 @@ end
 # The wire form of a result of a helper, as the helpers' fixture writes it.
 function helper_result(result::Any)::Any
     if result isa HoverFormat
-        text, _ = SomeGraphsSchema.to_wire(SchemaConverter.schema_value(result))
+        text, _ = SomeGraphsSchema.to_wire(result)
         return JSON.parse(text)["value"]
-    elseif result isa GenericSize
+    elseif result isa Union{GenericSize, PixelSize, MaybePixelSize, FloatSize, MaybeFloatSize}
         return Dict("width" => result.width, "height" => result.height)
     else
         return result
@@ -82,7 +81,7 @@ nested_test("helpers") do
             fixture = JSON.parse(read(joinpath(fixtures_directory, file_name), String))
             inputs = fixture["inputs"]
             if haskey(inputs, "constant")
-                @test getfield(SomeGraphs, Symbol(inputs["constant"])) == fixture["expected"]
+                @test helper_result(getfield(SomeGraphs, Symbol(inputs["constant"]))) == fixture["expected"]
                 return nothing
             end
             helper = HELPER_FUNCTIONS[inputs["function"]]

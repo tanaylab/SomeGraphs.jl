@@ -11,6 +11,7 @@ using ..Common
 using ..ExportDriver
 using ..SchemaConverter
 
+import ..Common.AnyGraph
 import ..SomeGraphsSchema
 import ..Validations.Maybe
 
@@ -22,14 +23,14 @@ const DRAWING_FORMAT_PER_IMAGE_FORMAT = Dict{String, SomeGraphsSchema.DrawingFor
 )
 
 Base.@nospecializeinfer function Common.graph_to_image(
-    @nospecialize(graph::Graph);
+    @nospecialize(graph::AnyGraph);
     format::AbstractString,
 )::Vector{UInt8}
     drawing_format = get(DRAWING_FORMAT_PER_IMAGE_FORMAT, format, nothing)
     if drawing_format === nothing
         throw(ArgumentError("an image format which isn't svg, png or pdf: $(format)"))
     end
-    reply = render_reply(graph, drawing_format, MaybePixelSize())
+    reply = render_reply(graph, drawing_format, SomeGraphsSchema.MaybePixelSize())
     if format == "svg"
         return Vector{UInt8}(reply["content"])
     else
@@ -38,17 +39,17 @@ Base.@nospecializeinfer function Common.graph_to_image(
 end
 
 Base.@nospecializeinfer function Common.render_graph(
-    @nospecialize(graph::Graph);
+    @nospecialize(graph::AnyGraph);
     format::SomeGraphsSchema.DrawingFormat,
-    size::MaybePixelSize = MaybePixelSize(),
+    size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::Drawing
     return Common.rendered_drawing(graph, format, size, nothing, Common.is_in_notebook())
 end
 
 Base.@nospecializeinfer function Common.rendered_drawing(
-    @nospecialize(graph::Graph),
+    @nospecialize(graph::AnyGraph),
     format::SomeGraphsSchema.DrawingFormat,
-    size::MaybePixelSize,
+    size::SomeGraphsSchema.MaybePixelSize,
     base_path::Maybe{AbstractString},
     is_shown::Bool,
 )::Drawing
@@ -101,9 +102,9 @@ end
 # `compile_graph`). The page draws each length which neither the `size` nor the graph's configuration gives at
 # Plotly's default.
 Base.@nospecializeinfer function render_reply(
-    @nospecialize(graph::Graph),
+    @nospecialize(graph::AnyGraph),
     format::SomeGraphsSchema.DrawingFormat,
-    size::MaybePixelSize,
+    size::SomeGraphsSchema.MaybePixelSize,
 )::Any
     size_options = Dict{String, Any}()
     for dimension in (:width, :height)
@@ -116,17 +117,16 @@ Base.@nospecializeinfer function render_reply(
 end
 
 # The sizes of a drawing, from the text of their page message (see `page_message`).
-function page_message_sizes(text::AbstractString)::GraphSizes
+function page_message_sizes(text::AbstractString)::SomeGraphsSchema.GraphSizes
     parsed = JSON.parse(text)
     buffers = Vector{UInt8}[Base64.base64decode(buffer) for buffer in parsed["buffers"]]
     message = JSON.json(parsed["message"])
-    schema_sizes = SomeGraphsSchema.from_wire(SomeGraphsSchema.GraphSizes, message, buffers; name = "sizes")
-    return SchemaConverter.some_graphs_value(schema_sizes)
+    return SomeGraphsSchema.from_wire(SomeGraphsSchema.GraphSizes, message, buffers; name = "sizes")
 end
 
 # The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and
 # its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
-Base.@nospecializeinfer function page_message(@nospecialize(graph::Graph))::String
+Base.@nospecializeinfer function page_message(@nospecialize(graph::AnyGraph))::String
     message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
     return page_message(message, buffers)
 end

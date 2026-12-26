@@ -12,6 +12,7 @@ import SHA
 using ..Common
 using ..SchemaConverter
 
+import ..Common.AnyGraph
 import ..ExportDriver.export_call
 import ..ExportDriver.plotly_js_path
 import ..Images.page_message
@@ -70,7 +71,7 @@ const JSON_ESCAPES = Dict{Char, String}(
 )
 
 Base.@nospecializeinfer function Common.graph_to_html(
-    @nospecialize(graph::Graph);
+    @nospecialize(graph::AnyGraph);
     standalone::Bool = false,
     base_path::Maybe{AbstractString} = nothing,
 )::String
@@ -79,7 +80,7 @@ Base.@nospecializeinfer function Common.graph_to_html(
 end
 
 Base.@nospecializeinfer function Common.graph_pages(
-    @nospecialize(graph::Graph),
+    @nospecialize(graph::AnyGraph),
     standalone::Bool,
     base_path::Maybe{AbstractString},
     is_shown::Bool,
@@ -218,7 +219,10 @@ end
 
 # The page message of the placement of a heatmap `graph` of the schema, from the export page's `place_heatmap` call of
 # its `graph_message`, or `nothing` for a graph of another kind.
-function graph_placement_message(graph::SomeGraphsSchema.Graph, graph_message::AbstractString)::Maybe{String}
+Base.@nospecializeinfer function graph_placement_message(
+    @nospecialize(graph::SomeGraphsSchema.Graph),
+    graph_message::AbstractString,
+)::Maybe{String}
     if graph isa SomeGraphsSchema.HeatmapGraph
         return export_call("place_heatmap", Any[JSON.JSONText(graph_message)])["placement"]
     else
@@ -232,9 +236,9 @@ end
 # `bundle`, the `pdf` code and the `subset` code is standalone. It holds them, and the bytes of the fonts which the
 # graph uses, from the `fonts_bytes` by their URLs. The page of a notebook output holds the `notebook_part` at the start
 # of its body, and a file holds nothing there.
-function page_html(
+Base.@nospecializeinfer function page_html(
     template::AbstractString,
-    graph::SomeGraphsSchema.Graph,
+    @nospecialize(graph::SomeGraphsSchema.Graph),
     graph_message::AbstractString;
     placement_message::Maybe{AbstractString} = nothing,
     notebook_part::Maybe{AbstractString} = nothing,
@@ -258,15 +262,18 @@ function page_html(
         push!(replacements, "<!--SOMEGRAPHS_BUNDLE-->" => bundle)
         push!(replacements, "<!--SOMEGRAPHS_PDF-->" => pdf)
         push!(replacements, "<!--SOMEGRAPHS_SUBSET-->" => subset)
-        push!(replacements, "<!--SOMEGRAPHS_FONTS-->" => fonts_text(graph, fonts_bytes))
+        # `fonts_text` specializes on the graph, so the workload compiles it for each kind of graph.
+        fonts = Core.invokelatest(fonts_text, graph, fonts_bytes)::String  # NOFLOSS
+        push!(replacements, "<!--SOMEGRAPHS_FONTS-->" => fonts)
     end
     return replace(template, replacements...)
 end
 
 # The fonts text of a standalone page: the bytes of each font which the `graph` bundles and its texts use, in base64,
 # by the font's URL. The fonts are in the order the graph bundles them, each URL once. The texts use the regular face
-# (the hover labels are in it), and the face of each `FontConfiguration` of the graph's configuration.
-function fonts_text(graph::SomeGraphsSchema.Graph, fonts_bytes::AbstractDict)::String
+# (the hover labels are in it), and the face of each `FontConfiguration` of the graph's configuration. It specializes on
+# the graph, so reading its fields is just a field access.
+function fonts_text(graph::SomeGraphsSchema.Graph, fonts_bytes::AbstractDict)::String  # NOFLOSS
     faces = Set{Tuple{Bool, Bool}}([(false, false)])
     add_used_faces!(faces, graph.configuration)
     urls = Set{String}()
