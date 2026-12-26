@@ -488,8 +488,8 @@ function validate_colors(
     end
 
     if colors_configuration.palette isa AbstractString
-        palette_name = colors_configuration.palette::String  # UNTESTED
-        lock(COLOR_SCALES_LOCK) do  # UNTESTED
+        palette_name = colors_configuration.palette::String
+        lock(COLOR_SCALES_LOCK) do
             @assert haskey(CACHED_COLOR_SCALES, palette_name)  # FLAKY TESTED
         end
     end

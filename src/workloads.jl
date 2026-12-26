@@ -192,9 +192,11 @@ function convert_heatmap_sizes(heatmap::HeatmapGraph)::Nothing
     return nothing
 end
 
-# A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold.
+# A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold. Its
+# palette is given by name, as a genes heatmap's is.
 function build_masked_heatmap()::HeatmapGraph
     masked_heatmap = small_heatmap()
+    masked_heatmap.configuration.entries.colors.palette = "Viridis"
     Core.invokelatest(put_vector_mask_data!, Core.invokelatest(rows_entities, masked_heatmap), VALUES .> 1)
     Core.invokelatest(put_vector_data!, Core.invokelatest(columns_entities, masked_heatmap), VALUES; title = "hovers")
     return masked_heatmap
