@@ -40,7 +40,6 @@ include("common.jl")
     flip_graph_axes,
     flip_graph_axes!,
     GenericRange,
-    GenericSize,
     GraphFigure,
     graph_to_figure,
     graph_to_html,

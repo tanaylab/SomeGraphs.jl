@@ -826,14 +826,7 @@ function is_default_font(font_configuration::FontConfiguration, default_configur
            font_configuration.is_italic == default_configuration.is_italic
 end
 
-"""
-    @kwdef mutable struct GenericSize{T}
-        width::T
-        height::T
-    end
-
-A `width` and a `height`, of any type `T`.
-"""
+# A `width` and a `height`, of any type `T`, which the layout uses.
 @kwdef mutable struct GenericSize{T}
     width::T
     height::T

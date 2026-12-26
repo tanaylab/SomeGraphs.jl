@@ -416,10 +416,11 @@ end
 
 function Heatmaps.heatmap_data_size(
     graph::SomeGraphsSchema.HeatmapGraph;
-    cell_size::GenericSize{<:Maybe{<:Real}},
+    cell_size::Union{SomeGraphsSchema.FloatSize, SomeGraphsSchema.MaybeFloatSize},
 )::SomeGraphsSchema.MaybePixelSize
     converted_graph = drawn_graph(graph)
-    data_size = heatmap_data_size(converted_graph; cell_size)
+    data_size =
+        heatmap_data_size(converted_graph; cell_size = GenericSize{Maybe{Float32}}(cell_size.width, cell_size.height))
     cache_drawn_placement!(graph, converted_graph)
     return dynamic_schema_value(data_size)
 end
@@ -427,11 +428,11 @@ end
 function Heatmaps.heatmap_cell_size(
     graph::SomeGraphsSchema.HeatmapGraph;
     data_size::SomeGraphsSchema.PixelSize,
-)::GenericSize{Float32}
+)::SomeGraphsSchema.FloatSize
     converted_graph = drawn_graph(graph)
     cell_size = heatmap_cell_size(converted_graph; data_size = some_graphs_value(data_size))
     cache_drawn_placement!(graph, converted_graph)
-    return cell_size
+    return SomeGraphsSchema.FloatSize(; width = cell_size.width, height = cell_size.height)
 end
 
 # The value of SomeGraphs.jl for a value of the schema: a struct or an enum of the same name, an array of converted

@@ -47,7 +47,7 @@ end
 # The value of SomeGraphs.jl of a keyword argument of a case of the helpers' fixture.
 function helper_argument(name::AbstractString, value::Any)::Any
     if name == "cell_size"
-        return GenericSize{Maybe{Float32}}(; width = value["width"], height = value["height"])
+        return MaybeFloatSize(; width = value["width"], height = value["height"])
     elseif name == "data_size"
         return PixelSize(; width = value["width"], height = value["height"])
     elseif name == "log_base" && value !== nothing
@@ -62,7 +62,7 @@ function helper_result(result::Any)::Any
     if result isa HoverFormat
         text, _ = SomeGraphsSchema.to_wire(result)
         return JSON.parse(text)["value"]
-    elseif result isa Union{GenericSize, PixelSize, MaybePixelSize, FloatSize, MaybeFloatSize}
+    elseif result isa Union{PixelSize, MaybePixelSize, FloatSize, MaybeFloatSize}
         return Dict("width" => result.width, "height" => result.height)
     else
         return result

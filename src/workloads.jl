@@ -9,7 +9,6 @@ using ..SomeGraphsSchema
 
 import ..Bars.bars_graph
 import ..Bars.series_bars_graph
-import ..Common.GenericSize
 import ..Common.ScriptedFigure
 import ..Common.clone_graph_sharing_data
 import ..Common.graph_to_html
@@ -186,7 +185,7 @@ function convert_heatmap_sizes(heatmap::HeatmapGraph)::Nothing
     cell_size = Core.invokelatest(heatmap_cell_size, heatmap; data_size)
     Core.invokelatest(heatmap_data_size, heatmap; cell_size)
     for (width, height) in ((2.5, 3.5), (2.5, nothing), (nothing, 3.5))
-        maybe_cell_size = Core.invokelatest(GenericSize{Union{Nothing, Float32}}, width, height)
+        maybe_cell_size = Core.invokelatest(MaybeFloatSize, width, height)
         Core.invokelatest(heatmap_data_size, heatmap; cell_size = maybe_cell_size)
     end
     return nothing

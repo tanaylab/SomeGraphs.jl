@@ -158,8 +158,7 @@ nested_test("heatmaps") do
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
 
             nested_test("()") do
-                data_size =
-                    heatmap_data_size(graph; cell_size = GenericSize{Maybe{Float32}}(; width = 2.5, height = 3.3))
+                data_size = heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 2.5, height = 3.3))
                 @test (data_size.width, data_size.height) == (4 * 2.5 + 5, 10)
                 cell_size = heatmap_cell_size(graph; data_size = PixelSize(15, 10))
                 @test (cell_size.width, cell_size.height) == (2.5f0, 10.0f0 / 3)
@@ -169,15 +168,14 @@ nested_test("heatmaps") do
             end
 
             nested_test("nothing") do
-                data_size =
-                    heatmap_data_size(graph; cell_size = GenericSize{Maybe{Float32}}(; width = 2.5, height = nothing))
+                data_size = heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 2.5, height = nothing))
                 @test (data_size.width, data_size.height) == (15, nothing)
                 return nothing
             end
 
             nested_test("hidden") do
                 graph.data.rows.entities.mask = [true, false, true]
-                data_size = heatmap_data_size(graph; cell_size = GenericSize(; width = 1.0, height = 1.0))
+                data_size = heatmap_data_size(graph; cell_size = FloatSize(; width = 1.0, height = 1.0))
                 @test (data_size.width, data_size.height) == (4 + 5, 2)
                 cell_size = heatmap_cell_size(graph; data_size = PixelSize(9, 2))
                 @test (cell_size.width, cell_size.height) == (1, 1)
@@ -187,7 +185,7 @@ nested_test("heatmaps") do
             nested_test("!cell_size") do
                 @test_throws "too low cell_size.width: 0.0\nis not above: 0" heatmap_data_size(
                     graph;
-                    cell_size = GenericSize(; width = 0.0, height = 1.0),
+                    cell_size = MaybeFloatSize(; width = 0.0, height = 1.0),
                 )
                 return nothing
             end

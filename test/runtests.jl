@@ -13,6 +13,7 @@ using SparseArrays
 
 import Random
 import SomeGraphs.Common.CellRun
+import SomeGraphs.Common.GenericSize
 import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.TanayLabUtilities.Types.is_unspecialized_type

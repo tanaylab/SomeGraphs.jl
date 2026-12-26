@@ -2543,17 +2543,20 @@ function is_slanted_jointly(inputs::SidePlacementInputs)::Bool
 end
 
 """
-    heatmap_data_size(graph::HeatmapGraph; cell_size::GenericSize{<:Maybe{<:Real}})::MaybePixelSize
+    heatmap_data_size(graph::HeatmapGraph; cell_size::Union{FloatSize, MaybeFloatSize})::MaybePixelSize
 
 The size in pixels of the data area of a heatmap `graph` whose cells are of the `cell_size` (in pixels, possibly less
-than one). The columns give the width, and the rows the height. Each is the cell's size times the number of the side's
-shown entries, plus the gaps between its groups, rounded up. A `nothing` dimension stays `nothing`.
+than one, see [`MaybeFloatSize`](@ref SomeGraphs.SomeGraphsSchema.MaybeFloatSize)). A
+[`FloatSize`](@ref SomeGraphs.SomeGraphsSchema.FloatSize), as [`heatmap_cell_size`](@ref) gives, also works. The columns
+give the width, and the rows the height. Each is the cell's size times the number of the side's shown entries, plus the
+gaps between its groups, rounded up. A `nothing` dimension stays `nothing`.
 
 Set the result as the figure's `data_size` to show the cells at this size. Compute it again whenever the shown entries
 or their groups change:
 
 ```julia
-graph.configuration.figure.data_size = heatmap_data_size(graph; cell_size = GenericSize(; width = 0.5, height = 10.0))
+graph.configuration.figure.data_size =
+    heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 0.5, height = 10.0))
 ```
 """
 function heatmap_data_size(graph::HeatmapGraph; cell_size::GenericSize{<:Maybe{<:Real}})::MaybePixelSize
@@ -2576,10 +2579,11 @@ function heatmap_data_size(graph::HeatmapGraph; cell_size::GenericSize{<:Maybe{<
 end
 
 """
-    heatmap_cell_size(graph::HeatmapGraph; data_size::PixelSize)::GenericSize{Float32}
+    heatmap_cell_size(graph::HeatmapGraph; data_size::PixelSize)::FloatSize
 
 The size in pixels of the cells of a heatmap `graph` whose data area is of the `data_size`, the reverse of
-[`heatmap_data_size`](@ref). The columns give the width, and the rows the height. Each is what the gaps between the
+[`heatmap_data_size`](@ref). It is a [`FloatSize`](@ref SomeGraphs.SomeGraphsSchema.FloatSize), since a cell may be
+less than one pixel. The columns give the width, and the rows the height. Each is what the gaps between the
 side's groups leave of the data area, divided by the number of the side's shown entries.
 
 For example, the size of the cells of the graph as it was last shown:

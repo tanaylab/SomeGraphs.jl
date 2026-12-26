@@ -275,7 +275,6 @@ SomeGraphs.SomeGraphsSchema.ArrangementData
 SomeGraphs.SomeGraphsSchema.SidePlacement
 SomeGraphs.SomeGraphsSchema.GraphSizes
 SomeGraphs.SomeGraphsSchema.PixelRectangle
-SomeGraphs.Common.GenericSize
 SomeGraphs.SomeGraphsSchema.PixelSize
 SomeGraphs.SomeGraphsSchema.MaybePixelSize
 SomeGraphs.SomeGraphsSchema.FloatSize
