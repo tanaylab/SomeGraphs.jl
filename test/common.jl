@@ -1164,7 +1164,7 @@ nested_test("common") do
 
         # The named scales have plotly.js's stops, which aren't always evenly spaced.
         nested_test("named") do
-            @test NAMED_COLOR_SCALES["Reds"] == [
+            @test SomeGraphs.Common.JULIA_COLOR_SCALES["Reds"] == [
                 (0, "rgb(220,220,220)"),
                 (0.2f0, "rgb(245,195,157)"),
                 (0.4f0, "rgb(245,160,105)"),
@@ -1172,34 +1172,54 @@ nested_test("common") do
             ]
         end
 
+        # Julia's blend, which the layout and the converter back from the schema use.
         nested_test("categorical") do
+            julia_categorical_palette = SomeGraphs.Common.julia_categorical_palette
+
             nested_test("()") do
-                @test categorical_palette(["c", "b", "a", "a", "d"]) ==
+                @test julia_categorical_palette(["c", "b", "a", "a", "d"]) ==
                       Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
             end
 
             nested_test("continuous") do
-                @test collect(categorical_palette(["b", "a", "c"]; palette = [0 => "#000000", 1 => "#FF0000"])) ==
+                @test collect(julia_categorical_palette(["b", "a", "c"]; palette = [0 => "#000000", 1 => "#FF0000"])) ==
                       ["a" => "#9C0000", "b" => "#D50000", "c" => "#FF0000"]
             end
 
             # The empty value takes none of the palette's colors, and comes last.
             nested_test("empty") do
                 nested_test("()") do
-                    @test collect(categorical_palette(["c", "", "a"])) ==
+                    @test collect(julia_categorical_palette(["c", "", "a"])) ==
                           ["a" => "#00DFD6", "c" => "#FF0000", "" => EMPTY_CATEGORY_COLOR]
                 end
 
                 nested_test("color") do
-                    @test categorical_palette(["c", "", "a"]; empty_color = "black")[""] == "black"
+                    @test julia_categorical_palette(["c", "", "a"]; empty_color = "black")[""] == "black"
                 end
 
                 nested_test("!color") do
-                    @test_throws "empty value for categorical_palette without an empty_color" categorical_palette(
+                    @test_throws "empty value for categorical_palette without an empty_color" julia_categorical_palette(
                         ["c", "", "a"];
                         empty_color = nothing,
                     )
                 end
+            end
+        end
+
+        # The converter back from the schema expands a computed palette by Julia's blend.
+        nested_test("computed") do
+            some_graphs_value = SomeGraphs.SchemaConverter.some_graphs_value
+
+            nested_test("()") do
+                @test some_graphs_value(categorical_palette(["c", "b", "a", "a", "d"])) ==
+                      Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
+            end
+
+            # A color scale given by its values is stretched to be from 0 to 1.
+            nested_test("continuous") do
+                computed_palette = categorical_palette(["b", "a", "c"]; palette = [0 => "#000000", 10 => "#FF0000"])
+                @test collect(some_graphs_value(computed_palette)) ==
+                      ["a" => "#9C0000", "b" => "#D50000", "c" => "#FF0000"]
             end
         end
     end

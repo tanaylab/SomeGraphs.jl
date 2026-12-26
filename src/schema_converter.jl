@@ -26,6 +26,7 @@ using ..Scatters
 using ..Validations
 
 import ..Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT
+import ..Common.julia_categorical_palette
 import ..Common.some_graphs_hover_format
 import ..SomeGraphsSchema
 import ..Validations.Maybe
@@ -480,6 +481,30 @@ end
 # A categorical palette, in the palette's order.
 function some_graphs_value(palette::SomeGraphsSchema.CategoricalPalette)::OrderedDict{String, String}
     return ordered_palette(palette.categories, palette.colors)
+end
+
+# A computed categorical palette, in Julia's blend. A color scale given by its values is stretched to be from 0 to 1, as
+# TS stretches it.
+function some_graphs_value(palette::SomeGraphsSchema.ComputedCategoricalPalette)::OrderedDict{String, String}
+    numeric_palette = palette.palette
+    if numeric_palette isa SomeGraphsSchema.NamedPalette
+        continuous_palette = numeric_palette.name
+    else
+        continuous_palette = stretched_colors_scale(numeric_palette::SomeGraphsSchema.ContinuousPalette)
+    end
+    colors =
+        julia_categorical_palette(palette.categories; palette = continuous_palette, empty_color = palette.empty_color)
+    return OrderedDict{String, String}(colors)
+end
+
+# The entries of a color scale, with its values stretched to be from 0 to 1.
+function stretched_colors_scale(palette::SomeGraphsSchema.ContinuousPalette)::Vector{Pair{Float32, String}}
+    low_value = first(palette.values)
+    high_value = last(palette.values)
+    return Pair{Float32, String}[
+        Float32((value - low_value) / (high_value - low_value)) => color for
+        (value, color) in zip(palette.values, palette.colors)
+    ]
 end
 
 # The color of each of the `categories`, in their order. This specializes on the types of the `categories` and the

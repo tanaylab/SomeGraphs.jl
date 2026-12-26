@@ -261,8 +261,6 @@ SomeGraphs.SomeGraphsSchema.EMPTY_CATEGORY_COLOR
 SomeGraphs.Common.EMPTY_CATEGORY_COLOR
 SomeGraphs.Common.categorical_palette
 SomeGraphs.SomeGraphsSchema.NAMED_COLOR_SCALES
-SomeGraphs.Common.NAMED_COLOR_SCALES
-SomeGraphs.Common.COLOR_SCALES_LOCK
 SomeGraphs.SomeGraphsSchema.AnnotationData
 SomeGraphs.SomeGraphsSchema.AnnotationSize
 SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration

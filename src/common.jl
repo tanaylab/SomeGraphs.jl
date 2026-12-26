@@ -15,7 +15,6 @@ export AxisPosition
 export BandConfiguration
 export BandsConfiguration
 export BandsData
-export COLOR_SCALES_LOCK
 export CategoricalColors
 export ColorsConfiguration
 export ContinuousColors
@@ -50,7 +49,6 @@ export MatrixHoverValues
 export MatrixValuesData
 export MaybePixelSize
 export MaybeRange
-export NAMED_COLOR_SCALES
 export PixelRectangle
 export PixelSize
 export PlainFigure
@@ -1942,53 +1940,10 @@ function underflow_colors_scale(
     return result
 end
 
-"""
-Builtin color scales from [Plotly](https://plotly.com/python/builtin-colorscales/), both linear: `Blackbody`,
-`Bluered`, `Blues`, `Cividis`, `Earth`, `Electric`, `Greens`, `Greys`, `Hot`, `Jet`, `Picnic`, `Portland`, `Rainbow`,
-`RdBu`, `Reds`, `Viridis`, `YlGnBu`, `YlOrRd` and cyclical: `Twilight`, `IceFire`, `Edge`, `Phase`, `HSV`, `mrybm`,
-`mygbm`. In addition, `BuWtRd` which is useful for showing +/- diff values and `WtYlOrRdDm` is useful for showing
-absolute values. The linear ones have the colors of plotly.js at its stops, so they look the same as plotly.js's own.
-
-!!! note
-
-    You would think we could just give the builtin color scale names to plotly, but it turns out that "builtin" in
-    Python plotly doesn't mean "builtin" in JavaScript plotly, because "reasons". We therefore have to copy their
-    definition here. An upside of having this dictionary is that you are free to insert additional named scale into
-    and gain the convenience of refering to them by name (e.g., for coloring heatmap annotations).
-
-A `_r` suffix specifies reversing the order of the scale.
-
-You can also append a final `_z:<value_fraction>:<color_fraction>` suffix to the name. This will map values in the
-bottom 0..`value_fraction` of the range to white, and map the rest of the values to the top `color_fraction`..1 range of
-the scale. For example, `Blues_z:0.3:0.2` will color the bottom 30% of the values in white, and color the top 70% of the
-values to the top 80% of the `Blues` scale.
-
-A `_c:<value_fraction>:<color_fraction>` works similarly to the `_z` suffix, except that the fractions are centered on
-0.5 (the middle) of the values and color ranges. This is meant to be applied when the values range is +/-Diff, and the
-scale has white in the middle. For example `RdBu_c:0.3:0.2` will color the 30% of the values near the 0 middle in
-white, and color the rest of the values using the top and bottom 40% of the `RdBu` scale.
-
-An `_o:<value_fraction>:<color>` suffix maps the scale to the range 0..`1-value_fraction`, and all the values above this
-to the `color`, to denote overflow (too high) values. For example, `Blues_o:0.01:magenta` will color all the values in
-the bottom 99% of the values range to `Blues`, and the top 1% of the range to magenta. A `_u` suffix works similarly but
-applies to the bottom range of the values.
-
-You can combine multiple suffixes together, for example `Reds_z:0.2:0.2_o:0.01:magenta` or
-`RdBu_r_c:0.2:0.2_o:0.01:magenta_u:0.01:darkgreen`.
-
-Palettes with suffixes (including `_r`) are computed on the fly and cached for future use.
-
-!!! note
-
-    The implementation of the suffixes uses `1e-6` as a color difference "too small to matter". Don't use fractions this
-    small in the prefixes or you will have a bad day.
-
-!!! note
-
-    Always hold the [`COLOR_SCALES_LOCK`](@ref) when manually accessing the `NAMED_COLOR_SCALES`, otherwise you
-    *will* regret it at some point.
-"""
-const NAMED_COLOR_SCALES = Dict{String, ContinuousColors}([
+# The color scales which Julia's blend reads, by their names, as the generated `NAMED_COLOR_SCALES` has them. A name may
+# add the suffixes of a `NamedPalette`, whose scales `ensure_cached_scale` computes and caches. Access it only while
+# holding the `JULIA_COLOR_SCALES_LOCK`.
+const JULIA_COLOR_SCALES = Dict{String, ContinuousColors}([
     "Twilight" => continuous_colors_scale([
         "#e2d9e2",
         "#9ebbc9",
@@ -2271,21 +2226,18 @@ const NAMED_COLOR_SCALES = Dict{String, ContinuousColors}([
     ]),
 ])
 
-"""
-A global lock to use when accessing the `NAMED_COLOR_SCALES`. Always hold the [`COLOR_SCALES_LOCK`](@ref) when
-manually accessing the `NAMED_COLOR_SCALES`, otherwise you *will* regret it at some point.
-"""
-const COLOR_SCALES_LOCK = ReentrantLock()
+# The lock of the `JULIA_COLOR_SCALES` and the `CACHED_COLOR_SCALES`.
+const JULIA_COLOR_SCALES_LOCK = ReentrantLock()
 
 const CACHED_COLOR_SCALES = Dict{String, ContinuousColors}()
 
 function ensure_cached_scale(context::ValidationContext, palette::AbstractString)::ContinuousColors
-    return lock(COLOR_SCALES_LOCK) do
+    return lock(JULIA_COLOR_SCALES_LOCK) do
         actual_palette = get(CACHED_COLOR_SCALES, palette, nothing)
         if actual_palette === nothing
             parts = split(palette, "_")
 
-            actual_palette = get(NAMED_COLOR_SCALES, parts[1], nothing)
+            actual_palette = get(JULIA_COLOR_SCALES, parts[1], nothing)
             if actual_palette === nothing
                 throw(ArgumentError("invalid $(location(context)).palette: $(parts[1])"))
             end
@@ -2341,26 +2293,39 @@ end
 """
     categorical_palette(
         values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
-        palette::Union{AbstractString, ContinuousColors} = "HSV",
+        palette::Union{AbstractString, NumericPalette, ContinuousColors} = "HSV",
         empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
-    )::CategoricalColors
+    )::ComputedCategoricalPalette
 
-Given some string `values`, generate a categorical palette for them based on some continuous `palette`. This is done by
-giving each unique non-empty value an index from 1 to N and then mapping the range 0 to N into the continuous palette
-(adding 0 allows for safely using cyclical palettes). This palette should have as many distinct colors in it as
-possible, to maximize legibility of the result; `HSV` is a good default choice.
-
-The empty value takes none of these colors. If it is one of the `values`, it gets the `empty_color`, after the others.
+A [`ComputedCategoricalPalette`](@ref SomeGraphs.SomeGraphsSchema.ComputedCategoricalPalette) of the string `values`,
+whose colors are taken from the `palette` when the graph is drawn. The `palette` is the name of a color scale, which may
+have suffixes (see [`NamedPalette`](@ref SomeGraphs.SomeGraphsSchema.NamedPalette)), or a color scale given by its
+values and colors. The empty value takes none of these colors. If it is one of the `values`, it gets the `empty_color`.
 If the `empty_color` is `nothing`, the `values` can't be empty.
 
 !!! note
 
     This is *not* the best way to color categorical data. It is merely an adequate one for quick and dirty results. A
     manually created palette would be better for a low number of values, and for a high number of values, `HSV` uses
-    only a 1D subset of the 3D color space. It would be nice to offer a robust "generate N colors most different from
-    each other" function... PRs are welcome :-)
+    only a 1D subset of the 3D color space.
 """
 function categorical_palette(
+    values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
+    palette::Union{AbstractString, SomeGraphsSchema.NumericPalette, ContinuousColors} = "HSV",
+    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
+)::SomeGraphsSchema.ComputedCategoricalPalette
+    return SomeGraphsSchema.ComputedCategoricalPalette(;
+        categories = values isa AbstractSet ? collect(values) : values,
+        palette = convert(SomeGraphsSchema.NumericPalette, palette),
+        empty_color = empty_color === nothing ? nothing : String(empty_color),
+    )
+end
+
+# The colors of the string `values` in Julia's blend, which the layout and MetacellsGraphs.jl's `get_category_colors`
+# use. It gives each unique non-empty value, in sorted order, the color of the continuous `palette` (a name, or a scale
+# from 0 to 1) at `index / n`. The empty value, if any, gets the `empty_color`, after the others. TS's blend of a
+# `ComputedCategoricalPalette` may differ from it by one step of a channel.
+function julia_categorical_palette(
     values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
     palette::Union{AbstractString, ContinuousColors} = "HSV",
     empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
@@ -2373,7 +2338,7 @@ function categorical_palette(
     return categorical_palette_of_set(values isa AbstractSet ? values : Set(values), continuous_palette, empty_color)
 end
 
-# The categorical palette of the set of `values`, in the continuous `palette` (see `categorical_palette`).
+# The categorical palette of the set of `values`, in the continuous `palette` (see `julia_categorical_palette`).
 function categorical_palette_of_set(
     values::AbstractSet{K},
     palette::ContinuousColors,

@@ -11,11 +11,8 @@ const HELPER_FUNCTIONS = Dict{String, Function}(
     "cell_size" => heatmap_cell_size,
     "is_relevant_field" => is_relevant_field,
     "is_specified_field" => is_specified_field,
+    "categorical_palette" => categorical_palette,
 )
-
-# The cases of the helpers' fixture whose values SomeGraphs.jl doesn't have: the computed palettes, and the constant
-# which differs from the generated one.
-const SKIPPED_HELPER_CASES = ("categorical_palette.", "constant.named_color_scales.")
 
 # The refused cases of the helpers' fixture whose arguments the types of the keywords refuse (with a `TypeError`). A
 # helper refuses any other invalid case with an `ArgumentError`.
@@ -24,11 +21,14 @@ const TYPE_ERROR_CASES = ("number_text.fractional_digits.json",)
 # The numbers which aren't finite, as the helpers' fixture writes them.
 const SPECIAL_NUMBERS = Dict("NaN" => NaN, "Inf" => Inf, "-Inf" => -Inf)
 
-# The value of the object of a case of the helpers' fixture: a number, or the wire form of a value of the schema. A
-# graph is in the form of the puts' and copies' fixture, so a graph without a configuration has the default one.
+# The value of the object of a case of the helpers' fixture: a number, a vector, or the wire form of a value of the
+# schema. A graph is in the form of the puts' and copies' fixture, so a graph without a configuration has the default
+# one.
 function helper_object(object::Any)::Any
     if object isa AbstractString
         return SPECIAL_NUMBERS[object]
+    elseif object isa AbstractVector
+        return [element for element in object]
     elseif object isa AbstractDict
         if endswith(object["kind"], "Graph") && !haskey(object, "configuration")
             configuration_type = getfield(SomeGraphsSchema, Symbol(object["kind"] * "Configuration"))
@@ -52,6 +52,8 @@ function helper_argument(name::AbstractString, value::Any)::Any
         return PixelSize(; width = value["width"], height = value["height"])
     elseif name == "log_base" && value !== nothing
         return getfield(SomeGraphs, Symbol(value))
+    elseif name == "palette" && value isa AbstractVector
+        return [(entry[1], entry[2]) for entry in value]
     else
         return value
     end
@@ -62,10 +64,39 @@ function helper_result(result::Any)::Any
     if result isa HoverFormat
         text, _ = SomeGraphsSchema.to_wire(result)
         return JSON.parse(text)["value"]
+    elseif result isa ComputedCategoricalPalette
+        palette = result.palette
+        if palette isa NamedPalette
+            palette_result = Dict("kind" => "NamedPalette", "name" => palette.name)
+        else
+            palette_result = Dict("kind" => "ContinuousPalette", "values" => palette.values, "colors" => palette.colors)
+        end
+        return Dict(
+            "kind" => "ComputedCategoricalPalette",
+            "categories" => result.categories,
+            "palette" => palette_result,
+            "empty_color" => result.empty_color,
+        )
     elseif result isa Union{PixelSize, MaybePixelSize, FloatSize, MaybeFloatSize}
         return Dict("width" => result.width, "height" => result.height)
+    elseif result isa AbstractDict
+        return JSON.parse(JSON.json(result))
     else
         return result
+    end
+end
+
+# A value of a constant with its numbers as `Float32`, the precision the schema keeps them in. The helpers' fixture
+# writes them as doubles.
+function float32_numbers(value::Any)::Any
+    if value isa AbstractDict
+        return Dict(key => float32_numbers(entry) for (key, entry) in value)
+    elseif value isa AbstractVector
+        return [float32_numbers(entry) for entry in value]
+    elseif value isa Real && !(value isa Bool)
+        return Float32(value)
+    else
+        return value
     end
 end
 
@@ -74,14 +105,12 @@ end
 nested_test("helpers") do
     fixtures_directory = joinpath(@__DIR__, "fixtures", "helpers")
     for file_name in readdir(fixtures_directory)
-        if any(startswith(file_name, prefix) for prefix in SKIPPED_HELPER_CASES)
-            continue
-        end
         nested_test(chop(file_name; tail = length(".json"))) do
             fixture = JSON.parse(read(joinpath(fixtures_directory, file_name), String))
             inputs = fixture["inputs"]
             if haskey(inputs, "constant")
-                @test helper_result(getfield(SomeGraphs, Symbol(inputs["constant"]))) == fixture["expected"]
+                constant = helper_result(getfield(SomeGraphs, Symbol(inputs["constant"])))
+                @test float32_numbers(constant) == float32_numbers(fixture["expected"])
                 return nothing
             end
             helper = HELPER_FUNCTIONS[inputs["function"]]

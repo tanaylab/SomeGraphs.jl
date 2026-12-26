@@ -66,12 +66,14 @@ import SHA
 
 import .Common.CACHED_COLOR_SCALES
 import .Common.FREE_FIGURE_SIZE
+import .Common.JULIA_COLOR_SCALES_LOCK
 import .Common.SOME_GRAPHS_AXIS_LINES_KEY
 import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
 import .Common.is_graph_part
 import .Common.is_graph_part_type
+import .Common.julia_categorical_palette
 import .Common.palette_segment
 import .Common.visit_graph_parts
 import .Validations.Maybe
@@ -452,7 +454,7 @@ function validate_colors(
 
     else
         palette_name = colors_configuration.palette::String
-        lock(COLOR_SCALES_LOCK) do
+        lock(JULIA_COLOR_SCALES_LOCK) do
             @assert haskey(CACHED_COLOR_SCALES, palette_name)
         end
     end
@@ -489,7 +491,7 @@ function validate_colors(
 
     if colors_configuration.palette isa AbstractString
         palette_name = colors_configuration.palette::String
-        lock(COLOR_SCALES_LOCK) do
+        lock(JULIA_COLOR_SCALES_LOCK) do
             @assert haskey(CACHED_COLOR_SCALES, palette_name)  # FLAKY TESTED
         end
     end
@@ -1160,7 +1162,7 @@ function set_layout_colorscale!(;
     elseif colors_configuration.palette isa AbstractString
         @assert scaled_colors_palette === nothing
         palette_name = colors_configuration.palette::String
-        colorscale = lock(COLOR_SCALES_LOCK) do
+        colorscale = lock(JULIA_COLOR_SCALES_LOCK) do
             return CACHED_COLOR_SCALES[palette_name]
         end
 
@@ -5287,7 +5289,7 @@ function configured_colors(;
             empty_color = configured_palette.empty_color
             # Without an empty color, only the hidden entities may have an empty value, which needs no color.
             palette_values = empty_color === nothing ? non_empty_strings(colors_values) : colors_values
-            categorical_palette(palette_values; empty_color)  # NOJET
+            julia_categorical_palette(palette_values; empty_color)  # NOJET
         else
             configured_palette
         end
