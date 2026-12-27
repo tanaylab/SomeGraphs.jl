@@ -76,6 +76,7 @@ export ZeroPosition
 export categorical_palette
 export clone_graph_sharing_data
 export compile_graph
+export default_draw_seconds_per_entry
 export default_figure_directory
 export default_figure_format
 export figure_to_json
@@ -1326,6 +1327,9 @@ end
 const FIGURE_FORMAT = Ref{Maybe{DrawingFormat}}(nothing)
 const FIGURE_DIRECTORY = Ref{Maybe{Some{Maybe{AbstractString}}}}(nothing)
 
+# The draw rate which `set_figure_defaults` set.
+const DRAW_SECONDS_PER_ENTRY = Ref{Float64}(2.0 / 10^4)
+
 # The package manifest of the vendored SomeGraphs.js.
 const SOME_GRAPHS_JS_MANIFEST_PATH = joinpath(dirname(@__DIR__), "vendored", "package.json")
 
@@ -1338,18 +1342,36 @@ const SOME_GRAPHS_JS_VERSION = String(JSON.parse(read(SOME_GRAPHS_JS_MANIFEST_PA
     set_figure_defaults(;
         format::DrawingFormat = default_figure_format(),
         directory::Maybe{AbstractString} = default_figure_directory(),
+        draw_seconds_per_entry::Real = default_draw_seconds_per_entry(),
     )::Nothing
 
 Set the default `format` and the default `directory` of showing and saving a graph (see [`show_graph`](@ref) and
-[`save_graph`](@ref)). A left out argument keeps that default as it is.
+[`save_graph`](@ref)), and the `draw_seconds_per_entry` (see [`default_draw_seconds_per_entry`](@ref)). A left out
+argument keeps that default as it is.
 """
 function set_figure_defaults(;
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
+    draw_seconds_per_entry::Real = default_draw_seconds_per_entry(),
 )::Nothing
+    if !(draw_seconds_per_entry >= 0)
+        throw(ArgumentError("invalid draw_seconds_per_entry: $(draw_seconds_per_entry)\nis not at least 0"))
+    end
     FIGURE_FORMAT[] = format
     FIGURE_DIRECTORY[] = Some{Maybe{AbstractString}}(directory)
+    DRAW_SECONDS_PER_ENTRY[] = Float64(draw_seconds_per_entry)
     return nothing
+end
+
+"""
+    default_draw_seconds_per_entry()::Float64
+
+How long drawing a graph may take, in seconds per data entry, when rendering it (see [`render_graph`](@ref)). Drawing
+a graph may take this long for each of its data entries, on top of the 3 seconds any step of rendering may take. A
+longer draw fails the rendering. It is set by [`set_figure_defaults`](@ref). Until set, it is `0.0002`.
+"""
+function default_draw_seconds_per_entry()::Float64
+    return DRAW_SECONDS_PER_ENTRY[]
 end
 
 """

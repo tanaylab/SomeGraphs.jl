@@ -29,6 +29,7 @@ include("common.jl")
     clone_graph_sharing_data,
     compile_graph,
     ContinuousColors,
+    default_draw_seconds_per_entry,
     default_figure_directory,
     default_figure_format,
     Drawing,

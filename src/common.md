@@ -39,6 +39,7 @@ SomeGraphs.Common.save_graph
 SomeGraphs.Common.set_figure_defaults
 SomeGraphs.Common.default_figure_format
 SomeGraphs.Common.default_figure_directory
+SomeGraphs.Common.default_draw_seconds_per_entry
 ```
 
 **Graph properties:**

@@ -486,6 +486,24 @@ nested_test("common") do
         return nothing
     end
 
+    # A draw's beat allows a silence of 3 seconds, plus the draw rate for each of the draw's entries.
+    nested_test("draw_rate") do
+        @test default_draw_seconds_per_entry() == 0.0002
+        @test_throws "invalid draw_seconds_per_entry: -1" set_figure_defaults(; draw_seconds_per_entry = -1)
+        chrome = ExportDriver.Chrome(run(`true`), "", ReentrantLock(), nothing, 0, Dict(), time(), 3.0, nothing)
+        ExportDriver.heard_beat(chrome, """{"kind": "draw", "n_entries": 1000}""")
+        @test isapprox(@atomic(chrome.silence_seconds), 3.2)
+        set_figure_defaults(; draw_seconds_per_entry = 1 // 1000)
+        try
+            @test default_draw_seconds_per_entry() == 0.001
+            ExportDriver.heard_beat(chrome, """{"kind": "draw", "n_entries": 1000}""")
+            @test isapprox(@atomic(chrome.silence_seconds), 4.0)
+        finally
+            set_figure_defaults(; draw_seconds_per_entry = 0.0002)
+        end
+        return nothing
+    end
+
     nested_test("image") do
         graph = distribution_graph(;
             distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),

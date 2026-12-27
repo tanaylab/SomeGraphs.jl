@@ -26,6 +26,7 @@ using LazyArtifacts
 
 import JSON
 
+import ..Common.default_draw_seconds_per_entry
 import ..SomeGraphsSchema
 import ..Validations.Maybe
 
@@ -41,9 +42,6 @@ const EXPORT_GLOBAL = "SomeGraphsExport"
 
 # The longest silence of a call, with no beat, in seconds.
 const SILENCE_SECONDS = 3.0
-
-# The longer silence after a draw's beat, in seconds per data entry of the draw.
-const DRAW_SECONDS_PER_ENTRY = 2.0 / 10^4
 
 # How long Chrome may take to start, until its first reply, in seconds. A first start reads all of Chrome's files,
 # which takes 10 s from a busy network disk.
@@ -395,7 +393,7 @@ function heard_beat(chrome::Chrome, payload::AbstractString)::Nothing
     if !(beat isa AbstractDict)
         @atomic chrome.failure = "a beat which isn't JSON: $(payload)"  # UNTESTED
     elseif get(beat, "kind", nothing) == "draw"
-        @atomic chrome.silence_seconds = SILENCE_SECONDS + DRAW_SECONDS_PER_ENTRY * beat["n_entries"]
+        @atomic chrome.silence_seconds = SILENCE_SECONDS + default_draw_seconds_per_entry() * beat["n_entries"]
     else
         @atomic chrome.silence_seconds = SILENCE_SECONDS
     end
