@@ -62,13 +62,13 @@ nested_test("common") do
     # The copy has the same data values, and any field of it can be set without changing the original.
     nested_test("clone_graph_sharing_data") do
         mask = [true, false, true]
-        graph = heatmap_graph(; entries = MatrixValuesData(; matrix = [0 1 2; 7 6 5]))
+        graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [0 1 2; 7 6 5]))
         graph.data.columns.entities.mask = mask
 
         nested_test("()") do
             tree = hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 2))
             graph.data.columns.arrangement.hclust = tree
-            graph.data.rows.annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 2]))]
+            graph.data.rows.annotations = [AnnotationData(; values = VectorTitledData(; vector = [1, 2]))]
             copied_graph = clone_graph_sharing_data(graph)
             @test copied_graph.data !== graph.data
             @test copied_graph.data.columns !== graph.data.columns
@@ -139,7 +139,7 @@ nested_test("common") do
 
     nested_test("json") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
             figure_title = "json title",
         )
         json = graph.json
@@ -164,7 +164,7 @@ nested_test("common") do
 
     nested_test("graph_figure") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         figure = GraphFigure(; figure = graph.fig, sizes = graph.sizes, graph_kind = "DistributionGraph")
         @test figure_to_json(figure) == graph.json
@@ -174,7 +174,7 @@ nested_test("common") do
     # A drawing's content is bytes for a PNG or a PDF and text otherwise, and only an HTML page has no sizes.
     nested_test("drawing") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         sizes = graph.sizes
         graph_kind = "DistributionGraph"
@@ -214,7 +214,7 @@ nested_test("common") do
 
     nested_test("wire") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         text, buffers = graph_to_wire(graph)
         @test JSON.parse(text)["value"]["kind"] == "DistributionGraph"
@@ -308,7 +308,7 @@ nested_test("common") do
     # A given length grows if the content needs more, as Plotly's default does.
     nested_test("compile_grows") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         figure = compile_graph(graph; size = MaybePixelSize(; height = 10))
         @test figure.sizes.figure.height > 10
@@ -319,7 +319,7 @@ nested_test("common") do
     # Showing saves a file only in a directory. A drawing is shown and saved as it is.
     nested_test("show_and_save") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         directory = mktempdir()
         @test show_graph(graph; format = SvgFormat, directory = nothing).format == SvgFormat
@@ -349,7 +349,7 @@ nested_test("common") do
 
     nested_test("notebook_display") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         png_drawing = render_graph(graph; format = PngFormat)
         @test showable(MIME"image/png"(), png_drawing)
@@ -370,7 +370,7 @@ nested_test("common") do
     # of its PNG and its page for the notebook. Its id is a hash of these, so the same drawing writes the same output.
     nested_test("notebook_html") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         @test !showable(MIME"text/html"(), render_graph(graph; format = HtmlFormat))
         @test !showable(MIME"text/html"(), render_graph(graph; format = PngFormat))
@@ -407,7 +407,7 @@ nested_test("common") do
     # of its PNG and the PDF in an iframe.
     nested_test("notebook_pdf") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         @test !showable(MIME"text/html"(), render_graph(graph; format = PdfFormat))
 
@@ -436,7 +436,7 @@ nested_test("common") do
     # or a PDF drawing rendered outside a notebook.
     nested_test("notebook_drawings") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         png_drawing = render_graph(graph; format = PngFormat)
         svg_drawing = render_graph(graph; format = SvgFormat)
@@ -537,7 +537,7 @@ nested_test("common") do
 
     nested_test("image") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
         graph.configuration.figure.size.width = 300
         graph.configuration.figure.size.height = 200
@@ -580,7 +580,7 @@ nested_test("common") do
         @test reinterpret(UInt32, graph.png[17:24]) == hton.(UInt32[700, 450])
 
         # Unless its content needs a larger figure: here, a dendogram wider than Plotly's default width.
-        heatmap = heatmap_graph(; entries = MatrixValuesData(; matrix = [0 1 2; 3 4 5]))
+        heatmap = heatmap_graph(; entries = MatrixTitledData(; matrix = [0 1 2; 3 4 5]))
         heatmap.configuration.rows.dendogram_size = 800
         png = heatmap.png
         sizes = heatmap.sizes
@@ -592,7 +592,7 @@ nested_test("common") do
 
     nested_test("html") do
         graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])),
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
             figure_title = "html title",
         )
         html = graph.html
@@ -629,7 +629,7 @@ nested_test("common") do
         end
 
         nested_test("heatmap") do
-            heatmap = heatmap_graph(; entries = MatrixValuesData(; matrix = [
+            heatmap = heatmap_graph(; entries = MatrixTitledData(; matrix = [
                 0 1 2 3;
                 7 6 5 4;
                 8 9 10 11;
@@ -726,19 +726,19 @@ nested_test("common") do
 
     nested_test("values_data") do
         nested_test("()") do
-            values_data = VectorValuesData()
+            values_data = VectorTitledData()
             @test values_data.vector === nothing
             @test values_data.title === nothing
         end
 
         nested_test("values") do
-            values_data = VectorValuesData(; vector = [1, 2])
+            values_data = VectorTitledData(; vector = [1, 2])
             @test values_data.vector == [1, 2]
             @test values_data.title === nothing
         end
 
         nested_test("title") do
-            values_data = VectorValuesData(; vector = ["a", "b"], title = "Names")
+            values_data = VectorTitledData(; vector = ["a", "b"], title = "Names")
             @test values_data.vector == ["a", "b"]
             @test values_data.title == "Names"
         end

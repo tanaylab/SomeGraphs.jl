@@ -354,7 +354,7 @@ end
 # The hand-written `HeatmapGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct HeatmapGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    entries::MatrixValuesData = MatrixValuesData()
+    entries::MatrixTitledData = MatrixTitledData()
     cells::MatrixEntitiesData = MatrixEntitiesData()
     rows::HeatmapSideData = HeatmapSideData()
     columns::HeatmapSideData = HeatmapSideData()
@@ -1906,8 +1906,8 @@ function shown_side_data(
     return HeatmapSideData(;
         entities = VectorEntitiesData(; order),
         arrangement = ArrangementData(;
-            groups = VectorValuesData(; vector = masked_values(side.arrangement.groups.vector, mask, nothing)),
-            subgroups = VectorValuesData(; vector = masked_values(side.arrangement.subgroups.vector, mask, nothing)),
+            groups = VectorOnlyData(; vector = masked_values(side.arrangement.groups.vector, mask, nothing)),
+            subgroups = VectorOnlyData(; vector = masked_values(side.arrangement.subgroups.vector, mask, nothing)),
             arrange_by,
         ),
     )
@@ -1982,7 +1982,7 @@ function compute_heatmap_placement(
     values = entries_values(graph)
     clustered_graph = HeatmapGraph(
         HeatmapGraphData(;
-            entries = MatrixValuesData(
+            entries = MatrixTitledData(
                 values[rows_mask === nothing ? (:) : rows_mask, columns_mask === nothing ? (:) : columns_mask],
             ),
             rows = rows_mask === nothing ? graph.data.rows : shown_side_data(graph.data.rows, rows_mask, 1),
@@ -3668,7 +3668,7 @@ function Common.flip_graph_axes(graph::Schema.HeatmapGraph)::Schema.HeatmapGraph
     return Schema.HeatmapGraph(
         Schema.HeatmapGraphData(;
             figure_title = graph.data.figure_title,
-            entries = Schema.MatrixValuesData(;
+            entries = Schema.MatrixTitledData(;
                 matrix = entries.matrix === nothing ? nothing : transpose(entries.matrix),
                 title = entries.title,
             ),

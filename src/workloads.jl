@@ -55,8 +55,8 @@ end
 function build_points()::PointsGraph
     points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData; vector = VALUES),
-        y = Core.invokelatest(VectorValuesData; vector = VALUES .* 2),
+        x = Core.invokelatest(VectorTitledData; vector = VALUES),
+        y = Core.invokelatest(VectorTitledData; vector = VALUES .* 2),
     )::PointsGraph
     Core.invokelatest(
         put_vector_data!,
@@ -73,8 +73,8 @@ end
 function build_sized_points()::PointsGraph
     sized_points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData; vector = VALUES),
-        y = Core.invokelatest(VectorValuesData; vector = VALUES .* 2),
+        x = Core.invokelatest(VectorTitledData; vector = VALUES),
+        y = Core.invokelatest(VectorTitledData; vector = VALUES .* 2),
     )::PointsGraph
     sized_points.configuration.figure.data_size = Core.invokelatest(MaybePixelSize; width = 300, height = 300)
     return sized_points
@@ -85,8 +85,8 @@ end
 function build_labeled_points()::PointsGraph
     labeled_points = Core.invokelatest(
         points_graph;
-        x = Core.invokelatest(VectorValuesData; vector = VALUES ./ 1000),
-        y = Core.invokelatest(VectorValuesData; vector = VALUES ./ 500),
+        x = Core.invokelatest(VectorTitledData; vector = VALUES ./ 1000),
+        y = Core.invokelatest(VectorTitledData; vector = VALUES ./ 500),
     )::PointsGraph
     Core.invokelatest(put_vector_data!, Core.invokelatest(points_colors_vector_fields, labeled_points), ["a", "b", "a"])
     Core.invokelatest(put_vector_names_data!, Core.invokelatest(points_entities, labeled_points), NAMES)
@@ -115,7 +115,7 @@ end
 function small_heatmap()::HeatmapGraph
     heatmap = Core.invokelatest(
         heatmap_graph;
-        entries = Core.invokelatest(MatrixValuesData; matrix = Float32[1 2 3; 4 5 6; 7 8 10]),
+        entries = Core.invokelatest(MatrixTitledData; matrix = Float32[1 2 3; 4 5 6; 7 8 10]),
     )::HeatmapGraph
     Core.invokelatest(
         put_matrix_names_data!,
@@ -257,8 +257,8 @@ function build_series_bars()::SeriesBarsGraph
     return Core.invokelatest(
         series_bars_graph;
         series = [
-            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData; vector = VALUES)),
-            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorValuesData; vector = VALUES)),
+            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorTitledData; vector = VALUES)),
+            Core.invokelatest(SeriesData; values = Core.invokelatest(VectorTitledData; vector = VALUES)),
         ],
     )
 end
@@ -270,8 +270,8 @@ function build_lines()::LinesGraph
         lines = [
             Core.invokelatest(
                 LineData;
-                x = Core.invokelatest(VectorValuesData; vector = VALUES),
-                y = Core.invokelatest(VectorValuesData; vector = VALUES),
+                x = Core.invokelatest(VectorTitledData; vector = VALUES),
+                y = Core.invokelatest(VectorTitledData; vector = VALUES),
             ),
         ],
     )
@@ -282,8 +282,8 @@ function build_distributions()::DistributionsGraph
     return Core.invokelatest(
         distributions_graph;
         distributions = [
-            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData; vector = SAMPLES)),
-            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorValuesData; vector = SAMPLES .* 2)),
+            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorTitledData; vector = SAMPLES)),
+            Core.invokelatest(DistributionData; values = Core.invokelatest(VectorTitledData; vector = SAMPLES .* 2)),
         ],
     )
 end
@@ -307,13 +307,13 @@ const GRAPHS = Dict{String, Function}(
     "given_tree_heatmap" => build_given_tree_heatmap,
     "slanted_heatmap" => build_slanted_heatmap,
     "slanted_rows_heatmap" => build_slanted_rows_heatmap,
-    "bars" => () -> Core.invokelatest(bars_graph; values = Core.invokelatest(VectorValuesData; vector = VALUES)),
+    "bars" => () -> Core.invokelatest(bars_graph; values = Core.invokelatest(VectorTitledData; vector = VALUES)),
     "series_bars" => build_series_bars,
     "line" =>
         () -> Core.invokelatest(
             line_graph;
-            x = Core.invokelatest(VectorValuesData; vector = VALUES),
-            y = Core.invokelatest(VectorValuesData; vector = VALUES),
+            x = Core.invokelatest(VectorTitledData; vector = VALUES),
+            y = Core.invokelatest(VectorTitledData; vector = VALUES),
         ),
     "lines" => build_lines,
     "distribution" =>
@@ -321,7 +321,7 @@ const GRAPHS = Dict{String, Function}(
             distribution_graph;
             distribution = Core.invokelatest(
                 DistributionData;
-                values = Core.invokelatest(VectorValuesData; vector = SAMPLES),
+                values = Core.invokelatest(VectorTitledData; vector = SAMPLES),
             ),
         ),
     "distributions" => build_distributions,

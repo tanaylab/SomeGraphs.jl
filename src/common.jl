@@ -46,7 +46,7 @@ export MatrixEntitiesData
 export MinimumPosition
 export MatrixHoverLine
 export MatrixHoverValues
-export MatrixValuesData
+export MatrixTitledData
 export MaybePixelSize
 export MaybeRange
 export PixelRectangle
@@ -70,7 +70,8 @@ export ValuesOrientation
 export VectorEntitiesData
 export VectorHoverLine
 export VectorHoverValues
-export VectorValuesData
+export VectorOnlyData
+export VectorTitledData
 export VerticalValues
 export ZeroPosition
 export categorical_palette
@@ -233,7 +234,7 @@ end
 
 # The method `visit_graph_parts(visitor, part, visited)` calls the `visitor` on a `part` of a `Graph` (or on the whole
 # graph), and on every struct it holds, unless it is in the `visited` set. The walk doesn't go into a leaf: the struct
-# of a role, such as an `AxisConfiguration` or a `VectorValuesData`, which a visitor handles whole (e.g. together with
+# of a role, such as an `AxisConfiguration` or a `VectorTitledData`, which a visitor handles whole (e.g. together with
 # its scale). The generated `visit_graph_parts(visitor, target)` starts a walk with an empty set.
 #
 # Each struct of this package which a graph or a view may hold has a method of its own, defined right after it. A leaf's
@@ -308,10 +309,11 @@ const SchemaGraphLeaf = Union{
     SomeGraphsSchema.LegendConfiguration,
     SomeGraphsSchema.SizesConfiguration,
     SomeGraphsSchema.ColorsConfiguration,
-    SomeGraphsSchema.VectorValuesData,
+    SomeGraphsSchema.VectorTitledData,
+    SomeGraphsSchema.VectorOnlyData,
     SomeGraphsSchema.VectorEntitiesData,
     SomeGraphsSchema.ArrangementData,
-    SomeGraphsSchema.MatrixValuesData,
+    SomeGraphsSchema.MatrixTitledData,
     SomeGraphsSchema.MatrixEntitiesData,
 }
 
@@ -2940,13 +2942,24 @@ end
 # The hand-written `Stacking`, which the layout reads. See the generated one.
 @enum Stacking StackValues StackFractions
 
-# The hand-written `VectorValuesData`, which the layout reads. See the generated one.
-@kwdef mutable struct VectorValuesData
+# The hand-written `VectorTitledData`, which the layout reads. See the generated one.
+@kwdef mutable struct VectorTitledData
     vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
     title::Maybe{String} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::VectorValuesData, visited::Base.IdSet)::Nothing
+function visit_graph_parts(visitor::Function, part::VectorTitledData, visited::Base.IdSet)::Nothing
+    visit_graph_leaf(visitor, part, visited)
+    return nothing
+end
+
+# The hand-written `VectorOnlyData`, which the layout reads. See the generated one. Only an `ArrangementData` holds it,
+# and that is a leaf, so a walk doesn't reach it.
+@kwdef mutable struct VectorOnlyData
+    vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
+end
+
+function visit_graph_parts(visitor::Function, part::VectorOnlyData, visited::Base.IdSet)::Nothing  # NOT COMPILED
     visit_graph_leaf(visitor, part, visited)
     return nothing
 end
@@ -3323,9 +3336,9 @@ end
 # The hand-written `ArrangementData`, which the layout reads. See the generated one.
 @kwdef mutable struct ArrangementData
     hclust::Maybe{Hclust} = nothing
-    groups::VectorValuesData = VectorValuesData()
-    subgroups::VectorValuesData = VectorValuesData()
-    order_by::VectorValuesData = VectorValuesData()
+    groups::VectorOnlyData = VectorOnlyData()
+    subgroups::VectorOnlyData = VectorOnlyData()
+    order_by::VectorOnlyData = VectorOnlyData()
     arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
 end
 
@@ -3345,19 +3358,19 @@ function visit_graph_parts(visitor::Function, part::SidePlacement, visited::Base
     return nothing
 end
 
-# The hand-written `MatrixValuesData`, which the layout reads. See the generated one.
-@kwdef mutable struct MatrixValuesData
+# The hand-written `MatrixTitledData`, which the layout reads. See the generated one.
+@kwdef mutable struct MatrixTitledData
     matrix::Maybe{AbstractMatrix{<:Real}} = nothing
     title::Maybe{String} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::MatrixValuesData, visited::Base.IdSet)::Nothing
+function visit_graph_parts(visitor::Function, part::MatrixTitledData, visited::Base.IdSet)::Nothing
     visit_graph_leaf(visitor, part, visited)
     return nothing
 end
 
-function MatrixValuesData(matrix::AbstractMatrix{<:Real})::MatrixValuesData
-    return MatrixValuesData(; matrix)
+function MatrixTitledData(matrix::AbstractMatrix{<:Real})::MatrixTitledData
+    return MatrixTitledData(; matrix)
 end
 
 # The hand-written `MatrixEntitiesData`, which the layout reads. See the generated one.
@@ -3372,7 +3385,7 @@ end
 
 # The hand-written `AnnotationData`, which the layout reads. See the generated one.
 @kwdef mutable struct AnnotationData <: Validated
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     colors::ColorsConfiguration = ColorsConfiguration()
     is_shown::Bool = true
 end

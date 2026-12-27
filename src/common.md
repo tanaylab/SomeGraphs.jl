@@ -74,7 +74,7 @@ Default (serves as a baseline to compare with when modifying options):
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 using PlotlyDocumenter
 to_documenter(graph.fig)
 ```
@@ -84,7 +84,7 @@ Reduced size:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.size.width = 300
 graph.configuration.figure.size.height = 300
 using PlotlyDocumenter
@@ -96,7 +96,7 @@ Change colors:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.background_color = "lightyellow"
 graph.configuration.figure.paper_color = "lightgrey"
 using PlotlyDocumenter
@@ -114,7 +114,7 @@ Increased margins:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.figure.margins.left = 100
 graph.configuration.figure.margins.right = 200
 graph.configuration.figure.margins.top = 150
@@ -135,7 +135,7 @@ Bold tick labels and an italic axis title:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.ticks_font.is_bold = true
 graph.configuration.value_axis.title = "Values"
 graph.configuration.value_axis.title_font.is_italic = true
@@ -160,7 +160,7 @@ Disable ticks:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.show_ticks = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -171,7 +171,7 @@ Disable grid:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.show_grid = false
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -182,7 +182,7 @@ Override grid color:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.grid_color = "red"
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -193,7 +193,7 @@ Override range:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.minimum = 1
 graph.configuration.value_axis.scale.maximum = 4
 using PlotlyDocumenter
@@ -205,7 +205,7 @@ Percent:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.percent = 1
 using PlotlyDocumenter
 to_documenter(graph.fig)
@@ -222,7 +222,7 @@ Log 2:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.log_base = Log2Base
 graph.configuration.value_axis.scale.log_regularization = 1
 using PlotlyDocumenter
@@ -234,7 +234,7 @@ Log 10:
 ```@example
 using SomeGraphs
 graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [0, 0, 1, 1, 1, 3])))
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
 graph.configuration.value_axis.scale.log_base = Log10Base
 graph.configuration.value_axis.scale.log_regularization = 1e-5
 using PlotlyDocumenter
@@ -265,7 +265,8 @@ SomeGraphs.SomeGraphsSchema.NAMED_COLOR_SCALES
 SomeGraphs.SomeGraphsSchema.AnnotationData
 SomeGraphs.SomeGraphsSchema.AnnotationSize
 SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration
-SomeGraphs.SomeGraphsSchema.VectorValuesData
+SomeGraphs.SomeGraphsSchema.VectorTitledData
+SomeGraphs.SomeGraphsSchema.VectorOnlyData
 SomeGraphs.SomeGraphsSchema.VectorEntitiesData
 SomeGraphs.SomeGraphsSchema.VectorHoverLine
 SomeGraphs.SomeGraphsSchema.VectorHoverValues
@@ -281,7 +282,7 @@ SomeGraphs.SomeGraphsSchema.MaybeFloatSize
 SomeGraphs.Common.GenericRange
 SomeGraphs.Common.Range
 SomeGraphs.Common.MaybeRange
-SomeGraphs.SomeGraphsSchema.MatrixValuesData
+SomeGraphs.SomeGraphsSchema.MatrixTitledData
 SomeGraphs.SomeGraphsSchema.MatrixEntitiesData
 SomeGraphs.SomeGraphsSchema.MatrixHoverLine
 SomeGraphs.SomeGraphsSchema.MatrixHoverValues

@@ -74,7 +74,7 @@ nested_test("schema_converter") do
 
     # A field of the schema which SomeGraphs.jl's structs don't have can't come back unless it has its default value.
     nested_test("defaulted_field") do
-        graph = distribution_graph(; distribution = DistributionData(; values = VectorValuesData(; vector = [1, 2, 3])))
+        graph = distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [1, 2, 3])))
         converted_graph = schema_graph(graph)
         @test some_graphs_graph(converted_graph) isa SomeGraphs.Distributions.DistributionGraph
         converted_graph.configuration.figure.font_family = "Courier"

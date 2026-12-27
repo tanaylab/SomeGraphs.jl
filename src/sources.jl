@@ -9,7 +9,7 @@ every package whose code writes graph objects.
   - A *view* is a named role of a graph kind, such as the X coordinates of the points, or the entries of a heatmap. Its
     accessor (e.g. [`x_axis_vector_fields`](@ref)) returns its fields: a data half and a configuration half.
   - A *sink* is one struct that data is written into. A *leaf* holds the values themselves (e.g. a
-    [`VectorValuesData`](@ref)). A *container* (a view, or one of its halves) holds leaves.
+    [`VectorTitledData`](@ref)). A *container* (a view, or one of its halves) holds leaves.
   - A *kind* is a type of data source. A *data source* is one data object of a kind (e.g. a daf). The kinds are defined
     in other packages.
   - A *get* reads a data source. It returns data in hand and writes nothing.
@@ -331,7 +331,7 @@ Base.@nospecializeinfer function put_vector_data_body!(
 end
 
 function put_vector_data_body!(
-    values::VectorValuesData,
+    values::VectorTitledData,
     value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
@@ -341,6 +341,20 @@ function put_vector_data_body!(
     check_not_booleans(value_per_entry)
     values.vector = value_per_entry
     values.title = title
+    return nothing
+end
+
+# The values of a data-only view have no title, so the `title` of a put only titles the hover line of the entities.
+function put_vector_data_body!(
+    values::VectorOnlyData,
+    value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
+    title::Maybe{AbstractString} = nothing,
+    hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
+    is_hovered::Bool = true,  # NOLINT
+    hover_title::Maybe{AbstractString} = title,  # NOLINT
+)::Nothing
+    check_not_booleans(value_per_entry)
+    values.vector = value_per_entry
     return nothing
 end
 
@@ -427,7 +441,7 @@ end
 
 # A name identifies an entity, so it belongs to the entities rather than to any one role's values or to the arrangement.
 function put_vector_names_data_body!(
-    ::Union{VectorValuesData, ArrangementData},
+    ::Union{VectorTitledData, VectorOnlyData, ArrangementData},
     ::AbstractVector{<:AbstractString},
 )::Nothing
     return nothing
@@ -457,7 +471,7 @@ function get_vector_names_data_body(entities::VectorEntitiesData)::Maybe{Abstrac
 end
 
 # Only the entities hold names. A matrix sink holds none for a vector, and a put of a vector rejects it.
-function get_vector_names_data_body(::Union{VectorValuesData, ArrangementData, MatrixDataLeaf})::Nothing
+function get_vector_names_data_body(::Union{VectorTitledData, VectorOnlyData, ArrangementData, MatrixDataLeaf})::Nothing
     return nothing
 end
 
@@ -491,7 +505,10 @@ function put_vector_mask_data_body!(entities::VectorEntitiesData, is_shown_per_e
 end
 
 # A mask hides an entity, so it belongs to the entities rather than to any one role's values or to the arrangement.
-function put_vector_mask_data_body!(::Union{VectorValuesData, ArrangementData}, ::AbstractVector{<:Bool})::Nothing
+function put_vector_mask_data_body!(
+    ::Union{VectorTitledData, VectorOnlyData, ArrangementData},
+    ::AbstractVector{<:Bool},
+)::Nothing
     return nothing
 end
 
@@ -516,7 +533,10 @@ end
 
 # An order belongs to the entities rather than to any one role's values. It is not one of the other inputs to arranging
 # a heatmap side, which are what the arrangement holds.
-function put_vector_order_data_body!(::Union{VectorValuesData, ArrangementData}, ::AbstractVector{<:Integer})::Nothing
+function put_vector_order_data_body!(
+    ::Union{VectorTitledData, VectorOnlyData, ArrangementData},
+    ::AbstractVector{<:Integer},
+)::Nothing
     return nothing
 end
 
@@ -538,7 +558,7 @@ Base.@nospecializeinfer function put_matrix_data_body!(
 end
 
 function put_matrix_data_body!(
-    values::MatrixValuesData,
+    values::MatrixTitledData,
     value_per_row_per_column::AbstractMatrix{<:Real};
     title::Maybe{AbstractString} = nothing,
     hover_format::Maybe{HoverFormat} = nothing,  # NOLINT
@@ -667,7 +687,10 @@ end
 
 # A tree arranges the entries of a heatmap side, so it belongs to the arrangement rather than to the values of a role or
 # to the entities.
-function put_vector_tree_data_body!(::Union{VectorValuesData, VectorEntitiesData}, ::Maybe{Hclust})::Nothing
+function put_vector_tree_data_body!(
+    ::Union{VectorTitledData, VectorOnlyData, VectorEntitiesData},
+    ::Maybe{Hclust},
+)::Nothing
     return nothing
 end
 
@@ -696,7 +719,10 @@ function put_entities_data_body!(entities::VectorEntitiesData, source::VectorEnt
 end
 
 # The entities are all that is written.
-function put_entities_data_body!(::Union{VectorValuesData, ArrangementData}, ::VectorEntitiesData)::Nothing
+function put_entities_data_body!(
+    ::Union{VectorTitledData, VectorOnlyData, ArrangementData},
+    ::VectorEntitiesData,
+)::Nothing
     return nothing
 end
 
@@ -726,7 +752,10 @@ function put_arrangement_data_body!(arrangement::ArrangementData, source::Arrang
 end
 
 # The arrangement is all that is written.
-function put_arrangement_data_body!(::Union{VectorValuesData, VectorEntitiesData}, ::ArrangementData)::Nothing
+function put_arrangement_data_body!(
+    ::Union{VectorTitledData, VectorOnlyData, VectorEntitiesData},
+    ::ArrangementData,
+)::Nothing
     return nothing
 end
 

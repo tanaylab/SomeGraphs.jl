@@ -260,7 +260,7 @@ end
 
 # The hand-written `DistributionData`, which the layout reads. See the generated one.
 @kwdef mutable struct DistributionData <: AbstractPartData
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     points::VectorEntitiesData = VectorEntitiesData()
     name::Maybe{String} = nothing
     hover::Maybe{String} = nothing
@@ -371,7 +371,7 @@ function value_axis_title(graph::DistributionsGraph)::Maybe{AbstractString}
         ValidationContext(["graph.data"]),
         "distributions",
         "values",
-        VectorValuesData[distribution.values for distribution in graph.data.distributions],
+        VectorTitledData[distribution.values for distribution in graph.data.distributions],
     )
 end
 

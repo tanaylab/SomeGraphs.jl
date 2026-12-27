@@ -147,7 +147,7 @@ export MatrixHoverLine
 export MatrixHoverTexts
 export MatrixHoverValues
 export MatrixNames
-export MatrixValuesData
+export MatrixTitledData
 export MaybeFloatSize
 export MaybePixelSize
 export MinimumPosition
@@ -220,7 +220,8 @@ export VectorFields
 export VectorHoverLine
 export VectorHoverTexts
 export VectorHoverValues
-export VectorValuesData
+export VectorOnlyData
+export VectorTitledData
 export VerticalValues
 export ViolinBoxDistribution
 export ViolinDistribution
@@ -2179,7 +2180,7 @@ title depends on the data set, so you can override this in the data.
 end
 
 """
-    @kwdef mutable struct VectorValuesData
+    @kwdef mutable struct VectorTitledData
         vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
         title::Maybe{String} = nothing
     end
@@ -2191,7 +2192,7 @@ Whether string values are allowed depends on the role.
   - `vector`: The values, one per entity; either numbers or strings, depending on the role.
   - `title`: The title of the values.
 """
-@kwdef mutable struct VectorValuesData
+@kwdef mutable struct VectorTitledData
     """
     The values, one per entity; either numbers or strings, depending on the role.
     """
@@ -2201,32 +2202,73 @@ Whether string values are allowed depends on the role.
     """
     title::Maybe{String} = nothing
 
-    function VectorValuesData(vector, title)
+    function VectorTitledData(vector, title)
         return new(
-            (vector === nothing ? nothing : checked_numbers(checked_strings(vector), "VectorValuesData.vector")),
+            (vector === nothing ? nothing : checked_numbers(checked_strings(vector), "VectorTitledData.vector")),
             title,
         )
     end
 end
 
-function Base.setproperty!(value::VectorValuesData, name::Symbol, field_value)
+function Base.setproperty!(value::VectorTitledData, name::Symbol, field_value)
     if name === :vector
         return setfield!(
             value,
             :vector,
             convert(
-                fieldtype(VectorValuesData, :vector),
+                fieldtype(VectorTitledData, :vector),
                 (
                     if field_value === nothing
                         nothing
                     else
-                        checked_numbers(checked_strings(field_value), "VectorValuesData.vector")
+                        checked_numbers(checked_strings(field_value), "VectorTitledData.vector")
                     end
                 ),
             ),
         )
     end
-    return setfield!(value, name, convert(fieldtype(VectorValuesData, name), field_value))
+    return setfield!(value, name, convert(fieldtype(VectorTitledData, name), field_value))
+end
+
+"""
+    @kwdef mutable struct VectorOnlyData
+        vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
+    end
+
+A value per entity for one role of a graph which has no title (the groups of the entries of a heatmap side, ...). A role
+that is not in use has no `vector`. Whether string values are allowed depends on the role.
+
+  - `vector`: The values, one per entity; either numbers or strings, depending on the role.
+"""
+@kwdef mutable struct VectorOnlyData
+    """
+    The values, one per entity; either numbers or strings, depending on the role.
+    """
+    vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
+
+    function VectorOnlyData(vector)
+        return new((vector === nothing ? nothing : checked_numbers(checked_strings(vector), "VectorOnlyData.vector")))
+    end
+end
+
+function Base.setproperty!(value::VectorOnlyData, name::Symbol, field_value)
+    if name === :vector
+        return setfield!(
+            value,
+            :vector,
+            convert(
+                fieldtype(VectorOnlyData, :vector),
+                (
+                    if field_value === nothing
+                        nothing
+                    else
+                        checked_numbers(checked_strings(field_value), "VectorOnlyData.vector")
+                    end
+                ),
+            ),
+        )
+    end
+    return setfield!(value, name, convert(fieldtype(VectorOnlyData, name), field_value))
 end
 
 """
@@ -2654,9 +2696,9 @@ end
 """
     @kwdef mutable struct ArrangementData
         hclust::Maybe{Hclust} = nothing
-        groups::VectorValuesData = VectorValuesData()
-        subgroups::VectorValuesData = VectorValuesData()
-        order_by::VectorValuesData = VectorValuesData()
+        groups::VectorOnlyData = VectorOnlyData()
+        subgroups::VectorOnlyData = VectorOnlyData()
+        order_by::VectorOnlyData = VectorOnlyData()
         arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
     end
 
@@ -2709,18 +2751,18 @@ around that order (an `OrderTree`), if there is one.
     The group of each entry, either numbers (such as an age, which may have a fraction) or names. The groups have no
     title.
     """
-    groups::VectorValuesData = VectorValuesData()
+    groups::VectorOnlyData = VectorOnlyData()
     """
     The subgroup of each entry, nested in its group, either numbers (which may have a fraction) or names. A subgroup of
     one group is unrelated to the same subgroup of another group, so the subgroups need not be unique. The subgroups
     have no title.
     """
-    subgroups::VectorValuesData = VectorValuesData()
+    subgroups::VectorOnlyData = VectorOnlyData()
     """
     The numbers to order the entries by, in ascending order, instead of the `order` of the entities. Entries with the
     same number keep their order. The values have no title.
     """
-    order_by::VectorValuesData = VectorValuesData()
+    order_by::VectorOnlyData = VectorOnlyData()
     """
     The features to cluster the entries by, instead of the entries values.
     """
@@ -2752,7 +2794,7 @@ function Base.setproperty!(value::ArrangementData, name::Symbol, field_value)
 end
 
 """
-    @kwdef mutable struct MatrixValuesData
+    @kwdef mutable struct MatrixTitledData
         matrix::Maybe{AbstractMatrix{<:Real}} = nothing
         title::Maybe{String} = nothing
     end
@@ -2763,7 +2805,7 @@ colors title).
   - `matrix`: The values, a row per row and a column per column.
   - `title`: The title of the values.
 """
-@kwdef mutable struct MatrixValuesData
+@kwdef mutable struct MatrixTitledData
     """
     The values, a row per row and a column per column.
     """
@@ -2773,23 +2815,23 @@ colors title).
     """
     title::Maybe{String} = nothing
 
-    function MatrixValuesData(matrix, title)
-        return new((matrix === nothing ? nothing : checked_numbers(matrix, "MatrixValuesData.matrix")), title)
+    function MatrixTitledData(matrix, title)
+        return new((matrix === nothing ? nothing : checked_numbers(matrix, "MatrixTitledData.matrix")), title)
     end
 end
 
-function Base.setproperty!(value::MatrixValuesData, name::Symbol, field_value)
+function Base.setproperty!(value::MatrixTitledData, name::Symbol, field_value)
     if name === :matrix
         return setfield!(
             value,
             :matrix,
             convert(
-                fieldtype(MatrixValuesData, :matrix),
-                (field_value === nothing ? nothing : checked_numbers(field_value, "MatrixValuesData.matrix")),
+                fieldtype(MatrixTitledData, :matrix),
+                (field_value === nothing ? nothing : checked_numbers(field_value, "MatrixTitledData.matrix")),
             ),
         )
     end
-    return setfield!(value, name, convert(fieldtype(MatrixValuesData, name), field_value))
+    return setfield!(value, name, convert(fieldtype(MatrixTitledData, name), field_value))
 end
 
 """
@@ -2830,7 +2872,7 @@ end
 
 """
     @kwdef mutable struct AnnotationData
-        values::VectorValuesData = VectorValuesData()
+        values::VectorTitledData = VectorTitledData()
         colors::ColorsConfiguration = ColorsConfiguration()
         is_shown::Bool = true
     end
@@ -2859,7 +2901,7 @@ most two color scales in a graph, because "reasons".
     """
     A value per annotated entity, either numbers or category names; their title is the title of the annotation.
     """
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     """
     How to color the annotation values.
     """
@@ -3206,8 +3248,8 @@ end
 
 """
     @kwdef mutable struct PointsData
-        colors::VectorValuesData = VectorValuesData()
-        sizes::VectorValuesData = VectorValuesData()
+        colors::VectorTitledData = VectorTitledData()
+        sizes::VectorTitledData = VectorTitledData()
         entities::VectorEntitiesData = VectorEntitiesData()
         label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}} = nothing
     end
@@ -3233,11 +3275,11 @@ an interactive figure maps back to the entities.
     """
     The color of each point; their title is the legend title.
     """
-    colors::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
     """
     The size of each point; their title is the sizes legend title.
     """
-    sizes::VectorValuesData = VectorValuesData()
+    sizes::VectorTitledData = VectorTitledData()
     """
     The names, hovers, mask and draw order of the points.
     """
@@ -3250,8 +3292,8 @@ end
 
 """
     @kwdef mutable struct BordersData
-        colors::VectorValuesData = VectorValuesData()
-        sizes::VectorValuesData = VectorValuesData()
+        colors::VectorTitledData = VectorTitledData()
+        sizes::VectorTitledData = VectorTitledData()
         mask::Maybe{AbstractVector{<:Bool}} = nothing
     end
 
@@ -3267,11 +3309,11 @@ borders. Borders share the hovers and order of the points. It mirrors the `borde
     """
     The color of the border of each point; their title is the legend title.
     """
-    colors::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
     """
     The size added to each point for its border; their title is the sizes legend title.
     """
-    sizes::VectorValuesData = VectorValuesData()
+    sizes::VectorTitledData = VectorTitledData()
     """
     Which borders to show.
     """
@@ -3317,8 +3359,8 @@ end
 """
     @kwdef mutable struct EdgesData
         points::Maybe{AbstractVector{<:Edge}} = nothing
-        colors::VectorValuesData = VectorValuesData()
-        sizes::VectorValuesData = VectorValuesData()
+        colors::VectorTitledData = VectorTitledData()
+        sizes::VectorTitledData = VectorTitledData()
         styles::Maybe{AbstractVector{<:LineStyle}} = nothing
         entities::VectorEntitiesData = VectorEntitiesData()
     end
@@ -3346,11 +3388,11 @@ didn't find (m)any use cases for them.
     """
     The color of each edge; their title is the legend title.
     """
-    colors::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
     """
     The width of each edge; their title is the sizes legend title.
     """
-    sizes::VectorValuesData = VectorValuesData()
+    sizes::VectorTitledData = VectorTitledData()
     """
     The style of each edge.
     """
@@ -3525,8 +3567,8 @@ end
 """
     @kwdef mutable struct PointsGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        x::VectorValuesData = VectorValuesData()
-        y::VectorValuesData = VectorValuesData()
+        x::VectorTitledData = VectorTitledData()
+        y::VectorTitledData = VectorTitledData()
         points::PointsData = PointsData()
         borders::BordersData = BordersData()
         edges::EdgesData = EdgesData()
@@ -3582,11 +3624,11 @@ category, and reorder the categories based on that.
     """
     The horizontal coordinate of each point; their title is the horizontal axis title.
     """
-    x::VectorValuesData = VectorValuesData()
+    x::VectorTitledData = VectorTitledData()
     """
     The vertical coordinate of each point; their title is the vertical axis title.
     """
-    y::VectorValuesData = VectorValuesData()
+    y::VectorTitledData = VectorTitledData()
     """
     The colors, sizes, hovers, mask and order of the points.
     """
@@ -3764,8 +3806,8 @@ end
 """
     @kwdef mutable struct LineGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        x::VectorValuesData = VectorValuesData()
-        y::VectorValuesData = VectorValuesData()
+        x::VectorTitledData = VectorTitledData()
+        y::VectorTitledData = VectorTitledData()
         points::VectorEntitiesData = VectorEntitiesData()
         vertical_bands::BandsData = BandsData()
         horizontal_bands::BandsData = BandsData()
@@ -3794,11 +3836,11 @@ are left out of the line.
     """
     The horizontal coordinate of each point of the line; their title is the horizontal axis title.
     """
-    x::VectorValuesData = VectorValuesData()
+    x::VectorTitledData = VectorTitledData()
     """
     The vertical coordinate of each point of the line; their title is the vertical axis title.
     """
-    y::VectorValuesData = VectorValuesData()
+    y::VectorTitledData = VectorTitledData()
     """
     The names, hovers and mask of the points of the line.
     """
@@ -3981,8 +4023,8 @@ end
 
 """
     @kwdef mutable struct LineData <: AbstractPartData
-        x::VectorValuesData = VectorValuesData()
-        y::VectorValuesData = VectorValuesData()
+        x::VectorTitledData = VectorTitledData()
+        y::VectorTitledData = VectorTitledData()
         points::VectorEntitiesData = VectorEntitiesData()
         name::Maybe{String} = nothing
         hover::Maybe{String} = nothing
@@ -4016,11 +4058,11 @@ The `name` is shown in the legend. The `hover` (if any) is prefixed to the hover
     """
     The horizontal coordinate of each point of the line; their title is the horizontal axis title.
     """
-    x::VectorValuesData = VectorValuesData()
+    x::VectorTitledData = VectorTitledData()
     """
     The vertical coordinate of each point of the line; their title is the vertical axis title.
     """
-    y::VectorValuesData = VectorValuesData()
+    y::VectorTitledData = VectorTitledData()
     """
     The names, hovers and mask of the points of the line.
     """
@@ -4303,9 +4345,9 @@ end
 """
     @kwdef mutable struct BarsGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        values::VectorValuesData = VectorValuesData()
+        values::VectorTitledData = VectorTitledData()
         bars::VectorEntitiesData = VectorEntitiesData()
-        colors::VectorValuesData = VectorValuesData()
+        colors::VectorTitledData = VectorTitledData()
         annotations::AbstractVector{<:AnnotationData} = AnnotationData[]
         annotations_order::Maybe{AbstractVector{<:Integer}} = nothing
         value_bands::BandsData = BandsData()
@@ -4338,7 +4380,7 @@ including the ones that are not `is_shown`.
     """
     The value of each bar; their title is the value axis title.
     """
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     """
     The names, hovers and mask of the bars.
     """
@@ -4346,7 +4388,7 @@ including the ones that are not `is_shown`.
     """
     The color of each bar; their title is the color scale title.
     """
-    colors::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
     """
     Annotations shown next to the bars.
     """
@@ -4503,7 +4545,7 @@ end
 
 """
     @kwdef mutable struct SeriesData <: AbstractPartData
-        values::VectorValuesData = VectorValuesData()
+        values::VectorTitledData = VectorTitledData()
         bars::VectorEntitiesData = VectorEntitiesData()
         name::Maybe{String} = nothing
         hover::Maybe{String} = nothing
@@ -4529,7 +4571,7 @@ means the color is chosen automatically by Plotly.
     """
     The value of each bar of the series; their title is the value axis title shared by all the series.
     """
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     """
     The names, hovers and mask of the bars of this series alone.
     """
@@ -4876,7 +4918,7 @@ end
 
 """
     @kwdef mutable struct DistributionData <: AbstractPartData
-        values::VectorValuesData = VectorValuesData()
+        values::VectorTitledData = VectorTitledData()
         points::VectorEntitiesData = VectorEntitiesData()
         name::Maybe{String} = nothing
         hover::Maybe{String} = nothing
@@ -4905,7 +4947,7 @@ configuration for this distribution; a `nothing` means the configuration default
     """
     The values whose distribution is shown; their title is the value axis title.
     """
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     """
     The names, hovers and mask of the values.
     """
@@ -5624,7 +5666,7 @@ end
 """
     @kwdef mutable struct HeatmapGraphData <: AbstractGraphData
         figure_title::Maybe{String} = nothing
-        entries::MatrixValuesData = MatrixValuesData()
+        entries::MatrixTitledData = MatrixTitledData()
         cells::MatrixEntitiesData = MatrixEntitiesData()
         rows::HeatmapSideData = HeatmapSideData()
         columns::HeatmapSideData = HeatmapSideData()
@@ -5660,7 +5702,7 @@ not impact the tree and/or order.
     """
     The value of each entry, a row per row and a column per column; their title is the colors legend title.
     """
-    entries::MatrixValuesData = MatrixValuesData()
+    entries::MatrixTitledData = MatrixTitledData()
     """
     The hovers of the entries.
     """
@@ -6106,8 +6148,12 @@ function Base.convert(::Type{ColorsConfiguration}, value::Tuple{Any, Any, Any, A
     )
 end
 
-function Base.convert(::Type{VectorValuesData}, value::Tuple{Any, Any})::VectorValuesData
-    return VectorValuesData(; vector = value[1], title = value[2])
+function Base.convert(::Type{VectorTitledData}, value::Tuple{Any, Any})::VectorTitledData
+    return VectorTitledData(; vector = value[1], title = value[2])
+end
+
+function Base.convert(::Type{VectorOnlyData}, value::Tuple{Any})::VectorOnlyData
+    return VectorOnlyData(; vector = value[1])
 end
 
 function Base.convert(::Type{NumberFormat}, value::Tuple{Any, Any, Any})::NumberFormat
@@ -6156,8 +6202,8 @@ function Base.convert(::Type{ArrangementData}, value::Tuple{Any, Any, Any, Any, 
     )
 end
 
-function Base.convert(::Type{MatrixValuesData}, value::Tuple{Any, Any})::MatrixValuesData
-    return MatrixValuesData(; matrix = value[1], title = value[2])
+function Base.convert(::Type{MatrixTitledData}, value::Tuple{Any, Any})::MatrixTitledData
+    return MatrixTitledData(; matrix = value[1], title = value[2])
 end
 
 function Base.convert(::Type{MatrixEntitiesData}, value::Tuple{Any})::MatrixEntitiesData
@@ -6583,8 +6629,8 @@ end
 """
     points_graph(;
         figure_title::Maybe{AbstractString},
-        x::VectorValuesData,
-        y::VectorValuesData,
+        x::VectorTitledData,
+        y::VectorTitledData,
         points::PointsData,
         borders::BordersData,
         edges::EdgesData,
@@ -6600,8 +6646,8 @@ field which isn't given has its default.
 """
 function points_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    x = VectorValuesData(),
-    y = VectorValuesData(),
+    x = VectorTitledData(),
+    y = VectorTitledData(),
     points = PointsData(),
     borders = BordersData(),
     edges = EdgesData(),
@@ -6631,8 +6677,8 @@ end
 """
     line_graph(;
         figure_title::Maybe{AbstractString},
-        x::VectorValuesData,
-        y::VectorValuesData,
+        x::VectorTitledData,
+        y::VectorTitledData,
         points::VectorEntitiesData,
         vertical_bands::BandsData,
         horizontal_bands::BandsData,
@@ -6645,8 +6691,8 @@ which isn't given has its default.
 """
 function line_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    x = VectorValuesData(),
-    y = VectorValuesData(),
+    x = VectorTitledData(),
+    y = VectorTitledData(),
     points = VectorEntitiesData(),
     vertical_bands = BandsData(),
     horizontal_bands = BandsData(),
@@ -6691,9 +6737,9 @@ end
 """
     bars_graph(;
         figure_title::Maybe{AbstractString},
-        values::VectorValuesData,
+        values::VectorTitledData,
         bars::VectorEntitiesData,
-        colors::VectorValuesData,
+        colors::VectorTitledData,
         annotations::AbstractVector{<:AnnotationData},
         annotations_order::Maybe{AbstractVector{<:Integer}},
         value_bands::BandsData,
@@ -6705,9 +6751,9 @@ which isn't given has its default.
 """
 function bars_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    values = VectorValuesData(),
+    values = VectorTitledData(),
     bars = VectorEntitiesData(),
-    colors = VectorValuesData(),
+    colors = VectorTitledData(),
     annotations = AnnotationData[],
     annotations_order = nothing,
     value_bands = BandsData(),
@@ -6812,7 +6858,7 @@ end
 """
     heatmap_graph(;
         figure_title::Maybe{AbstractString},
-        entries::MatrixValuesData,
+        entries::MatrixTitledData,
         cells::MatrixEntitiesData,
         rows::HeatmapSideData,
         columns::HeatmapSideData,
@@ -6824,7 +6870,7 @@ field which isn't given has its default.
 """
 function heatmap_graph(;
     figure_title::Maybe{AbstractString} = nothing,
-    entries = MatrixValuesData(),
+    entries = MatrixTitledData(),
     cells = MatrixEntitiesData(),
     rows = HeatmapSideData(),
     columns = HeatmapSideData(),
@@ -6835,39 +6881,40 @@ end
 
 """
     struct VectorDataFields
-        values::VectorValuesData
+        values::Union{VectorTitledData, VectorOnlyData}
         entities::VectorEntitiesData
     end
 
-The data half of a view (see [`VectorFields`](@ref)): the [`VectorValuesData`](@ref) of one role of a graph (the X
+The data half of a view (see [`VectorFields`](@ref)): the [`VectorTitledData`](@ref) of one role of a graph (the X
 coordinates of its points, their colors, ...) and the [`VectorEntitiesData`](@ref) of the entities these values belong
 to. Both are the graph's own objects, so writing into them changes the graph. Several roles of the same entities (say,
 the X, Y, colors and sizes of points) share one `entities`, so hovers added through any of them are seen by all.
 
 A source which only writes values, a title and hovers takes a `VectorDataFields`. The data half of every
 [`VectorFields`](@ref) is one, and so is a view of a role which has no configuration (the groups of the rows of a
-heatmap), so such a source applies to all of them alike.
+heatmap), so such a source applies to all of them alike. The values of such a role have no title (they are a
+[`VectorOnlyData`](@ref)), so a title only labels their hover line.
 """
 struct VectorDataFields
-    values::VectorValuesData
+    values::Union{VectorTitledData, VectorOnlyData}
     entities::VectorEntitiesData
 end
 
 """
     struct MatrixDataFields
-        values::MatrixValuesData
+        values::MatrixTitledData
         entities::MatrixEntitiesData
         rows_entities::VectorEntitiesData
         columns_entities::VectorEntitiesData
     end
 
-The data half of a [`MatrixFields`](@ref): the [`MatrixValuesData`](@ref) of the entries of a heatmap, the
+The data half of a [`MatrixFields`](@ref): the [`MatrixTitledData`](@ref) of the entries of a heatmap, the
 [`MatrixEntitiesData`](@ref) of its cells, and the [`VectorEntitiesData`](@ref) of each of its two axes. All are the
 graph's own objects, so writing into them changes the graph. The entities of the rows and of the columns are shared with
 the other roles of the rows and of the columns.
 """
 struct MatrixDataFields
-    values::MatrixValuesData
+    values::MatrixTitledData
     entities::MatrixEntitiesData
     rows_entities::VectorEntitiesData
     columns_entities::VectorEntitiesData
@@ -6968,7 +7015,7 @@ struct VectorFields{Configuration} <: AbstractFields
     configuration::Configuration
 end
 
-function VectorFields(values::VectorValuesData, entities::VectorEntitiesData, configuration::Any)::VectorFields
+function VectorFields(values::VectorTitledData, entities::VectorEntitiesData, configuration::Any)::VectorFields
     return VectorFields(VectorDataFields(values, entities), configuration)
 end
 
@@ -7002,7 +7049,7 @@ struct MatrixFields <: AbstractFields
 end
 
 function MatrixFields(
-    values::MatrixValuesData,
+    values::MatrixTitledData,
     entities::MatrixEntitiesData,
     rows_entities::VectorEntitiesData,
     columns_entities::VectorEntitiesData,
@@ -10027,7 +10074,7 @@ Base.@nospecializeinfer function read_struct(
     )
 end
 
-function write_struct(value::VectorValuesData, writer::WireWriter, path::AbstractString)::Dict{String, Any}
+function write_struct(value::VectorTitledData, writer::WireWriter, path::AbstractString)::Dict{String, Any}
     return Dict{String, Any}(
         "vector" => (
             let maybe_0 = value.vector
@@ -10053,14 +10100,14 @@ function write_struct(value::VectorValuesData, writer::WireWriter, path::Abstrac
 end
 
 Base.@nospecializeinfer function read_struct(
-    ::Type{VectorValuesData},
+    ::Type{VectorTitledData},
     @nospecialize(json),
     reader::WireReader,
     path::AbstractString,
-)::VectorValuesData
+)::VectorTitledData
     object = read_object(json, path, ("vector", "title"), nothing)
     return Core.invokelatest(  # NOLINT
-        VectorValuesData,
+        VectorTitledData,
         (
             if object["vector"] === nothing
                 nothing
@@ -10069,7 +10116,46 @@ Base.@nospecializeinfer function read_struct(
             end
         ),
         (object["title"] === nothing ? nothing : read_string(object["title"], "$(path).title")),
-    )::VectorValuesData
+    )::VectorTitledData
+end
+
+function write_struct(value::VectorOnlyData, writer::WireWriter, path::AbstractString)::Dict{String, Any}
+    return Dict{String, Any}(
+        "vector" => (
+            let maybe_0 = value.vector
+                if maybe_0 === nothing
+                    nothing
+                else
+                    Core.invokelatest(
+                        write_buffer,
+                        maybe_0,
+                        writer,
+                        "$(path).vector",
+                        :number_or_string,
+                    )::Dict{String, Any}
+                end
+            end
+        ),
+    )
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{VectorOnlyData},
+    @nospecialize(json),
+    reader::WireReader,
+    path::AbstractString,
+)::VectorOnlyData
+    object = read_object(json, path, ("vector",), nothing)
+    return Core.invokelatest(  # NOLINT
+        VectorOnlyData,
+        (
+            if object["vector"] === nothing
+                nothing
+            else
+                read_bufferable(object["vector"], reader, "$(path).vector", :number_or_string)
+            end
+        ),
+    )::VectorOnlyData
 end
 
 Base.@nospecializeinfer function read_struct(
@@ -10484,9 +10570,9 @@ Base.@nospecializeinfer function read_struct(
     return Core.invokelatest(  # NOLINT
         ArrangementData,
         (object["hclust"] === nothing ? nothing : read_tree(object["hclust"], "$(path).hclust")),
-        read_struct(VectorValuesData, object["groups"], reader, "$(path).groups"),
-        read_struct(VectorValuesData, object["subgroups"], reader, "$(path).subgroups"),
-        read_struct(VectorValuesData, object["order_by"], reader, "$(path).order_by"),
+        read_struct(VectorOnlyData, object["groups"], reader, "$(path).groups"),
+        read_struct(VectorOnlyData, object["subgroups"], reader, "$(path).subgroups"),
+        read_struct(VectorOnlyData, object["order_by"], reader, "$(path).order_by"),
         (
             if object["arrange_by"] === nothing
                 nothing
@@ -10497,7 +10583,7 @@ Base.@nospecializeinfer function read_struct(
     )::ArrangementData
 end
 
-function write_struct(value::MatrixValuesData, writer::WireWriter, path::AbstractString)::Dict{String, Any}
+function write_struct(value::MatrixTitledData, writer::WireWriter, path::AbstractString)::Dict{String, Any}
     return Dict{String, Any}(
         "matrix" => (
             let maybe_0 = value.matrix
@@ -10517,14 +10603,14 @@ function write_struct(value::MatrixValuesData, writer::WireWriter, path::Abstrac
 end
 
 Base.@nospecializeinfer function read_struct(
-    ::Type{MatrixValuesData},
+    ::Type{MatrixTitledData},
     @nospecialize(json),
     reader::WireReader,
     path::AbstractString,
-)::MatrixValuesData
+)::MatrixTitledData
     object = read_object(json, path, ("matrix", "title"), nothing)
     return Core.invokelatest(  # NOLINT
-        MatrixValuesData,
+        MatrixTitledData,
         (
             if object["matrix"] === nothing
                 nothing
@@ -10533,7 +10619,7 @@ Base.@nospecializeinfer function read_struct(
             end
         ),
         (object["title"] === nothing ? nothing : read_string(object["title"], "$(path).title")),
-    )::MatrixValuesData
+    )::MatrixTitledData
 end
 
 function write_struct(value::MatrixEntitiesData, writer::WireWriter, path::AbstractString)::Dict{String, Any}
@@ -10581,7 +10667,7 @@ Base.@nospecializeinfer function read_struct(
 )::AnnotationData
     object = read_object(json, path, ("values", "colors", "is_shown"), nothing)
     return AnnotationData(
-        read_struct(VectorValuesData, object["values"], reader, "$(path).values"),
+        read_struct(VectorTitledData, object["values"], reader, "$(path).values"),
         read_struct(ColorsConfiguration, object["colors"], reader, "$(path).colors"),
         read_boolean(object["is_shown"], "$(path).is_shown"),
     )
@@ -10797,8 +10883,8 @@ Base.@nospecializeinfer function read_struct(
 )::PointsData
     object = read_object(json, path, ("colors", "sizes", "entities", "label_directions"), nothing)
     return PointsData(
-        read_struct(VectorValuesData, object["colors"], reader, "$(path).colors"),
-        read_struct(VectorValuesData, object["sizes"], reader, "$(path).sizes"),
+        read_struct(VectorTitledData, object["colors"], reader, "$(path).colors"),
+        read_struct(VectorTitledData, object["sizes"], reader, "$(path).sizes"),
         read_struct(VectorEntitiesData, object["entities"], reader, "$(path).entities"),
         (
             if object["label_directions"] === nothing
@@ -10841,8 +10927,8 @@ Base.@nospecializeinfer function read_struct(
     object = read_object(json, path, ("colors", "sizes", "mask"), nothing)
     return Core.invokelatest(  # NOLINT
         BordersData,
-        read_struct(VectorValuesData, object["colors"], reader, "$(path).colors"),
-        read_struct(VectorValuesData, object["sizes"], reader, "$(path).sizes"),
+        read_struct(VectorTitledData, object["colors"], reader, "$(path).colors"),
+        read_struct(VectorTitledData, object["sizes"], reader, "$(path).sizes"),
         (object["mask"] === nothing ? nothing : read_bufferable(object["mask"], reader, "$(path).mask", :boolean)),
     )::BordersData
 end
@@ -10925,8 +11011,8 @@ Base.@nospecializeinfer function read_struct(
                 )
             end
         ),
-        read_struct(VectorValuesData, object["colors"], reader, "$(path).colors"),
-        read_struct(VectorValuesData, object["sizes"], reader, "$(path).sizes"),
+        read_struct(VectorTitledData, object["colors"], reader, "$(path).colors"),
+        read_struct(VectorTitledData, object["sizes"], reader, "$(path).sizes"),
         (
             if object["styles"] === nothing
                 nothing
@@ -11070,8 +11156,8 @@ Base.@nospecializeinfer function read_struct(
     )
     return PointsGraphData(
         (object["figure_title"] === nothing ? nothing : read_string(object["figure_title"], "$(path).figure_title")),
-        read_struct(VectorValuesData, object["x"], reader, "$(path).x"),
-        read_struct(VectorValuesData, object["y"], reader, "$(path).y"),
+        read_struct(VectorTitledData, object["x"], reader, "$(path).x"),
+        read_struct(VectorTitledData, object["y"], reader, "$(path).y"),
         read_struct(PointsData, object["points"], reader, "$(path).points"),
         read_struct(BordersData, object["borders"], reader, "$(path).borders"),
         read_struct(EdgesData, object["edges"], reader, "$(path).edges"),
@@ -11205,8 +11291,8 @@ Base.@nospecializeinfer function read_struct(
     )
     return LineGraphData(
         (object["figure_title"] === nothing ? nothing : read_string(object["figure_title"], "$(path).figure_title")),
-        read_struct(VectorValuesData, object["x"], reader, "$(path).x"),
-        read_struct(VectorValuesData, object["y"], reader, "$(path).y"),
+        read_struct(VectorTitledData, object["x"], reader, "$(path).x"),
+        read_struct(VectorTitledData, object["y"], reader, "$(path).y"),
         read_struct(VectorEntitiesData, object["points"], reader, "$(path).points"),
         read_struct(BandsData, object["vertical_bands"], reader, "$(path).vertical_bands"),
         read_struct(BandsData, object["horizontal_bands"], reader, "$(path).horizontal_bands"),
@@ -11374,8 +11460,8 @@ Base.@nospecializeinfer function read_struct(
         "LineData",
     )
     return LineData(
-        read_struct(VectorValuesData, object["x"], reader, "$(path).x"),
-        read_struct(VectorValuesData, object["y"], reader, "$(path).y"),
+        read_struct(VectorTitledData, object["x"], reader, "$(path).x"),
+        read_struct(VectorTitledData, object["y"], reader, "$(path).y"),
         read_struct(VectorEntitiesData, object["points"], reader, "$(path).points"),
         (object["name"] === nothing ? nothing : read_string(object["name"], "$(path).name")),
         (object["hover"] === nothing ? nothing : read_string(object["hover"], "$(path).hover")),
@@ -11583,9 +11669,9 @@ Base.@nospecializeinfer function read_struct(
     return Core.invokelatest(  # NOLINT
         BarsGraphData,
         (object["figure_title"] === nothing ? nothing : read_string(object["figure_title"], "$(path).figure_title")),
-        read_struct(VectorValuesData, object["values"], reader, "$(path).values"),
+        read_struct(VectorTitledData, object["values"], reader, "$(path).values"),
         read_struct(VectorEntitiesData, object["bars"], reader, "$(path).bars"),
-        read_struct(VectorValuesData, object["colors"], reader, "$(path).colors"),
+        read_struct(VectorTitledData, object["colors"], reader, "$(path).colors"),
         read_vector(
             AnnotationData,
             (element_0, path_0) -> read_struct(AnnotationData, element_0, reader, path_0),
@@ -11713,7 +11799,7 @@ Base.@nospecializeinfer function read_struct(
 )::SeriesData
     object = read_object(json, path, ("values", "bars", "name", "hover", "is_shown", "color"), "SeriesData")
     return SeriesData(
-        read_struct(VectorValuesData, object["values"], reader, "$(path).values"),
+        read_struct(VectorTitledData, object["values"], reader, "$(path).values"),
         read_struct(VectorEntitiesData, object["bars"], reader, "$(path).bars"),
         (object["name"] === nothing ? nothing : read_string(object["name"], "$(path).name")),
         (object["hover"] === nothing ? nothing : read_string(object["hover"], "$(path).hover")),
@@ -11979,7 +12065,7 @@ Base.@nospecializeinfer function read_struct(
 )::DistributionData
     object = read_object(json, path, ("values", "points", "name", "hover", "is_shown", "color"), "DistributionData")
     return DistributionData(
-        read_struct(VectorValuesData, object["values"], reader, "$(path).values"),
+        read_struct(VectorTitledData, object["values"], reader, "$(path).values"),
         read_struct(VectorEntitiesData, object["points"], reader, "$(path).points"),
         (object["name"] === nothing ? nothing : read_string(object["name"], "$(path).name")),
         (object["hover"] === nothing ? nothing : read_string(object["hover"], "$(path).hover")),
@@ -12378,7 +12464,7 @@ Base.@nospecializeinfer function read_struct(
     object = read_object(json, path, ("figure_title", "entries", "cells", "rows", "columns"), "HeatmapGraphData")
     return HeatmapGraphData(
         (object["figure_title"] === nothing ? nothing : read_string(object["figure_title"], "$(path).figure_title")),
-        read_struct(MatrixValuesData, object["entries"], reader, "$(path).entries"),
+        read_struct(MatrixTitledData, object["entries"], reader, "$(path).entries"),
         read_struct(MatrixEntitiesData, object["cells"], reader, "$(path).cells"),
         read_struct(HeatmapSideData, object["rows"], reader, "$(path).rows"),
         read_struct(HeatmapSideData, object["columns"], reader, "$(path).columns"),
@@ -12513,15 +12599,15 @@ Base.@nospecializeinfer function read_struct(
 end
 
 """
-A leaf which holds a value per entity: the values of a role, the entities they belong to, or the arrangement of the
-entities of a heatmap side.
+A leaf which holds a value per entity: the values of a role (with or without a title), the entities they belong to, or
+the arrangement of the entities of a heatmap side.
 """
-const VectorDataLeaf = Union{VectorValuesData, VectorEntitiesData, ArrangementData}
+const VectorDataLeaf = Union{VectorTitledData, VectorOnlyData, VectorEntitiesData, ArrangementData}
 
 """
 A leaf which holds a value per entry of a matrix: the entries of a heatmap, or the cells they belong to.
 """
-const MatrixDataLeaf = Union{MatrixValuesData, MatrixEntitiesData}
+const MatrixDataLeaf = Union{MatrixTitledData, MatrixEntitiesData}
 
 """
 A leaf which holds graph data: a `VectorDataLeaf` or a `MatrixDataLeaf`.
@@ -12705,8 +12791,9 @@ place for a value per entity, and entities which already have hover lines of ano
 
   - `sinks`: The sinks.
   - `value_per_entry`: The value of each entry: numbers or strings.
-  - `title`: The title of the values, and the prefix of their hover line. `nothing` gives no title. The default is
-    `nothing`.
+  - `title`: The title of the values, and the prefix of their hover line. Values which have no title (a
+    [`VectorOnlyData`](@ref), such as the groups of a heatmap side) take only the prefix. `nothing` gives no title. The
+    default is `nothing`.
   - `hover_title`: The prefix of the hover line, instead of the `title`. `nothing` gives no prefix. The default is the
     `title`.
   - `hover_format`: How to show each value in the hover line (e.g. as a percent). It doesn't change the values.
@@ -13612,13 +13699,13 @@ const VALUES = Pair{String, Function}[
     "distribution_graph" => () -> SomeGraphsSchema.distribution_graph(),
     "distributions_graph" => () -> SomeGraphsSchema.distributions_graph(),
     "heatmap_graph" => () -> SomeGraphsSchema.heatmap_graph(),
-    "vector_float32" => () -> SomeGraphsSchema.VectorValuesData(; vector = Float32[1, 2]),
-    "vector_int64" => () -> SomeGraphsSchema.VectorValuesData(; vector = [1, 2]),
+    "vector_float32" => () -> SomeGraphsSchema.VectorTitledData(; vector = Float32[1, 2]),
+    "vector_int64" => () -> SomeGraphsSchema.VectorTitledData(; vector = [1, 2]),
     "vector_string" => () -> SomeGraphsSchema.ComputedCategoricalPalette(; categories = ["a", "b"]),
     "vector_bool" => () -> SomeGraphsSchema.VectorEntitiesData(; mask = [true, false]),
     "vector_int32_index" => () -> SomeGraphsSchema.VectorEntitiesData(; order = Int32[1, 2]),
     "vector_int64_index" => () -> SomeGraphsSchema.VectorEntitiesData(; order = [1, 2]),
-    "vector_string_values" => () -> SomeGraphsSchema.VectorValuesData(; vector = ["a", "b"]),
+    "vector_string_values" => () -> SomeGraphsSchema.VectorTitledData(; vector = ["a", "b"]),
     "matrix_float32" => () -> SomeGraphsSchema.ArrangementData(; arrange_by = Float32[1 2; 3 4]),
     "matrix_string" => () -> SomeGraphsSchema.MatrixHoverTexts(; texts = ["a" "b"; "c" "d"]),
     "matrix_string_values" => () -> SomeGraphsSchema.MatrixHoverValues(; values = ["a" "b"; "c" "d"]),

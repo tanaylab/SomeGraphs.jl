@@ -51,8 +51,8 @@ nested_test("utilities") do
 
         function points(; xs::AbstractVector{<:Real} = Float32[1, 2, 3], x_title::Maybe{String} = nothing)::PointsGraph
             return points_graph(;
-                x = VectorValuesData(; vector = xs, title = x_title),
-                y = VectorValuesData(; vector = Float32[2, 4, 6]),
+                x = VectorTitledData(; vector = xs, title = x_title),
+                y = VectorTitledData(; vector = Float32[2, 4, 6]),
             )
         end
 
@@ -81,15 +81,15 @@ nested_test("utilities") do
         nested_test("types") do
             @test revision(points(; xs = view(Float32[0, 1, 2, 3], 2:4))) == revision(points())
 
-            names = bars_graph(; values = VectorValuesData(; vector = Float32[1, 2]))
+            names = bars_graph(; values = VectorTitledData(; vector = Float32[1, 2]))
             names.data.bars.names = ["Foo", "Bar"]
-            bits_names = bars_graph(; values = VectorValuesData(; vector = Float32[1, 2]))
+            bits_names = bars_graph(; values = VectorTitledData(; vector = Float32[1, 2]))
             bits_names.data.bars.names = [BitsString("Foo"), BitsString("Bar")]
             @test revision(bits_names) == revision(names)
         end
 
         nested_test("bars") do
-            graph = bars_graph(; values = VectorValuesData(; vector = Float32[1, 2, 3]))
+            graph = bars_graph(; values = VectorTitledData(; vector = Float32[1, 2, 3]))
             vertical = revision(graph)
             graph.configuration.values_orientation = HorizontalValues
             @test revision(graph) != vertical
@@ -97,7 +97,7 @@ nested_test("utilities") do
 
         nested_test("distribution") do
             graph = distribution_graph(;
-                distribution = DistributionData(; values = VectorValuesData(; vector = Float32[1, 2, 3])),
+                distribution = DistributionData(; values = VectorTitledData(; vector = Float32[1, 2, 3])),
             )
             horizontal = revision(graph)
             graph.configuration.distribution.values_orientation = VerticalValues
@@ -105,8 +105,8 @@ nested_test("utilities") do
         end
 
         nested_test("heatmap") do
-            graph = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[1 2; 3 4]))
-            @test revision(heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[1 2; 3 5]))) != revision(graph)
+            graph = heatmap_graph(; entries = MatrixTitledData(; matrix = Float32[1 2; 3 4]))
+            @test revision(heatmap_graph(; entries = MatrixTitledData(; matrix = Float32[1 2; 3 5]))) != revision(graph)
         end
     end
 

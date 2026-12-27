@@ -43,20 +43,20 @@ nested_test("sources") do
 
         nested_test("data") do
             nested_test("()") do
-                @test visited_names(visit_data_sinks, annotation) == [:VectorValuesData, :VectorEntitiesData]
+                @test visited_names(visit_data_sinks, annotation) == [:VectorTitledData, :VectorEntitiesData]
                 return nothing
             end
 
             nested_test("shared") do
                 # Both views are of the columns, so they share one entities, which is visited once.
                 @test visited_names(visit_data_sinks, (annotation, groups)) ==
-                      [:VectorValuesData, :VectorEntitiesData, :VectorValuesData]
+                      [:VectorTitledData, :VectorEntitiesData, :VectorOnlyData]
                 return nothing
             end
 
             nested_test("repeated") do
                 @test visited_names(visit_data_sinks, [annotation, annotation]) ==
-                      [:VectorValuesData, :VectorEntitiesData]
+                      [:VectorTitledData, :VectorEntitiesData]
                 return nothing
             end
 
@@ -69,7 +69,7 @@ nested_test("sources") do
             nested_test("matrix") do
                 # The rows and columns entities belong to their sides, so the entries are all that is visited.
                 @test visited_names(visit_data_sinks, entries_matrix_fields(graph)) ==
-                      [:MatrixValuesData, :MatrixEntitiesData]
+                      [:MatrixTitledData, :MatrixEntitiesData]
                 return nothing
             end
 
@@ -81,7 +81,7 @@ nested_test("sources") do
             nested_test("side+groups") do
                 # The groups view shares the entities of the side, which is visited once.
                 @test visited_names(visit_data_sinks, (columns_side(graph), groups)) ==
-                      [:VectorEntitiesData, :ArrangementData, :VectorValuesData]
+                      [:VectorEntitiesData, :ArrangementData, :VectorOnlyData]
                 return nothing
             end
         end
@@ -124,7 +124,7 @@ nested_test("sources") do
                 names = visited_names(visit_graph_parts, graph)
                 @test count(==(:ColorsConfiguration), names) == 2
                 @test count(==(:ArrangementData), names) == 2
-                @test :MatrixValuesData in names
+                @test :MatrixTitledData in names
                 return nothing
             end
 
@@ -138,7 +138,7 @@ nested_test("sources") do
 
             # The sizes of the graph's figure aren't a part of the graph.
             nested_test("sizes") do
-                sized = heatmap_graph(; entries = MatrixValuesData(; matrix = [1.0 2.0; 3.0 4.0]))
+                sized = heatmap_graph(; entries = MatrixTitledData(; matrix = [1.0 2.0; 3.0 4.0]))
                 @test sized.sizes.figure.width > 0
                 @test !(:GraphSizes in visited_names(visit_graph_parts, sized))
                 return nothing
@@ -230,7 +230,7 @@ nested_test("sources") do
                 return nothing
             end
 
-            function source!(values_data::VectorValuesData, values::AbstractVector{<:Real})::Nothing
+            function source!(values_data::VectorTitledData, values::AbstractVector{<:Real})::Nothing
                 values_data.vector = values
                 return nothing
             end
@@ -535,7 +535,7 @@ nested_test("sources") do
         # A leaf of the other shape is an error.
         nested_test("mismatched") do
             matrix = entries_matrix_fields(heatmap)
-            message = "can't put a value per entity into a matrix sink: MatrixValuesData"
+            message = "can't put a value per entity into a matrix sink: MatrixTitledData"
             @test_throws message put_vector_data!(matrix, [1.0, 2.0])
             @test_throws message put_vector_names_data!(matrix, ["a", "b"])
             @test_throws message put_vector_mask_data!(matrix, [true, false])
@@ -543,7 +543,7 @@ nested_test("sources") do
             @test_throws message put_vector_tree_data!(matrix, nothing)
             @test_throws message put_entities_data!(matrix, VectorEntitiesData())
             @test_throws message put_arrangement_data!(matrix, ArrangementData())
-            @test_throws "can't put a value per matrix entry into a vector sink: VectorValuesData" put_matrix_data!(
+            @test_throws "can't put a value per matrix entry into a vector sink: VectorTitledData" put_matrix_data!(
                 x_axis_vector_fields(points),
                 [1.0 2.0; 3.0 4.0],
             )

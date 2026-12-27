@@ -1,7 +1,7 @@
 nested_test("points") do
     graph = points_graph(;
-        x = VectorValuesData(; vector = collect(0:10) .* 10),
-        y = VectorValuesData(; vector = collect(0:10) .^ 2),
+        x = VectorTitledData(; vector = collect(0:10) .* 10),
+        y = VectorTitledData(; vector = collect(0:10) .^ 2),
     )
 
     nested_test("entities") do
@@ -302,7 +302,7 @@ nested_test("points") do
 
             # Without a span, no range is lengthened.
             nested_test("flat") do
-                graph.data.x = VectorValuesData(; vector = fill(50, 11))
+                graph.data.x = VectorTitledData(; vector = fill(50, 11))
                 test_html(graph, "points.labels.same_scale.flat.html")
                 return nothing
             end
@@ -2759,8 +2759,8 @@ end
 
 nested_test("line") do
     graph = line_graph(;
-        x = VectorValuesData(; vector = collect(0:10) .* 10),
-        y = VectorValuesData(; vector = collect(0:10) .^ 2),
+        x = VectorTitledData(; vector = collect(0:10) .* 10),
+        y = VectorTitledData(; vector = collect(0:10) .^ 2),
     )
 
     nested_test("entities") do
@@ -2970,10 +2970,10 @@ nested_test("lines") do
     graph = lines_graph(;
         lines = [
             LineData(;
-                x = VectorValuesData(; vector = collect(0:10) .* 10),
-                y = VectorValuesData(; vector = collect(0:10) .^ 2),
+                x = VectorTitledData(; vector = collect(0:10) .* 10),
+                y = VectorTitledData(; vector = collect(0:10) .^ 2),
             ),
-            LineData(; x = VectorValuesData(; vector = [0, 90]), y = VectorValuesData(; vector = [50, 0])),
+            LineData(; x = VectorTitledData(; vector = [0, 90]), y = VectorTitledData(; vector = [50, 0])),
         ],
     )
 

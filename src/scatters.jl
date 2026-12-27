@@ -253,8 +253,8 @@ end
 
 # The hand-written `PointsData`, which the layout reads. See the generated one.
 @kwdef mutable struct PointsData
-    colors::VectorValuesData = VectorValuesData()
-    sizes::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
+    sizes::VectorTitledData = VectorTitledData()
     entities::VectorEntitiesData = VectorEntitiesData()
     label_directions::Maybe{AbstractVector{<:Maybe{LabelDirection}}} = nothing
 end
@@ -266,8 +266,8 @@ end
 
 # The hand-written `BordersData`, which the layout reads. See the generated one.
 @kwdef mutable struct BordersData
-    colors::VectorValuesData = VectorValuesData()
-    sizes::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
+    sizes::VectorTitledData = VectorTitledData()
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
 end
 
@@ -279,8 +279,8 @@ end
 # The hand-written `EdgesData`, which the layout reads. See the generated one.
 @kwdef mutable struct EdgesData
     points::Maybe{AbstractVector{<:Tuple{Integer, Integer}}} = nothing
-    colors::VectorValuesData = VectorValuesData()
-    sizes::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
+    sizes::VectorTitledData = VectorTitledData()
     styles::Maybe{AbstractVector{LineStyle}} = nothing
     entities::VectorEntitiesData = VectorEntitiesData()
 end
@@ -304,8 +304,8 @@ end
 # The hand-written `PointsGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct PointsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    x::VectorValuesData = VectorValuesData()
-    y::VectorValuesData = VectorValuesData()
+    x::VectorTitledData = VectorTitledData()
+    y::VectorTitledData = VectorTitledData()
     points::PointsData = PointsData()
     borders::BordersData = BordersData()
     edges::EdgesData = EdgesData()
@@ -1740,8 +1740,8 @@ end
 # The hand-written `LineGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct LineGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    x::VectorValuesData = VectorValuesData()
-    y::VectorValuesData = VectorValuesData()
+    x::VectorTitledData = VectorTitledData()
+    y::VectorTitledData = VectorTitledData()
     points::VectorEntitiesData = VectorEntitiesData()
     vertical_bands::BandsData = BandsData()
     horizontal_bands::BandsData = BandsData()
@@ -1977,8 +1977,8 @@ end
 
 # The hand-written `LineData`, which the layout reads. See the generated one.
 @kwdef mutable struct LineData <: AbstractPartData
-    x::VectorValuesData = VectorValuesData()
-    y::VectorValuesData = VectorValuesData()
+    x::VectorTitledData = VectorTitledData()
+    y::VectorTitledData = VectorTitledData()
     points::VectorEntitiesData = VectorEntitiesData()
     name::Maybe{String} = nothing
     hover::Maybe{String} = nothing
@@ -2051,8 +2051,8 @@ function Validations.validate(context::ValidationContext, data::LinesGraphData):
     end
     validate_some_are_shown(context, "lines", data.lines)
 
-    shared_values_title(context, "lines", "x", VectorValuesData[line.x for line in data.lines])
-    shared_values_title(context, "lines", "y", VectorValuesData[line.y for line in data.lines])
+    shared_values_title(context, "lines", "x", VectorTitledData[line.x for line in data.lines])
+    shared_values_title(context, "lines", "y", VectorTitledData[line.y for line in data.lines])
 
     return nothing
 end
@@ -2628,8 +2628,8 @@ function data_axes_titles(graph::LinesGraph)::Tuple{Maybe{AbstractString}, Maybe
     context = ValidationContext(["graph.data"])
     lines = graph.data.lines
     return (
-        shared_values_title(context, "lines", "x", VectorValuesData[line.x for line in lines]),
-        shared_values_title(context, "lines", "y", VectorValuesData[line.y for line in lines]),
+        shared_values_title(context, "lines", "x", VectorTitledData[line.x for line in lines]),
+        shared_values_title(context, "lines", "y", VectorTitledData[line.y for line in lines]),
     )
 end
 

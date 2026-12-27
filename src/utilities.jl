@@ -2898,10 +2898,11 @@ end
 function hash_graph_part!(
     context::SHA.SHA2_256_CTX,
     part::Union{
-        VectorValuesData,
+        VectorTitledData,
+        VectorOnlyData,
         VectorEntitiesData,
         ArrangementData,
-        MatrixValuesData,
+        MatrixTitledData,
         MatrixEntitiesData,
         AxisConfiguration,
         ScaleConfiguration,
@@ -3450,7 +3451,7 @@ end
         is_required::Bool = false,
     )::Nothing
 
-Validate that the `values` of a [`VectorValuesData`](@ref SomeGraphs.SomeGraphsSchema.VectorValuesData) `field` are
+Validate that the `values` of a [`VectorTitledData`](@ref SomeGraphs.SomeGraphsSchema.VectorTitledData) `field` are
 numeric and finite (if specified, or at all if `is_required`).
 """
 function validate_numeric_values(
@@ -3472,12 +3473,12 @@ function validate_numeric_values(
 end
 
 """
-    numeric_values(values_data::VectorValuesData)::Maybe{AbstractVector{<:Real}}
+    numeric_values(values_data::Union{VectorTitledData, VectorOnlyData})::Maybe{AbstractVector{<:Real}}
 
-The values of a [`VectorValuesData`](@ref SomeGraphs.SomeGraphsSchema.VectorValuesData) which was validated to be
-numeric.
+The values of a [`VectorTitledData`](@ref SomeGraphs.SomeGraphsSchema.VectorTitledData) or a
+[`VectorOnlyData`](@ref SomeGraphs.SomeGraphsSchema.VectorOnlyData) which was validated to be numeric.
 """
-function numeric_values(values_data::VectorValuesData)::Maybe{AbstractVector{<:Real}}
+function numeric_values(values_data::Union{VectorTitledData, VectorOnlyData})::Maybe{AbstractVector{<:Real}}
     values = values_data.vector
     @assert values === nothing || values isa AbstractVector{<:Real}
     return values
@@ -3552,7 +3553,7 @@ end
         context::ValidationContext,
         field::AbstractString,
         role::AbstractString,
-        values_datas::AbstractVector{VectorValuesData},
+        values_datas::AbstractVector{VectorTitledData},
     )::Maybe{AbstractString}
 
 The title shared by the `values_datas` of the `role` of the entries of a `field` (e.g., the `x` of each of the `lines`):
@@ -3562,7 +3563,7 @@ function shared_values_title(
     context::ValidationContext,
     field::AbstractString,
     role::AbstractString,
-    values_datas::AbstractVector{VectorValuesData},
+    values_datas::AbstractVector{VectorTitledData},
 )::Maybe{AbstractString}
     title = nothing
     title_index = 0

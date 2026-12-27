@@ -44,7 +44,7 @@ Default (serves as a baseline to compare with when modifying options):
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;
@@ -62,7 +62,7 @@ Flip axes (non-mutating):
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;
@@ -81,7 +81,7 @@ Flip axes (in-place):
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;
@@ -100,7 +100,7 @@ Annotations:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;
@@ -108,13 +108,13 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["A", "B", "C", "D"]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))],
+        annotations = [AnnotationData(; values = VectorTitledData(; vector = [1, 0.5, 0, 1], title = "score"))],
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["X", "Y", "Z"]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is_special"),
+                values = VectorTitledData(; vector = ["yes", "maybe", "no"], title = "is_special"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
@@ -131,7 +131,7 @@ Dendograms:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;
@@ -139,13 +139,13 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["A", "B", "C", "D"]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))],
+        annotations = [AnnotationData(; values = VectorTitledData(; vector = [1, 0.5, 0, 1], title = "score"))],
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["X", "Y", "Z"]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is_special"),
+                values = VectorTitledData(; vector = ["yes", "maybe", "no"], title = "is_special"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
@@ -164,7 +164,7 @@ Gaps:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;
@@ -172,20 +172,20 @@ graph = heatmap_graph(;
     ]),
     rows = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["A", "B", "C", "D"]),
-        annotations = [AnnotationData(; values = VectorValuesData(; vector = [1, 0.5, 0, 1], title = "score"))],
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = [1, 1, 2, 2])),
+        annotations = [AnnotationData(; values = VectorTitledData(; vector = [1, 0.5, 0, 1], title = "score"))],
+        arrangement = ArrangementData(; groups = VectorOnlyData(; vector = [1, 1, 2, 2])),
     ),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["X", "Y", "Z"]),
         annotations = [
             AnnotationData(;
-                values = VectorValuesData(; vector = ["yes", "maybe", "no"], title = "is_special"),
+                values = VectorTitledData(; vector = ["yes", "maybe", "no"], title = "is_special"),
                 colors = ColorsConfiguration(;
                     palette = Dict("yes" => "black", "maybe" => "darkgray", "no" => "lightgray"),
                 ),
             ),
         ],
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = ["L", "M", "M"])),
+        arrangement = ArrangementData(; groups = VectorOnlyData(; vector = ["L", "M", "M"])),
     ),
 )
 graph.configuration.rows.dendogram_size = 80
@@ -201,7 +201,7 @@ inside its group:
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5 2 4 1;
         3 2 4 3 3 2;
         2 3 3 4 2 3;
@@ -211,8 +211,8 @@ graph = heatmap_graph(;
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["U", "V", "W", "X", "Y", "Z"]),
         arrangement = ArrangementData(;
-            groups = VectorValuesData(; vector = [1, 1, 1, 2, 2, 2]),
-            subgroups = VectorValuesData(; vector = ["P", "Q", "P", "R", "R", "S"]),
+            groups = VectorOnlyData(; vector = [1, 1, 1, 2, 2, 2]),
+            subgroups = VectorOnlyData(; vector = ["P", "Q", "P", "R", "R", "S"]),
         ),
     ),
 )
@@ -227,7 +227,7 @@ Label the groups of the columns instead of their names. The names are still show
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5 2 4 1;
         3 2 4 3 3 2;
         2 3 3 4 2 3;
@@ -236,7 +236,7 @@ graph = heatmap_graph(;
     rows = HeatmapSideData(; entities = VectorEntitiesData(; names = ["A", "B", "C", "D"])),
     columns = HeatmapSideData(;
         entities = VectorEntitiesData(; names = ["U", "V", "W", "X", "Y", "Z"]),
-        arrangement = ArrangementData(; groups = VectorValuesData(; vector = ["L", "L", "L", "M", "M", "N"])),
+        arrangement = ArrangementData(; groups = VectorOnlyData(; vector = ["L", "L", "L", "M", "M", "N"])),
     ),
 )
 graph.configuration.columns.ticks_source = GroupsTicks
@@ -250,7 +250,7 @@ Hide some rows. The hidden ones are still part of the data, so they still count 
 ```@example
 using SomeGraphs
 graph = heatmap_graph(;
-    entries = MatrixValuesData(; matrix = [
+    entries = MatrixTitledData(; matrix = [
         4 1 5;
         3 2 4;
         2 3 3;

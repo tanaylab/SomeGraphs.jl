@@ -133,9 +133,9 @@ end
 # The hand-written `BarsGraphData`, which the layout reads. See the generated one.
 @kwdef mutable struct BarsGraphData <: AbstractGraphData
     figure_title::Maybe{String} = nothing
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     bars::VectorEntitiesData = VectorEntitiesData()
-    colors::VectorValuesData = VectorValuesData()
+    colors::VectorTitledData = VectorTitledData()
     annotations::Vector{AnnotationData} = AnnotationData[]
     annotations_order::Maybe{Vector{Int32}} = nothing
     value_bands::BandsData = BandsData()
@@ -394,7 +394,7 @@ end
 
 # The hand-written `SeriesData`, which the layout reads. See the generated one.
 @kwdef mutable struct SeriesData <: AbstractPartData
-    values::VectorValuesData = VectorValuesData()
+    values::VectorTitledData = VectorTitledData()
     bars::VectorEntitiesData = VectorEntitiesData()
     name::Maybe{String} = nothing
     hover::Maybe{String} = nothing
@@ -492,7 +492,7 @@ function Validations.validate(context::ValidationContext, data::SeriesBarsGraphD
         length(data.annotations),
     )
 
-    shared_values_title(context, "series", "values", VectorValuesData[series.values for series in data.series])
+    shared_values_title(context, "series", "values", VectorTitledData[series.values for series in data.series])
 
     return nothing
 end
@@ -560,7 +560,7 @@ function series_value_axis_title(graph::SeriesBarsGraph)::Maybe{AbstractString}
         ValidationContext(["graph.data"]),
         "series",
         "values",
-        VectorValuesData[series.values for series in graph.data.series],
+        VectorTitledData[series.values for series in graph.data.series],
     )
 end
 

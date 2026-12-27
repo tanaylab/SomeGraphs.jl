@@ -285,7 +285,7 @@ SomeGraphs.Common.scientific_format
 **Example:**
 
 One source function, writing a vector of values as the values of a role and as a hover line. It says what to do with a
-`VectorValuesData` and with a `VectorEntitiesData`, and `visit_data_sinks` finds them in whatever it is given. Given a
+`VectorTitledData` and with a `VectorEntitiesData`, and `visit_data_sinks` finds them in whatever it is given. Given a
 matrix struct, it fails rather than silently doing nothing, since it says nothing about those:
 
 ```@example
@@ -302,7 +302,7 @@ function source!(
     return nothing
 end
 
-function source!(values_data::VectorValuesData, values::AbstractVector{<:Real}, title::AbstractString)::Nothing
+function source!(values_data::VectorTitledData, values::AbstractVector{<:Real}, title::AbstractString)::Nothing
     values_data.vector = values
     values_data.title = title
     return nothing
