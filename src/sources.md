@@ -148,22 +148,22 @@ A data source doesn't need to know which view it is filling, or how many. It tak
 leaves it ignores.
 
 ```@docs
-SomeGraphs.Sources.VectorDataLeaf
-SomeGraphs.Sources.MatrixDataLeaf
-SomeGraphs.Sources.DataLeaf
-SomeGraphs.Sources.ConfigurationLeaf
-SomeGraphs.Sources.AnyLeaf
-SomeGraphs.Sources.DataContainer
-SomeGraphs.Sources.ConfigurationContainer
-SomeGraphs.Sources.AnyContainer
-SomeGraphs.Sources.DataSink
-SomeGraphs.Sources.ConfigurationSink
-SomeGraphs.Sources.AnySink
-SomeGraphs.Sources.Sinks
-SomeGraphs.Sources.VectorDataSinks
-SomeGraphs.Sources.MatrixDataSinks
-SomeGraphs.Sources.visit_data_sinks
-SomeGraphs.Sources.visit_configuration_sinks
+SomeGraphs.SomeGraphsSchema.VectorDataLeaf
+SomeGraphs.SomeGraphsSchema.MatrixDataLeaf
+SomeGraphs.SomeGraphsSchema.DataLeaf
+SomeGraphs.SomeGraphsSchema.ConfigurationLeaf
+SomeGraphs.SomeGraphsSchema.AnyLeaf
+SomeGraphs.SomeGraphsSchema.DataContainer
+SomeGraphs.SomeGraphsSchema.ConfigurationContainer
+SomeGraphs.SomeGraphsSchema.AnyContainer
+SomeGraphs.SomeGraphsSchema.DataSink
+SomeGraphs.SomeGraphsSchema.ConfigurationSink
+SomeGraphs.SomeGraphsSchema.AnySink
+SomeGraphs.SomeGraphsSchema.Sinks
+SomeGraphs.SomeGraphsSchema.VectorDataSinks
+SomeGraphs.SomeGraphsSchema.MatrixDataSinks
+SomeGraphs.SomeGraphsSchema.visit_data_sinks
+SomeGraphs.SomeGraphsSchema.visit_configuration_sinks
 SomeGraphs.Sources.matrix_sink_error
 SomeGraphs.Sources.vector_sink_error
 ```
@@ -173,7 +173,7 @@ directly to change a whole graph (e.g. to hide all its legends). The two sink vi
 sources. Each struct which a graph or a view holds has a method of it. A new struct needs one too.
 
 ```@docs
-SomeGraphs.Common.visit_graph_parts
+SomeGraphs.SomeGraphsSchema.visit_graph_parts
 SomeGraphs.Common.visit_graph_fields
 SomeGraphs.Common.visit_graph_leaf
 ```
@@ -184,13 +184,15 @@ Generic data sources, putting data a caller already has into any sinks. A specif
 hands it to these, then says how to show it.
 
 ```@docs
-SomeGraphs.Sources.put_vector_data!
-SomeGraphs.Sources.put_vector_names_data!
-SomeGraphs.Sources.put_vector_mask_data!
-SomeGraphs.Sources.put_vector_order_data!
-SomeGraphs.Sources.put_vector_tree_data!
-SomeGraphs.Sources.put_matrix_data!
-SomeGraphs.Sources.put_matrix_names_data!
+SomeGraphs.SomeGraphsSchema.put_vector_data!
+SomeGraphs.SomeGraphsSchema.put_vector_names_data!
+SomeGraphs.SomeGraphsSchema.put_vector_mask_data!
+SomeGraphs.SomeGraphsSchema.put_vector_order_data!
+SomeGraphs.SomeGraphsSchema.put_vector_tree_data!
+SomeGraphs.SomeGraphsSchema.put_matrix_data!
+SomeGraphs.SomeGraphsSchema.put_matrix_names_data!
+SomeGraphs.SomeGraphsSchema.put_entities_data!
+SomeGraphs.SomeGraphsSchema.put_arrangement_data!
 ```
 
 ## Gets
@@ -199,23 +201,24 @@ Reading back the names the sinks already hold, so a data source can fill entitie
 being told again which entries they are.
 
 ```@docs
-SomeGraphs.Sources.get_vector_names_data
-SomeGraphs.Sources.get_matrix_names_data
+SomeGraphs.SomeGraphsSchema.get_vector_names_data
+SomeGraphs.SomeGraphsSchema.get_matrix_names_data
+SomeGraphs.SomeGraphsSchema.MatrixNames
 ```
 
 ## Copying Sides
 
 A side of a heatmap is a data source too, for laying out another heatmap the same way. Each of these copies one part
 of a side, so the two graphs stay independent afterwards. All but the placement are plain copies of inputs; the
-placement is computed, so copying it is special (see [`fill_placement!`](@ref)).
+placement is computed, so putting it is special (see [`put_placement!`](@ref)).
 
 ```@docs
-SomeGraphs.Sources.fill_side!
-SomeGraphs.Sources.fill_entities!
-SomeGraphs.Sources.fill_arrangement!
-SomeGraphs.Sources.fill_annotations!
-SomeGraphs.Sources.fill_configuration!
-SomeGraphs.Sources.fill_placement!
+SomeGraphs.SomeGraphsSchema.copy_side!
+SomeGraphs.SomeGraphsSchema.copy_entities!
+SomeGraphs.SomeGraphsSchema.copy_arrangement!
+SomeGraphs.SomeGraphsSchema.copy_annotations!
+SomeGraphs.SomeGraphsSchema.copy_configuration!
+SomeGraphs.SomeGraphsSchema.put_placement!
 ```
 
 **Example:**
@@ -223,7 +226,34 @@ SomeGraphs.Sources.fill_placement!
 Show a second heatmap of other values with the rows laid out, grouped and annotated as in the first:
 
 ```julia
-fill_side!(rows_side(other), rows_side(graph))
+copy_side!(; destination = rows_side(other), source = rows_side(graph), placement = graph_placement(graph).rows)
+```
+
+## Bodies
+
+Each put, get, copy and visit above checks its arguments, then calls its body.
+
+```@docs
+SomeGraphs.SomeGraphsSchema.visit_graph_parts_body
+SomeGraphs.SomeGraphsSchema.visit_data_sinks_body
+SomeGraphs.SomeGraphsSchema.visit_configuration_sinks_body
+SomeGraphs.SomeGraphsSchema.put_vector_data_body!
+SomeGraphs.SomeGraphsSchema.put_vector_names_data_body!
+SomeGraphs.SomeGraphsSchema.put_vector_mask_data_body!
+SomeGraphs.SomeGraphsSchema.put_vector_order_data_body!
+SomeGraphs.SomeGraphsSchema.put_vector_tree_data_body!
+SomeGraphs.SomeGraphsSchema.put_matrix_data_body!
+SomeGraphs.SomeGraphsSchema.put_matrix_names_data_body!
+SomeGraphs.SomeGraphsSchema.put_entities_data_body!
+SomeGraphs.SomeGraphsSchema.put_arrangement_data_body!
+SomeGraphs.SomeGraphsSchema.get_vector_names_data_body
+SomeGraphs.SomeGraphsSchema.get_matrix_names_data_body
+SomeGraphs.SomeGraphsSchema.copy_side_body!
+SomeGraphs.SomeGraphsSchema.copy_entities_body!
+SomeGraphs.SomeGraphsSchema.copy_arrangement_body!
+SomeGraphs.SomeGraphsSchema.copy_annotations_body!
+SomeGraphs.SomeGraphsSchema.copy_configuration_body!
+SomeGraphs.SomeGraphsSchema.put_placement_body!
 ```
 
 ## Hovers

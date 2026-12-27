@@ -20,8 +20,6 @@ export DistributionsGraphData
 export HistogramDistribution
 export ViolinBoxDistribution
 export ViolinDistribution
-export distribution_graph
-export distributions_graph
 
 using PlotlyBase
 
@@ -35,7 +33,6 @@ import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
 import ..Common.visit_graph_fields
-import ..SomeGraphsSchema as Schema
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
@@ -355,71 +352,8 @@ end
 # The hand-written `DistributionGraph`, which the layout reads. See the generated one.
 const DistributionGraph = Graph{DistributionGraphData, DistributionGraphConfiguration}
 
-"""
-    distribution_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        distribution::DistributionData = DistributionData(),
-        value_bands::BandsData = BandsData(),
-        cumulative_bands::BandsData = BandsData(),
-        configuration::DistributionGraphConfiguration = DistributionGraphConfiguration()]
-    )::DistributionGraph
-
-Create a [`DistributionGraph`](@ref SomeGraphs.SomeGraphsSchema.DistributionGraph) by initializing only the
-[`DistributionGraphData`](@ref SomeGraphs.SomeGraphsSchema.DistributionGraphData) fields (with an optional
-[`DistributionGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration)).
-"""
-function distribution_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    distribution::Schema.DistributionData = Schema.DistributionData(),
-    value_bands::Schema.BandsData = Schema.BandsData(),
-    cumulative_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.DistributionGraphConfiguration = Schema.DistributionGraphConfiguration(),
-)::Schema.DistributionGraph
-    return Schema.DistributionGraph(
-        Schema.DistributionGraphData(; figure_title, distribution, value_bands, cumulative_bands),
-        configuration,
-    )
-end
-
 # The hand-written `DistributionsGraph`, which the layout reads. See the generated one.
 const DistributionsGraph = Graph{DistributionsGraphData, DistributionsGraphConfiguration}
-
-"""
-    distributions_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        distributions::AbstractVector{DistributionData} = DistributionData[],
-        order::Maybe{AbstractVector{<:Integer}} = nothing,
-        density_axis_title::Maybe{AbstractString} = nothing,
-        series_axis_title::Maybe{AbstractString} = nothing,
-        value_bands::BandsData = BandsData(),
-        configuration::DistributionsGraphConfiguration = DistributionsGraphConfiguration()]
-    )::DistributionsGraph
-
-Create a [`DistributionsGraph`](@ref SomeGraphs.SomeGraphsSchema.DistributionsGraph) by initializing only the
-[`DistributionsGraphData`](@ref SomeGraphs.SomeGraphsSchema.DistributionsGraphData) fields (with an optional
-[`DistributionsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration)).
-"""
-function distributions_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    distributions::AbstractVector{Schema.DistributionData} = Schema.DistributionData[],
-    order::Maybe{AbstractVector{<:Integer}} = nothing,
-    density_axis_title::Maybe{AbstractString} = nothing,
-    series_axis_title::Maybe{AbstractString} = nothing,
-    value_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.DistributionsGraphConfiguration = Schema.DistributionsGraphConfiguration(),
-)::Schema.DistributionsGraph
-    return Schema.DistributionsGraph(
-        Schema.DistributionsGraphData(;
-            figure_title,
-            distributions,
-            order,
-            density_axis_title,
-            series_axis_title,
-            value_bands,
-        ),
-        configuration,
-    )
-end
 
 function graph_values_orientation(  # NOFLOSS
     graph::Union{DistributionGraph, DistributionsGraph},

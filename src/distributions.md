@@ -10,7 +10,6 @@ end
 ```@docs
 SomeGraphs.Distributions
 SomeGraphs.SomeGraphsSchema.DistributionGraph
-SomeGraphs.Distributions.distribution_graph
 SomeGraphs.SomeGraphsSchema.distribution_graph
 SomeGraphs.SomeGraphsSchema.DistributionGraphData
 SomeGraphs.SomeGraphsSchema.DistributionData
@@ -234,7 +233,6 @@ to_documenter(graph.fig)
 
 ```@docs
 SomeGraphs.SomeGraphsSchema.DistributionsGraph
-SomeGraphs.Distributions.distributions_graph
 SomeGraphs.SomeGraphsSchema.distributions_graph
 SomeGraphs.SomeGraphsSchema.DistributionsGraphData
 ```

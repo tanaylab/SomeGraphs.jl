@@ -10,7 +10,6 @@ end
 ```@docs
 SomeGraphs.Scatters
 SomeGraphs.SomeGraphsSchema.PointsGraph
-SomeGraphs.Scatters.points_graph
 SomeGraphs.SomeGraphsSchema.points_graph
 SomeGraphs.SomeGraphsSchema.PointsGraphData
 SomeGraphs.SomeGraphsSchema.PointsData
@@ -181,7 +180,6 @@ to_documenter(graph.fig)
 
 ```@docs
 SomeGraphs.SomeGraphsSchema.LineGraph
-SomeGraphs.Scatters.line_graph
 SomeGraphs.SomeGraphsSchema.line_graph
 SomeGraphs.SomeGraphsSchema.LineGraphData
 SomeGraphs.SomeGraphsSchema.LineGraphConfiguration
@@ -229,7 +227,6 @@ to_documenter(graph.fig)
 
 ```@docs
 SomeGraphs.SomeGraphsSchema.LinesGraph
-SomeGraphs.Scatters.lines_graph
 SomeGraphs.SomeGraphsSchema.lines_graph
 SomeGraphs.SomeGraphsSchema.LinesGraphData
 SomeGraphs.SomeGraphsSchema.LineData

@@ -12,7 +12,10 @@ export AbstractGraphData
 export AbstractPartData
 export AnnotationData
 export AnnotationSize
+export AnyContainer
 export AnyDirection
+export AnyLeaf
+export AnySink
 export ArrangementData
 export AutomaticColors
 export AverageLinkage
@@ -48,6 +51,9 @@ export ColorsConfigurationFields
 export ColorsVectorFields
 export CompleteLinkage
 export ComputedCategoricalPalette
+export ConfigurationContainer
+export ConfigurationLeaf
+export ConfigurationSink
 export ContinuousPalette
 export CorrelationMetric
 export CosineMetric
@@ -58,6 +64,9 @@ export DEFAULT_BASE_PATHS
 export DEFAULT_HOVER_FORMAT
 export DashDotLine
 export DashLine
+export DataContainer
+export DataLeaf
+export DataSink
 export DistributionConfiguration
 export DistributionData
 export DistributionGraph
@@ -130,11 +139,14 @@ export ManhattanMetric
 export MarginsConfiguration
 export MatrixConfigurationFields
 export MatrixDataFields
+export MatrixDataLeaf
+export MatrixDataSinks
 export MatrixEntitiesData
 export MatrixFields
 export MatrixHoverLine
 export MatrixHoverTexts
 export MatrixHoverValues
+export MatrixNames
 export MatrixValuesData
 export MaybeFloatSize
 export MaybePixelSize
@@ -172,6 +184,7 @@ export SeriesBarsGraphData
 export SeriesData
 export SidePlacement
 export SingleLinkage
+export Sinks
 export SizesConfiguration
 export SizesConfigurationFields
 export SizesVectorFields
@@ -200,6 +213,8 @@ export UpRightDirection
 export ValuePosition
 export ValuesOrientation
 export VectorDataFields
+export VectorDataLeaf
+export VectorDataSinks
 export VectorEntitiesData
 export VectorFields
 export VectorHoverLine
@@ -231,6 +246,11 @@ export columns_groups_vector_data_fields
 export columns_order_by_vector_data_fields
 export columns_side
 export columns_subgroups_vector_data_fields
+export copy_annotations!
+export copy_arrangement!
+export copy_configuration!
+export copy_entities!
+export copy_side!
 export distribution_axis_vector_fields
 export distribution_entities
 export distribution_graph
@@ -241,6 +261,8 @@ export edges_entities
 export edges_sizes_vector_fields
 export entries_matrix_fields
 export from_wire
+export get_matrix_names_data
+export get_vector_names_data
 export heatmap_graph
 export line_graph
 export line_part_fields
@@ -250,6 +272,16 @@ export points_entities
 export points_graph
 export points_sizes_vector_fields
 export precompile_wire
+export put_arrangement_data!
+export put_entities_data!
+export put_matrix_data!
+export put_matrix_names_data!
+export put_placement!
+export put_vector_data!
+export put_vector_mask_data!
+export put_vector_names_data!
+export put_vector_order_data!
+export put_vector_tree_data!
 export rows_annotations_colors_vector_fields
 export rows_arrangement
 export rows_entities
@@ -265,6 +297,9 @@ export side_data
 export side_placement
 export to_wire
 export values_axis_vector_fields
+export visit_configuration_sinks
+export visit_data_sinks
+export visit_graph_parts
 export x_axis_vector_fields
 export y_axis_vector_fields
 
@@ -6547,24 +6582,24 @@ end
 
 """
     points_graph(;
-        figure_title,
-        x,
-        y,
-        points,
-        borders,
-        edges,
-        vertical_bands,
-        horizontal_bands,
-        diagonal_bands,
-        selection,
-        configuration,
+        figure_title::Maybe{AbstractString},
+        x::VectorValuesData,
+        y::VectorValuesData,
+        points::PointsData,
+        borders::BordersData,
+        edges::EdgesData,
+        vertical_bands::BandsData,
+        horizontal_bands::BandsData,
+        diagonal_bands::BandsData,
+        selection::SelectionData,
+        configuration::PointsGraphConfiguration,
     )::PointsGraph
 
 A [`PointsGraph`](@ref) of the fields of its [`PointsGraphData`](@ref), and its [`PointsGraphConfiguration`](@ref). A
 field which isn't given has its default.
 """
 function points_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     x = VectorValuesData(),
     y = VectorValuesData(),
     points = PointsData(),
@@ -6594,13 +6629,22 @@ function points_graph(;
 end
 
 """
-    line_graph(; figure_title, x, y, points, vertical_bands, horizontal_bands, diagonal_bands, configuration)::LineGraph
+    line_graph(;
+        figure_title::Maybe{AbstractString},
+        x::VectorValuesData,
+        y::VectorValuesData,
+        points::VectorEntitiesData,
+        vertical_bands::BandsData,
+        horizontal_bands::BandsData,
+        diagonal_bands::BandsData,
+        configuration::LineGraphConfiguration,
+    )::LineGraph
 
 A [`LineGraph`](@ref) of the fields of its [`LineGraphData`](@ref), and its [`LineGraphConfiguration`](@ref). A field
 which isn't given has its default.
 """
 function line_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     x = VectorValuesData(),
     y = VectorValuesData(),
     points = VectorEntitiesData(),
@@ -6617,20 +6661,20 @@ end
 
 """
     lines_graph(;
-        figure_title,
-        lines,
-        order,
-        vertical_bands,
-        horizontal_bands,
-        diagonal_bands,
-        configuration,
+        figure_title::Maybe{AbstractString},
+        lines::AbstractVector{<:LineData},
+        order::Maybe{AbstractVector{<:Integer}},
+        vertical_bands::BandsData,
+        horizontal_bands::BandsData,
+        diagonal_bands::BandsData,
+        configuration::LinesGraphConfiguration,
     )::LinesGraph
 
 A [`LinesGraph`](@ref) of the fields of its [`LinesGraphData`](@ref), and its [`LinesGraphConfiguration`](@ref). A field
 which isn't given has its default.
 """
 function lines_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     lines = LineData[],
     order = nothing,
     vertical_bands = BandsData(),
@@ -6646,21 +6690,21 @@ end
 
 """
     bars_graph(;
-        figure_title,
-        values,
-        bars,
-        colors,
-        annotations,
-        annotations_order,
-        value_bands,
-        configuration,
+        figure_title::Maybe{AbstractString},
+        values::VectorValuesData,
+        bars::VectorEntitiesData,
+        colors::VectorValuesData,
+        annotations::AbstractVector{<:AnnotationData},
+        annotations_order::Maybe{AbstractVector{<:Integer}},
+        value_bands::BandsData,
+        configuration::BarsGraphConfiguration,
     )::BarsGraph
 
 A [`BarsGraph`](@ref) of the fields of its [`BarsGraphData`](@ref), and its [`BarsGraphConfiguration`](@ref). A field
 which isn't given has its default.
 """
 function bars_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     values = VectorValuesData(),
     bars = VectorEntitiesData(),
     colors = VectorValuesData(),
@@ -6677,20 +6721,20 @@ end
 
 """
     series_bars_graph(;
-        figure_title,
-        series,
-        order,
-        bars,
-        annotations,
-        annotations_order,
-        configuration,
+        figure_title::Maybe{AbstractString},
+        series::AbstractVector{<:SeriesData},
+        order::Maybe{AbstractVector{<:Integer}},
+        bars::VectorEntitiesData,
+        annotations::AbstractVector{<:AnnotationData},
+        annotations_order::Maybe{AbstractVector{<:Integer}},
+        configuration::SeriesBarsGraphConfiguration,
     )::SeriesBarsGraph
 
 A [`SeriesBarsGraph`](@ref) of the fields of its [`SeriesBarsGraphData`](@ref), and its
 [`SeriesBarsGraphConfiguration`](@ref). A field which isn't given has its default.
 """
 function series_bars_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     series = SeriesData[],
     order = nothing,
     bars = VectorEntitiesData(),
@@ -6705,13 +6749,19 @@ function series_bars_graph(;
 end
 
 """
-    distribution_graph(; figure_title, distribution, value_bands, cumulative_bands, configuration)::DistributionGraph
+    distribution_graph(;
+        figure_title::Maybe{AbstractString},
+        distribution::DistributionData,
+        value_bands::BandsData,
+        cumulative_bands::BandsData,
+        configuration::DistributionGraphConfiguration,
+    )::DistributionGraph
 
 A [`DistributionGraph`](@ref) of the fields of its [`DistributionGraphData`](@ref), and its
 [`DistributionGraphConfiguration`](@ref). A field which isn't given has its default.
 """
 function distribution_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     distribution = DistributionData(),
     value_bands = BandsData(),
     cumulative_bands = BandsData(),
@@ -6725,24 +6775,24 @@ end
 
 """
     distributions_graph(;
-        figure_title,
-        distributions,
-        order,
-        density_axis_title,
-        series_axis_title,
-        value_bands,
-        configuration,
+        figure_title::Maybe{AbstractString},
+        distributions::AbstractVector{<:DistributionData},
+        order::Maybe{AbstractVector{<:Integer}},
+        density_axis_title::Maybe{AbstractString},
+        series_axis_title::Maybe{AbstractString},
+        value_bands::BandsData,
+        configuration::DistributionsGraphConfiguration,
     )::DistributionsGraph
 
 A [`DistributionsGraph`](@ref) of the fields of its [`DistributionsGraphData`](@ref), and its
 [`DistributionsGraphConfiguration`](@ref). A field which isn't given has its default.
 """
 function distributions_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     distributions = DistributionData[],
     order = nothing,
-    density_axis_title = nothing,
-    series_axis_title = nothing,
+    density_axis_title::Maybe{AbstractString} = nothing,
+    series_axis_title::Maybe{AbstractString} = nothing,
     value_bands = BandsData(),
     configuration = DistributionsGraphConfiguration(),
 )::DistributionsGraph
@@ -6760,13 +6810,20 @@ function distributions_graph(;
 end
 
 """
-    heatmap_graph(; figure_title, entries, cells, rows, columns, configuration)::HeatmapGraph
+    heatmap_graph(;
+        figure_title::Maybe{AbstractString},
+        entries::MatrixValuesData,
+        cells::MatrixEntitiesData,
+        rows::HeatmapSideData,
+        columns::HeatmapSideData,
+        configuration::HeatmapGraphConfiguration,
+    )::HeatmapGraph
 
 A [`HeatmapGraph`](@ref) of the fields of its [`HeatmapGraphData`](@ref), and its [`HeatmapGraphConfiguration`](@ref). A
 field which isn't given has its default.
 """
 function heatmap_graph(;
-    figure_title = nothing,
+    figure_title::Maybe{AbstractString} = nothing,
     entries = MatrixValuesData(),
     cells = MatrixEntitiesData(),
     rows = HeatmapSideData(),
@@ -12453,6 +12510,681 @@ Base.@nospecializeinfer function read_struct(
         read_struct(SidePlacement, object["rows"], reader, "$(path).rows"),
         read_struct(SidePlacement, object["columns"], reader, "$(path).columns"),
     )
+end
+
+"""
+A leaf which holds a value per entity: the values of a role, the entities they belong to, or the arrangement of the
+entities of a heatmap side.
+"""
+const VectorDataLeaf = Union{VectorValuesData, VectorEntitiesData, ArrangementData}
+
+"""
+A leaf which holds a value per entry of a matrix: the entries of a heatmap, or the cells they belong to.
+"""
+const MatrixDataLeaf = Union{MatrixValuesData, MatrixEntitiesData}
+
+"""
+A leaf which holds graph data: a `VectorDataLeaf` or a `MatrixDataLeaf`.
+"""
+const DataLeaf = Union{VectorDataLeaf, MatrixDataLeaf}
+
+"""
+A leaf which holds graph configuration: how a role is shown.
+"""
+const ConfigurationLeaf = Union{AxisConfiguration, ScaleConfiguration, ColorsConfiguration, SizesConfiguration}
+
+"""
+A `DataLeaf` or a `ConfigurationLeaf`.
+"""
+const AnyLeaf = Union{DataLeaf, ConfigurationLeaf}
+
+"""
+Anything which may hold graph data: a view, the data half of one, or a side of a heatmap. `visit_data_sinks` reaches the
+`DataLeaf` objects inside.
+"""
+const DataContainer = Union{VectorFields, MatrixFields, VectorDataFields, MatrixDataFields, HeatmapSide}
+
+"""
+Anything which may hold graph configuration: a view, or the configuration half of one. `visit_configuration_sinks`
+reaches the `ConfigurationLeaf` objects inside.
+"""
+const ConfigurationContainer = Union{
+    VectorFields,
+    MatrixFields,
+    AxisConfigurationFields,
+    ColorsConfigurationFields,
+    SizesConfigurationFields,
+    MatrixConfigurationFields,
+}
+
+"""
+A `DataContainer` or a `ConfigurationContainer`.
+"""
+const AnyContainer = Union{DataContainer, ConfigurationContainer}
+
+"""
+One object which a put writes data into: a `DataContainer` or a `DataLeaf`.
+"""
+const DataSink = Union{DataContainer, DataLeaf}
+
+"""
+One object which a put writes configuration into: a `ConfigurationContainer` or a `ConfigurationLeaf`.
+"""
+const ConfigurationSink = Union{ConfigurationContainer, ConfigurationLeaf}
+
+"""
+Any one object which a put writes into: an `AnyContainer` or an `AnyLeaf`. A part of a graph (a `PartFields`) isn't a
+sink, since it may play several roles. A put is given one of its roles (e.g. `part.x`) or its `entities` instead.
+"""
+const AnySink = Union{AnyContainer, AnyLeaf}
+
+"""
+What a put takes: one `AnySink`, or a list of them, so one set of data can feed several places in the graph. A put
+writes only the leaves of the half it writes, and ignores the rest. So a mixed list is fine, and either half may match
+nothing at all.
+"""
+const Sinks = Union{AnySink, Tuple, AbstractVector}
+
+"""
+What a put which writes a value per entity takes: every `Sinks` but a `MatrixDataLeaf`, which has no place for such a
+value.
+"""
+const VectorDataSinks = Union{AnyContainer, ConfigurationLeaf, VectorDataLeaf, Tuple, AbstractVector}
+
+"""
+What a put which writes a value per entry of a matrix takes: every `Sinks` but a `VectorDataLeaf`, which has no place
+for such a value.
+"""
+const MatrixDataSinks = Union{AnyContainer, ConfigurationLeaf, MatrixDataLeaf, Tuple, AbstractVector}
+
+"""
+The names of the rows and of the columns.
+
+  - `name_per_row`: The name of each row, or `nothing` if they have none.
+  - `name_per_column`: The name of each column, or `nothing` if they have none.
+"""
+const MatrixNames = NamedTuple{
+    (:name_per_row, :name_per_column),
+    <:Tuple{Maybe{AbstractVector{<:AbstractString}}, Maybe{AbstractVector{<:AbstractString}}},
+}
+
+"""
+The body of [`visit_data_sinks`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function visit_data_sinks_body end
+
+"""
+    function visit_data_sinks(visitor::Function, sinks::Sinks)::Nothing
+
+Call a visitor on each data leaf which the sinks reach. A leaf is visited once, however many sinks reach it. All the
+roles of the same entities share them, and a hover line is added to them, so it is added once. A matrix is walked into
+its entries only, not into the entities of its rows and columns, which a value per entry doesn't fit. It refuses a sink
+which isn't an `AnySink`.
+
+  - `visitor`: The function to call on each leaf.
+  - `sinks`: The sinks.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function visit_data_sinks(visitor::Function, sinks::Sinks)::Nothing
+    visit_data_sinks_body(visitor, sinks)
+    return nothing
+end
+
+"""
+The body of [`visit_configuration_sinks`](@ref), which the package of the language adds its method to. The front calls
+it with its checked arguments, and with a computed default only when it is given.
+"""
+function visit_configuration_sinks_body end
+
+"""
+    function visit_configuration_sinks(visitor::Function, sinks::Sinks)::Nothing
+
+Call a visitor on each configuration leaf which the sinks reach, once (see `visit_data_sinks`). It refuses a sink which
+isn't an `AnySink`.
+
+  - `visitor`: The function to call on each leaf.
+  - `sinks`: The sinks.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function visit_configuration_sinks(visitor::Function, sinks::Sinks)::Nothing
+    visit_configuration_sinks_body(visitor, sinks)
+    return nothing
+end
+
+"""
+The body of [`visit_graph_parts`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function visit_graph_parts_body end
+
+"""
+    function visit_graph_parts(visitor::Function, target::Union{Sinks, Graph})::Nothing
+
+Call a visitor on every struct which the target reaches: a whole graph, or some sinks. Each is visited once, however
+many reach it, before the structs it holds. A view, and a half of one, are visited too. The walk doesn't go into a leaf,
+the struct of a role (such as an [`AxisConfiguration`](@ref)), which the visitor handles whole. A put uses
+`visit_data_sinks` or `visit_configuration_sinks` instead. These call the visitor only on the leaves of their half. It
+refuses a target which isn't a graph or `Sinks`.
+
+  - `visitor`: The function to call on each struct.
+  - `target`: A graph, or some sinks.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function visit_graph_parts(visitor::Function, target::Union{Sinks, Graph})::Nothing
+    visit_graph_parts_body(visitor, target)
+    return nothing
+end
+
+"""
+The body of [`put_vector_data!`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function put_vector_data_body! end
+
+"""
+    function put_vector_data!(
+        sinks::VectorDataSinks,
+        value_per_entry::Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}};
+        title::Maybe{AbstractString} = nothing,
+        hover_format::Maybe{HoverFormat} = nothing,
+        is_hovered::Bool = true,
+        hover_title::Maybe{AbstractString},
+    )::Nothing
+
+Put a value per entry into the sinks: as the values of a role, with the `title`, and as a hover line of the entities,
+unless it isn't `is_hovered`. The values are stored as they are: their configuration put says how to show them. That put
+should match the `hover_format` (e.g. a percent axis and a percent hover). It refuses a sink of a matrix, which has no
+place for a value per entity, and entities which already have hover lines of another size.
+
+  - `sinks`: The sinks.
+  - `value_per_entry`: The value of each entry: numbers or strings.
+  - `title`: The title of the values, and the prefix of their hover line. `nothing` gives no title. The default is
+    `nothing`.
+  - `hover_title`: The prefix of the hover line, instead of the `title`. `nothing` gives no prefix. The default is the
+    `title`.
+  - `hover_format`: How to show each value in the hover line (e.g. as a percent). It doesn't change the values.
+    `nothing` shows a floating point number with 3 significant digits, and any other value as it is. The default is
+    `nothing`.
+  - `is_hovered`: Whether the values are also a hover line of the entities. Values which only arrange the entries, whose
+    numbers mean nothing to the viewer, aren't. The default is `true`.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_vector_data!(
+    sinks::VectorDataSinks,
+    value_per_entry;
+    title::Maybe{AbstractString} = nothing,
+    hover_format = nothing,
+    is_hovered::Bool = true,
+    computed...,
+)::Nothing
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :hover_title
+            push!(checked_computed, :hover_title => convert(Maybe{AbstractString}, computed_value))
+        else
+            throw(ArgumentError("put_vector_data!: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    put_vector_data_body!(
+        sinks,
+        convert(
+            Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}},
+            checked_numbers(checked_strings(value_per_entry), "put_vector_data!.value_per_entry"),
+        );
+        title = title,
+        hover_format = (hover_format === nothing ? nothing : convert(HoverFormat, hover_format)),
+        is_hovered = is_hovered,
+        checked_computed...,
+    )
+    return nothing
+end
+
+"""
+The body of [`put_vector_names_data!`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function put_vector_names_data_body! end
+
+"""
+    function put_vector_names_data!(sinks::VectorDataSinks, name_per_entry::AbstractVector{<:AbstractString})::Nothing
+
+Name the entities of the sinks. Where the graph has room to label the entities, the names are their tick labels. They
+are also the first line of the hover of each entity. Entities which already have names must have the same names, in the
+same order, so the values written so far stay under their names. It refuses a sink of a matrix, which has no place for a
+value per entity, and entities which already have other names.
+
+  - `sinks`: The sinks.
+  - `name_per_entry`: The name of each entity.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_vector_names_data!(sinks::VectorDataSinks, name_per_entry)::Nothing
+    put_vector_names_data_body!(sinks, convert(AbstractVector{<:AbstractString}, checked_strings(name_per_entry)))
+    return nothing
+end
+
+"""
+The body of [`get_vector_names_data`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function get_vector_names_data_body end
+
+"""
+    function get_vector_names_data(sinks::VectorDataSinks)::Maybe{AbstractVector{<:AbstractString}}
+
+The names of the entities of the sinks, as `put_vector_names_data` gave them. This lets a fill get the data of the
+entities which were already named, without being told again which entries they are. Entities with no names don't count.
+It refuses sinks which reach entities with different names.
+
+  - `sinks`: The sinks.
+
+Returns the name of each entity, or `nothing` if none of the entities have names.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function get_vector_names_data(sinks::VectorDataSinks)::Maybe{AbstractVector{<:AbstractString}}
+    return get_vector_names_data_body(sinks)
+end
+
+"""
+The body of [`put_vector_mask_data!`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function put_vector_mask_data_body! end
+
+"""
+    function put_vector_mask_data!(sinks::VectorDataSinks, is_shown_per_entry::AbstractVector{<:Bool})::Nothing
+
+Hide the entities of the sinks which the mask doesn't show. Hidden entities are still part of the data, so they take
+part in whatever is computed from it, unless the configuration says otherwise. It refuses a sink of a matrix, which has
+no place for a value per entity.
+
+  - `sinks`: The sinks.
+  - `is_shown_per_entry`: Whether each entity is shown.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_vector_mask_data!(sinks::VectorDataSinks, is_shown_per_entry::AbstractVector{<:Bool})::Nothing
+    put_vector_mask_data_body!(sinks, is_shown_per_entry)
+    return nothing
+end
+
+"""
+The body of [`put_vector_order_data!`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function put_vector_order_data_body! end
+
+"""
+    function put_vector_order_data!(sinks::VectorDataSinks, order::AbstractVector{<:Integer})::Nothing
+
+Give the entities of the sinks an order: a permutation of their indices. What the order means depends on the graph: the
+order the points are drawn in, the order of the bars, or the layout of a heatmap side. It refuses a sink of a matrix,
+which has no place for a value per entity.
+
+  - `sinks`: The sinks.
+  - `order`: The order.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_vector_order_data!(sinks::VectorDataSinks, order)::Nothing
+    put_vector_order_data_body!(
+        sinks,
+        convert(AbstractVector{<:Integer}, checked_integers(order, "put_vector_order_data!.order")),
+    )
+    return nothing
+end
+
+"""
+The body of [`put_vector_tree_data!`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function put_vector_tree_data_body! end
+
+"""
+    function put_vector_tree_data!(sinks::VectorDataSinks, hclust::Maybe{Hclust})::Nothing
+
+Give the arrangement of the sinks (of the sides of a heatmap among them) a clustering tree of its entries, or none. It
+refuses a sink of a matrix, which has no place for a value per entity.
+
+  - `sinks`: The sinks.
+  - `hclust`: The tree, or `nothing` for none.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_vector_tree_data!(sinks::VectorDataSinks, hclust::Maybe{Hclust})::Nothing
+    put_vector_tree_data_body!(sinks, hclust)
+    return nothing
+end
+
+"""
+The body of [`put_matrix_data!`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function put_matrix_data_body! end
+
+"""
+    function put_matrix_data!(
+        sinks::MatrixDataSinks,
+        value_per_row_per_column::AbstractMatrix{<:Real};
+        title::Maybe{AbstractString} = nothing,
+        hover_format::Maybe{HoverFormat} = nothing,
+        hover_title::Maybe{AbstractString},
+    )::Nothing
+
+Put a value per entry of a matrix into the sinks: as the values of the entries, with the `title`, and as a hover line of
+the cells. The twin of `put_vector_data`. The entities of the rows and of the columns aren't written. Each of them is
+sized by one side, so they are named by `put_matrix_names_data`. It refuses a sink of a vector, which has no place for a
+value per entry of a matrix, and cells which already have hover lines of another size.
+
+  - `sinks`: The sinks.
+  - `value_per_row_per_column`: The value of each entry.
+  - `title`: The title of the values, and the prefix of their hover line. `nothing` gives no title. The default is
+    `nothing`.
+  - `hover_title`: The prefix of the hover line, instead of the `title`. `nothing` gives no prefix. The default is the
+    `title`.
+  - `hover_format`: How to show each value in the hover line (e.g. as a percent). It doesn't change the values.
+    `nothing` shows a floating point number with 3 significant digits. The default is `nothing`.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_matrix_data!(
+    sinks::MatrixDataSinks,
+    value_per_row_per_column;
+    title::Maybe{AbstractString} = nothing,
+    hover_format = nothing,
+    computed...,
+)::Nothing
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :hover_title
+            push!(checked_computed, :hover_title => convert(Maybe{AbstractString}, computed_value))
+        else
+            throw(ArgumentError("put_matrix_data!: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    put_matrix_data_body!(
+        sinks,
+        convert(
+            AbstractMatrix{<:Real},
+            checked_numbers(value_per_row_per_column, "put_matrix_data!.value_per_row_per_column"),
+        );
+        title = title,
+        hover_format = (hover_format === nothing ? nothing : convert(HoverFormat, hover_format)),
+        checked_computed...,
+    )
+    return nothing
+end
+
+"""
+The body of [`put_matrix_names_data!`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function put_matrix_names_data_body! end
+
+"""
+    function put_matrix_names_data!(
+        sinks::MatrixDataSinks;
+        name_per_row::AbstractVector{<:AbstractString},
+        name_per_column::AbstractVector{<:AbstractString},
+    )::Nothing
+
+Name the rows and the columns of the matrix sinks. The twin of `put_vector_names_data`, with the same check of the names
+the entities already have. The rows and the columns are named together. A matrix is walked into its entries only, so
+this is what reaches the entities of its sides. A configuration has no rows or columns, so it is ignored. It refuses a
+sink of a vector, which has no rows or columns, and rows or columns which already have other names.
+
+  - `sinks`: The sinks.
+  - `name_per_row`: The name of each row.
+  - `name_per_column`: The name of each column.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_matrix_names_data!(sinks::MatrixDataSinks; name_per_row, name_per_column)::Nothing
+    put_matrix_names_data_body!(
+        sinks;
+        name_per_row = convert(AbstractVector{<:AbstractString}, checked_strings(name_per_row)),
+        name_per_column = convert(AbstractVector{<:AbstractString}, checked_strings(name_per_column)),
+    )
+    return nothing
+end
+
+"""
+The body of [`get_matrix_names_data`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function get_matrix_names_data_body end
+
+"""
+    function get_matrix_names_data(sinks::MatrixDataSinks)::MatrixNames
+
+The names of the rows and of the columns of the matrix sinks, as `put_matrix_names_data` gave them. The twin of
+`get_vector_names_data`. It refuses a sink of a vector, which has no rows or columns, and sinks which reach rows, or
+columns, with different names.
+
+  - `sinks`: The sinks.
+
+Returns a [`MatrixNames`](@ref): the names of the rows and of the columns.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function get_matrix_names_data(sinks::MatrixDataSinks)::NamedTuple
+    return get_matrix_names_data_body(sinks)::MatrixNames
+end
+
+"""
+The body of [`put_entities_data!`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function put_entities_data_body! end
+
+"""
+    function put_entities_data!(sinks::VectorDataSinks, source::VectorEntitiesData)::Nothing
+
+Put the entities of a source into the entities of the sinks: its names, hover lines, mask and order. Each hover line is
+a new line, which shares the arrays of the source's line. It refuses a sink of a matrix, which has no place for a value
+per entity.
+
+  - `sinks`: The sinks.
+  - `source`: The entities to put.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_entities_data!(sinks::VectorDataSinks, source)::Nothing
+    put_entities_data_body!(sinks, convert(VectorEntitiesData, source))
+    return nothing
+end
+
+"""
+The body of [`put_arrangement_data!`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function put_arrangement_data_body! end
+
+"""
+    function put_arrangement_data!(sinks::VectorDataSinks, source::ArrangementData)::Nothing
+
+Put an arrangement into the arrangement of the sinks (of the sides of a heatmap among them): its tree, groups,
+subgroups, `order_by` values and `arrange_by` matrix. The tree is the source's. The groups, subgroups and `order_by`
+values are new structs, which share the arrays of the source's. It refuses a sink of a matrix, which has no place for a
+value per entity.
+
+  - `sinks`: The sinks.
+  - `source`: The arrangement to put.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_arrangement_data!(sinks::VectorDataSinks, source)::Nothing
+    put_arrangement_data_body!(sinks, convert(ArrangementData, source))
+    return nothing
+end
+
+"""
+The body of [`put_placement!`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function put_placement_body! end
+
+"""
+    function put_placement!(target::HeatmapSide, placement::SidePlacement)::Nothing
+
+Put a computed placement into a side of a heatmap. The side is then placed exactly as the placement says, without
+clustering or slanting anything. The placement's order becomes the `order` of the entities, and the placement's tree
+becomes the `hclust` of the arrangement. The inputs of the side which computed its own placement then have no effect,
+and giving an input with no effect is an error (see [`HeatmapSideConfiguration`](@ref)). So this also clears them: the
+`tree_source`, `order_source`, `linkage` and `metric` of its configuration, the `arrange_by` matrix and the `order_by`
+values of its arrangement (their title stays), and its groups if its `groups_gap` is 0, and likewise its subgroups if
+its `subgroups_gap` is 0. What is cleared depends on the configuration of the side, so put a configuration into it
+first.
+
+  - `target`: The side of a heatmap.
+  - `placement`: The placement.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function put_placement!(target::HeatmapSide, placement)::Nothing
+    put_placement_body!(target, convert(SidePlacement, placement))
+    return nothing
+end
+
+"""
+The body of [`copy_entities!`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function copy_entities_body! end
+
+"""
+    function copy_entities!(; destination::VectorDataSinks, source::HeatmapSide)::Nothing
+
+Copy the entities of a side of a heatmap into the entities of the sinks: its names, hover lines, mask and order. This is
+`put_entities_data` of the entities of the `source`. It refuses a sink of a matrix, which has no place for a value per
+entity.
+
+  - `destination`: The sinks to copy into.
+  - `source`: The side to copy from.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function copy_entities!(; destination::VectorDataSinks, source::HeatmapSide)::Nothing
+    copy_entities_body!(; destination = destination, source = source)
+    return nothing
+end
+
+"""
+The body of [`copy_arrangement!`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function copy_arrangement_body! end
+
+"""
+    function copy_arrangement!(; destination::VectorDataSinks, source::HeatmapSide)::Nothing
+
+Copy the arrangement of a side of a heatmap into the arrangement of the sinks (of the sides of a heatmap among them):
+its tree, groups, subgroups, `order_by` values and `arrange_by` matrix. This is `put_arrangement_data` of the
+arrangement of the `source`. It refuses a sink of a matrix, which has no place for a value per entity.
+
+  - `destination`: The sinks to copy into.
+  - `source`: The side to copy from.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function copy_arrangement!(; destination::VectorDataSinks, source::HeatmapSide)::Nothing
+    copy_arrangement_body!(; destination = destination, source = source)
+    return nothing
+end
+
+"""
+The body of [`copy_annotations!`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function copy_annotations_body! end
+
+"""
+    function copy_annotations!(; destination::HeatmapSide, source::HeatmapSide)::Nothing
+
+Copy the annotations of a side of a heatmap into another side, and the order they are shown in. Each annotation is a new
+struct, which shares the arrays of the source's.
+
+  - `destination`: The side to copy into.
+  - `source`: The side to copy from.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function copy_annotations!(; destination::HeatmapSide, source::HeatmapSide)::Nothing
+    copy_annotations_body!(; destination = destination, source = source)
+    return nothing
+end
+
+"""
+The body of [`copy_configuration!`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function copy_configuration_body! end
+
+"""
+    function copy_configuration!(; destination::HeatmapSide, source::HeatmapSide)::Nothing
+
+Copy the configuration of a side of a heatmap into another side. The side's configuration becomes a new struct, which is
+a clone of the source's.
+
+  - `destination`: The side to copy into.
+  - `source`: The side to copy from.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function copy_configuration!(; destination::HeatmapSide, source::HeatmapSide)::Nothing
+    copy_configuration_body!(; destination = destination, source = source)
+    return nothing
+end
+
+"""
+The body of [`copy_side!`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function copy_side_body! end
+
+"""
+    function copy_side!(; destination::HeatmapSide, source::HeatmapSide, placement::SidePlacement)::Nothing
+
+Copy everything about a side of a heatmap into another side: its entities, arrangement, annotations and configuration,
+then its placement (`put_placement`). The `destination` is then laid out exactly as the `source`, even when the data of
+their graphs differ. The `placement` is the source's, as it was before the copy. When both sides are in one graph, the
+copy changes the source's graph too, so take its placement first.
+
+  - `destination`: The side to copy into.
+  - `source`: The side to copy from.
+  - `placement`: The placement of the side to copy from.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function copy_side!(; destination::HeatmapSide, source::HeatmapSide, placement)::Nothing
+    copy_side_body!(; destination = destination, source = source, placement = convert(SidePlacement, placement))
+    return nothing
 end
 
 """

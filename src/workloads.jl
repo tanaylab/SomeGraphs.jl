@@ -7,28 +7,16 @@ using PrecompileTools
 
 using ..SomeGraphsSchema
 
-import ..Bars.bars_graph
-import ..Bars.series_bars_graph
 import ..Common.ScriptedFigure
 import ..Common.clone_graph_sharing_data
 import ..Common.graph_to_html
 import ..Common.graph_to_json
 import ..Common.visit_graph_parts
-import ..Distributions.distribution_graph
-import ..Distributions.distributions_graph
 import ..Heatmaps.graph_placement
 import ..Heatmaps.heatmap_cell_size
 import ..Heatmaps.heatmap_data_size
-import ..Heatmaps.heatmap_graph
 import ..Heatmaps.reuse_placement!
 import ..Images.page_message
-import ..Scatters.line_graph
-import ..Scatters.lines_graph
-import ..Scatters.points_graph
-import ..Sources.put_matrix_names_data!
-import ..Sources.put_vector_data!
-import ..Sources.put_vector_mask_data!
-import ..Sources.put_vector_names_data!
 import ..Validations.Maybe
 
 # A case of the workload: its `name`, the `graph` it uses (a key of `GRAPHS`), and the `call` to make on that graph.
@@ -396,8 +384,20 @@ const WORKLOAD_CASES = vcat(
     shown_cases("distributions"),
 )
 
-# Run every workload case, each on its graph, which is built when its first case runs. This runs when the package is
-# precompiled.
+# The builders, which a caller may call with no arguments, and put the data into the graph afterwards.
+const BUILDERS = Function[
+    points_graph,
+    line_graph,
+    lines_graph,
+    bars_graph,
+    series_bars_graph,
+    distribution_graph,
+    distributions_graph,
+    heatmap_graph,
+]
+
+# Run every workload case, each on its graph, which is built when its first case runs, then call every builder with no
+# arguments. This runs when the package is precompiled.
 function run_workload()::Nothing
     graph_per_name = Dict{String, Graph}()
     for workload_case in WORKLOAD_CASES
@@ -408,6 +408,9 @@ function run_workload()::Nothing
             graph_per_name[workload_case.graph] = graph
         end
         workload_case.call(graph)
+    end
+    for builder in BUILDERS
+        Core.invokelatest(builder)
     end
     return nothing
 end

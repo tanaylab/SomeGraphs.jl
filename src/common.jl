@@ -125,6 +125,7 @@ import ..SomeGraphsSchema.PdfFormat
 import ..SomeGraphsSchema.PngFormat
 import ..SomeGraphsSchema.StandaloneHtmlFormat
 import ..SomeGraphsSchema.SvgFormat
+import ..SomeGraphsSchema.visit_graph_parts
 import ..Validations.Maybe
 
 """
@@ -233,13 +234,12 @@ end
 # The method `visit_graph_parts(visitor, part, visited)` calls the `visitor` on a `part` of a `Graph` (or on the whole
 # graph), and on every struct it holds, unless it is in the `visited` set. The walk doesn't go into a leaf: the struct
 # of a role, such as an `AxisConfiguration` or a `VectorValuesData`, which a visitor handles whole (e.g. together with
-# its scale). The public `visit_graph_parts(visitor, target)` starts a walk with an empty set.
+# its scale). The generated `visit_graph_parts(visitor, target)` starts a walk with an empty set.
 #
 # Each struct of this package which a graph or a view may hold has a method of its own, defined right after it. A leaf's
 # method calls `visit_graph_leaf`. Any other struct's method calls `visit_graph_fields`, which also walks its fields, so
 # a new field is walked without further code. There is no fallback, so a walk which reaches a struct without a method is
 # an error.
-function visit_graph_parts end
 
 """
     visit_graph_fields(visitor::Function, container::Any, visited::Base.IdSet)::Nothing

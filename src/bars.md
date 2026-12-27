@@ -10,7 +10,6 @@ end
 ```@docs
 SomeGraphs.Bars
 SomeGraphs.SomeGraphsSchema.BarsGraph
-SomeGraphs.Bars.bars_graph
 SomeGraphs.SomeGraphsSchema.bars_graph
 SomeGraphs.SomeGraphsSchema.BarsGraphData
 SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration
@@ -40,7 +39,6 @@ to_documenter(graph.fig)
 
 ```@docs
 SomeGraphs.SomeGraphsSchema.SeriesBarsGraph
-SomeGraphs.Bars.series_bars_graph
 SomeGraphs.SomeGraphsSchema.series_bars_graph
 SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData
 SomeGraphs.SomeGraphsSchema.SeriesData

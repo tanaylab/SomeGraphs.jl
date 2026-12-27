@@ -2858,7 +2858,7 @@ nested_test("heatmaps") do
     end
 
     # Copying a side of one heatmap onto a side of another, which lays it out the same way even for other values.
-    nested_test("fill") do
+    nested_test("copy") do
         # Columns 1 and 3 are close, as are 2 and 4, so a clustering pairs them.
         base = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[0 5 1 6; 0 5 1 6; 0 5 1 6]))
         base.data.columns.entities.names = ["A", "B", "C", "D"]
@@ -2878,7 +2878,11 @@ nested_test("heatmaps") do
         other = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[9 8 7 6; 5 4 3 2; 1 0 1 0]))
 
         nested_test("side") do
-            fill_side!(columns_side(other), columns_side(base))
+            copy_side!(;
+                destination = columns_side(other),
+                source = columns_side(base),
+                placement = graph_placement(base).columns,
+            )
             validate(ValidationContext(["other"]), other)
 
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
@@ -2907,7 +2911,11 @@ nested_test("heatmaps") do
         # Groups not drawn as gaps only constrained the clustering of the base, so they are cleared too.
         nested_test("!groups_gap") do
             base.configuration.columns.groups_gap = 0
-            fill_side!(columns_side(other), columns_side(base))
+            copy_side!(;
+                destination = columns_side(other),
+                source = columns_side(base),
+                placement = graph_placement(base).columns,
+            )
             validate(ValidationContext(["other"]), other)
             @test other.data.columns.arrangement.groups.vector === nothing
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
@@ -2918,8 +2926,9 @@ nested_test("heatmaps") do
         nested_test("same") do
             square = heatmap_graph(; entries = MatrixValuesData(; matrix = Float32[0 5 1; 0 5 1; 0 5 1]))
             square.configuration.columns.order_source = GruvaeusWainerTreeReorder
-            columns_order = graph_placement(square).columns.order
-            fill_side!(rows_side(square), columns_side(square))
+            columns_placement = graph_placement(square).columns
+            columns_order = columns_placement.order
+            copy_side!(; destination = rows_side(square), source = columns_side(square), placement = columns_placement)
             @test graph_placement(square).rows.order == columns_order
             @test graph_placement(square).columns.order == columns_order
             return nothing
@@ -2929,7 +2938,7 @@ nested_test("heatmaps") do
             base.data.columns.entities.order = [4, 3, 2, 1]
             counts = [1, 2, 3, 4]
             push!(base.data.columns.entities.hover_lines, VectorHoverValues(; values = counts, title = "n"))
-            fill_entities!(columns_side(other), columns_side(base))
+            copy_entities!(; destination = columns_side(other), source = columns_side(base))
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
             @test hover_lines_texts(some_graphs_value(other.data.columns.entities.hover_lines)) ==
                   ["a<br>n: 1", "b<br>n: 2", "c<br>n: 3", "d<br>n: 4"]
@@ -2942,7 +2951,11 @@ nested_test("heatmaps") do
         nested_test("order_by") do
             base.configuration.columns.order_source = nothing
             base.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
-            fill_side!(columns_side(other), columns_side(base))
+            copy_side!(;
+                destination = columns_side(other),
+                source = columns_side(base),
+                placement = graph_placement(base).columns,
+            )
             validate(ValidationContext(["other"]), other)
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
             @test other.data.columns.arrangement.order_by.vector === nothing
@@ -2952,7 +2965,7 @@ nested_test("heatmaps") do
 
         nested_test("arrangement") do
             base.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
-            fill_arrangement!(columns_side(other), columns_side(base))
+            copy_arrangement!(; destination = columns_side(other), source = columns_side(base))
             @test other.data.columns.arrangement.groups.vector == [1, 1, 2, 2]
             @test other.data.columns.arrangement.subgroups.vector == ["P", "Q", "R", "S"]
             @test other.data.columns.arrangement.order_by.vector == [4, 3, 2, 1]
@@ -2963,7 +2976,7 @@ nested_test("heatmaps") do
         end
 
         nested_test("configuration") do
-            fill_configuration!(columns_side(other), columns_side(base))
+            copy_configuration!(; destination = columns_side(other), source = columns_side(base))
             @test other.configuration.columns.tree_source == ClusteredTree
             @test other.configuration.columns.linkage == CompleteLinkage
             @test other.configuration.columns.dendogram_line !== base.configuration.columns.dendogram_line
@@ -2973,22 +2986,15 @@ nested_test("heatmaps") do
         # The placement given as is, and replacing a placement already computed.
         nested_test("placement") do
             @test graph_placement(other).columns.order == 1:4
-            fill_placement!(columns_side(other), graph_placement(base).columns)
+            put_placement!(columns_side(other), graph_placement(base).columns)
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
             @test other.data.columns.arrangement.hclust === graph_placement(base).columns.hclust
             return nothing
         end
 
-        # The placement taken from another side.
-        nested_test("side_placement") do
-            fill_placement!(columns_side(other), columns_side(base))
-            @test graph_placement(other).columns.order == graph_placement(base).columns.order
-            return nothing
-        end
-
         # A placement without a tree gives the order alone.
         nested_test("order") do
-            fill_placement!(columns_side(other), SidePlacement([4, 3, 2, 1], nothing))
+            put_placement!(columns_side(other), SidePlacement([4, 3, 2, 1], nothing))
             @test other.data.columns.arrangement.hclust === nothing
             @test graph_placement(other).columns.order == [4, 3, 2, 1]
             return nothing

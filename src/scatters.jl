@@ -43,9 +43,6 @@ export TowardsTopRightDirection
 export UpDirection
 export UpLeftDirection
 export UpRightDirection
-export line_graph
-export lines_graph
-export points_graph
 
 using ..Common
 using ..Utilities
@@ -448,55 +445,6 @@ end
 
 # The hand-written `PointsGraph`, which the layout reads. See the generated one.
 const PointsGraph = Graph{PointsGraphData, PointsGraphConfiguration}
-
-"""
-    function points_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        x::VectorValuesData = VectorValuesData(),
-        y::VectorValuesData = VectorValuesData(),
-        points::PointsData = PointsData(),
-        borders::BordersData = BordersData(),
-        edges::EdgesData = EdgesData(),
-        vertical_bands::BandsData = BandsData(),
-        horizontal_bands::BandsData = BandsData(),
-        diagonal_bands::BandsData = BandsData(),
-        selection::SelectionData = SelectionData(),
-        configuration::PointsGraphConfiguration = PointsGraphConfiguration()]
-    )::PointsGraph
-
-Create a [`PointsGraph`](@ref SomeGraphs.SomeGraphsSchema.PointsGraph) by initializing only the
-[`PointsGraphData`](@ref SomeGraphs.SomeGraphsSchema.PointsGraphData) fields (with an optional
-[`PointsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.PointsGraphConfiguration)).
-"""
-function points_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    x::Schema.VectorValuesData = Schema.VectorValuesData(),
-    y::Schema.VectorValuesData = Schema.VectorValuesData(),
-    points::Schema.PointsData = Schema.PointsData(),
-    borders::Schema.BordersData = Schema.BordersData(),
-    edges::Schema.EdgesData = Schema.EdgesData(),
-    vertical_bands::Schema.BandsData = Schema.BandsData(),
-    horizontal_bands::Schema.BandsData = Schema.BandsData(),
-    diagonal_bands::Schema.BandsData = Schema.BandsData(),
-    selection::Schema.SelectionData = Schema.SelectionData(),
-    configuration::Schema.PointsGraphConfiguration = Schema.PointsGraphConfiguration(),
-)::Schema.PointsGraph
-    return Schema.PointsGraph(
-        Schema.PointsGraphData(;
-            figure_title,
-            x,
-            y,
-            points,
-            borders,
-            edges,
-            vertical_bands,
-            horizontal_bands,
-            diagonal_bands,
-            selection,
-        ),
-        configuration,
-    )
-end
 
 function Common.validate_graph(graph::PointsGraph)::Nothing
     validate_values(
@@ -1826,38 +1774,6 @@ end
 # The hand-written `LineGraph`, which the layout reads. See the generated one.
 const LineGraph = Graph{LineGraphData, LineGraphConfiguration}
 
-"""
-    function line_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        x::VectorValuesData = VectorValuesData(),
-        y::VectorValuesData = VectorValuesData(),
-        points::VectorEntitiesData = VectorEntitiesData(),
-        vertical_bands::BandsData = BandsData(),
-        horizontal_bands::BandsData = BandsData(),
-        diagonal_bands::BandsData = BandsData(),
-        configuration::LineGraphConfiguration = LineGraphConfiguration()]
-    )::LineGraph
-
-Create a [`LineGraph`](@ref SomeGraphs.SomeGraphsSchema.LineGraph) by initializing only the
-[`LineGraphData`](@ref SomeGraphs.SomeGraphsSchema.LineGraphData) fields (with an optional
-[`LineGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.LineGraphConfiguration)).
-"""
-function line_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    x::Schema.VectorValuesData = Schema.VectorValuesData(),
-    y::Schema.VectorValuesData = Schema.VectorValuesData(),
-    points::Schema.VectorEntitiesData = Schema.VectorEntitiesData(),
-    vertical_bands::Schema.BandsData = Schema.BandsData(),
-    horizontal_bands::Schema.BandsData = Schema.BandsData(),
-    diagonal_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.LineGraphConfiguration = Schema.LineGraphConfiguration(),
-)::Schema.LineGraph
-    return Schema.LineGraph(
-        Schema.LineGraphData(; figure_title, x, y, points, vertical_bands, horizontal_bands, diagonal_bands),
-        configuration,
-    )
-end
-
 function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
@@ -2143,36 +2059,6 @@ end
 
 # The hand-written `LinesGraph`, which the layout reads. See the generated one.
 const LinesGraph = Graph{LinesGraphData, LinesGraphConfiguration}
-
-"""
-    function lines_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        lines::AbstractVector{LineData} = LineData[],
-        order::Maybe{AbstractVector{<:Integer}} = nothing,
-        vertical_bands::BandsData = BandsData(),
-        horizontal_bands::BandsData = BandsData(),
-        diagonal_bands::BandsData = BandsData(),
-        configuration::LinesGraphConfiguration = LinesGraphConfiguration()]
-    )::LinesGraph
-
-Create a [`LinesGraph`](@ref SomeGraphs.SomeGraphsSchema.LinesGraph) by initializing only the
-[`LinesGraphData`](@ref SomeGraphs.SomeGraphsSchema.LinesGraphData) fields (with an optional
-[`LinesGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.LinesGraphConfiguration)).
-"""
-function lines_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    lines::AbstractVector{Schema.LineData} = Schema.LineData[],
-    order::Maybe{AbstractVector{<:Integer}} = nothing,
-    vertical_bands::Schema.BandsData = Schema.BandsData(),
-    horizontal_bands::Schema.BandsData = Schema.BandsData(),
-    diagonal_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.LinesGraphConfiguration = Schema.LinesGraphConfiguration(),
-)::Schema.LinesGraph
-    return Schema.LinesGraph(
-        Schema.LinesGraphData(; figure_title, lines, order, vertical_bands, horizontal_bands, diagonal_bands),
-        configuration,
-    )
-end
 
 function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing  # NOFLOSS
     if graph isa LineGraph

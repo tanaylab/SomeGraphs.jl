@@ -531,8 +531,8 @@ nested_test("sources") do
             @test_throws message put_vector_mask_data!(matrix, [true, false])
             @test_throws message put_vector_order_data!(matrix, [2, 1])
             @test_throws message put_vector_tree_data!(matrix, nothing)
-            @test_throws message fill_entities!(matrix, VectorEntitiesData())
-            @test_throws message fill_arrangement!(matrix, ArrangementData())
+            @test_throws message put_entities_data!(matrix, VectorEntitiesData())
+            @test_throws message put_arrangement_data!(matrix, ArrangementData())
             @test_throws "can't put a value per matrix entry into a vector sink: VectorValuesData" put_matrix_data!(
                 x_axis_vector_fields(points),
                 [1.0 2.0; 3.0 4.0],

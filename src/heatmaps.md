@@ -10,7 +10,6 @@ end
 ```@docs
 SomeGraphs.Heatmaps
 SomeGraphs.SomeGraphsSchema.HeatmapGraph
-SomeGraphs.Heatmaps.heatmap_graph
 SomeGraphs.SomeGraphsSchema.heatmap_graph
 SomeGraphs.SomeGraphsSchema.HeatmapGraphData
 SomeGraphs.SomeGraphsSchema.HeatmapSideData

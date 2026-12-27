@@ -291,7 +291,7 @@ SomeGraphs.SomeGraphsSchema.MatrixHoverTexts
 **Puts and hovers:**
 
 A put through the view of an annotation adds a line of its values to the hovers of the axis entries. For example,
-[`put_vector_data!`](@ref SomeGraphs.Sources.put_vector_data!) into
+[`put_vector_data!`](@ref SomeGraphs.SomeGraphsSchema.put_vector_data!) into
 [`rows_annotations_colors_vector_fields`](@ref SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields) does
 this. Setting the `values` of the annotation directly adds no such line.
 [`add_hovers!`](@ref SomeGraphs.Sources.add_hovers!) adds a hover line to any entities.

@@ -11,8 +11,6 @@ export SeriesBarsGraph
 export SeriesBarsGraphConfiguration
 export SeriesBarsGraphData
 export SeriesData
-export bars_graph
-export series_bars_graph
 
 using ..Common
 using ..Utilities
@@ -27,7 +25,6 @@ import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
 import ..Common.validate_some_are_shown
 import ..Common.visit_graph_fields
-import ..SomeGraphsSchema as Schema
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
@@ -182,38 +179,6 @@ end
 
 # The hand-written `BarsGraph`, which the layout reads. See the generated one.
 const BarsGraph = Graph{BarsGraphData, BarsGraphConfiguration}
-
-"""
-    function bars_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        values::VectorValuesData = VectorValuesData(),
-        bars::VectorEntitiesData = VectorEntitiesData(),
-        colors::VectorValuesData = VectorValuesData(),
-        annotations::AbstractVector{AnnotationData} = AnnotationData[],
-        annotations_order::Maybe{AbstractVector{<:Integer}} = nothing,
-        value_bands::BandsData = BandsData(),
-        configuration::BarsGraphConfiguration = BarsGraphConfiguration()]
-    )::BarsGraph
-
-Create a [`BarsGraph`](@ref SomeGraphs.SomeGraphsSchema.BarsGraph) by initializing only the
-[`BarsGraphData`](@ref SomeGraphs.SomeGraphsSchema.BarsGraphData) fields (with an optional
-[`BarsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration)).
-"""
-function bars_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    values::Schema.VectorValuesData = Schema.VectorValuesData(),
-    bars::Schema.VectorEntitiesData = Schema.VectorEntitiesData(),
-    colors::Schema.VectorValuesData = Schema.VectorValuesData(),
-    annotations::AbstractVector{Schema.AnnotationData} = Schema.AnnotationData[],
-    annotations_order::Maybe{AbstractVector{<:Integer}} = nothing,
-    value_bands::Schema.BandsData = Schema.BandsData(),
-    configuration::Schema.BarsGraphConfiguration = Schema.BarsGraphConfiguration(),
-)::Schema.BarsGraph
-    return Schema.BarsGraph(
-        Schema.BarsGraphData(; figure_title, values, bars, colors, annotations, annotations_order, value_bands),
-        configuration,
-    )
-end
 
 function Common.validate_graph(graph::BarsGraph)::Nothing
     validate_values(
@@ -534,36 +499,6 @@ end
 
 # The hand-written `SeriesBarsGraph`, which the layout reads. See the generated one.
 const SeriesBarsGraph = Graph{SeriesBarsGraphData, SeriesBarsGraphConfiguration}
-
-"""
-    function series_bars_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        series::AbstractVector{SeriesData} = SeriesData[],
-        order::Maybe{AbstractVector{<:Integer}} = nothing,
-        bars::VectorEntitiesData = VectorEntitiesData(),
-        annotations::AbstractVector{AnnotationData} = AnnotationData[],
-        annotations_order::Maybe{AbstractVector{<:Integer}} = nothing,
-        configuration::SeriesBarsGraphConfiguration = SeriesBarsGraphConfiguration()]
-    )::SeriesBarsGraph
-
-Create a [`SeriesBarsGraph`](@ref SomeGraphs.SomeGraphsSchema.SeriesBarsGraph) by initializing only the
-[`SeriesBarsGraphData`](@ref SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData) fields (with an optional
-[`SeriesBarsGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration)).
-"""
-function series_bars_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    series::AbstractVector{Schema.SeriesData} = Schema.SeriesData[],
-    order::Maybe{AbstractVector{<:Integer}} = nothing,
-    bars::Schema.VectorEntitiesData = Schema.VectorEntitiesData(),
-    annotations::AbstractVector{Schema.AnnotationData} = Schema.AnnotationData[],
-    annotations_order::Maybe{AbstractVector{<:Integer}} = nothing,
-    configuration::Schema.SeriesBarsGraphConfiguration = Schema.SeriesBarsGraphConfiguration(),
-)::Schema.SeriesBarsGraph
-    return Schema.SeriesBarsGraph(
-        Schema.SeriesBarsGraphData(; figure_title, series, order, bars, annotations, annotations_order),
-        configuration,
-    )
-end
 
 function graph_values_orientation(graph::Union{BarsGraph, SeriesBarsGraph})::Maybe{ValuesOrientation}  # NOFLOSS
     return graph.configuration.values_orientation

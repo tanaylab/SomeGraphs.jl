@@ -18,7 +18,6 @@ export GroupsTicks
 export GruvaeusWainerTreeReorder
 export heatmap_cell_size
 export heatmap_data_size
-export heatmap_graph
 export HeatmapBottomLeft
 export HeatmapBottomRight
 export HeatmapGraph
@@ -391,31 +390,6 @@ end
 
 # The hand-written `HeatmapGraph`, which the layout reads. See the generated one.
 const HeatmapGraph = Graph{HeatmapGraphData, HeatmapGraphConfiguration}
-
-"""
-    function heatmap_graph(;
-        [figure_title::Maybe{AbstractString} = nothing,
-        entries::MatrixValuesData = MatrixValuesData(),
-        cells::MatrixEntitiesData = MatrixEntitiesData(),
-        rows::HeatmapSideData = HeatmapSideData(),
-        columns::HeatmapSideData = HeatmapSideData(),
-        configuration::HeatmapGraphConfiguration = HeatmapGraphConfiguration()]
-    )::HeatmapGraph
-
-Create a [`HeatmapGraph`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraph) by initializing only the
-[`HeatmapGraphData`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraphData) fields (with an optional
-[`HeatmapGraphConfiguration`](@ref SomeGraphs.SomeGraphsSchema.HeatmapGraphConfiguration)).
-"""
-function heatmap_graph(;
-    figure_title::Maybe{AbstractString} = nothing,
-    entries::Schema.MatrixValuesData = Schema.MatrixValuesData(),
-    cells::Schema.MatrixEntitiesData = Schema.MatrixEntitiesData(),
-    rows::Schema.HeatmapSideData = Schema.HeatmapSideData(),
-    columns::Schema.HeatmapSideData = Schema.HeatmapSideData(),
-    configuration::Schema.HeatmapGraphConfiguration = Schema.HeatmapGraphConfiguration(),
-)::Schema.HeatmapGraph
-    return Schema.HeatmapGraph(Schema.HeatmapGraphData(; figure_title, entries, cells, rows, columns), configuration)
-end
 
 # The cells whose values take part in the colors range. A cell is shown if both its row and its column are shown; there
 # is no mask of its own. This is `nothing` unless the range is restricted to the shown cells, so the matrix is only
