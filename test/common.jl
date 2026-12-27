@@ -457,6 +457,26 @@ nested_test("common") do
         return nothing
     end
 
+    # A request to run a cell came from a notebook if it has the cell's id (JupyterLab), or can't ask for input
+    # (`jupyter nbconvert --execute`). A console's request does neither. A request without these fields counts as a
+    # notebook's.
+    nested_test("run_request") do
+        lab_request =
+            (; metadata = Dict{String, Any}("cellId" => "a"), content = Dict{String, Any}("allow_stdin" => true))
+        @test is_notebook_run_request(lab_request)
+        @test ijulia_cell_id(lab_request) == "a"
+
+        nbconvert_request = (; metadata = Dict{String, Any}(), content = Dict{String, Any}("allow_stdin" => false))
+        @test is_notebook_run_request(nbconvert_request)
+        @test ijulia_cell_id(nbconvert_request) === nothing
+
+        console_request = (; metadata = Dict{String, Any}(), content = Dict{String, Any}("allow_stdin" => true))
+        @test !is_notebook_run_request(console_request)
+
+        @test is_notebook_run_request(nothing)
+        return nothing
+    end
+
     # Outside a notebook the default format is a PNG. In a notebook it is a small page, or a standalone page between
     # releases of SomeGraphs.js.
     nested_test("default_format") do

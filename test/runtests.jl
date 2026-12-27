@@ -19,6 +19,8 @@ import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.TanayLabUtilities.Types.is_unspecialized_type
 import SomeGraphs.Common.current_cell_run
 import SomeGraphs.Common.hover_lines_texts
+import SomeGraphs.Common.ijulia_cell_id
+import SomeGraphs.Common.is_notebook_run_request
 import SomeGraphs.Common.is_saved_again_allowed
 import SomeGraphs.Common.notebook_figure_format
 import SomeGraphs.Common.rendered_drawing

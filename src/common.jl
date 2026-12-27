@@ -1257,7 +1257,7 @@ end
 function current_cell_run()::Maybe{CellRun}
     if is_in_ijulia()
         ijulia = getfield(Main, :IJulia)  # UNTESTED
-        return CellRun(ijulia_cell_id(ijulia), ijulia.n)  # UNTESTED
+        return CellRun(ijulia_cell_id(ijulia_run_request(ijulia)), ijulia.n)  # UNTESTED
     elseif is_in_pluto()
         return CellRun(pluto_cell_id(getfield(Main, :PlutoRunner)), nothing)  # UNTESTED
     else
@@ -1265,14 +1265,37 @@ function current_cell_run()::Maybe{CellRun}
     end
 end
 
-# The id of the running cell, which the notebook gives in the metadata of its request to run it (`nothing` if it gives
-# none, e.g. in a console).
-function ijulia_cell_id(ijulia::Module)::Maybe{String}  # UNTESTED
+# The request to run the running cell, which IJulia keeps (`nothing` if IJulia keeps it elsewhere).
+function ijulia_run_request(ijulia::Module)::Any  # UNTESTED
     kernel = isdefined(ijulia, :_default_kernel) ? getfield(ijulia, :_default_kernel) : nothing  # UNTESTED
-    message = hasproperty(kernel, :execute_msg) ? getproperty(kernel, :execute_msg) : nothing  # NOJET # UNTESTED
-    metadata = hasproperty(message, :metadata) ? getproperty(message, :metadata) : nothing  # UNTESTED
-    cell_id = metadata isa AbstractDict ? get(metadata, "cellId", nothing) : nothing  # UNTESTED
-    return cell_id isa AbstractString ? String(cell_id) : nothing  # UNTESTED
+    return hasproperty(kernel, :execute_msg) ? getproperty(kernel, :execute_msg) : nothing  # NOJET # UNTESTED
+end
+
+# Whether a `run_request` (see `ijulia_run_request`) came from a notebook. A notebook gives the id of the cell (as
+# JupyterLab and VS Code do), or can't ask for input (as `jupyter nbconvert --execute` can't). A console (`jupyter
+# console`, qtconsole) does neither. A request which has neither field counts as a notebook's.
+function is_notebook_run_request(run_request::Any)::Bool
+    return ijulia_cell_id(run_request) !== nothing || !ijulia_allows_input(run_request)
+end
+
+# The id of the running cell, which the notebook gives in the metadata of its `run_request` (`nothing` if it gives
+# none, e.g. in a console).
+function ijulia_cell_id(run_request::Any)::Maybe{String}
+    metadata = run_request_part(run_request, :metadata)
+    cell_id = metadata === nothing ? nothing : get(metadata, "cellId", nothing)
+    return cell_id isa AbstractString ? String(cell_id) : nothing
+end
+
+# Whether the `run_request` says that the cell may ask for input (as a console's does).
+function ijulia_allows_input(run_request::Any)::Bool
+    content = run_request_part(run_request, :content)
+    return content !== nothing && get(content, "allow_stdin", nothing) === true
+end
+
+# The dictionary of a `part` of a `run_request` (`nothing` if it has none).
+function run_request_part(run_request::Any, part::Symbol)::Maybe{AbstractDict}
+    value = hasproperty(run_request, part) ? getproperty(run_request, part) : nothing
+    return value isa AbstractDict ? value : nothing
 end
 
 # The id of the running cell of a Pluto notebook.
@@ -1333,9 +1356,9 @@ end
     default_figure_format()::DrawingFormat
 
 The default format of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
-[`set_figure_defaults`](@ref). Until set, it is `PngFormat` outside a notebook (e.g. in a script). In a notebook
-(Jupyter or Pluto) it is `HtmlFormat`. Between releases of SomeGraphs.js, it is `StandaloneHtmlFormat` in a notebook
-instead, since a small page loads the released scripts from the web.
+[`set_figure_defaults`](@ref). Until set, it is `PngFormat` outside a notebook (e.g. in a script or a Jupyter console).
+In a notebook (Jupyter or Pluto) it is `HtmlFormat`. Between releases of SomeGraphs.js, it is `StandaloneHtmlFormat` in
+a notebook instead, since a small page loads the released scripts from the web.
 """
 function default_figure_format()::DrawingFormat
     return something(FIGURE_FORMAT[], is_in_notebook() ? notebook_figure_format(SOME_GRAPHS_JS_VERSION) : PngFormat)
@@ -1352,7 +1375,7 @@ end
 
 The default directory of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
 [`set_figure_defaults`](@ref). Until set, it is `nothing` in a notebook (Jupyter or Pluto), so [`show_graph`](@ref)
-saves no file there. Elsewhere (e.g. in a script) it is `"."`.
+saves no file there. Elsewhere (e.g. in a script or a Jupyter console) it is `"."`.
 """
 function default_figure_directory()::Maybe{AbstractString}
     return something(FIGURE_DIRECTORY[], Some(is_in_notebook() ? nothing : "."))
@@ -1363,9 +1386,14 @@ function is_in_notebook()::Bool
     return is_in_ijulia() || is_in_pluto()
 end
 
-# Whether this runs in a Jupyter kernel, as IJulia's `inited` says.
+# Whether this runs in a Jupyter notebook: in an IJulia kernel (as IJulia's `inited` says), running a cell which a
+# notebook sent (see `is_notebook_run_request`).
 function is_in_ijulia()::Bool
-    return isdefined(Main, :IJulia) && getfield(Main, :IJulia).inited
+    if isdefined(Main, :IJulia) && getfield(Main, :IJulia).inited
+        return is_notebook_run_request(ijulia_run_request(getfield(Main, :IJulia)))  # UNTESTED
+    else
+        return false
+    end
 end
 
 # Whether this runs in a Pluto notebook.
