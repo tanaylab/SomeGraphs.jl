@@ -29,8 +29,6 @@ using ..Common
 using ..Utilities
 using ..Validations
 
-import ..Common.AxisFacts
-import ..Common.NOT_POSITIONED_REASON
 import ..Common.sub_graphs_gap
 import ..Common.validate_axis_fields
 import ..Common.validate_entities_order
@@ -154,41 +152,6 @@ function Common.visit_graph_parts(visitor::Function, part::DistributionGraphConf
     return nothing
 end
 
-function Common.axis_facts(configuration::DistributionGraphConfiguration, axis_field::Symbol)::AxisFacts
-    return distributions_axis_facts(configuration.distribution, axis_field; is_separate = false)
-end
-
-# The facts of an axis of a distribution(s) graph (other than the series axis), of the `distribution_configuration`.
-# No axis is positioned. The density axis of a style other than a histogram or a cumulative one has no ticks and no
-# scale. If `is_separate` (sub-graphs), it has no title either.
-function distributions_axis_facts(
-    distribution_configuration::DistributionConfiguration,
-    axis_field::Symbol;
-    is_separate::Bool,
-)::AxisFacts
-    if axis_field == :value_axis
-        return AxisFacts(; not_positioned_reason = NOT_POSITIONED_REASON)
-    end
-
-    @assert axis_field == :density_axis
-    if is_separate
-        no_title_reason = "with graph.configuration.sub_graphs.separate"
-    else
-        no_title_reason = nothing
-    end
-    if distribution_configuration.style in (HistogramDistribution, CumulativeDistribution)
-        no_scale_reason = nothing
-    else
-        no_scale_reason = "for graph.configuration.distribution.style: $(distribution_configuration.style)"
-    end
-    return AxisFacts(;
-        no_title_reason,
-        no_ticks_reason = no_scale_reason,
-        not_numeric_reason = no_scale_reason,
-        not_positioned_reason = NOT_POSITIONED_REASON,
-    )
-end
-
 # Validate the value and density axes of a distribution(s) graph's `configuration`. The density axis can't be on a log
 # scale.
 function validate_distributions_axes(  # NOFLOSS
@@ -296,30 +259,6 @@ function Validations.validate(
     validate_axis_fields(context, configuration, "series_axis")
 
     return nothing
-end
-
-# The series axis shows the names of the series, and only if they are in separate sub-graphs.
-function Common.axis_facts(configuration::DistributionsGraphConfiguration, axis_field::Symbol)::AxisFacts
-    if axis_field != :series_axis
-        return distributions_axis_facts(
-            configuration.distribution,
-            axis_field;
-            is_separate = configuration.sub_graphs.separate,
-        )
-    elseif configuration.sub_graphs.separate
-        return AxisFacts(;
-            not_numeric_reason = "for the cross-series names",
-            not_positioned_reason = NOT_POSITIONED_REASON,
-        )
-    else
-        overlay_reason = "for overlay (no graph.configuration.sub_graphs.separate)"
-        return AxisFacts(;
-            no_title_reason = overlay_reason,
-            no_ticks_reason = overlay_reason,
-            not_numeric_reason = overlay_reason,
-            not_positioned_reason = NOT_POSITIONED_REASON,
-        )
-    end
 end
 
 # The hand-written `DistributionData`, which the layout reads. See the generated one.

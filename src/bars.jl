@@ -20,8 +20,6 @@ using ..Validations
 
 using PlotlyBase
 
-import ..Common.AxisFacts
-import ..Common.NOT_POSITIONED_REASON
 import ..Common.categorical_colors_dict
 import ..Common.sub_graphs_gap
 import ..Common.validate_axis_fields
@@ -97,20 +95,6 @@ end
 function Common.visit_graph_parts(visitor::Function, part::BarsGraphConfiguration, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
-end
-
-function Common.axis_facts(::BarsGraphConfiguration, axis_field::Symbol)::AxisFacts
-    return bars_axis_facts(axis_field)
-end
-
-# The facts of an axis of a bars graph: the value axis isn't positioned, and the bar axis shows the names of the bars.
-function bars_axis_facts(axis_field::Symbol)::AxisFacts
-    if axis_field == :value_axis
-        return AxisFacts(; not_positioned_reason = NOT_POSITIONED_REASON)
-    else
-        @assert axis_field == :bar_axis
-        return AxisFacts(; not_numeric_reason = "for the names of the bars")
-    end
 end
 
 # Validate the axes of a bars graph's `configuration` (a `BarsGraphConfiguration` or a `SeriesBarsGraphConfiguration`).
@@ -415,10 +399,6 @@ end
 function Common.visit_graph_parts(visitor::Function, part::SeriesBarsGraphConfiguration, visited::Base.IdSet)::Nothing
     visit_graph_fields(visitor, part, visited)
     return nothing
-end
-
-function Common.axis_facts(::SeriesBarsGraphConfiguration, axis_field::Symbol)::AxisFacts
-    return bars_axis_facts(axis_field)
 end
 
 function Validations.validate(context::ValidationContext, configuration::SeriesBarsGraphConfiguration)::Nothing

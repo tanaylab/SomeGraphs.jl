@@ -2396,41 +2396,90 @@ function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
            !scale_configuration.percent
 end
 
-# What a graph draws of one of its axes. Each fact holds unless the reason it doesn't is given: whether the axis has a
-# title, whether it has ticks, whether it is numeric (has a scale and a grid), and whether it is positioned.
-@kwdef struct AxisFacts
-    no_title_reason::Maybe{String} = nothing
-    no_ticks_reason::Maybe{String} = nothing
-    not_numeric_reason::Maybe{String} = nothing
-    not_positioned_reason::Maybe{String} = nothing
-end
+# A graph's configuration: a hand-written one, which the layout validates, or a generated one. Both have the same
+# fields, so the facts of their axes are read the same way, by the names of their kinds and fields.
+const AnyGraphConfiguration = Union{AbstractGraphConfiguration, SomeGraphsSchema.AbstractGraphConfiguration}
 
 const NOT_POSITIONED_REASON = "for an axis which isn't positioned"
 
-# The facts of the axis at the `axis_field` of a graph's `configuration`. Every fact holds unless the kind of graph says
-# otherwise.
-Base.@nospecializeinfer function axis_facts(
-    @nospecialize(_configuration::AbstractGraphConfiguration),  # NOLINT
-    ::Symbol,
-)::AxisFacts
-    return AxisFacts()
-end
+# Why the series axis of distributions which overlay each other has no title, ticks or scale.
+const OVERLAY_REASON = "for overlay (no graph.configuration.sub_graphs.separate)"
 
-# The paths of the leaf fields of a type, in declaration order. The fields of a field of a validated type are leaves
-# under its path. This only runs when the package is precompiled, to compute `AXIS_FIELD_PATHS`.
-function leaf_field_paths(type::Type)::Vector{String}  # NOT COMPILED
-    paths = String[]
-    for (field, field_type) in zip(fieldnames(type), fieldtypes(type))
-        if field_type <: Validated
-            append!(paths, String["$(field).$(path)" for path in leaf_field_paths(field_type)])
-        else
-            push!(paths, String(field))
+# What hides each leaf field of an axis (see `AXIS_FIELD_HIDERS`), by the field's path in the axis.
+const HIDERS_PER_AXIS_PATH = Dict{String, Vector{String}}(SomeGraphsSchema.AXIS_FIELD_HIDERS)
+
+# The names of the `DENSITY_STYLES`, which the styles of the hand-written configurations have too.
+const DENSITY_STYLE_NAMES = String[string(style) for style in SomeGraphsSchema.DENSITY_STYLES]
+
+# What a graph draws of the axis at the `axis_field` of its `configuration` (see `AXIS_FACTS`): the reason of each fact
+# which holds, by the fact. It is `nothing` if the field isn't an axis.
+Base.@nospecializeinfer function axis_facts(
+    @nospecialize(configuration::AnyGraphConfiguration),
+    axis_field::AbstractString,
+)::Maybe{Dict{String, String}}
+    conditions_per_axis = get(SomeGraphsSchema.AXIS_FACTS, String(nameof(typeof(configuration))), nothing)
+    if conditions_per_axis === nothing
+        return nothing
+    end
+    conditions = get(conditions_per_axis, axis_field, nothing)
+    if conditions === nothing
+        return nothing
+    end
+    reason_per_fact = Dict{String, String}()
+    for (fact, condition) in conditions
+        if is_axis_fact_condition(configuration, condition)
+            reason_per_fact[fact] = axis_fact_reason(configuration, axis_field, fact, condition)
         end
     end
-    return paths
+    return reason_per_fact
 end
 
-const AXIS_FIELD_PATHS = leaf_field_paths(AxisConfiguration)
+# Whether the `condition` of a fact of an axis holds for a graph's `configuration` (see `AXIS_FACTS`).
+Base.@nospecializeinfer function is_axis_fact_condition(
+    @nospecialize(configuration::AnyGraphConfiguration),
+    condition::AbstractString,
+)::Bool
+    if condition == "always"
+        return true
+    elseif condition == "separate"
+        return is_separate_distributions(configuration)
+    elseif condition == "overlay"
+        return !is_separate_distributions(configuration)
+    else
+        @assert condition == "no_density_scale"
+        return !(string(configuration.distribution.style) in DENSITY_STYLE_NAMES)
+    end
+end
+
+# Whether a graph's `configuration` is of distributions which are drawn separately.
+Base.@nospecializeinfer function is_separate_distributions(@nospecialize(configuration::AnyGraphConfiguration))::Bool
+    return nameof(typeof(configuration)) == :DistributionsGraphConfiguration && configuration.sub_graphs.separate
+end
+
+# Why a `fact` of the axis at the `axis_field` of a graph's `configuration` holds, by its `condition`. A fact which
+# always holds has the reason of its axis.
+Base.@nospecializeinfer function axis_fact_reason(
+    @nospecialize(configuration::AnyGraphConfiguration),
+    axis_field::AbstractString,
+    fact::AbstractString,
+    condition::AbstractString,
+)::String
+    if condition == "separate"
+        return "with graph.configuration.sub_graphs.separate"
+    elseif condition == "overlay"
+        return OVERLAY_REASON
+    elseif condition == "no_density_scale"
+        return "for graph.configuration.distribution.style: $(configuration.distribution.style)"
+    elseif fact == "not_positioned"
+        return NOT_POSITIONED_REASON
+    elseif axis_field == "bar_axis"
+        @assert fact == "not_numeric"
+        return "for the names of the bars"
+    else
+        @assert fact == "not_numeric" && axis_field == "series_axis"
+        return is_separate_distributions(configuration) ? "for the cross-series names" : OVERLAY_REASON
+    end
+end
 
 # The value of the field at the dotted `path` in a `value`. A `path` which isn't a field's is an `ArgumentError`.
 Base.@nospecializeinfer function field_value(@nospecialize(value::Any), path::AbstractString)::Any
@@ -2449,16 +2498,6 @@ end
 # dynamic call of it would compile it in each session (see `dict_value`).
 function are_equal_field_values(left::Any, right::Any)::Bool
     return isequal(left, right)
-end
-
-# The first of the `reasons` which is given (not `nothing`).
-function first_reason(reasons::Maybe{String}...)::Maybe{String}
-    for reason in reasons
-        if reason !== nothing
-            return reason
-        end
-    end
-    return nothing
 end
 
 """
@@ -2488,52 +2527,55 @@ whether it is positioned. The `scale` fields are relevant for a numeric axis. So
 are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a title.
 """
 Base.@nospecializeinfer function is_relevant_field(
-    @nospecialize(configuration::AbstractGraphConfiguration);
+    @nospecialize(configuration::AnyGraphConfiguration);
     path::AbstractString,
 )::Bool
     return irrelevant_field_reason(configuration, path) === nothing
 end
 
 # Why the graph doesn't draw the field at the `path` of its `configuration` (see `is_relevant_field`), or `nothing` if
-# it does.
+# it does. The first of the things which hide the field (see `AXIS_FIELD_HIDERS`) which holds gives the reason.
 Base.@nospecializeinfer function irrelevant_field_reason(
-    @nospecialize(configuration::AbstractGraphConfiguration),
+    @nospecialize(configuration::AnyGraphConfiguration),
     path::AbstractString,
 )::Maybe{String}
     parts = split(path, "."; limit = 2)
-    axis_field = Symbol(parts[1])
-    if length(parts) < 2 ||
-       !hasfield(typeof(configuration), axis_field) ||
-       fieldtype(typeof(configuration), axis_field) != AxisConfiguration
+    if length(parts) < 2
         return nothing
     end
-    axis_path = parts[2]
-    axis_configuration = getfield(configuration, axis_field)::AxisConfiguration
-
+    axis_field, axis_path = parts
     facts = axis_facts(configuration, axis_field)
-    hidden_ticks_reason =
-        axis_configuration.show_ticks ? nothing : "for graph.configuration.$(axis_field).show_ticks: false"
-    hidden_grid_reason =
-        axis_configuration.show_grid ? nothing : "for graph.configuration.$(axis_field).show_grid: false"
-
-    if axis_path == "scale.ticks_digits"
-        return first_reason(facts.no_ticks_reason, hidden_ticks_reason, facts.not_numeric_reason)
-    elseif startswith(axis_path, "scale.")
-        return facts.not_numeric_reason
-    elseif axis_path in ("position", "position_value")
-        return facts.not_positioned_reason
-    elseif axis_path == "show_ticks"
-        return facts.no_ticks_reason
-    elseif axis_path == "ticks_angle" || startswith(axis_path, "ticks_font.")
-        return first_reason(facts.no_ticks_reason, hidden_ticks_reason)
-    elseif axis_path == "show_grid"
-        return facts.not_numeric_reason
-    elseif axis_path == "grid_color"
-        return first_reason(facts.not_numeric_reason, hidden_grid_reason)
-    elseif axis_path == "title" || startswith(axis_path, "title_font.")
-        return facts.no_title_reason
-    else
+    if facts === nothing
+        return nothing
+    end
+    hiders = get(HIDERS_PER_AXIS_PATH, axis_path, nothing)
+    if hiders === nothing
         throw(ArgumentError("not a leaf field of an axis: $(path)"))
+    end
+    axis_configuration = getfield(configuration, Symbol(axis_field))
+    for hider in hiders
+        reason = axis_field_hider_reason(axis_field, axis_configuration, hider, facts)
+        if reason !== nothing
+            return reason
+        end
+    end
+    return nothing
+end
+
+# Why a `hider` hides a leaf field of the axis at the `axis_field` (see `AXIS_FIELD_HIDERS`), given the `facts` of the
+# axis, or `nothing` if it doesn't.
+Base.@nospecializeinfer function axis_field_hider_reason(
+    axis_field::AbstractString,
+    @nospecialize(axis_configuration::Any),
+    hider::AbstractString,
+    facts::Dict{String, String},
+)::Maybe{String}
+    if hider == "ticks_hidden"
+        return axis_configuration.show_ticks ? nothing : "for graph.configuration.$(axis_field).show_ticks: false"
+    elseif hider == "grid_hidden"
+        return axis_configuration.show_grid ? nothing : "for graph.configuration.$(axis_field).show_grid: false"
+    else
+        return get(facts, hider, nothing)
     end
 end
 
@@ -2545,7 +2587,7 @@ function validate_axis_fields(  # NOFLOSS
     axis_field::AbstractString,
 )::Nothing
     default_configuration = typeof(configuration)()
-    for axis_path in AXIS_FIELD_PATHS
+    for (axis_path, _) in SomeGraphsSchema.AXIS_FIELD_HIDERS
         path = "$(axis_field).$(axis_path)"
         if !are_equal_field_values(field_value(configuration, path), field_value(default_configuration, path))
             reason = irrelevant_field_reason(configuration, path)

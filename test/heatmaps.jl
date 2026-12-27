@@ -212,6 +212,12 @@ nested_test("heatmaps") do
         return nothing
     end
 
+    # A heatmap has no axes, so every field of its configuration is relevant.
+    nested_test("relevant_fields") do
+        @test is_relevant_field(graph.configuration; path = "rows.ticks_font.size")
+        return nothing
+    end
+
     nested_test("fields") do
         fields = entries_matrix_fields(graph)
         @test fields.data.values === graph.data.entries

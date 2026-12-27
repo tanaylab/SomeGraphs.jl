@@ -732,6 +732,7 @@ nested_test("distributions") do
         @test !is_relevant_field(configuration; path = "density_axis.scale.ticks_digits")
         @test !is_relevant_field(configuration; path = "density_axis.title")
         @test is_relevant_field(configuration; path = "figure.margins.left")
+        @test is_relevant_field(configuration; path = "figure")
 
         configuration.sub_graphs.separate = false
         @test !is_relevant_field(configuration; path = "series_axis.ticks_angle")

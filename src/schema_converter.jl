@@ -357,14 +357,6 @@ Base.@nospecializeinfer function Validations.validate(
     return nothing
 end
 
-Base.@nospecializeinfer function Common.is_relevant_field(
-    @nospecialize(configuration::SomeGraphsSchema.AbstractGraphConfiguration);
-    path::AbstractString,
-)::Bool
-    # `some_graphs_value` specializes on the configuration, so the workload compiles the conversion of each kind.
-    return is_relevant_field(Core.invokelatest(some_graphs_value, configuration); path)  # NOFLOSS
-end
-
 Base.@nospecializeinfer function Common.is_specified_field(
     @nospecialize(configuration::SomeGraphsSchema.AbstractGraphConfiguration);
     path::AbstractString,
