@@ -735,6 +735,14 @@ Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::A
     return Base.deepcopy_internal(graph, shared_values)
 end
 
+# A copy of a `part` of a graph (a hover line, the values of a role, an annotation, the configuration of a side of a
+# heatmap, ...) which shares its data values and nothing else, as `clone_graph_sharing_data` copies a graph.
+function clone_part_sharing_data(part::T)::T where {T}
+    shared_values = IdDict{Any, Any}()
+    share_data_values!(shared_values, part)
+    return Base.deepcopy_internal(part, shared_values)
+end
+
 # Make a `deepcopy` given the `shared_values` keep the data values held by the `part` of the data of a graph, and by
 # the parts it holds, as they are.
 function share_data_values!(shared_values::IdDict{Any, Any}, part::Any)::Nothing

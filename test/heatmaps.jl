@@ -2888,9 +2888,10 @@ nested_test("heatmaps") do
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
             @test graph_placement(other).columns.hclust.merges == graph_placement(base).columns.hclust.merges
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
-            @test other.data.columns.entities.names !== base.data.columns.entities.names
+            @test other.data.columns.entities.names === base.data.columns.entities.names
             @test other.data.columns.annotations[1].values.vector == [1, 2, 3, 4]
             @test other.data.columns.annotations[1] !== base.data.columns.annotations[1]
+            @test other.data.columns.annotations[1].values.vector === base.data.columns.annotations[1].values.vector
             @test other.configuration.columns.dendogram_size == 40
 
             # The inputs which computed the placement of the base have no effect on the other, so they are cleared. The
@@ -2936,13 +2937,15 @@ nested_test("heatmaps") do
 
         nested_test("entities") do
             base.data.columns.entities.order = [4, 3, 2, 1]
-            counts = [1, 2, 3, 4]
-            push!(base.data.columns.entities.hover_lines, VectorHoverValues(; values = counts, title = "n"))
+            push!(base.data.columns.entities.hover_lines, VectorHoverValues(; values = [1, 2, 3, 4], title = "n"))
             copy_entities!(; destination = columns_side(other), source = columns_side(base))
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
             @test hover_lines_texts(some_graphs_value(other.data.columns.entities.hover_lines)) ==
                   ["a<br>n: 1", "b<br>n: 2", "c<br>n: 3", "d<br>n: 4"]
-            @test other.data.columns.entities.hover_lines[2].values !== counts
+            base_line = base.data.columns.entities.hover_lines[2]
+            other_line = other.data.columns.entities.hover_lines[2]
+            @test other_line !== base_line
+            @test other_line.values === base_line.values
             @test other.data.columns.entities.order == [4, 3, 2, 1]
             return nothing
         end
@@ -2972,6 +2975,7 @@ nested_test("heatmaps") do
             @test other.data.columns.arrangement.arrange_by == Float32[0 5 1 6]
             @test other.data.columns.arrangement.groups !== base.data.columns.arrangement.groups
             @test other.data.columns.arrangement.order_by !== base.data.columns.arrangement.order_by
+            @test other.data.columns.arrangement.order_by.vector === base.data.columns.arrangement.order_by.vector
             return nothing
         end
 

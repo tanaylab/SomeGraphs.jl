@@ -449,6 +449,16 @@ nested_test("sources") do
             return nothing
         end
 
+        nested_test("!names") do
+            put_vector_names_data!(x_axis_vector_fields(points), ["a", "b"])
+            @test_throws "the entities already have other names" put_vector_names_data!(
+                x_axis_vector_fields(points),
+                ["a", "b", "c"],
+            )
+            @test points.data.points.entities.names == ["a", "b"]
+            return nothing
+        end
+
         nested_test("mask") do
             put_vector_mask_data!(x_axis_vector_fields(points), [true, false, true, false])
             @test points.data.points.entities.mask == [true, false, true, false]

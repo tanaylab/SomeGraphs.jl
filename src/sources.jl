@@ -54,8 +54,8 @@ changed. Then building a graph object again after a change of looks only gives o
 
 A graph object doesn't own its arrays. Changing an array in place isn't noticed, so write a new array instead.
 
-A copy copies the arrays, so the two graph objects don't share them. [`add_hovers!`](@ref) with a `title` makes a new
-array of the titled hovers.
+A put of entities or of an arrangement, and a copy, write new structs, which share the arrays of the source's.
+[`add_hovers!`](@ref) with a `title` makes a new array of the titled hovers.
 """
 module Sources
 
@@ -67,6 +67,7 @@ using ..SomeGraphsSchema
 
 import Clustering.Hclust
 import TanayLabUtilities
+import ..Common.clone_part_sharing_data
 import ..Common.hover_line_entries
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
@@ -339,6 +340,7 @@ function put_vector_data_body!(
 )::Nothing
     check_not_booleans(value_per_entry)
     values.vector = value_per_entry
+    values.title = title
     return nothing
 end
 
@@ -392,12 +394,35 @@ Base.@nospecializeinfer function put_vector_names_data_body!(
     return nothing
 end
 
+# Entities which already have names keep them, so the values written so far stay under their names.
 function put_vector_names_data_body!(
     entities::VectorEntitiesData,
     name_per_entry::AbstractVector{<:AbstractString},
 )::Nothing
+    names = entities.names
+    if names !== nothing && !is_same_names(names, name_per_entry)
+        throw(ArgumentError("the entities already have other names"))
+    end
     entities.names = name_per_entry
     return nothing
+end
+
+# Whether the `name_per_entry` are the `other_name_per_entry`, in the same order. A loop compares them, since `==` of
+# two vectors goes through code which JET can't follow when one is a `CategoricalVector`.
+function is_same_names(
+    name_per_entry::AbstractVector{<:AbstractString},
+    other_name_per_entry::AbstractVector{<:AbstractString},
+)::Bool
+    n_entries = length(name_per_entry)
+    if length(other_name_per_entry) != n_entries
+        return false
+    end
+    for entry_index in 1:n_entries
+        if name_per_entry[entry_index] != other_name_per_entry[entry_index]
+            return false
+        end
+    end
+    return true
 end
 
 # A name identifies an entity, so it belongs to the entities rather than to any one role's values or to the arrangement.
@@ -520,6 +545,7 @@ function put_matrix_data_body!(
     hover_title::Maybe{AbstractString} = title,  # NOLINT
 )::Nothing
     values.matrix = value_per_row_per_column
+    values.title = title
     return nothing
 end
 
@@ -660,21 +686,13 @@ Base.@nospecializeinfer function put_entities_data_body!(
     return nothing
 end
 
+# Each hover line is a new line, which shares the arrays of the source's line.
 function put_entities_data_body!(entities::VectorEntitiesData, source::VectorEntitiesData)::Nothing
-    entities.names = copy_or_nothing(source.names)
-    entities.hover_lines = VectorHoverLine[copy_hover_line(line) for line in source.hover_lines]
-    entities.mask = copy_or_nothing(source.mask)
-    entities.order = copy_or_nothing(source.order)
+    entities.names = source.names
+    entities.hover_lines = VectorHoverLine[clone_part_sharing_data(line) for line in source.hover_lines]
+    entities.mask = source.mask
+    entities.order = source.order
     return nothing
-end
-
-# A copy of a hover `line`, so the written graph does not share its texts or values with the source.
-function copy_hover_line(line::VectorHoverTexts)::VectorHoverTexts
-    return VectorHoverTexts(copy(line.texts))
-end
-
-function copy_hover_line(line::VectorHoverValues)::VectorHoverValues
-    return VectorHoverValues(; values = copy(line.values), title = line.title, hover_format = line.hover_format)
 end
 
 # The entities are all that is written.
@@ -697,12 +715,13 @@ Base.@nospecializeinfer function put_arrangement_data_body!(
     return nothing
 end
 
+# The groups, subgroups and `order_by` values are new structs, which share the arrays of the source's.
 function put_arrangement_data_body!(arrangement::ArrangementData, source::ArrangementData)::Nothing
     arrangement.hclust = source.hclust
-    arrangement.groups = deepcopy(source.groups)
-    arrangement.subgroups = deepcopy(source.subgroups)
-    arrangement.order_by = deepcopy(source.order_by)
-    arrangement.arrange_by = copy_or_nothing(source.arrange_by)
+    arrangement.groups = clone_part_sharing_data(source.groups)
+    arrangement.subgroups = clone_part_sharing_data(source.subgroups)
+    arrangement.order_by = clone_part_sharing_data(source.order_by)
+    arrangement.arrange_by = source.arrange_by
     return nothing
 end
 
@@ -717,7 +736,7 @@ end
 
 function put_placement_body!(target::HeatmapSide, placement::SidePlacement)::Nothing
     data = side_data(target)
-    data.entities.order = copy(placement.order)
+    data.entities.order = placement.order
 
     arrangement = data.arrangement
     arrangement.hclust = placement.hclust
@@ -756,19 +775,23 @@ Base.@nospecializeinfer function copy_arrangement_body!(;
     return nothing
 end
 
+# Each annotation is a new struct, which shares the arrays of the source's.
 function copy_annotations_body!(; destination::HeatmapSide, source::HeatmapSide)::Nothing
     destination_data = side_data(destination)
     source_data = side_data(source)
-    destination_data.annotations = AnnotationData[deepcopy(annotation) for annotation in source_data.annotations]
-    destination_data.annotations_order = copy_or_nothing(source_data.annotations_order)
+    destination_data.annotations =
+        AnnotationData[clone_part_sharing_data(annotation) for annotation in source_data.annotations]
+    destination_data.annotations_order = source_data.annotations_order
     return nothing
 end
 
+# The configuration is a clone of the source's.
 function copy_configuration_body!(; destination::HeatmapSide, source::HeatmapSide)::Nothing
-    destination_configuration = side_configuration(destination)
-    source_configuration = side_configuration(source)
-    for field in fieldnames(typeof(source_configuration))
-        setfield!(destination_configuration, field, deepcopy(getfield(source_configuration, field)))
+    configuration = clone_part_sharing_data(side_configuration(source))
+    if destination.is_rows
+        destination.graph.configuration.rows = configuration
+    else
+        destination.graph.configuration.columns = configuration
     end
     reset_side_placement!(destination)
     return nothing
@@ -781,11 +804,6 @@ function copy_side_body!(; destination::HeatmapSide, source::HeatmapSide, placem
     copy_configuration!(; destination, source)
     put_placement!(destination, placement)
     return nothing
-end
-
-# A copy of the `values`, if any, so the written graph does not share them with the source.
-function copy_or_nothing(values::Maybe{AbstractArray})::Maybe{AbstractArray}
-    return values === nothing ? nothing : copy(values)
 end
 
 # The sides of a heatmap among the `sinks`, whose placement is recomputed from their data on next use.
