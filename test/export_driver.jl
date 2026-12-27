@@ -145,6 +145,8 @@ nested_test("export_driver") do
                 "render_figure_png",
                 "invalid_graph",
                 "missing_font",
+                "validate",
+                "validate_invalid",
             ]
             for case in cases
                 @test export_call("check", [case["name"], case_reply(case)]; global_name = TEST_GLOBAL) == []

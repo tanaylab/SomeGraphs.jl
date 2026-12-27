@@ -28,6 +28,7 @@ import SomeGraphs.ExportDriver
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver
 import SomeGraphs.ExportDriver.stop_export_driver
+import SomeGraphs.Pages.Base64
 import SomeGraphs.SchemaConverter
 import SomeGraphs.SchemaConverter.schema_graph
 import SomeGraphs.SchemaConverter.some_graphs_graph
@@ -371,6 +372,7 @@ include("scatters.jl")
 include("bars.jl")
 include("heatmaps.jl")
 include("pages.jl")
+include("notebook_outputs.jl")
 include("workloads.jl")
 include("interactions.jl")
 

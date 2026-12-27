@@ -22,6 +22,22 @@ function wrapper_shape_save_keywords(
     return keywords
 end
 
+# The keywords of a `show_graph` call of a case of the fixture of the wrapper shape. A case's directory `"."` is the
+# `directory`, and a left out directory is the default one.
+function wrapper_shape_show_keywords(
+    inputs::AbstractDict,
+    directory::AbstractString,
+    call_size::MaybePixelSize,
+)::Dict{Symbol, Any}
+    keywords = wrapper_shape_save_keywords(inputs, directory, call_size)
+    if !haskey(inputs, "directory")
+        delete!(keywords, :directory)
+    elseif inputs["directory"] === nothing
+        keywords[:directory] = nothing
+    end
+    return keywords
+end
+
 nested_test("common") do
     # The nearest Float32 of -3.741844438739224 is above it, and the nearest of 4.1 is below it, so a range rounded to
     # the nearest would leave out the values it was made from.
@@ -207,7 +223,7 @@ nested_test("common") do
     end
 
     # The cases of the fixture of the wrapper shape. Each case's graph is the value of its wire form. A save case saves
-    # in a new directory.
+    # in a new directory, and so does a show case which gives the directory `"."`, or the default directory `"."`.
     nested_test("wrapper_shape") do
         fixtures_directory = joinpath(@__DIR__, "fixtures", "wrapper_shape")
         for file_name in readdir(fixtures_directory)
@@ -230,6 +246,12 @@ nested_test("common") do
                     () -> compile_graph(graph; size = call_size)
                 elseif function_name == "render"
                     () -> render_graph(graph; format = getfield(SomeGraphs, Symbol(inputs["format"])), size = call_size)
+                elseif function_name == "show"
+                    n_shows = get(inputs, "is_saved_twice", false) ? 2 : 1
+                    () -> last([
+                        show_graph(graph; wrapper_shape_show_keywords(inputs, directory, call_size)...) for
+                        _ in 1:n_shows
+                    ])
                 else
                     @assert function_name == "save"
                     n_saves = get(inputs, "is_saved_twice", false) ? 2 : 1
@@ -239,8 +261,12 @@ nested_test("common") do
                 end
 
                 default_format = default_figure_format()
+                default_directory = default_figure_directory()
                 if haskey(inputs, "default_format")
                     set_figure_defaults(; format = getfield(SomeGraphs, Symbol(inputs["default_format"])))
+                end
+                if haskey(inputs, "default_directory")
+                    set_figure_defaults(; directory = inputs["default_directory"] === nothing ? nothing : directory)
                 end
                 try
                     if haskey(fixture, "error")
@@ -260,13 +286,18 @@ nested_test("common") do
                             @test result.sizes.figure.width == expected_size["width"]
                             @test result.sizes.figure.height == expected_size["height"]
                         end
-                        if function_name == "render"
+                        if function_name != "compile"
                             @test string(result.format) == expected["format"]
                             @test (result.content isa Vector{UInt8}) == (expected["content_type"] == "bytes")
                         end
+                        if function_name == "show"
+                            expected_file_name = expected["file_name"]
+                            @test readdir(directory) ==
+                                  (expected_file_name === nothing ? String[] : [expected_file_name])
+                        end
                     end
                 finally
-                    set_figure_defaults(; format = default_format)
+                    set_figure_defaults(; format = default_format, directory = default_directory)
                 end
                 return nothing
             end
