@@ -299,17 +299,11 @@ function Validations.validate(
     for (field, values_data) in (("groups", arrangement.groups), ("subgroups", arrangement.subgroups))
         validate_vector_length(context, "$(name).arrangement.$(field).vector", values_data.vector, base, n_entries)
         validate_vector_is_finite(context, "$(name).arrangement.$(field).vector", values_data.vector)
-        if values_data.title !== nothing
-            throw(ArgumentError("can't specify heatmap $(location(context)).$(name).arrangement.$(field).title"))
-        end
     end
 
     order_by = arrangement.order_by
     validate_vector_length(context, "$(name).arrangement.order_by.vector", order_by.vector, base, n_entries)
     validate_numeric_values(context, "$(name).arrangement.order_by.vector", order_by.vector)
-    if order_by.title !== nothing
-        throw(ArgumentError("can't specify heatmap $(location(context)).$(name).arrangement.order_by.title"))
-    end
     if order_by.vector !== nothing && side.entities.order !== nothing
         throw(
             ArgumentError(

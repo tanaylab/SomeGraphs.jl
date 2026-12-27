@@ -762,10 +762,7 @@ nested_test("heatmaps") do
 
                 nested_test("title") do
                     graph.data.columns.arrangement.order_by.title = "rank"
-                    @test_throws "can't specify heatmap graph.data.columns.arrangement.order_by.title" validate(
-                        ValidationContext(["graph"]),
-                        graph,
-                    )
+                    @test validate(ValidationContext(["graph"]), graph) === nothing
                 end
             end
 
@@ -3137,8 +3134,7 @@ nested_test("heatmaps") do
 
             nested_test("title") do
                 graph.data.columns.arrangement.groups.title = "Groups"
-                message = "ArgumentError: can't specify heatmap graph.data.columns.arrangement.groups.title"
-                @test_throws message validate(ValidationContext(["graph"]), graph)
+                @test validate(ValidationContext(["graph"]), graph) === nothing
             end
         end
     end
