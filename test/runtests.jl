@@ -1,10 +1,11 @@
+using SomeGraphs
+
 using Documenter
 using Test
 
 using Clustering
 using Distances
 using NamedArrays
-using SomeGraphs
 using SomeGraphs.Validations
 using NestedTests
 using NodeJS_22_jll
