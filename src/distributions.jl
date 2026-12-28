@@ -36,10 +36,8 @@ import ..Common.visit_graph_fields
 import ..Utilities.AXIS_TITLE_STANDOFF
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.PLOTLY_ANNOTATION_PADDING
-import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
 import ..Utilities.add_labels!
-import ..Utilities.add_sub_graph_domain_pixel_patch!
 import ..Utilities.data_gaps
 import ..Utilities.finalize_layout
 import ..Utilities.graph_values_orientation
@@ -47,7 +45,6 @@ import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_items
 import ..Utilities.plotly_font
 import ..Utilities.rotated_label_extent
-import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
 import ..Utilities.sub_graphs_gaps
@@ -482,7 +479,7 @@ function Common.validate_graph(graph::DistributionsGraph)::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::DistributionGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
+function Common.graph_to_figure(graph::DistributionGraph)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -522,25 +519,20 @@ function Common.graph_to_figure(graph::DistributionGraph; kind::FigureKind = Pla
         )
     end
 
-    # Each pass of the layout records its own pixel patches; the last pass is the final one.
-    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
     layout = finalize_layout(graph) do graph, plot_size
-        final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         return distribution_layout(;
             graph,
             implicit_values_range,
             legend_labels = String[],
             has_hovers = hovers !== nothing,
             plot_size,
-            pixel_patches = final_pixel_patches[],
         )
     end
-    set_layout_pixel_patches!(layout, final_pixel_patches[])
-    set_layout_ui_revision!(layout, graph, kind)
+    set_layout_ui_revision!(layout, graph)
     return plotly_figure(traces, layout)
 end
 
-function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
+function Common.graph_to_figure(graph::DistributionsGraph)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     implicit_values_range = MaybeRange()
@@ -599,25 +591,13 @@ function Common.graph_to_figure(graph::DistributionsGraph; kind::FigureKind = Pl
         )
     end
 
-    # Each pass of the layout records its own pixel patches; the last pass is the final one.
-    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
-
     # Rebound, so the closure doesn't box it.
     layout = let has_hovers = has_hovers
         finalize_layout(graph) do graph, plot_size
-            final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
-            return distribution_layout(;
-                graph,
-                implicit_values_range,
-                legend_labels,
-                has_hovers,
-                plot_size,
-                pixel_patches = final_pixel_patches[],
-            )
+            return distribution_layout(; graph, implicit_values_range, legend_labels, has_hovers, plot_size)
         end
     end
-    set_layout_pixel_patches!(layout, final_pixel_patches[])
-    set_layout_ui_revision!(layout, graph, kind)
+    set_layout_ui_revision!(layout, graph)
     return plotly_figure(traces, layout)
 end
 
@@ -879,7 +859,6 @@ function distribution_layout(;  # NOFLOSS
     legend_labels::AbstractVector{<:AbstractString},
     has_hovers::Bool,
     plot_size::GenericSize{Float32},
-    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     has_legend = !isempty(legend_labels)
     # The distributions are placed along the density axis.
@@ -1071,7 +1050,6 @@ function distribution_layout(;  # NOFLOSS
                     range = cumulative_range,
                     domain = plotly_sub_graph_domain(sub_graph),
                 )
-                add_sub_graph_domain_pixel_patch!(pixel_patches; axis, sub_graph)
             end
 
         else
@@ -1164,7 +1142,6 @@ function distribution_layout(;  # NOFLOSS
                     sub_graph =
                         SubGraph(; index, n_graphs = n_distributions, graphs_gap = distributions_gap, pixel_length)
                     domain = plotly_sub_graph_domain(sub_graph)
-                    add_sub_graph_domain_pixel_patch!(pixel_patches; axis, sub_graph)
                     if is_histogram
                         set_layout_axis!(
                             layout,
@@ -1204,7 +1181,7 @@ function distribution_layout(;  # NOFLOSS
             default_order = CATEGORICAL_LEGEND_ORDER,
             sides_content,
         )
-        place_side_panel!(layout, graph.configuration.figure, items; sides_content, pixel_patches)
+        place_side_panel!(layout, graph.configuration.figure, items; sides_content)
     end
     set_layout_margins!(layout, graph.configuration.figure, sides_content)
 

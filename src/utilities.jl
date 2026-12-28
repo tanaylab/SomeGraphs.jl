@@ -67,8 +67,6 @@ import SHA
 import .Common.CACHED_COLOR_SCALES
 import .Common.FREE_FIGURE_SIZE
 import .Common.JULIA_COLOR_SCALES_LOCK
-import .Common.SOME_GRAPHS_AXIS_LINES_KEY
-import .Common.SOME_GRAPHS_PIXELS_KEY
 import .Common.categorical_colors_dict
 import .Common.hover_lines_texts
 import .Common.is_graph_part
@@ -1080,14 +1078,6 @@ function plotly_axis(prefix::AbstractString, ::Nothing; short::Bool = false, for
     else
         return nothing
     end
-end
-
-# What `SOME_GRAPHS_SCRIPT` needs to keep the pixel sizes of a scripted figure exact when a browser draws it at another
-# size than its layout was built for. Each patch sets a field of the figure to `base + rate * scalar`, and each scalar
-# is computed from the plot's size as drawn (see `add_pixel_scalar!`). They are written into the layout's `meta`.
-@kwdef struct PixelPatches
-    scalars::Dict{String, Dict{String, Any}} = Dict{String, Dict{String, Any}}()
-    patches::Vector{Dict{String, Any}} = Dict{String, Any}[]
 end
 
 # A part of the side panel (a legend or a color bar), before it is placed: its `width` in pixels, its `height` as a
@@ -2193,7 +2183,6 @@ end
         figure_configuration::FigureConfiguration,
         items::AbstractVector{SidePanelItem};
         sides_content::SidesContent,
-        pixel_patches::Maybe{PixelPatches} = nothing,
     )::Nothing
 
 Place the legends and color bars of the `items` in the side panel to the right of the plot, as described in
@@ -2208,15 +2197,13 @@ a text label above the legend's (transparent) title. A color bar is placed at it
 A legend taller than the plot has an item per column. Each column after the first is a Plotly legend of its own, and
 [`plotly_figure`](@ref) moves the entries of each column to its legend.
 
-The gaps between the parts of a column are pixels. The `pixel_patches` (if any) record how to keep them exact when the
-plot is drawn at another height.
+The gaps between the parts of a column are pixels.
 """
 function place_side_panel!(
     layout::Layout,
     figure_configuration::FigureConfiguration,
     items::AbstractVector{SidePanelItem};
     sides_content::SidesContent,
-    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Nothing
     if isempty(items)
         return nothing
@@ -2237,24 +2224,6 @@ function place_side_panel!(
     end
     annotations = layout[:annotations]
 
-    # The top of a part below others in its column is below their gaps, and below the legends among them which are as
-    # tall as their entries, which are all pixels. So its `y` (a fraction of the plot's height) is affine in the scalar
-    # `1 / L`, where `L` is the plot's height.
-    function add_y_top_pixel_patch!(path::AbstractString, place::SidePanelPlace)::Nothing
-        if pixel_patches !== nothing && place.n_parts_above > 0
-            pixels_above = place.pixels_above + place.n_parts_above * figure_configuration.legends_gap
-            add_pixel_scalar!(pixel_patches, "height"; axis = "y")
-            add_pixel_patch!(
-                pixel_patches;
-                path,
-                scalar = "height",
-                base = place.y_top + pixels_above / sides_content.plot_size.height,
-                rate = -pixels_above,
-            )
-        end
-        return nothing
-    end
-
     legend_per_item = add_legends_columns!(layout, items)
     for (item, legend_name, place) in zip(items, legend_per_item, places)
         if legend_name !== nothing
@@ -2262,23 +2231,11 @@ function place_side_panel!(
             legend[:x] = 1
             legend[:xanchor] = "left"
             legend[:y] = place.y_top
-            add_y_top_pixel_patch!("$(legend_name).y", place)
             legend[:yanchor] = "top"
             legend[:indentation] = panel_offset + place.x_offset
             legend[:bgcolor] = NO_COLOR
             legend[:font] = plotly_font(item.font)
             legend[:maxheight] = item.part.height
-            pixel_height = item.part.pixel_height
-            if pixel_patches !== nothing && pixel_height !== nothing
-                add_pixel_scalar!(pixel_patches, "height"; axis = "y")
-                add_pixel_patch!(
-                    pixel_patches;
-                    path = "$(legend_name).maxheight",
-                    scalar = "height",
-                    base = 0,
-                    rate = pixel_height,
-                )
-            end
             if item.title !== nothing
                 # The transparent title is in the visible label's font, so Plotly sizes the legend for that label.
                 transparent_title_font = plotly_font(item.title_font)
@@ -2301,7 +2258,6 @@ function place_side_panel!(
                         :align => "left",
                     ),
                 )
-                add_y_top_pixel_patch!("annotations[$(length(annotations) - 1)].y", place)
             end
         else
             @assert item.color_axis !== nothing
@@ -2310,7 +2266,6 @@ function place_side_panel!(
             colorbar[:xanchor] = "left"
             colorbar[:xpad] = panel_offset + place.x_offset
             colorbar[:y] = place.y_top
-            add_y_top_pixel_patch!("$(item.color_axis).colorbar.y", place)
             colorbar[:yanchor] = "top"
             colorbar[:ypad] = 0
             colorbar[:len] = item.part.height
@@ -2558,74 +2513,7 @@ end
 # The most times a layout is built, while its margins don't settle.
 const MAX_LAYOUT_PASSES = 4
 
-# Add to the `pixel_patches` a scalar of this `name`, computed from the plot's length `L` in pixels along the `axis`
-# (`"x"` or `"y"`). By default it is `1 / L`. With `entries` it is `entries / (part[1] * L + part[2] - gap_pixels)`: the
-# data units per pixel of something which spans `entries` data units over its own part of the axis, which is
-# `part[1] * L + part[2]` pixels, less the `gap_pixels` (e.g. the entries of a side of a heatmap, and its gaps).
-function add_pixel_scalar!(
-    pixel_patches::PixelPatches,
-    name::AbstractString;
-    axis::AbstractString,
-    entries::Maybe{Real} = nothing,
-    gap_pixels::Maybe{Integer} = nothing,
-    part::Maybe{AbstractVector{<:Real}} = nothing,
-)::Nothing
-    scalar = Dict{String, Any}("axis" => axis)
-    if entries !== nothing
-        @assert gap_pixels !== nothing && part !== nothing
-        scalar["entries"] = entries
-        scalar["gap_pixels"] = gap_pixels
-        scalar["part"] = part
-    end
-    pixel_patches.scalars[name] = scalar
-    return nothing
-end
-
-# Add to the `pixel_patches` a patch which sets the field at the `path` to `base + rate * scalar`, element by element if
-# these are vectors (whose `missing` elements stay `missing`). The `path` is that of a field of the `trace` (its index
-# from 0), or else of the layout, as Plotly's `update` takes it (e.g. `"xaxis2.range"` or `"shapes[3].x0"`).
-function add_pixel_patch!(
-    pixel_patches::PixelPatches;
-    trace::Maybe{Integer} = nothing,
-    path::AbstractString,
-    scalar::AbstractString,
-    base::Any,
-    rate::Any,
-)::Nothing
-    @assert haskey(pixel_patches.scalars, scalar)
-    patch = Dict{String, Any}(Pair{String, Any}["path" => path, "scalar" => scalar, "base" => base, "rate" => rate])
-    if trace !== nothing
-        patch["trace"] = trace
-    end
-    push!(pixel_patches.patches, patch)
-    return nothing
-end
-
-# The `base` and the `rate` of a value which is affine in a scalar, from its values (numbers, or vectors of numbers and
-# `missing`) for two different values of the scalar.
-function affine_coefficients(value_of::Function, scalar_1::Real, scalar_2::Real)::Tuple{Any, Any}
-    return affine_coefficients_of(value_of(scalar_1), value_of(scalar_2), scalar_1, scalar_2)
-end
-
-# The `(base, rate)` of the values which are `value_1` at `scalar_1` and `value_2` at `scalar_2`. A function barrier for
-# the types of the values.
-function affine_coefficients_of(value_1::Any, value_2::Any, scalar_1::Real, scalar_2::Real)::Tuple{Any, Any}
-    rate = (value_2 .- value_1) ./ (scalar_2 - scalar_1)  # NOJET
-    base = value_1 .- rate .* scalar_1
-    return (base, rate)
-end
-
-# Write the `pixel_patches` (unless they are `nothing`, or hold no patches) into the `meta` of the `layout` (see
-# `PixelPatches`).
-function set_layout_pixel_patches!(layout::Layout, pixel_patches::Maybe{PixelPatches})::Nothing
-    if pixel_patches !== nothing && !isempty(pixel_patches.patches)
-        layout_meta(layout)[SOME_GRAPHS_PIXELS_KEY] =
-            Dict("scalars" => pixel_patches.scalars, "patches" => pixel_patches.patches)
-    end
-    return nothing
-end
-
-# The `meta` of the `layout`, which holds what the script needs, made empty if there is none yet. It is in the layout's
+# The `meta` of the `layout`, made empty if there is none yet. It is in the layout's
 # fields, since indexing the layout would take the keys of a `Dict` as the path of a nested attribute.
 function layout_meta(layout::Layout)::Dict{String, Any}
     return get!(layout.fields, :meta, Dict{String, Any}())
@@ -2834,12 +2722,9 @@ function plotly_figure(traces::AbstractVector{<:GenericTrace}, layout::Layout)::
     return Plot(traces, layout)
 end
 
-# Set the `uirevision` of the final `layout` of the figure of a `graph` (see `ui_revision`), unless it is a
-# `StaticFigure`, which is drawn once.
-function set_layout_ui_revision!(layout::Layout, graph::Graph, kind::FigureKind)::Nothing  # NOFLOSS
-    if kind != StaticFigure
-        layout[:uirevision] = ui_revision(graph, layout)
-    end
+# Set the `uirevision` of the final `layout` of the figure of a `graph` (see `ui_revision`).
+function set_layout_ui_revision!(layout::Layout, graph::Graph)::Nothing  # NOFLOSS
+    layout[:uirevision] = ui_revision(graph, layout)
     return nothing
 end
 
@@ -5117,33 +5002,6 @@ function plotly_sub_graph_domain(sub_graph::SubGraph)::Maybe{AbstractVector{<:Ab
 
     @assert 0 <= start_graph_offset < end_graph_offset <= 1
     return [start_graph_offset, end_graph_offset]
-end
-
-# Add to the `pixel_patches` (unless they are `nothing`) how `SOME_GRAPHS_SCRIPT` keeps the domain of the `axis` exact
-# when the plot is drawn at another size: the domain of the `sub_graph`, placed along its `pixel_length`. It is affine
-# in the scalar `1 / L` (named `"width"` or `"height"`, by the `axis`), where `L` is the plot's length along the axis. A
-# sub-graph without a domain has nothing to patch.
-function add_sub_graph_domain_pixel_patch!(
-    pixel_patches::Maybe{PixelPatches};
-    axis::AbstractString,
-    sub_graph::SubGraph,
-)::Nothing
-    if pixel_patches === nothing
-        return nothing
-    end
-    pixel_length = sub_graph.pixel_length
-    @assert pixel_length !== nothing
-    domain_of(inverse_pixel_length::Real)::Maybe{AbstractVector{<:AbstractFloat}} =
-        plotly_sub_graph_domain(with_field(sub_graph, :pixel_length, 1 / inverse_pixel_length))
-    if domain_of(1 / pixel_length) === nothing
-        return nothing
-    end
-    axis_letter = axis[1:1]
-    scalar = axis_letter == "x" ? "width" : "height"
-    add_pixel_scalar!(pixel_patches, scalar; axis = axis_letter)
-    base, rate = affine_coefficients(domain_of, 1 / pixel_length, 1 / (2 * pixel_length))  # NOJET
-    add_pixel_patch!(pixel_patches; path = "$(axis).domain", scalar, base, rate)
-    return nothing
 end
 
 """

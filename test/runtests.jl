@@ -19,6 +19,9 @@ import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.TanayLabUtilities.Types.is_unspecialized_type
 import SomeGraphs.Common.current_cell_run
+import SomeGraphs.Common.final_sizes
+import SomeGraphs.Common.graph_to_figure
+import SomeGraphs.Common.graph_to_json
 import SomeGraphs.Common.hover_lines_texts
 import SomeGraphs.Common.ijulia_cell_id
 import SomeGraphs.Common.is_notebook_run_request
@@ -28,6 +31,7 @@ import SomeGraphs.Common.rendered_drawing
 import SomeGraphs.ExportDriver
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver
+import SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT
 import SomeGraphs.ExportDriver.stop_export_driver
 import SomeGraphs.Pages.Base64
 import SomeGraphs.SchemaConverter
@@ -58,19 +62,6 @@ const CLASS_REGEX = r"""class="([-_a-zA-Z]*[0-9][-_a-zA-Z0-9]*)"""
 
 # The revision of the view in a figure's JSON (see `ui_revision`).
 const UI_REVISION_REGEX = r""""uirevision":"[0-9a-f]{16}",?"""
-
-# A Node stub of Plotly's `relayout` for a test's program. It records each update of a figure in the `updates`, without
-# its `_doNotReportToPy` marker. An update without the marker is an error, since Plotly's notebook widget would send it
-# back to Python.
-const RECORD_RELAYOUT_SCRIPT = """
-    function record_relayout(updates, update) {
-      if (update._doNotReportToPy !== true) {
-        throw new Error("a relayout is not marked _doNotReportToPy");
-      }
-      const { _doNotReportToPy, ...unmarked_update } = update;
-      updates.push(unmarked_update);
-    }
-    """
 
 # The names of the entries of the legends of the full figure of a `graph`: of its traces shown in a legend.
 function legend_entries_names(graph::Graph)::Vector{String}
@@ -193,11 +184,7 @@ end
 # write their own actual file, and share their `expected` file.
 function test_svg(graph::Graph, path::AbstractString; expected::AbstractString = path)::Nothing
     actual_path = new_actual_path(path)
-    save_graph(graph; output_file = actual_path)
-    actual_svg = open(actual_path, "r") do file
-        return read(file, String)
-    end
-    actual_svg = normalize_svg(actual_svg)
+    actual_svg = normalize_svg(render_graph(graph; format = SvgFormat).content)
 
     open(actual_path, "w") do file
         write(file, actual_svg)
@@ -229,127 +216,32 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     # The schema's graph draws the figure of the round-tripped graph, and has the graph's page message.
     converted_graph = schema_graph(graph)
     @test is_unspecialized_type(typeof(converted_graph))
-    @test endswith("$(converted_graph)", " (use .fig to show the graph)")
-    @test converted_graph.json == graph_to_json(round_tripped_graph)
-    @test converted_graph.scripted_json == graph_to_json(round_tripped_graph; kind = ScriptedFigure)
+    @test endswith("$(converted_graph)", " (use show_graph to show the graph)")
+    @test graph_to_json(converted_graph) == graph_to_json(round_tripped_graph)
     @test SomeGraphs.Images.page_message(converted_graph) == SomeGraphs.Images.page_message(graph)
-    sizes = converted_graph.sizes
-    @test sizes isa SomeGraphsSchema.GraphSizes
+    sizes = compile_graph(converted_graph).sizes
+    round_tripped_sizes = final_sizes(round_tripped_graph)
     @test (sizes.figure.width, sizes.figure.height) ==
-          (round_tripped_graph.sizes.figure.width, round_tripped_graph.sizes.figure.height)
-    compiled_sizes = compile_graph(converted_graph).sizes
-    @test (compiled_sizes.figure.width, compiled_sizes.figure.height) == (sizes.figure.width, sizes.figure.height)
+          (round_tripped_sizes.figure.width, round_tripped_sizes.figure.height)
 
     # SomeGraphs writes a figure's JSON itself, as `JSON.json` would, with the double click and the Plotly toolbar it
     # configures (see `config_fields`).
-    for kind in (PlainFigure, ScriptedFigure)
-        expected_figure = JSON.parse(JSON.json(graph_to_figure(graph; kind)))
-        expected_figure["config"]["doubleClick"] = "reset"
-        expected_figure["config"]["showSendToCloud"] = false
-        expected_figure["config"]["showAxisRangeEntryBoxes"] = false
-        expected_figure["config"]["editSelection"] = false
-        @test JSON.parse(graph_to_json(graph; kind)) == expected_figure
-        # Each trace has a `uid` of its own, which keeps what the user did to it when a browser draws a new figure.
-        traces = expected_figure["data"]
-        @test all(trace -> haskey(trace, "uid"), traces)
-        @test allunique(get(trace, "uid", nothing) for trace in traces)
-    end
+    expected_figure = JSON.parse(JSON.json(graph_to_figure(graph)))
+    expected_figure["config"]["doubleClick"] = "reset"
+    expected_figure["config"]["showSendToCloud"] = false
+    expected_figure["config"]["showAxisRangeEntryBoxes"] = false
+    expected_figure["config"]["editSelection"] = false
+    @test JSON.parse(graph_to_json(graph)) == expected_figure
+    # Each trace has a `uid` of its own, which keeps what the user did to it when a browser draws a new figure.
+    traces = expected_figure["data"]
+    @test all(trace -> haskey(trace, "uid"), traces)
+    @test allunique(get(trace, "uid", nothing) for trace in traces)
 
     actual_path = new_actual_path(path)
-    save_graph(graph; output_file = actual_path)
-    @test occursin(SomeGraphs.Images.page_message(graph), read(actual_path, String))
+    page = render_graph(graph; format = HtmlFormat).content
+    write(actual_path, page)
+    @test occursin(SomeGraphs.Images.page_message(graph), page)
     return nothing
-end
-
-# The value at a `path` of a parsed JSON `value`, as Plotly's `update` takes it (e.g. `xaxis2.range` or `shapes[3].x0`).
-function json_path_value(value::Any, path::AbstractString)::Any
-    for part in split(path, r"[.\[\]]"; keepempty = false)
-        value = value isa AbstractVector ? value[parse(Int, part) + 1] : value[part]
-    end
-    return value
-end
-
-# Whether two values of a figure's field (numbers, `nothing`, or vectors of them) are the same, up to rounding.
-function is_same_field_value(left::Any, right::Any)::Bool
-    if left isa AbstractVector && right isa AbstractVector
-        return length(left) == length(right) && all(is_same_field_value.(left, right))
-    elseif left === nothing || right === nothing || left isa AbstractString || right isa AbstractString
-        return left == right
-    else
-        return isapprox(left, right; rtol = 1e-4, atol = 1e-4)
-    end
-end
-
-# The paths of the fields which differ, when `SOME_GRAPHS_SCRIPT` patches the scripted figure of the `graph` laid out
-# at the `from_size` for the plot's size at the `to_size`, from the figure laid out at the `to_size`. These are checked
-# for the patched fields, every axis' domain and ticks, and every shape. Also gives the number of patches.
-function pixels_mismatches(graph::Graph; from_size::PixelSize, to_size::PixelSize)::Tuple{Vector{String}, Int}
-    graph.configuration.figure.size = MaybePixelSize(; width = from_size.width, height = from_size.height)
-    from_json = graph_to_json(graph; kind = ScriptedFigure)
-    graph.configuration.figure.size = MaybePixelSize(; width = to_size.width, height = to_size.height)
-    to_figure = JSON.parse(graph_to_json(graph; kind = ScriptedFigure))
-    plot_size = graph.sizes.plot
-    program = """
-        $(SOME_GRAPHS_SCRIPT)
-        const figure = $(from_json);
-        const size = { w: $(plot_size.width), h: $(plot_size.height) };
-        const graph = { data: figure.data, layout: figure.layout, on: () => {}, _fullLayout: { _size: size } };
-        const set = (object, path, value) => {
-          const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
-          const last = parts.pop();
-          parts.reduce((each, part) => each[part], object)[last] = value;
-        };
-        const plotly = {
-          update: (graph, data_update, layout_update, traces) => {
-            for (const [path, values] of Object.entries(data_update)) {
-              if (path !== "_doNotReportToPy") {
-                traces.forEach((trace, index) => { graph.data[trace][path] = values[index]; });
-              }
-            }
-            for (const [path, value] of Object.entries(layout_update)) {
-              if (path !== "_doNotReportToPy") {
-                set(graph.layout, path, value);
-              }
-            }
-          },
-          restyle: () => {},
-          relayout: () => {},
-        };
-        some_graphs_attach(graph, plotly);
-        console.log(JSON.stringify({ data: graph.data, layout: graph.layout }));
-        """
-    patched_figure = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-    mismatches = String[]
-    patches = get(get(get(patched_figure["layout"], "meta", Dict()), "some_graphs_pixels", Dict()), "patches", [])
-    for patch in patches
-        trace = get(patch, "trace", nothing)
-        patched = trace === nothing ? patched_figure["layout"] : patched_figure["data"][trace + 1]
-        expected = trace === nothing ? to_figure["layout"] : to_figure["data"][trace + 1]
-        if !is_same_field_value(json_path_value(patched, patch["path"]), json_path_value(expected, patch["path"]))
-            push!(mismatches, trace === nothing ? patch["path"] : "data[$(trace)].$(patch["path"])")  # UNTESTED
-        end
-    end
-    # Every domain, every axis' ticks and every shape follow too, patched or not.
-    for (key, value) in to_figure["layout"]
-        for field in ("domain", "tickvals")
-            if value isa AbstractDict &&
-               haskey(value, field) &&
-               !is_same_field_value(get(patched_figure["layout"][key], field, nothing), value[field])
-                push!(mismatches, "$(key).$(field)")  # UNTESTED
-            end
-        end
-    end
-    for (index, shape) in enumerate(get(to_figure["layout"], "shapes", []))
-        for key in ("x0", "x1", "y0", "y1")
-            if !is_same_field_value(
-                get(patched_figure["layout"]["shapes"][index], key, nothing),
-                get(shape, key, nothing),
-            )
-                push!(mismatches, "shapes[$(index - 1)].$(key)")  # UNTESTED
-            end
-        end
-    end
-    return (mismatches, length(patches))
 end
 
 nested_test("doctests") do
@@ -376,6 +268,5 @@ include("heatmaps.jl")
 include("pages.jl")
 include("notebook_outputs.jl")
 include("workloads.jl")
-include("interactions.jl")
 
 run_nested_tests()

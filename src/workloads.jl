@@ -7,10 +7,11 @@ using PrecompileTools
 
 using ..SomeGraphsSchema
 
-import ..Common.ScriptedFigure
+import ..Common.Drawing
 import ..Common.clone_graph_sharing_data
-import ..Common.graph_to_html
-import ..Common.graph_to_json
+import ..Common.compile_graph
+import ..Common.figure_to_json
+import ..Common.show_graph
 import ..Common.visit_graph_parts
 import ..Heatmaps.graph_placement
 import ..Heatmaps.heatmap_cell_size
@@ -160,7 +161,7 @@ end
 function build_edited_heatmap(edit!::Function)::HeatmapGraph
     heatmap = build_heatmap()
     edited_heatmap = Core.invokelatest(clone_graph_sharing_data, heatmap)
-    Core.invokelatest(graph_to_json, heatmap)
+    compiled_json(heatmap)
     edit!(edited_heatmap.configuration)
     Core.invokelatest(reuse_placement!, edited_heatmap, heatmap)
     return edited_heatmap
@@ -169,7 +170,8 @@ end
 # An editor converts between the sizes of the data area of the laid out `heatmap` and of its cells. Python makes the
 # sizes it passes with the constructors, from its own numbers, or none for a dimension which isn't given.
 function convert_heatmap_sizes(heatmap::HeatmapGraph)::Nothing
-    data_size = Core.invokelatest(PixelSize, heatmap.sizes.data.width, heatmap.sizes.data.height)
+    data = Core.invokelatest(compile_graph, heatmap).sizes.data
+    data_size = Core.invokelatest(PixelSize, data.width, data.height)
     cell_size = Core.invokelatest(heatmap_cell_size, heatmap; data_size)
     Core.invokelatest(heatmap_data_size, heatmap; cell_size)
     for (width, height) in ((2.5, 3.5), (2.5, nothing), (nothing, 3.5))
@@ -230,7 +232,7 @@ end
 # heatmap of `build_heatmap`.
 function build_given_tree_heatmap()::HeatmapGraph
     heatmap = build_heatmap()
-    Core.invokelatest(graph_to_json, heatmap)
+    compiled_json(heatmap)
     given_tree_heatmap = small_heatmap()
     given_tree_heatmap.data.columns.arrangement.hclust = Core.invokelatest(graph_placement, heatmap).columns.hclust
     given_tree_heatmap.data.columns.entities.order = [3, 2, 1]
@@ -327,18 +329,27 @@ const GRAPHS = Dict{String, Function}(
     "distributions" => build_distributions,
 )
 
-# The formats a user shows a graph in, by name: plain and scripted JSON (an interactive figure), a small and a
-# standalone HTML page, and its fields as Python reads them (see `read_graph_fields`).
+# The JSON of the compiled figure of a `graph`.
+Base.@nospecializeinfer function compiled_json(@nospecialize(graph::Graph))::String
+    return Core.invokelatest(figure_to_json, Core.invokelatest(compile_graph, graph))::String
+end
+
+# The `format` of a shown `graph`, which saves no file.
+Base.@nospecializeinfer function shown_drawing(@nospecialize(graph::Graph), format::DrawingFormat)::Drawing
+    return Core.invokelatest(show_graph, graph; format, directory = nothing)::Drawing
+end
+
+# The formats a user shows a graph in, by name: the JSON of its compiled figure, a small and a standalone HTML page, and
+# its fields as Python reads them (see `read_graph_fields`).
 const FORMATS = Pair{String, Function}[
-    "json" => graph -> Core.invokelatest(graph_to_json, graph),
-    "scripted_json" => graph -> Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure),
-    "html" => graph -> Core.invokelatest(graph_to_html, graph),
-    "standalone_html" => graph -> Core.invokelatest(graph_to_html, graph; standalone = true),
+    "json" => compiled_json,
+    "html" => graph -> shown_drawing(graph, HtmlFormat),
+    "standalone_html" => graph -> shown_drawing(graph, StandaloneHtmlFormat),
     "fields" => read_graph_fields,
 ]
 
 # The formats of a graph whose parts are of the same types as those of another graph's, so its fields add nothing.
-const FORMATS_BUT_FIELDS = ["json", "scripted_json", "html", "standalone_html"]
+const FORMATS_BUT_FIELDS = ["json", "html", "standalone_html"]
 
 # The cases which show the graph named `graph_name` in each of the formats named `format_names` (by default, all).
 function shown_cases(  # NOT COMPILED
@@ -361,14 +372,14 @@ const WORKLOAD_CASES = vcat(
     [WorkloadCase("points.wire", "points", graph -> Core.invokelatest(page_message, graph))],
     shown_cases("sized_points", ["json"]),
     # The first layout of a sized graph differs from later ones, which already know the sizes of an earlier one.
-    [WorkloadCase("sized_points.second_json", "sized_points", graph -> Core.invokelatest(graph_to_json, graph))],
+    [WorkloadCase("sized_points.second_json", "sized_points", compiled_json)],
     shown_cases("labeled_points", FORMATS_BUT_FIELDS),
     # A heatmap's page holds its placement, which the export page computes, so the workload writes no heatmap's page.
-    shown_cases("heatmap", ["json", "scripted_json", "fields"]),
+    shown_cases("heatmap", ["json", "fields"]),
     [WorkloadCase("heatmap.cell_sizes", "heatmap", convert_heatmap_sizes)],
-    shown_cases("restyled_heatmap", ["json", "scripted_json"]),
-    shown_cases("reclustered_heatmap", ["json", "scripted_json"]),
-    shown_cases("masked_heatmap", ["json", "scripted_json"]),
+    shown_cases("restyled_heatmap", ["json"]),
+    shown_cases("reclustered_heatmap", ["json"]),
+    shown_cases("masked_heatmap", ["json"]),
     shown_cases("named_groups_heatmap", ["json"]),
     shown_cases("numbered_groups_heatmap", ["json"]),
     shown_cases("clustered_order_heatmap", ["json"]),

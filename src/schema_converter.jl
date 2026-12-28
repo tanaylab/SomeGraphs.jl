@@ -273,8 +273,7 @@ const PLACEMENT_PER_CONFIGURATION =
 Base.@nospecializeinfer function drawn_graph(@nospecialize(graph::SomeGraphsSchema.Graph))::Graph
     converted_graph = some_graphs_graph(graph)
     if graph isa SomeGraphsSchema.HeatmapGraph
-        # Reading a field specializes on the graph (see `getproperty`).
-        placement = get(PLACEMENT_PER_CONFIGURATION, graph.configuration, nothing)  # NOFLOSS
+        placement = get(PLACEMENT_PER_CONFIGURATION, graph.configuration, nothing)
         if placement !== nothing
             converted_graph.configuration.final_placement = some_graphs_value(placement)
         end
@@ -287,11 +286,10 @@ Base.@nospecializeinfer function cache_drawn_placement!(
     @nospecialize(graph::SomeGraphsSchema.Graph),
     @nospecialize(converted_graph::Graph),
 )::Nothing
-    # Reading a field specializes on the graph (see `getproperty`).
-    if graph isa SomeGraphsSchema.HeatmapGraph && !haskey(PLACEMENT_PER_CONFIGURATION, graph.configuration)  # NOFLOSS
-        placement = converted_graph.configuration.final_placement  # NOFLOSS
+    if graph isa SomeGraphsSchema.HeatmapGraph && !haskey(PLACEMENT_PER_CONFIGURATION, graph.configuration)
+        placement = converted_graph.configuration.final_placement
         if placement !== nothing
-            PLACEMENT_PER_CONFIGURATION[graph.configuration] = dynamic_schema_value(placement)  # NOFLOSS
+            PLACEMENT_PER_CONFIGURATION[graph.configuration] = dynamic_schema_value(placement)
         end
     end
     return nothing
@@ -303,12 +301,9 @@ function dynamic_schema_value(value::Any)::Any
 end
 
 # A graph of the schema draws the figure of its graph of SomeGraphs.jl's structs.
-Base.@nospecializeinfer function Common.graph_to_figure(
-    @nospecialize(graph::SomeGraphsSchema.Graph);
-    kind::FigureKind = PlainFigure,
-)::PlotlyFigure
+Base.@nospecializeinfer function Common.graph_to_figure(@nospecialize(graph::SomeGraphsSchema.Graph))::PlotlyFigure
     converted_graph = drawn_graph(graph)
-    figure = graph_to_figure(converted_graph; kind)
+    figure = Common.graph_to_figure(converted_graph)
     cache_drawn_placement!(graph, converted_graph)
     return figure
 end
@@ -329,12 +324,11 @@ function Common.schema_graph_sizes(sizes::GraphSizes)::SomeGraphsSchema.GraphSiz
 end
 
 # The sizes of the figure of a graph of the schema are those of the figure of its graph of SomeGraphs.jl's structs.
-Base.@nospecializeinfer function Common.graph_property(
+Base.@nospecializeinfer function Common.final_sizes(
     @nospecialize(graph::SomeGraphsSchema.Graph),
-    ::Val{:sizes},
 )::SomeGraphsSchema.GraphSizes
     converted_graph = drawn_graph(graph)
-    sizes = converted_graph.sizes
+    sizes = Common.final_sizes(converted_graph)
     cache_drawn_placement!(graph, converted_graph)
     return dynamic_schema_value(sizes)::SomeGraphsSchema.GraphSizes
 end

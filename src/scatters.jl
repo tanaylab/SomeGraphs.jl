@@ -50,8 +50,6 @@ using ..Validations
 
 using PlotlyBase
 
-import ..Common.SOME_GRAPHS_AXIS_LINES_KEY
-import ..Common.SOME_GRAPHS_LABELS_KEY
 import ..Common.categorical_colors_dict
 import ..Common.ensure_cached_scale
 import ..Common.validate_axis_fields
@@ -62,7 +60,6 @@ import ..Common.visit_graph_fields
 import ..SomeGraphsSchema as Schema
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
 import ..Utilities.FAR_TRACE_RANGE_SPANS
-import ..Utilities.PixelPatches
 import ..Utilities.SIZES_LEGEND_ORDER
 import ..Utilities.SidePanelItem
 import ..Utilities.add_markers!
@@ -71,13 +68,11 @@ import ..Utilities.axis_line_place
 import ..Utilities.dict_value
 import ..Utilities.far_range
 import ..Utilities.finalize_layout
-import ..Utilities.layout_meta
 import ..Utilities.least_net_data_size
 import ..Utilities.legend_side_panel_items
 import ..Utilities.plotly_continuous_color
 import ..Utilities.plotly_default_colors_scale_name
 import ..Utilities.plotly_font
-import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.shown_indices
 import ..Utilities.trace_uid
@@ -874,7 +869,7 @@ function set_layout_selection!(layout::Layout, graph::PointsGraph)::Nothing
     return nothing
 end
 
-function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
+function Common.graph_to_figure(graph::PointsGraph)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -965,11 +960,10 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )
     end
 
-    # The color and the trace of each point are needed only for its label.
+    # The color of each point is needed only for its label.
     label_directions = points.label_directions
     has_labels = label_directions !== nothing && any(direction -> direction !== nothing, label_directions)
     color_per_point = has_labels ? Vector{Maybe{String}}(nothing, vector_length(points_xs)) : nothing
-    trace_per_point = has_labels ? fill(Int32(-1), vector_length(points_xs)) : nothing
     push_points_traces!(;
         traces,
         scaled_points_xs,
@@ -978,7 +972,6 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         points_hovers,
         n_empty_value_traces,
         color_per_point,
-        trace_per_point,
     )
 
     if edges_points !== nothing && graph.configuration.edges_over_points
@@ -1025,12 +1018,9 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
     )
     # The traces of the legends of sizes, which each pass of the layout makes anew; the last pass is the final one.
     sizes_legends_traces = Ref(GenericTrace[])
-    # Each pass of the layout records its own pixel patches; the last pass is the final one.
-    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
     # The plot's size in the last pass of the layout, which is the final one.
     final_plot_size = Ref{GenericSize{Float32}}()
     final_layout = finalize_layout(graph) do graph, plot_size
-        final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
         sides_content = SidesContent(graph; plot_size)
         layout = scatters_layout(;
             graph,
@@ -1041,7 +1031,6 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             has_hovers,
             sides_content,
             markers,
-            is_scripted = kind === ScriptedFigure,
         )
 
         set_layout_selection!(layout, graph)
@@ -1117,15 +1106,9 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             end
         end
 
-        place_side_panel!(
-            layout,
-            figure_configuration,
-            side_panel_items;
-            sides_content,
-            pixel_patches = final_pixel_patches[],
-        )
+        place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
         set_layout_margins!(layout, figure_configuration, sides_content)
-        fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
+        fit_same_scale_domains!(layout, graph.configuration; plot_size)
         final_plot_size[] = plot_size
         return layout
     end
@@ -1153,21 +1136,6 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
             plot_size = final_plot_size[],
         )::Tuple{Vector{Int}, PointLabelsPlacement}
         ax_per_label, ay_per_label = place_point_labels(; placement_inputs...)
-        if kind === ScriptedFigure
-            @assert trace_per_point !== nothing
-            Core.invokelatest(
-                set_layout_point_labels_meta!,
-                final_layout;
-                graph,
-                scaled_xs = scaled_points_xs.values,
-                scaled_ys = scaled_points_ys.values,
-                label_directions,
-                label_indices,
-                trace_per_point,
-                markers,
-                placement_inputs,
-            )::Nothing
-        end
         Core.invokelatest(
             push_point_labels_annotations!,
             final_layout;
@@ -1184,8 +1152,7 @@ function Common.graph_to_figure(graph::PointsGraph; kind::FigureKind = PlainFigu
         )::Nothing
     end
 
-    set_layout_pixel_patches!(final_layout, final_pixel_patches[])
-    set_layout_ui_revision!(final_layout, graph, kind)
+    set_layout_ui_revision!(final_layout, graph)
     append!(traces, sizes_legends_traces[])
     return plotly_figure(traces, final_layout)
 end
@@ -1444,8 +1411,7 @@ end
 # points) take none of these colors. The `n_empty_value_traces` (a single entry) counts them so far, and this adds to
 # it. A trace whose default color they would shift gets the color it would have without them, explicitly (see
 # `push_points_trace!`). If `color_per_point` is given, it gets the color which Plotly draws for each point, unless the
-# point's color is a number on a color scale (see `point_label_colors`). If `trace_per_point` is given, it gets the
-# (0-based) index of the trace which draws each shown point.
+# point's color is a number on a color scale (see `point_label_colors`).
 function push_points_traces!(;
     traces::AbstractVector{GenericTrace},
     scaled_points_xs::ScaledData,
@@ -1454,7 +1420,6 @@ function push_points_traces!(;
     points_hovers::Maybe{AbstractVector{<:AbstractString}},
     n_empty_value_traces::AbstractVector{<:Integer},
     color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
-    trace_per_point::Maybe{AbstractVector{Int32}} = nothing,
 )::Nothing
     if configured_points.colors.final_colors_values !== nothing && (
         configured_points.colors.colors_configuration.palette isa CategoricalColors ||
@@ -1515,7 +1480,6 @@ function push_points_traces!(;
                     configured_points,
                     n_empty_value_traces,
                     color_per_point,
-                    trace_per_point,
                     mask,
                     name = colors_names[color_index],
                     color = colors[color_index],
@@ -1535,7 +1499,6 @@ function push_points_traces!(;
             configured_points,
             n_empty_value_traces,
             color_per_point,
-            trace_per_point,
             mask = configured_points.mask,
             name = nothing,
             color = prefer_data(
@@ -1558,7 +1521,6 @@ function push_points_trace!(;
     configured_points::ConfiguredScatters,
     n_empty_value_traces::AbstractVector{<:Integer},
     color_per_point::Maybe{AbstractVector{Maybe{String}}} = nothing,
-    trace_per_point::Maybe{AbstractVector{Int32}} = nothing,
     mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
     name::Maybe{AbstractString},
     color::Maybe{Union{AbstractString, AbstractVector{<:Real}, AbstractVector{<:AbstractString}}},
@@ -1663,22 +1625,8 @@ function push_points_trace!(;
         )::GenericTrace{Dict{Symbol, Any}}
     end
 
-    # Record the trace just pushed as the trace of the points of the `part_mask`.
-    function record_trace!(part_mask::Maybe{Union{AbstractVector{Bool}, BitVector}})::Nothing
-        if trace_per_point !== nothing
-            trace_index = Int32(length(traces) - 1)
-            for index in eachindex(trace_per_point)
-                if prefer_data(part_mask, index, true)
-                    trace_per_point[index] = trace_index
-                end
-            end
-        end
-        return nothing
-    end
-
     if !any(is_clamped_per_point)
         push!(traces, part_trace(mask, false))
-        record_trace!(mask)
     else
         unclamped_mask = .!is_clamped_per_point
         if mask !== nothing
@@ -1686,7 +1634,6 @@ function push_points_trace!(;
         end
         if any(unclamped_mask) || !show_in_legend
             push!(traces, part_trace(unclamped_mask, false))
-            record_trace!(unclamped_mask)
         else
             # All the points are clamped, so the legend entry is a trace of its own, with no points.
             push!(
@@ -1710,7 +1657,6 @@ function push_points_trace!(;
             )
         end
         push!(traces, part_trace(is_clamped_per_point, true))
-        record_trace!(is_clamped_per_point)
     end
 
     return nothing
@@ -1774,7 +1720,7 @@ end
 # The hand-written `LineGraph`, which the layout reads. See the generated one.
 const LineGraph = Graph{LineGraphData, LineGraphConfiguration}
 
-function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
+function Common.graph_to_figure(graph::LineGraph)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     points_xs = numeric_values(graph.data.x)
@@ -1883,13 +1829,12 @@ function Common.graph_to_figure(graph::LineGraph; kind::FigureKind = PlainFigure
             has_hovers = hovers !== nothing,
             sides_content,
             markers,
-            is_scripted = kind === ScriptedFigure,
         )
         set_layout_margins!(layout, graph.configuration.figure, sides_content)
-        fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
+        fit_same_scale_domains!(layout, graph.configuration; plot_size)
         return layout
     end
-    set_layout_ui_revision!(final_layout, graph, kind)
+    set_layout_ui_revision!(final_layout, graph)
 
     return plotly_figure(traces, final_layout)
 end
@@ -2168,7 +2113,7 @@ function Common.validate_graph(graph::Union{LineGraph, LinesGraph})::Nothing  # 
     return nothing
 end
 
-function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
+function Common.graph_to_figure(graph::LinesGraph)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     lines = graph.data.lines
@@ -2363,13 +2308,9 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
         is_plotly_log = true,
     )
 
-    # Each pass of the layout records its own pixel patches; the last pass is the final one.
-    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
-
     # Rebound, so the closure doesn't box them.
     final_layout = let has_hovers = has_hovers, scaled_ys_range = scaled_ys_range
         finalize_layout(graph) do graph, plot_size
-            final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
             sides_content = SidesContent(graph; plot_size)
             layout = scatters_layout(;
                 graph,
@@ -2380,7 +2321,6 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                 has_hovers,
                 sides_content,
                 markers,
-                is_scripted = kind === ScriptedFigure,
             )
 
             if graph.configuration.legend.show
@@ -2395,21 +2335,14 @@ function Common.graph_to_figure(graph::LinesGraph; kind::FigureKind = PlainFigur
                     default_order = CATEGORICAL_LEGEND_ORDER,
                     sides_content,
                 )
-                place_side_panel!(
-                    layout,
-                    graph.configuration.figure,
-                    items;
-                    sides_content,
-                    pixel_patches = final_pixel_patches[],
-                )
+                place_side_panel!(layout, graph.configuration.figure, items; sides_content)
             end
             set_layout_margins!(layout, graph.configuration.figure, sides_content)
-            fit_same_scale_domains!(layout, graph.configuration; plot_size, kind)
+            fit_same_scale_domains!(layout, graph.configuration; plot_size)
             return layout
         end
     end
-    set_layout_pixel_patches!(final_layout, final_pixel_patches[])
-    set_layout_ui_revision!(final_layout, graph, kind)
+    set_layout_ui_revision!(final_layout, graph)
 
     return plotly_figure(traces, final_layout)
 end
@@ -2642,7 +2575,6 @@ function scatters_layout(;  # NOFLOSS
     has_hovers::Bool = false,
     sides_content::SidesContent,
     markers::Maybe{ScatterMarkers} = nothing,
-    is_scripted::Bool = false,
 )::Layout
     layout = plotly_layout(
         graph.configuration.figure;
@@ -2707,18 +2639,6 @@ function scatters_layout(;  # NOFLOSS
 
     if graph.configuration.same_scale
         set_layout_same_scale!(layout, graph.configuration, shown_xs_range, shown_ys_range)
-    end
-
-    # Plotly keeps an axis line at its place on the paper, while a zoom or a pan (or Plotly keeping the same scale)
-    # moves the ranges, so the script keeps each axis line at its value.
-    if is_scripted && (x_line_place !== nothing || y_line_place !== nothing)
-        axis_lines = Dict{String, Float32}()
-        for (axis, line_place) in (("xaxis", x_line_place), ("yaxis", y_line_place))
-            if line_place !== nothing
-                axis_lines[axis] = line_place.value
-            end
-        end
-        layout_meta(layout)[SOME_GRAPHS_AXIS_LINES_KEY] = axis_lines
     end
 
     return layout
@@ -2831,20 +2751,18 @@ end
 
 # With the same scale, explicit ranges on both axes, and a known figure size, lay out the plot area of the `plot_size`
 # in the size Plotly would shrink it to, at the left (and the top), and move the side panel to right after it, so the
-# excess width ends up past the side panel. The size is known when the figure configuration gives it. It is also known
-# in a static figure (the `kind`), which is drawn at its final size. Without a known size, Plotly shrinks the plot area
-# itself when it draws the figure. This must be called after the side panel is placed. In a scatter graph, only the
-# side panel is anchored at the plot's right edge.
+# excess width ends up past the side panel. The size is known when the figure configuration gives it. Without a known
+# size, Plotly shrinks the plot area itself when it draws the figure. This must be called after the side panel is
+# placed. In a scatter graph, only the side panel is anchored at the plot's right edge.
 function fit_same_scale_domains!(  # NOFLOSS
     layout::Layout,
     configuration::Union{PointsGraphConfiguration, LineGraphConfiguration, LinesGraphConfiguration};
     plot_size::GenericSize{Float32},
-    kind::FigureKind,
 )::Nothing
     figure_size = configuration.figure.size
-    is_size_known = kind === StaticFigure || (figure_size.width !== nothing && figure_size.height !== nothing)
     if !configuration.same_scale ||
-       !is_size_known ||
+       figure_size.width === nothing ||
+       figure_size.height === nothing ||
        configuration.x_axis.scale.minimum === nothing ||
        configuration.x_axis.scale.maximum === nothing ||
        configuration.y_axis.scale.minimum === nothing ||
@@ -2992,8 +2910,7 @@ const LABEL_PLACEMENT_MAX_ROUNDS = 20
 
 # The screen angle (in degrees, counterclockwise from the right) of a label's `direction`, for a point at `point_x`,
 # `point_y` (in pixels from the top left of the plot area). `AnyDirection`, and a point exactly at the center, on the
-# diagonal, or at the corner its direction refers to, get the up direction. This uses `Float64`, as the browser script
-# does, so both give identical label offsets.
+# diagonal, or at the corner its direction refers to, get the up direction. This uses `Float64`.
 function label_direction_angle(
     direction::LabelDirection;
     point_x::Real,
@@ -3075,12 +2992,12 @@ end
 # counts as its bounding square times pi / 4. A place costs `LABEL_LINE_CROSSING_COST` for each thing its line crosses
 # (another label's line or box, or a marker), and for each line which crosses its box. It costs its label's
 # `turn_cost_per_label` for each degree its line turns from its direction, and `LABEL_LENGTH_COST` for each pixel its
-# line is longer than the shortest. The costs are `Float64`, summed in the same order as the browser script does. The
-# labels with the fewest places clear of all of these but the turn and the length are placed first, each in its cheapest
-# place. Then each round moves each label to its cheapest place. It also moves each pair of labels which interact (see
-# `do_labels_interact`) together to their cheapest pair of places, among their `LABEL_JOINT_PLACES_COUNT` cheapest
-# places each. This stops when a round changes nothing, or after `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the
-# earlier label and the earlier place, so the result is deterministic. The browser script does exactly the same.
+# line is longer than the shortest. The costs are `Float64`. The labels with the fewest places clear of all of these but
+# the turn and the length are placed first, each in its cheapest place. Then each round moves each label to its cheapest
+# place. It also moves each pair of labels which interact (see `do_labels_interact`) together to their cheapest pair of
+# places, among their `LABEL_JOINT_PLACES_COUNT` cheapest places each. This stops when a round changes nothing, or after
+# `LABEL_PLACEMENT_MAX_ROUNDS` rounds. Ties go to the earlier label and the earlier place, so the result is
+# deterministic.
 function place_point_labels(;
     x_per_label::AbstractVector{<:Real},
     y_per_label::AbstractVector{<:Real},
@@ -3897,42 +3814,6 @@ function push_point_labels_annotations!(
         push!(layout[:annotations], annotation)
     end
 
-    return nothing
-end
-
-# Record in the `layout`'s `meta` what the browser script needs to place the labels again, for the plot area as Plotly
-# draws it (see `place_point_labels`). This must be called before `push_point_labels_annotations!`, since it records the
-# (0-based) index of the first label's annotation. Each label has its point (of the `scaled_xs` and the `scaled_ys`),
-# its direction (of the `label_directions`), its box's size and its standoff (pixels), and the (0-based) index of its
-# point's trace (from the `trace_per_point`), whose visibility it follows. Each marker has its center (scaled values)
-# and its radius (pixels).
-function set_layout_point_labels_meta!(
-    layout::Layout;
-    graph::PointsGraph,
-    scaled_xs::AbstractVector{<:Real},
-    scaled_ys::AbstractVector{<:Real},
-    label_directions::AbstractVector{<:Maybe{LabelDirection}},
-    label_indices::AbstractVector{<:Integer},
-    trace_per_point::AbstractVector{Int32},
-    markers::ScatterMarkers,
-    placement_inputs::PointLabelsPlacement,
-)::Nothing
-    markers_ys = markers.ys
-    @assert markers_ys !== nothing
-    layout_meta(layout)[SOME_GRAPHS_LABELS_KEY] = Dict{String, Any}(
-        "first_annotation" => length(get(layout, :annotations, [])),
-        "has_line" => graph.configuration.labels.line.style !== nothing,
-        "x_per_label" => Float64[scaled_xs[index] for index in label_indices],
-        "y_per_label" => Float64[scaled_ys[index] for index in label_indices],
-        "direction_per_label" => String[string(label_directions[index]) for index in label_indices],
-        "width_per_label" => placement_inputs.width_per_label,
-        "height_per_label" => placement_inputs.height_per_label,
-        "standoff_per_label" => placement_inputs.standoff_per_label,
-        "trace_per_label" => Int32[trace_per_point[index] for index in label_indices],
-        "x_per_marker" => markers.xs,
-        "y_per_marker" => markers_ys,
-        "radius_per_marker" => markers.radii,
-    )
     return nothing
 end
 

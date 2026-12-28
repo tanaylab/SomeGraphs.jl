@@ -142,7 +142,7 @@ nested_test("common") do
             distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
             figure_title = "json title",
         )
-        json = graph.json
+        json = figure_to_json(compile_graph(graph))
         @test json isa AbstractString
         @test occursin("\"data\"", json)
         @test occursin("\"layout\"", json)
@@ -166,8 +166,9 @@ nested_test("common") do
         graph = distribution_graph(;
             distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
-        figure = GraphFigure(; figure = graph.fig, sizes = graph.sizes, graph_kind = "DistributionGraph")
-        @test figure_to_json(figure) == graph.json
+        figure =
+            GraphFigure(; figure = graph_to_figure(graph), sizes = final_sizes(graph), graph_kind = "DistributionGraph")
+        @test figure_to_json(figure) == graph_to_json(graph)
         return nothing
     end
 
@@ -176,7 +177,7 @@ nested_test("common") do
         graph = distribution_graph(;
             distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
-        sizes = graph.sizes
+        sizes = final_sizes(graph)
         graph_kind = "DistributionGraph"
 
         drawing = Drawing(; format = PngFormat, content = UInt8[1, 2], sizes, graph_kind)
@@ -376,7 +377,7 @@ nested_test("common") do
         @test !showable(MIME"text/html"(), render_graph(graph; format = PngFormat))
 
         drawing = rendered_drawing(graph, HtmlFormat, MaybePixelSize(), nothing, true)
-        @test drawing.content == graph_to_html(graph)
+        @test drawing.content == render_graph(graph; format = HtmlFormat).content
         notebook_png = drawing._notebook_png
         notebook_page = drawing._notebook_page
         @test notebook_png.format == PngFormat
@@ -541,14 +542,14 @@ nested_test("common") do
         )
         graph.configuration.figure.size.width = 300
         graph.configuration.figure.size.height = 200
-        svg = graph.svg
+        svg = render_graph(graph; format = SvgFormat).content
         @test startswith(svg, "<svg")
         @test occursin("width=\"300\"", svg)
-        png = graph.png
+        png = render_graph(graph; format = PngFormat).content
         @test png[1:4] == [0x89, 0x50, 0x4e, 0x47]
 
         # Both hold where the data is drawn: the SVG as attributes of its root, the PNG as text chunks.
-        data = graph.sizes.used_data
+        data = final_sizes(graph).used_data
         @test occursin(
             "<svg xmlns:sg=\"https://github.com/tanaylab/SomeGraphs.jl\" sg:data-left=\"$(data.left)\" " *
             "sg:data-top=\"$(data.top)\" sg:data-width=\"$(data.width)\" sg:data-height=\"$(data.height)\" ",
@@ -571,19 +572,19 @@ nested_test("common") do
             "sg:data-height" => string(data.height),
         )
 
-        @test startswith(String(graph_to_image(graph; format = "pdf")), "%PDF-")
-        @test_throws "an image format which isn't svg, png or pdf: jpeg" graph_to_image(graph; format = "jpeg")
+        @test startswith(String(render_graph(graph; format = PdfFormat).content), "%PDF-")
 
         # A graph which sets no size is Plotly's default size, as an interactive graph is (the PNG header's width and
         # height are its 17th to 24th bytes).
         graph.configuration.figure.size = MaybePixelSize()
-        @test reinterpret(UInt32, graph.png[17:24]) == hton.(UInt32[700, 450])
+        @test reinterpret(UInt32, render_graph(graph; format = PngFormat).content[17:24]) == hton.(UInt32[700, 450])
 
         # Unless its content needs a larger figure: here, a dendogram wider than Plotly's default width.
         heatmap = heatmap_graph(; entries = MatrixTitledData(; matrix = [0 1 2; 3 4 5]))
         heatmap.configuration.rows.dendogram_size = 800
-        png = heatmap.png
-        sizes = heatmap.sizes
+        drawing = render_graph(heatmap; format = PngFormat)
+        png = drawing.content
+        sizes = drawing.sizes
         @test sizes.plot.width == 800 + 100
         @test sizes.data.width == 100
         @test reinterpret(UInt32, png[17:24]) == hton.(UInt32[sizes.figure.width, 450])
@@ -595,7 +596,7 @@ nested_test("common") do
             distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
             figure_title = "html title",
         )
-        html = graph.html
+        html = render_graph(graph; format = HtmlFormat).content
         @test JSON.parse(page_element_text(html, "somegraphs-graph-message"))["message"] ==
               JSON.parse(SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")[1])
         @test page_element_text(html, "somegraphs-base-path") == "null"
@@ -603,26 +604,24 @@ nested_test("common") do
         @test !occursin("id=\"somegraphs-plotly\"", html)
 
         mktempdir() do directory
-            path = joinpath(directory, "graph<1>.html")
-            save_graph(graph; output_file = path)
-            @test page_element_text(read(path, String), "somegraphs-base-path") ==
-                  replace(JSON.json(joinpath(directory, "graph<1>")), "<" => "\\u003c")
+            base_path = joinpath(directory, "graph<1>")
+            save_graph(graph; format = HtmlFormat, directory = nothing, base_path)
+            @test page_element_text(read(base_path * ".html", String), "somegraphs-base-path") ==
+                  replace(JSON.json(base_path), "<" => "\\u003c")
             return nothing
         end
 
         nested_test("standalone") do
-            standalone_html = graph.standalone_html
+            standalone_html = render_graph(graph; format = StandaloneHtmlFormat).content
             @test occursin(read(SomeGraphs.ExportDriver.plotly_js_path(), String), standalone_html)
             @test occursin(read(SomeGraphs.Pages.BUNDLE_PATH, String), standalone_html)
             @test occursin(read(SomeGraphs.Pages.PDF_PATH, String), standalone_html)
             @test page_element_text(standalone_html, "somegraphs-fonts") == "{}"
             mktempdir() do directory
-                for (name, base_name) in (("graph.standalone.html", "graph"), ("graph.html", "graph"))
-                    path = joinpath(directory, name)
-                    save_graph(graph; output_file = path, standalone = true)
-                    @test page_element_text(read(path, String), "somegraphs-base-path") ==
-                          JSON.json(joinpath(directory, base_name))
-                end
+                base_path = joinpath(directory, "graph")
+                save_graph(graph; format = StandaloneHtmlFormat, directory = nothing, base_path)
+                @test page_element_text(read(base_path * ".standalone.html", String), "somegraphs-base-path") ==
+                      JSON.json(base_path)
                 return nothing
             end
             return nothing
@@ -635,7 +634,8 @@ nested_test("common") do
                 8 9 10 11;
             ]))
             heatmap.configuration.rows.order_source = SlantedOrder
-            placement_text = page_element_text(heatmap.html, "somegraphs-placement-message")
+            page = render_graph(heatmap; format = HtmlFormat).content
+            placement_text = page_element_text(page, "somegraphs-placement-message")
             page_placement =
                 SomeGraphsSchema.page_message_value(placement_text, SomeGraphsSchema.HeatmapGraphPlacement, "placement")
             placement = graph_placement(heatmap)

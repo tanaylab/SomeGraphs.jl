@@ -316,9 +316,9 @@ nested_test("bars") do
             nested_test("gap") do
                 graph.configuration.bars.gap = 10
                 n_bars = length(graph.data.values.vector)
-                plot = graph.sizes.plot
+                plot = final_sizes(graph).plot
                 bar_axis_length = orientation_name == "vertical" ? plot.width : plot.height
-                @test isapprox(graph.fig.layout[:bargap] * bar_axis_length / n_bars, 10)
+                @test isapprox(graph_to_figure(graph).layout[:bargap] * bar_axis_length / n_bars, 10)
                 return nothing
             end
 
@@ -326,7 +326,7 @@ nested_test("bars") do
             nested_test("wide_gap") do
                 graph.configuration.bars.gap = 300
                 n_bars = length(graph.data.values.vector)
-                data = graph.sizes.data
+                data = final_sizes(graph).data
                 minimal = graph.configuration.figure.minimal_net_data_size
                 if orientation_name == "vertical"
                     @test data.width >= n_bars * 300 + minimal.width
@@ -452,7 +452,7 @@ nested_test("bars") do
                     # The annotation, and its extra gap from the tick labels, are beside the data area: left of it if
                     # the values are horizontal, else below it.
                     nested_test("sizes") do
-                        sizes = graph.sizes
+                        sizes = final_sizes(graph)
                         annotation_pixels =
                             graph.configuration.annotations.size +
                             graph.configuration.annotations.gap +
@@ -469,19 +469,10 @@ nested_test("bars") do
                         return nothing
                     end
 
-                    # The browser script keeps the annotation exact when the plot is drawn at another size.
-                    nested_test("pixels") do
-                        mismatches, n_patches =
-                            pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
-                        @test mismatches == []
-                        @test n_patches > 0
-                        return nothing
-                    end
-
                     # Only the axes of the bars can be zoomed or panned. The axis of the annotation's own length only
                     # lays out the annotation.
                     nested_test("fixed") do
-                        figure = JSON.parse(graph.json)
+                        figure = JSON.parse(graph_to_json(graph))
                         function is_fixed(trace::AbstractDict, letter::AbstractString)::Bool
                             reference = get(trace, "$(letter)axis", letter)
                             axis = figure["layout"][letter * "axis" * reference[2:end]]
@@ -989,11 +980,11 @@ nested_test("series_bars") do
                 graph.configuration.sub_graphs.gap = 40
                 graph.configuration.annotations.size = 360
                 graph.configuration.annotations.gap = 320
-                @test_throws "ArgumentError: too low graph.configuration.figure.size.height: 450" graph.fig
+                @test_throws "ArgumentError: too low graph.configuration.figure.size.height: 450" graph_to_figure(graph)
                 @test_throws chomp("""
                                    1 annotations of 360 + 320: 680
                                    1 gaps between graphs of 40: 40
-                                   """) graph.fig
+                                   """) graph_to_figure(graph)
             end
         end
 
@@ -1073,7 +1064,7 @@ nested_test("series_bars") do
                             ),
                         ),
                     ]
-                    sizes = graph.sizes
+                    sizes = final_sizes(graph)
                     annotation_pixels = graph.configuration.annotations.size + graph.configuration.annotations.gap
                     @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
                     if graph.configuration.values_orientation == HorizontalValues
@@ -1131,27 +1122,6 @@ nested_test("series_bars") do
                                 ),
                             ]
                             test_html(graph, "series_bars.$(orientation_name).mirrored.pairs.gap.annotations.html")
-                            return nothing
-                        end
-
-                        # The browser script keeps the gaps between the pairs and the annotations exact when the plot is
-                        # drawn at another size.
-                        nested_test("pixels") do
-                            graph.data.annotations = [
-                                AnnotationData(;
-                                    values = VectorTitledData(;
-                                        vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
-                                        title = "score",
-                                    ),
-                                ),
-                            ]
-                            mismatches, n_patches = pixels_mismatches(
-                                graph;
-                                from_size = PixelSize(700, 450),
-                                to_size = PixelSize(1300, 900),
-                            )
-                            @test mismatches == []
-                            @test n_patches > 0
                             return nothing
                         end
 
@@ -1217,9 +1187,10 @@ nested_test("series_bars") do
                 nested_test("minimal_size") do
                     graph.configuration.sub_graphs.minimal_size = 400
                     dimension = orientation_value == VerticalValues ? :height : :width
-                    @test getfield(graph.sizes.net_data, dimension) >= 800
+                    @test getfield(final_sizes(graph).net_data, dimension) >= 800
                     setfield!(graph.configuration.figure.size, dimension, 450)
-                    @test_throws "ArgumentError: too low graph.configuration.figure.size.$(dimension): 450" graph.fig
+                    message = "ArgumentError: too low graph.configuration.figure.size.$(dimension): 450"
+                    @test_throws message graph_to_figure(graph)
                     return nothing
                 end
 

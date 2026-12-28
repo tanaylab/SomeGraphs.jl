@@ -1,23 +1,3 @@
-# The hover text of each cell of the heatmap of a full figure of the `graph`, as Plotly reads it.
-function full_hovers_texts(graph::HeatmapGraph)::Any
-    trace = only(trace for trace in graph_to_figure(graph).data if haskey(trace.fields, :z))
-    return JSON.parse(JSON.json(trace.fields[:text]))
-end
-
-# The hover text of each cell of the heatmap of a scripted figure of the `graph`, as `SOME_GRAPHS_SCRIPT` builds it.
-function scripted_hovers_texts(graph::HeatmapGraph)::Any
-    program = """
-        $(SOME_GRAPHS_SCRIPT)
-        const figure = $(graph_to_json(graph; kind = ScriptedFigure));
-        const graph = { data: figure.data, layout: figure.layout, on: () => {} };
-        let texts = null;
-        const plotly = { restyle: (_graph, update) => { texts = update.text[0]; }, relayout: () => {} };
-        some_graphs_attach(graph, plotly);
-        console.log(JSON.stringify(texts));
-        """
-    return JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-end
-
 # Whether the placement of the rows and of the columns of the `previous_graph` can be reused for the `graph`. A side
 # said to be reusable must indeed be placed as before.
 function reusable_sides(previous_graph::HeatmapGraph, graph::HeatmapGraph)::Tuple{Bool, Bool}
@@ -72,7 +52,7 @@ nested_test("heatmaps") do
     # a configured size below it is an error.
     nested_test("sizes") do
         nested_test("()") do
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test (sizes.figure.width, sizes.figure.height) == (700, 450)
             @test sizes.plot.left > 0 && sizes.plot.left + sizes.plot.width < 700
             @test sizes.plot.top > 0 && sizes.plot.top + sizes.plot.height < 450
@@ -87,11 +67,11 @@ nested_test("heatmaps") do
             graph.configuration.rows.dendogram_size = 40
             graph.configuration.columns.dendogram_size = 30
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test (sizes.data.left, sizes.data.width) == (sizes.plot.left, sizes.plot.width - 40)
             @test (sizes.data.top, sizes.data.height) == (sizes.plot.top + 30, sizes.plot.height - 30)
             graph.configuration.columns.dendogram_size = 0
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 40 + 5 + 100
             graph.configuration.figure.size.width = sizes.minimal.width - 1
             @test_throws chomp("""
@@ -99,7 +79,7 @@ nested_test("heatmaps") do
                                gaps between the columns groups: 5
                                leave a net data width of: 99
                                which is less than: 100
-                               """) graph.fig
+                               """) graph_to_figure(graph)
             return nothing
         end
 
@@ -109,11 +89,11 @@ nested_test("heatmaps") do
             graph.configuration.rows.dendogram_size = 40
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
             graph.configuration.figure.data_size.width = 300
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test sizes.data.width == 300
             @test sizes.net_data.width == 295
             @test sizes.plot.width == 40 + 300
-            @test graph.fig.layout[:width] == sizes.figure.width
+            @test graph_to_figure(graph).layout[:width] == sizes.figure.width
             @test graph.configuration.figure.size.width === nothing
             graph.configuration.figure.data_size.width = 104
             @test_throws chomp("""
@@ -121,14 +101,14 @@ nested_test("heatmaps") do
                                gaps between the columns groups: 5
                                leave a net data width of: 99
                                which is less than: 100
-                               """) graph.fig
+                               """) graph_to_figure(graph)
             return nothing
         end
 
         # The least net data area may be configured, for each dimension.
         nested_test("minimal") do
             graph.configuration.figure.minimal_net_data_size.width = 50
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 50
             return nothing
         end
@@ -136,18 +116,18 @@ nested_test("heatmaps") do
         # Without a configured size, the figure grows from Plotly's default size to fit.
         nested_test("grown") do
             graph.configuration.rows.dendogram_size = 800
-            @test graph.sizes.plot.width == 800 + 100
+            @test final_sizes(graph).plot.width == 800 + 100
             return nothing
         end
 
         # A side may have at most 10 shown entries per pixel by default.
         nested_test("entries") do
             graph = heatmap_graph(; entries = MatrixTitledData(; matrix = rand(Float32, 3, 1500)))
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 150
             graph.configuration.columns.max_entries_per_pixel = 5
-            graph.fig
-            sizes = graph.sizes
+            graph_to_figure(graph)
+            sizes = final_sizes(graph)
             @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 300
             return nothing
         end
@@ -204,7 +184,7 @@ nested_test("heatmaps") do
     nested_test("unclamped") do
         graph.configuration.entries.colors.scale.minimum = 2
         graph.configuration.entries.colors.scale.maximum = 9
-        figure = graph.fig
+        figure = graph_to_figure(graph)
         heatmap = only(trace for trace in figure.data if trace[:type] == "heatmap")
         columns = JSON.parse(decoded_binary_array(JSON.json(heatmap[:z])))
         @test extrema(value for column in columns for value in column if value !== nothing) == (0, 11)
@@ -896,15 +876,6 @@ nested_test("heatmaps") do
                 return nothing
             end
 
-            nested_test("pixels") do
-                graph.configuration.rows.dendogram_size = 30
-                mismatches, n_patches =
-                    pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
-                @test mismatches == []
-                @test n_patches > 0
-                return nothing
-            end
-
             nested_test("~ticks") do
                 graph.configuration.rows.show_ticks = false
                 rows = "graph.configuration.rows"
@@ -940,32 +911,12 @@ nested_test("heatmaps") do
                 return nothing
             end
 
-            # The ticks of the groups move with the gaps between them.
-            nested_test("pixels") do
-                mismatches, n_patches =
-                    pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
-                @test mismatches == []
-                @test n_patches > 0
-                return nothing
-            end
-
             nested_test("alternate") do
                 graph.data.columns.arrangement.groups.vector = ["P", "Q", "Q", "R"]
                 graph.configuration.columns.alternate_names = true
 
-                nested_test("()") do
-                    test_html(graph, "heatmap.names.groups.alternate.html")
-                    return nothing
-                end
-
-                # The ticks on both sides move with the gaps.
-                nested_test("pixels") do
-                    mismatches, n_patches =
-                        pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
-                    @test mismatches == []
-                    @test n_patches > 0
-                    return nothing
-                end
+                test_html(graph, "heatmap.names.groups.alternate.html")
+                return nothing
             end
 
             # A single label has none on the far side, so the side has no far axis.
@@ -1303,7 +1254,7 @@ nested_test("heatmaps") do
                     @test_throws chomp("""
                                        ArgumentError: empty graph.data.rows.annotations[1].values.vector[2]
                                        for graph.data.rows.annotations[1].colors.palette.empty_color: nothing
-                                       """) graph.fig
+                                       """) graph_to_figure(graph)
                     return nothing
                 end
 
@@ -1482,7 +1433,7 @@ nested_test("heatmaps") do
             # Only the axes of the entries can be zoomed or panned. The axes of the annotations (`xaxis`, `yaxis`) and
             # of the dendograms (`xaxis3`, `yaxis3`) only lay them out.
             nested_test("fixed") do
-                layout = JSON.parse(graph.json)["layout"]
+                layout = JSON.parse(graph_to_json(graph))["layout"]
                 fixed_axes = sort!([
                     key for (key, axis) in layout if
                     occursin(r"^[xy]axis[0-9]*$", key) && get(axis, "fixedrange", false) === true
@@ -1497,119 +1448,6 @@ nested_test("heatmaps") do
                 graph.data.rows.entities.names = ["X", "Y", "Z"]
                 graph.data.columns.entities.names = ["A", "B", "C", "D"]
                 test_html(graph, "heatmap.annotations.dendogram.gaps.html")
-                return nothing
-            end
-
-            # The browser script moves a figure laid out at one size to where the layout at another size puts things:
-            # the positions, the boundaries, the dendogram lines, the ticks, the ranges, the gap shapes, and the domains
-            # of the heatmap, its annotations and its dendograms.
-            nested_test("pixels") do
-                graph.data.rows.arrangement.groups.vector = [1, 2, 2]
-                graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
-                graph.data.rows.entities.names = ["X", "Y", "Z"]
-                graph.data.columns.entities.names = ["A", "B", "C", "D"]
-                @test pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))[1] == []
-                @test pixels_mismatches(graph; from_size = PixelSize(1300, 900), to_size = PixelSize(500, 700))[1] == []
-                meta = JSON.parse(graph.scripted_json)["layout"]["meta"]["some_graphs_pixels"]
-                @test sort(collect(keys(meta["scalars"]))) == ["columns", "height", "rows", "width"]
-                paths = Set(patch["path"] for patch in meta["patches"])
-                @test "x" in paths && "y" in paths
-                for (prefix, suffix) in
-                    (("", ".range"), ("", ".tickvals"), ("", ".domain"), ("shapes[", ".x0"), ("shapes[", ".y1"))
-                    @test any(startswith(path, prefix) && endswith(path, suffix) for path in paths)
-                end
-                @test !occursin("some_graphs_pixels", graph.json)
-                return nothing
-            end
-
-            # The browser script keeps a range the user zoomed into, also when the plot is resized, and patches the
-            # range again once a double click resets it to the range the figure was built with.
-            nested_test("zoom") do
-                graph.data.rows.arrangement.groups.vector = [1, 2, 2]
-                graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
-                graph.data.rows.entities.names = ["X", "Y", "Z"]
-                graph.data.columns.entities.names = ["A", "B", "C", "D"]
-                figure_json = graph_to_json(graph; kind = ScriptedFigure)
-                program = """
-                    $(SOME_GRAPHS_SCRIPT)
-                    const figure = $(figure_json);
-                    const built_layout = JSON.parse(JSON.stringify(figure.layout));
-                    const handlers = [];
-                    const double_click_handlers = [];
-                    const graph = {
-                      data: figure.data,
-                      layout: figure.layout,
-                      on: (event, handler) =>
-                        (event === "plotly_doubleclick" ? double_click_handlers : handlers).push(handler),
-                      _fullLayout: { _size: { w: 1100, h: 700 } },
-                    };
-                    const render = () => handlers.forEach((handler) => handler());
-                    const set = (object, path, value) => {
-                      const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
-                      const last = parts.pop();
-                      parts.reduce((each, part) => each[part], object)[last] = value;
-                    };
-                    let n_changes = 0;
-                    const plotly = {
-                      relayout: (graph, update) => {
-                        n_changes += 1;
-                        for (const [path, value] of Object.entries(update)) {
-                          if (path !== "_doNotReportToPy") {
-                            set(graph.layout, path, value);
-                          }
-                        }
-                        if (n_changes < 100) {
-                          render();
-                        }
-                      },
-                      update: (graph, data_update, layout_update, traces) => {
-                        n_changes += 1;
-                        for (const [path, value] of Object.entries(layout_update)) {
-                          if (path !== "_doNotReportToPy") {
-                            set(graph.layout, path, value);
-                          }
-                        }
-                        for (const [path, values] of Object.entries(data_update)) {
-                          if (path !== "_doNotReportToPy") {
-                            traces.forEach((trace, index) => {
-                              graph.data[trace][path] = values[index];
-                            });
-                          }
-                        }
-                        if (n_changes < 100) {
-                          render();
-                        }
-                      },
-                      restyle: () => {},
-                    };
-                    some_graphs_attach(graph, plotly);
-                    const axis = graph.layout.meta.some_graphs_pixels.patches
-                      .map((patch) => patch.path)
-                      .find((path) => /^[xy]axis[0-9]*[.]range\$/.test(path))
-                      .split(".")[0];
-                    const range = () => graph.layout[axis].range.slice();
-                    const drawn = range();
-                    // Like Plotly's zoom, which writes into the range's array.
-                    graph.layout[axis].range[0] = drawn[0] + 0.5;
-                    graph.layout[axis].range[1] = drawn[0] + 1.5;
-                    render();
-                    const zoomed = range();
-                    graph._fullLayout._size = { w: 1400, h: 900 };
-                    render();
-                    const resized = range();
-                    // Like Plotly's double click, which resets the range to the one it first drew.
-                    double_click_handlers.forEach((handler) => handler());
-                    graph.layout[axis].range = built_layout[axis].range.slice();
-                    render();
-                    const reset = range();
-                    console.log(JSON.stringify({ built: built_layout[axis].range, drawn, zoomed, resized, reset }));
-                    """
-                ranges = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-                @test ranges["drawn"][2] != ranges["built"][2]
-                @test ranges["zoomed"] == ranges["drawn"][1] .+ [0.5, 1.5]
-                @test ranges["resized"] == ranges["zoomed"]
-                @test ranges["reset"][2] != ranges["built"][2]
-                @test ranges["reset"][2] != ranges["drawn"][2]
                 return nothing
             end
         end
@@ -1923,13 +1761,13 @@ nested_test("heatmaps") do
             # A cell is hidden when its row is, so the hidden row leaves the range of the colors scale.
             nested_test("!colors") do
                 graph.data.rows.entities.mask = [true, true, false]
-                @test graph.fig.layout[:coloraxis][:cmax] == 11
+                @test graph_to_figure(graph).layout[:coloraxis][:cmax] == 11
                 graph.configuration.entries.colors.scale.include_hidden = false
-                @test graph.fig.layout[:coloraxis][:cmax] == 7
+                @test graph_to_figure(graph).layout[:coloraxis][:cmax] == 7
 
                 # With no mask at all there is nothing to leave out, so the range covers everything again.
                 graph.data.rows.entities.mask = nothing
-                @test graph.fig.layout[:coloraxis][:cmax] == 11
+                @test graph_to_figure(graph).layout[:coloraxis][:cmax] == 11
                 return nothing
             end
         end
@@ -2167,71 +2005,6 @@ nested_test("heatmaps") do
                 return nothing
             end
         end
-
-        # The hovers which the browser script builds for a scripted figure are the full figure's, on every scale: from
-        # the colors values (recovered from `z`), another matrix of values, finished texts, and the rows and columns.
-        nested_test("scripted") do
-            graph.data.rows.entities.hover_lines = [["R:X", "R:Y", "R:Z"]]
-            graph.data.columns.entities.hover_lines = [["C:A", "C:B", "C:C", "C:D"]]
-            graph.data.rows.arrangement.groups.vector = [1, 2, 2]
-            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 3]
-            values = Float32[0.25 0.5 1 2; 4 8 16 32; 0.125 64 128 256]
-            for (log_base, percent, hover_format, fallback_template) in (
-                (nothing, false, nothing, "V: %{z:.3g}<extra></extra>"),
-                (nothing, true, nothing, "V: %{z:.3g}%<extra></extra>"),
-                (Log2Base, false, nothing, "V: <sub>2</sub>%{z:.2f}<extra></extra>"),
-                (Log10Base, false, nothing, "V: <sub>10</sub>%{z:.2f}<extra></extra>"),
-                (nothing, true, percent_format(; digits = 1), "V: %{z:.1f}%<extra></extra>"),
-                (
-                    Log2Base,
-                    false,
-                    log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base),
-                    "V: <sub>2</sub>%{z:.2f}<extra></extra>",
-                ),
-                (
-                    Log10Base,
-                    true,
-                    log_hover_format(percent_format(; sigdigits = 3); log_base = Log10Base, percent = true),
-                    "V: <sub>10</sub>%{z:.2f}<extra></extra>",
-                ),
-            )
-                graph.configuration.entries.colors.scale.log_base = log_base
-                graph.configuration.entries.colors.scale.percent = percent
-                graph.data.cells.hover_lines = MatrixHoverLine[]
-                put_matrix_data!(entries_matrix_fields(graph), values; title = "V", hover_format)
-                push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = values .* 2, title = "W"))
-                push!(graph.data.cells.hover_lines, ["XA" "XB" "XC" "XD"; "YA" "YB" "YC" "YD"; "ZA" "ZB" "ZC" "ZD"])
-                @test scripted_hovers_texts(graph) == full_hovers_texts(graph)
-                trace = only(
-                    trace for trace in graph_to_figure(graph; kind = ScriptedFigure).data if haskey(trace.fields, :z)
-                )
-                @test trace.fields[:hovertemplate] == fallback_template
-            end
-
-            # Values which aren't floating point are shown as Julia prints them, also without the column hovers.
-            graph.configuration.entries.colors.scale.log_base = nothing
-            graph.configuration.entries.colors.scale.percent = false
-            graph.data.cells.hover_lines = MatrixHoverLine[]
-            graph.data.columns.entities.names = nothing
-            graph.data.columns.entities.hover_lines = VectorHoverLine[]
-            counts = [1 2 3 4; 5 6 7 8; 9 10 11 12]
-            put_matrix_data!(entries_matrix_fields(graph), counts; title = "N")
-            push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = counts .* 2))
-            @test scripted_hovers_texts(graph) == full_hovers_texts(graph)
-            trace =
-                only(trace for trace in graph_to_figure(graph; kind = ScriptedFigure).data if haskey(trace.fields, :z))
-            @test trace.fields[:hovertemplate] == "N: %{z}<extra></extra>"
-            @test occursin("some_graphs_hovers", graph.scripted_json)
-            @test !occursin("some_graphs_hovers", graph.json)
-
-            # A static figure has neither the text of the cells nor what the script needs to build it.
-            trace =
-                only(trace for trace in graph_to_figure(graph; kind = StaticFigure).data if haskey(trace.fields, :z))
-            @test get(trace.fields, :text, nothing) === nothing
-            @test !haskey(trace.fields, :meta)
-            @test trace.fields[:hoverinfo] == "none"
-            return nothing
-        end
     end
 
     # A matrix is sent as a binary array, of the type of its values, or of the narrowest type which holds them.
@@ -2272,11 +2045,11 @@ nested_test("heatmaps") do
 
         nested_test("only") do
             @test cached_placement(graph) === nothing
-            graph.fig
+            graph_to_figure(graph)
             placement = cached_placement(graph)
             @test placement !== nothing
             @test graph_placement(graph) === placement
-            graph.fig
+            graph_to_figure(graph)
             @test graph_placement(graph) === placement
             return nothing
         end
@@ -2384,7 +2157,8 @@ nested_test("heatmaps") do
                 other_graph.data.columns.entities.order = graph_placement(graph).columns.order
                 @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
                 # The same figure of other data, so only the revision of the view differs.
-                @test replace(other_graph.json, UI_REVISION_REGEX => "") == replace(graph.json, UI_REVISION_REGEX => "")
+                @test replace(graph_to_json(other_graph), UI_REVISION_REGEX => "") ==
+                      replace(graph_to_json(graph), UI_REVISION_REGEX => "")
                 return nothing
             end
 
@@ -2409,7 +2183,8 @@ nested_test("heatmaps") do
                 other_graph.data.columns.entities.order = columns_order
                 other_graph.configuration.origin = HeatmapTopLeft
                 # The same figure of other data, so only the revision of the view differs.
-                @test replace(other_graph.json, UI_REVISION_REGEX => "") == replace(graph.json, UI_REVISION_REGEX => "")
+                @test replace(graph_to_json(other_graph), UI_REVISION_REGEX => "") ==
+                      replace(graph_to_json(graph), UI_REVISION_REGEX => "")
                 return nothing
             end
         end

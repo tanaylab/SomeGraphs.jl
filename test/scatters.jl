@@ -306,186 +306,32 @@ nested_test("points") do
                 test_html(graph, "points.labels.same_scale.flat.html")
                 return nothing
             end
-
-            # An image is drawn at its final size, so with explicit ranges it is laid out (labels included) as if that
-            # size were given.
-            nested_test("image") do
-                graph.configuration.x_axis.scale.minimum = 0
-                graph.configuration.x_axis.scale.maximum = 100
-                graph.configuration.y_axis.scale.minimum = 0
-                graph.configuration.y_axis.scale.maximum = 100
-                unsized_layout = graph_to_figure(graph; kind = StaticFigure).layout
-                graph.configuration.figure.size.width = graph.sizes.figure.width
-                graph.configuration.figure.size.height = graph.sizes.figure.height
-                sized_layout = graph_to_figure(graph; kind = StaticFigure).layout
-                @test unsized_layout[:xaxis][:domain][2] < 1
-                for key in (:xaxis, :yaxis, :annotations)
-                    @test unsized_layout[key] == sized_layout[key]
-                end
-                return nothing
-            end
         end
 
-        # The script places the labels again for the plot area as Plotly draws it: at the size SomeGraphs laid out, it
-        # moves nothing, and at another size it moves the labels' annotations. These regular labels move at twice the
-        # width (bold ones happen to keep their places there).
-        nested_test("script") do
-            graph.configuration.labels.font = FontConfiguration(; size = 12)
-            graph.data.points.label_directions[5] = AnyDirection
-            figure_json = graph_to_json(graph; kind = ScriptedFigure)
-            layout = JSON.parse(figure_json)["layout"]
-            meta = layout["meta"]["some_graphs_labels"]
-            @test meta["direction_per_label"] == [
-                "AwayFromRisingDiagonalDirection",
-                "AwayFromRisingDiagonalDirection",
-                "AnyDirection",
-                "DownRightDirection",
-                "AwayFromRisingDiagonalDirection",
-            ]
-            @test meta["has_line"]
-            margin = layout["margin"]
-            plot_width = 500 - margin["l"] - margin["r"]
-            plot_height = 400 - margin["t"] - margin["b"]
-            x_range = layout["xaxis"]["range"]
-            y_range = layout["yaxis"]["range"]
-            program = """
-                $(SOME_GRAPHS_SCRIPT)
-                const figure = $(figure_json);
-                const [x_minimum, x_maximum] = [$(x_range[1]), $(x_range[2])];
-                const [y_minimum, y_maximum] = [$(y_range[1]), $(y_range[2])];
-                function placed_updates(scale) {
-                  const width = $(plot_width) * scale;
-                  const height = $(plot_height);
-                  const graph = {
-                    data: figure.data,
-                    layout: figure.layout,
-                    on: () => {},
-                    _fullLayout: {
-                      xaxis: {
-                        _length: width,
-                        range: [x_minimum, x_maximum],
-                        l2p: (value) => ((value - x_minimum) / (x_maximum - x_minimum)) * width,
-                      },
-                      yaxis: {
-                        _length: height,
-                        range: [y_minimum, y_maximum],
-                        l2p: (value) => ((y_maximum - value) / (y_maximum - y_minimum)) * height,
-                      },
-                    },
-                  };
-                  const updates = [];
-                  $(RECORD_RELAYOUT_SCRIPT)
-                  const plotly = { relayout: (graph, update) => record_relayout(updates, update) };
-                  some_graphs_keep_point_labels(graph, plotly);
-                  return updates;
-                }
-                console.log(JSON.stringify([placed_updates(1), placed_updates(2)]));
-                """
-            same_updates, wider_updates = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-            @test same_updates == []
-            @test length(wider_updates) == 1
-            first_annotation = meta["first_annotation"]
-            label_keys = Set(
-                "annotations[$(index)].$(field)" for index in first_annotation:(first_annotation + 4) for
-                field in ("ax", "ay")
+        # A fixed direction has its own angle wherever its point is. A crowd of labels of every direction is placed
+        # again until no move makes it cheaper, and the same inputs always give the same places.
+        nested_test("directions") do
+            fixed_angle_per_direction = Dict(
+                UpDirection => 90.0,
+                AnyDirection => 90.0,
+                UpRightDirection => 45.0,
+                RightDirection => 0.0,
+                DownRightDirection => -45.0,
+                DownDirection => -90.0,
+                DownLeftDirection => -135.0,
+                LeftDirection => 180.0,
+                UpLeftDirection => 135.0,
             )
-            @test !isempty(keys(only(wider_updates)))
-            @test all(key in label_keys for key in keys(only(wider_updates)))
-            return nothing
-        end
+            for (direction, angle) in fixed_angle_per_direction
+                @test SomeGraphs.Scatters.label_direction_angle(
+                    some_graphs_value(direction);
+                    point_x = 10,
+                    point_y = 20,
+                    plot_width = 300,
+                    plot_height = 240,
+                ) == angle
+            end
 
-        # The script shows each label only while its point's trace is shown (a legend click hides a trace), without
-        # placing the labels again. It places them again only for a new figure, or for another data area (its size or
-        # its ranges).
-        nested_test("hidden") do
-            graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green")
-            graph.data.points.colors.vector =
-                ["Foo", "Bar", "Bar", "Foo", "Foo", "Bar", "Foo", "Bar", "Bar", "Bar", "Foo"]
-            figure_json = graph_to_json(graph; kind = ScriptedFigure)
-            layout = JSON.parse(figure_json)["layout"]
-            meta = layout["meta"]["some_graphs_labels"]
-            trace_per_label = meta["trace_per_label"]
-            @test trace_per_label[1] == trace_per_label[3] == trace_per_label[5]
-            @test trace_per_label[2] == trace_per_label[4] != trace_per_label[1]
-            hidden_trace = trace_per_label[2]
-            margin = layout["margin"]
-            plot_width = 500 - margin["l"] - margin["r"]
-            plot_height = 400 - margin["t"] - margin["b"]
-            x_range = layout["xaxis"]["range"]
-            y_range = layout["yaxis"]["range"]
-            program = """
-                $(SOME_GRAPHS_SCRIPT)
-                const figure = $(figure_json);
-                const [x_minimum, x_maximum] = [$(x_range[1]), $(x_range[2])];
-                const [y_minimum, y_maximum] = [$(y_range[1]), $(y_range[2])];
-                let n_placements = 0;
-                const counted_place_point_labels = some_graphs_place_point_labels;
-                some_graphs_place_point_labels = (inputs) => {
-                  n_placements += 1;
-                  return counted_place_point_labels(inputs);
-                };
-                const x_axis = { _length: $(plot_width), range: [x_minimum, x_maximum] };
-                x_axis.l2p = (value) =>
-                  ((value - x_axis.range[0]) / (x_axis.range[1] - x_axis.range[0])) * x_axis._length;
-                const y_axis = { _length: $(plot_height), range: [y_minimum, y_maximum] };
-                y_axis.l2p = (value) =>
-                  ((y_axis.range[1] - value) / (y_axis.range[1] - y_axis.range[0])) * y_axis._length;
-                const graph = {
-                  data: figure.data,
-                  layout: figure.layout,
-                  on: () => {},
-                  _fullLayout: { xaxis: x_axis, yaxis: y_axis },
-                };
-                const steps = [];
-                function step() {
-                  const updates = [];
-                  $(RECORD_RELAYOUT_SCRIPT)
-                  const plotly = { relayout: (graph, update) => record_relayout(updates, update) };
-                  some_graphs_place_labels(graph, plotly);
-                  steps.push([n_placements, updates]);
-                  return updates;
-                }
-                step();
-                figure.data[$(hidden_trace)].visible = "legendonly";
-                for (const [path, value] of Object.entries(step()[0])) {
-                  figure.layout.annotations[Number(path.match(/[0-9]+/)[0])].visible = value;
-                }
-                figure.data[$(hidden_trace)].visible = true;
-                step();
-                x_axis.range = [x_minimum, (x_minimum + x_maximum) / 2];
-                step();
-                x_axis._length = $(plot_width) * 2;
-                step();
-                const labels_meta = Object.assign({}, graph.layout.meta.some_graphs_labels);
-                graph.layout = Object.assign({}, graph.layout, {
-                  meta: Object.assign({}, graph.layout.meta, { some_graphs_labels: labels_meta }),
-                });
-                step();
-                console.log(JSON.stringify(steps));
-                """
-            steps = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-            first_annotation = meta["first_annotation"]
-            # Placed once at first, then skipped while hiding and showing, then placed again for a zoom, a resize, and
-            # a new figure.
-            @test [step[1] for step in steps] == [1, 1, 1, 2, 3, 4]
-            @test steps[1][2] == []
-            @test steps[2][2] == [
-                Dict(
-                    "annotations[$(first_annotation + 1)].visible" => false,
-                    "annotations[$(first_annotation + 3)].visible" => false,
-                ),
-            ]
-            @test steps[3][2] == [
-                Dict(
-                    "annotations[$(first_annotation + 1)].visible" => true,
-                    "annotations[$(first_annotation + 3)].visible" => true,
-                ),
-            ]
-            return nothing
-        end
-
-        # The script's placement gives the same offsets as SomeGraphs' for the same inputs, for every direction.
-        nested_test("parity") do
             directions = collect(instances(LabelDirection))
             n_labels = length(directions)
             plot_width = 300.0
@@ -509,53 +355,26 @@ nested_test("points") do
                     SomeGraphs.Scatters.LABEL_TURN_COST
                 end for direction in directions
             ]
-            inputs = Dict(
-                "x_per_label" => x_per_label,
-                "y_per_label" => y_per_label,
-                "turn_cost_per_label" => turn_cost_per_label,
-                "width_per_label" => [20.0 + 3 * mod(index, 7) for index in 1:n_labels],
-                "height_per_label" => fill(14.0, n_labels),
-                "standoff_per_label" => fill(6.5, n_labels),
-                "x_per_marker" => vcat(x_per_label, [150 + 60 * sin(0.9 * index) for index in 1:40]),
-                "y_per_marker" => vcat(y_per_label, [120 + 50 * cos(1.3 * index) for index in 1:40]),
-                "radius_per_marker" => fill(6.5, n_labels + 40),
-                "plot_width" => plot_width,
-                "plot_height" => plot_height,
-            )
-            program = """
-                $(SOME_GRAPHS_SCRIPT)
-                const inputs = $(JSON.json(inputs));
-                const directions = $(JSON.json(string.(directions)));
-                inputs.angle_per_label = directions.map((direction, index) =>
-                  some_graphs_label_direction_angle(
-                    direction,
-                    inputs.x_per_label[index],
-                    inputs.y_per_label[index],
-                    inputs.plot_width,
-                    inputs.plot_height,
-                  ),
-                );
-                console.log(JSON.stringify([inputs.angle_per_label, some_graphs_place_point_labels(inputs)]));
-                """
-            javascript_angles, (javascript_ax, javascript_ay) =
-                JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-            @test javascript_angles == angle_per_label
-            julia_ax, julia_ay = SomeGraphs.Scatters.place_point_labels(;
-                x_per_label,
-                y_per_label,
-                angle_per_label,
-                turn_cost_per_label,
-                width_per_label = inputs["width_per_label"],
-                height_per_label = inputs["height_per_label"],
-                standoff_per_label = inputs["standoff_per_label"],
-                x_per_marker = inputs["x_per_marker"],
-                y_per_marker = inputs["y_per_marker"],
-                radius_per_marker = inputs["radius_per_marker"],
-                plot_width,
-                plot_height,
-            )
-            @test javascript_ax == julia_ax
-            @test javascript_ay == julia_ay
+            function place_crowd()::Tuple{AbstractVector{<:Real}, AbstractVector{<:Real}}
+                return SomeGraphs.Scatters.place_point_labels(;
+                    x_per_label,
+                    y_per_label,
+                    angle_per_label,
+                    turn_cost_per_label,
+                    width_per_label = [20.0 + 3 * mod(index, 7) for index in 1:n_labels],
+                    height_per_label = fill(14.0, n_labels),
+                    standoff_per_label = fill(6.5, n_labels),
+                    x_per_marker = vcat(x_per_label, [150 + 60 * sin(0.9 * index) for index in 1:40]),
+                    y_per_marker = vcat(y_per_label, [120 + 50 * cos(1.3 * index) for index in 1:40]),
+                    radius_per_marker = fill(6.5, n_labels + 40),
+                    plot_width,
+                    plot_height,
+                )
+            end
+            ax_per_label, ay_per_label = place_crowd()
+            @test length(ax_per_label) == length(ay_per_label) == n_labels
+            @test all(isfinite, ax_per_label) && all(isfinite, ay_per_label)
+            @test place_crowd() == (ax_per_label, ay_per_label)
             return nothing
         end
     end
@@ -1037,7 +856,7 @@ nested_test("points") do
     nested_test("data_size") do
         graph.configuration.figure.data_size.width = 300
         graph.configuration.figure.data_size.height = 200
-        sizes = graph.sizes
+        sizes = final_sizes(graph)
         @test (sizes.data.width, sizes.data.height) == (300, 200)
         @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
         return nothing
@@ -1045,17 +864,17 @@ nested_test("points") do
 
     # The plot spans exactly the range of the values.
     nested_test("range") do
-        @test graph.fig.layout[:xaxis][:range] == [0, 100]
-        @test graph.fig.layout[:yaxis][:range] == [0, 100]
+        @test graph_to_figure(graph).layout[:xaxis][:range] == [0, 100]
+        @test graph_to_figure(graph).layout[:yaxis][:range] == [0, 100]
         return nothing
     end
 
     # The markers at the ends of the range extend past the plot's border, into the margins which hold them.
     nested_test("markers") do
-        top_of_small_markers = graph.sizes.plot.top
+        top_of_small_markers = final_sizes(graph).plot.top
         graph.configuration.points.sizes.fixed = 40
-        @test graph.fig.layout[:yaxis][:range] == [0, 100]
-        @test graph.sizes.plot.top >= top_of_small_markers + 14
+        @test graph_to_figure(graph).layout[:yaxis][:range] == [0, 100]
+        @test final_sizes(graph).plot.top >= top_of_small_markers + 14
         return nothing
     end
 
@@ -1082,134 +901,9 @@ nested_test("points") do
             graph.data.y.vector .-= 50
             graph.configuration.x_axis.position = ZeroPosition
             graph.configuration.y_axis.position = ZeroPosition
-
-            nested_test("()") do
-                @test graph.fig.layout[:xaxis][:position] == 0.5
-                test_html(graph, "points.position.zero.html")
-                return nothing
-            end
-
-            # A zoom or a pan moves the ranges, so the script keeps each axis line at its value, or at the nearest edge
-            # of the plot area while the value is out of view.
-            nested_test("follow") do
-                figure_json = graph_to_json(graph; kind = ScriptedFigure)
-                @test JSON.parse(figure_json)["layout"]["meta"]["some_graphs_axis_lines"] ==
-                      Dict("xaxis" => 0.0, "yaxis" => 0.0)
-                program = """
-                    $(SOME_GRAPHS_SCRIPT)
-                    const figure = $(figure_json);
-                    const handlers = [];
-                    const graph = {
-                      data: figure.data,
-                      layout: figure.layout,
-                      on: (event, handler) => {
-                        if (event !== "plotly_doubleclick") {
-                          handlers.push(handler);
-                        }
-                      },
-                      _fullLayout: {
-                        xaxis: { range: [0, 100], domain: [0, 1] },
-                        yaxis: { range: [-20, 30], domain: [0, 1] },
-                      },
-                    };
-                    const updates = [];
-                    $(RECORD_RELAYOUT_SCRIPT)
-                    const plotly = {
-                      relayout: (graph, update) => record_relayout(updates, update),
-                      update: () => {},
-                      restyle: () => {},
-                    };
-                    some_graphs_attach(graph, plotly);
-                    graph._fullLayout.yaxis.range = [15, 40];
-                    handlers.forEach((handler) => handler());
-                    console.log(JSON.stringify(updates));
-                    """
-                updates = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-                @test length(updates) == 2
-                @test isapprox(updates[1]["xaxis.position"], 0.4)
-                @test updates[2]["xaxis.position"] == 0
-                @test !haskey(updates[1], "yaxis.position")
-                return nothing
-            end
-
-            # The drag boxes which Plotly lays beside an axis line over the plot area take no pointer events, so a
-            # zoom, pan or selection may start anywhere in the plot area. Drag boxes beside the plot area are left
-            # alone, and so are the drag boxes Plotly itself disabled (of a fixed axis). The corners of a subplot which
-            # shares an axis with another take no pointer events, and those of a subplot alone are left alone. The drag
-            # boxes of a twin axis take no pointer events, and the twin follows the range of the axis it overlays, once.
-            nested_test("drag_boxes") do
-                figure_json = graph_to_json(graph; kind = ScriptedFigure)
-                program = """
-                    $(SOME_GRAPHS_SCRIPT)
-                    const figure = $(figure_json);
-                    const handlers = [];
-                    const box = (left, top, width, height) =>
-                      ({ left, top, right: left + width, bottom: top + height });
-                    const element = (rectangle) =>
-                      ({ style: {}, rectangle, getBoundingClientRect() { return this.rectangle; } });
-                    const plot_area = element(box(40, 20, 400, 300));
-                    const inner_drag_box = element(box(60, 160, 380, 20));
-                    const edge_drag_box = element(box(40, 320, 400, 20));
-                    const fixed_drag_box = { ...element(box(0, 20, 40, 300)), onmousedown: null };
-                    fixed_drag_box.style.pointerEvents = "none";
-                    const sharing_corner = element(box(20, 0, 20, 20));
-                    const lone_corner = element(box(460, 0, 20, 20));
-                    const twin_drag_box = element(box(0, 20, 40, 300));
-                    const subplot = (id, area, drag_boxes, corners) => ({
-                      getAttribute: () => id,
-                      querySelector: () => area,
-                      querySelectorAll: (selector) => (selector === SOME_GRAPHS_SUBPLOT_CORNERS ? corners : drag_boxes),
-                    });
-                    const subplots = [
-                      subplot("xy", plot_area, [inner_drag_box, edge_drag_box, fixed_drag_box], [sharing_corner]),
-                      subplot("xy2", element(box(40, 340, 400, 30)), [], []),
-                      subplot("x2y3", element(box(480, 20, 100, 100)), [], [lone_corner]),
-                      subplot("xy4", null, [twin_drag_box], []),
-                    ];
-                    const relayouts = [];
-                    const graph = {
-                      data: figure.data,
-                      layout: figure.layout,
-                      on: (event, handler) => {
-                        if (event !== "plotly_doubleclick") {
-                          handlers.push(handler);
-                        }
-                      },
-                      querySelectorAll: (selector) => (selector === ".draglayer > g" ? subplots : []),
-                      _fullLayout: {
-                        xaxis: { range: [0, 100], domain: [0, 1] },
-                        yaxis: { range: [-50, 50], domain: [0, 1] },
-                        yaxis4: { range: [0, 1], overlaying: "y" },
-                      },
-                    };
-                    const full = graph._fullLayout;
-                    full._plots = {
-                      xy: { xaxis: full.xaxis, yaxis: full.yaxis },
-                      xy2: { xaxis: full.xaxis, yaxis: { fixedrange: true } },
-                      x2y3: { xaxis: {}, yaxis: {} },
-                      xy4: { xaxis: full.xaxis, yaxis: full.yaxis4, mainplot: "xy" },
-                    };
-                    const plotly = {
-                      relayout: (_graph, update) => relayouts.push(update),
-                      update: () => {},
-                      restyle: () => {},
-                    };
-                    some_graphs_attach(graph, plotly);
-                    const attached =
-                      [inner_drag_box, edge_drag_box, fixed_drag_box, sharing_corner, lone_corner, twin_drag_box]
-                        .map((drag_box) => drag_box.style.pointerEvents);
-                    inner_drag_box.rectangle = box(40, 340, 400, 20);
-                    handlers.forEach((handler) => handler());
-                    const twin_ranges = relayouts.filter((update) => "yaxis4.range" in update)
-                      .map((update) => update["yaxis4.range"]);
-                    console.log(JSON.stringify({ attached, moved: inner_drag_box.style.pointerEvents, twin_ranges }));
-                    """
-                result = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-                @test result["attached"] == ["none", "", "none", "none", "", "none"]
-                @test isempty(result["moved"])
-                @test result["twin_ranges"] == [[-50, 50]]
-                return nothing
-            end
+            @test graph_to_figure(graph).layout[:xaxis][:position] == 0.5
+            test_html(graph, "points.position.zero.html")
+            return nothing
         end
 
         nested_test("value") do
@@ -1217,7 +911,7 @@ nested_test("points") do
             graph.configuration.x_axis.position_value = 25
 
             nested_test("()") do
-                @test graph.fig.layout[:xaxis][:position] == 0.25
+                @test graph_to_figure(graph).layout[:xaxis][:position] == 0.25
                 test_html(graph, "points.position.value.html")
                 return nothing
             end
@@ -1227,7 +921,7 @@ nested_test("points") do
                 @test_throws chomp("""
                                    ArgumentError: invalid graph.configuration.x_axis.position_value: 200.0
                                    is outside the range of the other axis
-                                   """) graph.fig
+                                   """) graph_to_figure(graph)
             end
         end
 
@@ -1236,48 +930,7 @@ nested_test("points") do
             graph.configuration.y_axis.scale.log_base = Log10Base
             graph.configuration.y_axis.scale.log_regularization = 1
             graph.configuration.x_axis.position = ZeroPosition
-            @test graph.fig.layout[:xaxis][:position] == 0
-            return nothing
-        end
-
-        # With the same scale, Plotly may widen a range or shrink a domain, so the script keeps each axis line at its
-        # value, and the titles at the plot area's edges.
-        nested_test("same_scale") do
-            graph.configuration.same_scale = true
-            graph.configuration.x_axis.title = "X"
-            graph.configuration.y_axis.title = "Y"
-            figure_json = graph_to_json(graph; kind = ScriptedFigure)
-            @test JSON.parse(figure_json)["layout"]["meta"]["some_graphs_axis_lines"] ==
-                  Dict("xaxis" => 0.0, "yaxis" => 0.0)
-            program = """
-                $(SOME_GRAPHS_SCRIPT)
-                const figure = $(figure_json);
-                const graph = {
-                  data: figure.data,
-                  layout: figure.layout,
-                  on: () => {},
-                  _fullLayout: {
-                    xaxis: { range: [-50, 150], domain: [0, 1] },
-                    yaxis: { range: [0, 100], domain: [0.2, 1] },
-                  },
-                };
-                const updates = [];
-                $(RECORD_RELAYOUT_SCRIPT)
-                const plotly = {
-                  relayout: (graph, update) => record_relayout(updates, update),
-                  update: () => {},
-                  restyle: () => {},
-                };
-                some_graphs_attach(graph, plotly);
-                console.log(JSON.stringify(updates));
-                """
-            update = only(JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String)))
-            @test isapprox(update["xaxis.position"], 0.2)
-            @test isapprox(update["yaxis.position"], 0.25)
-            @test isapprox(update["annotations[0].y"], 0.2)
-            @test isapprox(update["annotations[1].y"], 0.6)
-            @test !haskey(update, "annotations[0].x")
-            @test !haskey(update, "annotations[1].x")
+            @test graph_to_figure(graph).layout[:xaxis][:position] == 0
             return nothing
         end
     end
@@ -1289,12 +942,12 @@ nested_test("points") do
         graph.data.points.colors.vector = ["Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz"]
         graph.configuration.points.colors.legend.show = true
         graph.configuration.figure.minimal_net_data_size.height = 800
-        sizes = graph.sizes
+        sizes = final_sizes(graph)
         @test sizes.figure.height > 450
         sized_graph = deepcopy(graph)
         sized_graph.configuration.figure.size.height = sizes.figure.height
-        @test some_graphs_value(sized_graph.sizes.plot) == some_graphs_value(sizes.plot)
-        @test graph.fig.layout[:legend] == sized_graph.fig.layout[:legend]
+        @test some_graphs_value(final_sizes(sized_graph).plot) == some_graphs_value(sizes.plot)
+        @test graph_to_figure(graph).layout[:legend] == graph_to_figure(sized_graph).layout[:legend]
         return nothing
     end
 
@@ -1510,7 +1163,7 @@ nested_test("points") do
             test_html(graph, "points.same_scale.sized.html")
 
             # The data is drawn in a square at the data area's left, so a unit has the same length on both axes.
-            sizes = graph.sizes
+            sizes = final_sizes(graph)
             @test sizes.used_data.width == sizes.used_data.height
             @test sizes.used_data.width < sizes.data.width
             @test (sizes.used_data.left, sizes.used_data.top, sizes.used_data.height) ==
@@ -1527,8 +1180,7 @@ nested_test("points") do
             graph.configuration.y_axis.scale.maximum = 10
 
             nested_test("()") do
-                graph_to_figure(graph; kind = StaticFigure)
-                sizes = graph.sizes
+                sizes = final_sizes(graph)
                 @test sizes.used_data.width >= 1000
                 @test sizes.used_data.height >= 100
                 @test sizes.minimal.width >= 1000
@@ -1556,114 +1208,6 @@ nested_test("points") do
             return nothing
         end
 
-        # In the browser, the script fits the plot area after every render. When Plotly undoes the fit (as its scale
-        # constraint does after a double click resets the axes), the fit is made once, not again after every render.
-        # Once the graph has settled, a render which needs the same fit (e.g. of a new figure) makes it again.
-        nested_test("undone") do
-            graph.configuration.x_axis.scale.minimum = 0
-            graph.configuration.x_axis.scale.maximum = 100
-            graph.configuration.y_axis.scale.minimum = 0
-            graph.configuration.y_axis.scale.maximum = 100
-            figure_json = graph_to_json(graph; kind = ScriptedFigure)
-            program = """
-                $(SOME_GRAPHS_SCRIPT)
-                const figure = $(figure_json);
-                const handlers = [];
-                const graph = {
-                  data: figure.data,
-                  layout: figure.layout,
-                  on: (_event, handler) => handlers.push(handler),
-                  _fullLayout: { _size: { w: 800, h: 400 } },
-                };
-                const render = () => handlers.forEach((handler) => handler());
-                const set = (object, path, value) => {
-                  const parts = path.split(/[.[\\]]/).filter((part) => part !== "");
-                  const last = parts.pop();
-                  parts.reduce((each, part) => each[part], object)[last] = value;
-                };
-                const x_domains = [];
-                let is_undoing = true;
-                const plotly = {
-                  relayout: (graph, update) => {
-                    x_domains.push(update["xaxis.domain"]);
-                    for (const [path, value] of Object.entries(update)) {
-                      if (path !== "_doNotReportToPy") {
-                        set(graph.layout, path, value);
-                      }
-                    }
-                    // Like Plotly's scale constraint toward the top right, shrink the domains from their bottom left.
-                    if (is_undoing) {
-                      graph.layout.xaxis.domain = [0.4, update["xaxis.domain"][1]];
-                      graph.layout.yaxis.domain = [0.8, update["yaxis.domain"][1]];
-                    }
-                    if (x_domains.length < 100) {
-                      render();
-                    }
-                  },
-                  update: () => {},
-                  restyle: () => {},
-                };
-                some_graphs_attach(graph, plotly);
-                const n_undone = x_domains.length;
-                is_undoing = false;
-                graph.layout.xaxis.domain = x_domains[0];
-                graph.layout.yaxis.domain = [0, 1];
-                render();
-                const n_settled = x_domains.length;
-                graph.layout.xaxis.domain = [0, 1];
-                render();
-                console.log(JSON.stringify([n_undone, n_settled, x_domains]));
-                """
-            n_undone, n_settled, x_domains = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-            @test n_undone == 1
-            @test n_settled == 1
-            @test x_domains == [[0, 0.5], [0, 0.5]]
-            return nothing
-        end
-
-        # A host which purges the graph and draws it anew attaches the script again, so the hooks listen to the new
-        # graph, from a fresh start. Attaching the same graph again, or a purged one, adds nothing.
-        nested_test("reattached") do
-            graph.configuration.x_axis.scale.minimum = 0
-            graph.configuration.x_axis.scale.maximum = 100
-            graph.configuration.y_axis.scale.minimum = 0
-            graph.configuration.y_axis.scale.maximum = 100
-            figure_json = graph_to_json(graph; kind = ScriptedFigure)
-            program = """
-                $(SOME_GRAPHS_SCRIPT)
-                const figure = $(figure_json);
-                const listener_of = (handlers) => (event, handler) => (handlers[event] ??= []).push(handler);
-                const count = (handlers) => Object.values(handlers).reduce((total, list) => total + list.length, 0);
-                const first_handlers = {};
-                const graph = {
-                  data: figure.data,
-                  layout: figure.layout,
-                  on: listener_of(first_handlers),
-                  _fullLayout: { _size: { w: 800, h: 400 } },
-                };
-                const plotly = { relayout: () => {}, update: () => {}, restyle: () => {} };
-                some_graphs_attach(graph, plotly);
-                const n_first = count(first_handlers);
-                some_graphs_attach(graph, plotly);
-                const n_again = count(first_handlers);
-                graph._some_graphs_last_change_per_hook = { same_scale: "stale" };
-                // Like Plotly's purge, then its drawing anew.
-                delete graph.on;
-                some_graphs_attach(graph, plotly);
-                const second_handlers = {};
-                graph.on = listener_of(second_handlers);
-                some_graphs_attach(graph, plotly);
-                const kept = (graph._some_graphs_last_change_per_hook || {}).same_scale ?? null;
-                console.log(JSON.stringify([n_first, n_again, count(second_handlers), kept]));
-                """
-            n_first, n_again, n_second, kept = JSON.parse(read(`$(NodeJS_22_jll.node()) -e $(program)`, String))
-            @test n_first > 0
-            @test n_again == n_first
-            @test n_second == n_first
-            @test kept != "stale"
-            return nothing
-        end
-
         # A rounding error never puts a domain outside [0, 1] (a range of 0.7 does at some sizes, unless clamped).
         nested_test("rounding") do
             graph.configuration.x_axis.scale.minimum = 0
@@ -1674,14 +1218,14 @@ nested_test("points") do
             domains = Float32[]
             for width in 400:700
                 graph.configuration.figure.size.width = width
-                layout = graph.fig.layout
+                layout = graph_to_figure(graph).layout
                 append!(domains, layout[:xaxis][:domain], layout[:yaxis][:domain])
             end
             @test all(0 .<= domains .<= 1)
             return nothing
         end
 
-        # Without a known size, the page has a script which does the same as the page's width changes.
+        # Without a known size, the page fits the plot area as the page's width changes.
         nested_test("page") do
             graph.configuration.x_axis.scale.minimum = 0
             graph.configuration.x_axis.scale.maximum = 100
@@ -1693,7 +1237,6 @@ nested_test("points") do
             graph.data.points.sizes.title = "Sizes"
             graph.configuration.points.sizes.legend.show = true
             test_html(graph, "points.same_scale.page.html")
-            @test occursin("function some_graphs_attach(graph, plotly", SOME_GRAPHS_SCRIPT)
             return nothing
         end
 
@@ -1924,7 +1467,8 @@ nested_test("points") do
                 # Every edge of a category (and its outline) is in the category's legend group, so a legend click hides
                 # and shows all of them, not only the edge which shows in the legend.
                 nested_test("groups") do
-                    edges_traces = [trace for trace in graph.fig.data if get(trace, :mode, nothing) == "lines"]
+                    edges_traces =
+                        [trace for trace in graph_to_figure(graph).data if get(trace, :mode, nothing) == "lines"]
                     @test length(edges_traces) == 10
                     groups = [get(trace, :legendgroup, nothing) for trace in edges_traces]
                     categories = ["Foo", "Bar", "Baz", "Bar", "Foo"]
@@ -2347,7 +1891,7 @@ nested_test("points") do
                 @test_throws chomp("""
                                    ArgumentError: empty graph.data.points.colors.vector[2]
                                    for graph.configuration.points.colors.palette.empty_color: nothing
-                                   """) graph.fig
+                                   """) graph_to_figure(graph)
                 return nothing
             end
 
@@ -2365,7 +1909,7 @@ nested_test("points") do
             @test_throws chomp("""
                                ArgumentError: numeric graph.data.points.colors.vector
                                specified for automatic graph.configuration.points.colors.palette
-                               """) graph.fig
+                               """) graph_to_figure(graph)
         end
 
         nested_test("~missing") do
@@ -2373,7 +1917,7 @@ nested_test("points") do
             @test_throws chomp("""
                                ArgumentError: must specify (categorical) graph.data.points.colors.vector
                                for automatic graph.configuration.points.colors.palette
-                               """) graph.fig
+                               """) graph_to_figure(graph)
         end
     end
 
@@ -2451,23 +1995,8 @@ nested_test("points") do
                 graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue")
                 graph.configuration.points.colors.legend.show = true
                 graph.data.points.colors.title = "Colors"
-
-                nested_test("()") do
-                    test_html(graph, "points.sizes.legend.categorical.html")
-                    return nothing
-                end
-
-                # The browser script keeps the pixel gap between the two legends of a column exact when the plot is
-                # drawn at another height.
-                nested_test("pixels") do
-                    mismatches, n_patches =
-                        pixels_mismatches(graph; from_size = PixelSize(700, 450), to_size = PixelSize(1300, 900))
-                    @test mismatches == []
-                    meta = JSON.parse(graph.scripted_json)["layout"]["meta"]["some_graphs_pixels"]
-                    @test any(endswith(patch["path"], ".y") for patch in meta["patches"])
-                    @test n_patches > 0
-                    return nothing
-                end
+                test_html(graph, "points.sizes.legend.categorical.html")
+                return nothing
             end
         end
     end

@@ -26,7 +26,6 @@ export Drawings
 export EMPTY_CATEGORY_COLOR
 export EdgePosition
 export FigureConfiguration
-export FigureKind
 export FontConfiguration
 export GenericRange
 export GenericSize
@@ -51,19 +50,15 @@ export MaybePixelSize
 export MaybeRange
 export PixelRectangle
 export PixelSize
-export PlainFigure
 export PlotlyFigure
 export Range
-export SOME_GRAPHS_SCRIPT
 export ScaleConfiguration
-export ScriptedFigure
 export SidePlacement
 export SizesConfiguration
 export SolidLine
 export StackFractions
 export StackValues
 export Stacking
-export StaticFigure
 export SubGraphsConfiguration
 export ValuePosition
 export ValuesOrientation
@@ -83,10 +78,6 @@ export default_figure_format
 export figure_to_json
 export flip_graph_axes
 export flip_graph_axes!
-export graph_to_figure
-export graph_to_html
-export graph_to_image
-export graph_to_json
 export graph_to_wire
 export is_relevant_field
 export is_specified_field
@@ -116,6 +107,7 @@ import Clustering.Hclust
 import JSON
 import TanayLabUtilities
 
+import ..NumberTexts.NUMBER_TEXTS_JAVASCRIPT
 import ..NumberTexts.validate_text_digits
 import ..SomeGraphsSchema
 import ..SomeGraphsSchema.DEFAULT_BASE_PATHS
@@ -170,48 +162,8 @@ function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AnyGraph})::Bool
 end
 
 Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::AnyGraph))::Nothing
-    print(io, "$(typeof(graph)) (use .fig to show the graph)")
+    print(io, "$(typeof(graph)) (use show_graph to show the graph)")
     return nothing
-end
-
-# A property is computed by the method of `graph_property` for its name. The name is a constant at almost every call,
-# so it is propagated, and the method is chosen at compile time (e.g. `graph.data` is just the field). It specializes on
-# the graph, so reading a field infers the field's type.
-Base.@constprop :aggressive function Base.getproperty(graph::AnyGraph, property::Symbol)  # NOFLOSS
-    return graph_property(graph, Val(property))
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:fig})::PlotlyFigure
-    return graph_to_figure(graph)
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:json})::AbstractString
-    return Core.invokelatest(graph_to_json, graph)::String  # NOFLOSS
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:scripted_json})::AbstractString
-    return Core.invokelatest(graph_to_json, graph; kind = ScriptedFigure)::String  # NOFLOSS
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:html})::String
-    return graph_to_html(graph)
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:standalone_html})::String
-    return graph_to_html(graph; standalone = true)
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:svg})::AbstractString
-    return String(graph_to_image(graph; format = "svg"))
-end
-
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::AnyGraph), ::Val{:png})::Vector{UInt8}
-    return graph_to_image(graph; format = "png")
-end
-
-# Any other property is a field, of whatever type it has. It specializes on the graph, so it infers the field's type.
-function graph_property(graph::AnyGraph, ::Val{name}) where {name}  # NOFLOSS
-    return getfield(graph, name)
 end
 
 function Validations.validate(context::ValidationContext, graph::Graph)::Nothing  # NOFLOSS
@@ -375,144 +327,16 @@ end
 const PLOTLY_DEFAULT_WIDTH = 700
 const PLOTLY_DEFAULT_HEIGHT = 450
 
-"""
-    graph_to_image(graph::Graph; format::AbstractString)::Vector{UInt8}
-
-Render a graph as a static image in the `format`, which is `"svg"`, `"png"` or `"pdf"`, in memory. Any other format is
-an `ArgumentError`. Unlike the Plotly `savefig` function, this obeys the `size` of the graph's figure configuration: the
-image is exactly that size. A graph which doesn't set them gets Plotly's default size (700 by 450 pixels), as an
-interactive graph does, unless its content needs a larger figure (see
-[`GraphSizes`](@ref SomeGraphs.SomeGraphsSchema.GraphSizes)). Rendering an image starts a headless Chrome, which is slow
-the first time (see [`SomeGraphs.ExportDriver`](@ref)).
-
-An SVG or a PNG image also holds where the graph's data is drawn in it (the `used_data` of its
-[`GraphSizes`](@ref SomeGraphs.SomeGraphsSchema.GraphSizes)), so tools can align the data areas of several graphs. An
-SVG holds it as the attributes `sg:data-left`, `sg:data-top`, `sg:data-width` and `sg:data-height` of its root, in the
-namespace `xmlns:sg="https://github.com/tanaylab/SomeGraphs.jl"`. A PNG holds it as text (`tEXt`) chunks with the same
-keywords. The values are whole pixels, from the image's top-left corner.
-
-You can just write `graph.svg` (as a string) or `graph.png` instead.
-"""
-function graph_to_image end
-
-"""
-    graph_to_html(
-        graph::Graph;
-        standalone::Bool = false,
-        base_path::Maybe{AbstractString} = nothing,
-    )::String
-
-Render a graph as an HTML page, which shows the interactive graph as SomeGraphs.js draws it (see "Pages" in its usage
-page). The page loads plotly.js and SomeGraphs.js from the internet, unless it is `standalone`, and then it includes
-them (a few megabytes), so it works offline. This is what [`save_graph`](@ref) writes to an `.html` file. The graph
-fills the page, and is drawn again when the window is resized. The page's title is the figure's title.
-
-The page's download button writes the graph as an image or as a page. The `base_path` names these files: each file's
-name is the base path's last part, plus the format's suffix. By default, the name is that of the graph's kind (e.g.
-`heatmap`).
-
-The page's `<body>` holds where the graph's data is drawn as the attributes `data-left`, `data-top`, `data-width` and
-`data-height`, in whole pixels from the figure's top-left corner, as for an image (see [`graph_to_image`](@ref)). They
-follow the window's size.
-
-A heatmap's page holds its placement (see [`graph_placement`](@ref SomeGraphs.Heatmaps.graph_placement)), so the page
-doesn't place it again. The export page of SomeGraphs.js computes this placement. So writing a heatmap's page
-starts the export driver's Chrome, if it doesn't run (see [`SomeGraphs.ExportDriver`](@ref)).
-
-You can just write `graph.html` (or `graph.standalone_html`) instead.
-"""
-function graph_to_html end
-
-# The page of a `graph` (see `graph_to_html`), and its page for a notebook if it `is_shown` there, or `nothing`. The
-# page for a notebook holds the notebook part of SomeGraphs.js.
+# The page of a `graph`, and its page for a notebook if it `is_shown` there, or `nothing`. The page for a notebook holds
+# the notebook part of SomeGraphs.js.
 function graph_pages end
 
-include_dependency(joinpath(@__DIR__, "some_graphs.js"))
-
-"""
-The JavaScript which completes a `ScriptedFigure` (see [`FigureKind`](@ref)) once a browser draws it. It defines
-`some_graphs_attach(graph, plotly)`, which applies this to a drawn Plotly graph element. The `plotly` is the copy of
-Plotly which drew the graph, by default the global `Plotly` (a page may hold several copies). It does three things, each
-only to a graph which needs it:
-
-  - It keeps the sizes given in pixels (e.g. the gaps between the groups of a heatmap) exact, whatever the size the
-    graph is drawn at.
-  - It keeps the plot area of a graph with the same scale and explicit ranges on both axes at the size the scale
-    allows, at the left, with its legends and color scales right after it, whatever the width it is drawn at.
-  - It builds the hover of each cell of a heatmap, which a scripted figure doesn't hold.
-
-It is exposed so front ends which show a scripted figure (e.g. a notebook widget) can complete it.
-"""
-const SOME_GRAPHS_SCRIPT = read(joinpath(@__DIR__, "some_graphs.js"), String)
-
-# The key of a trace's `meta` holding what the script needs to build the trace's hovers.
-const SOME_GRAPHS_HOVERS_KEY = "some_graphs_hovers"
-
-# The key of a layout's `meta` holding what the script needs to keep the figure's pixel sizes exact (see
-# `PixelPatches`).
-const SOME_GRAPHS_PIXELS_KEY = "some_graphs_pixels"
-
-# The key of a layout's `meta` holding where the script keeps each positioned axis line, in the values of the other
-# axis, as a zoom or a pan (or Plotly keeping the same scale) changes the other axis' range or domain (see
-# `axis_line_place`).
-const SOME_GRAPHS_AXIS_LINES_KEY = "some_graphs_axis_lines"
-
-# The key of a layout's `meta` holding what the script needs to place the labels of the points again, for the plot area
-# as Plotly draws it (see `set_layout_point_labels_meta!`).
-const SOME_GRAPHS_LABELS_KEY = "some_graphs_labels"
-
-"""
-The kind of figure which [`graph_to_figure`](@ref) builds:
-
-`PlainFigure` - A complete figure, which plain Plotly shows as is. This is what `graph.fig` and `graph.json` give.
-
-`ScriptedFigure` - A figure which [`SOME_GRAPHS_SCRIPT`](@ref) completes in the browser. This is what
-`graph.scripted_json` gives. A heatmap's figure is much smaller, since the script
-builds the hover of each cell. Shown by Plotly without the script, a cell's hover shows only its value.
-
-`StaticFigure` - A figure for a static image, which Plotly draws (e.g. by its `toImage`). A heatmap's figure has no
-hovers for its cells, since an image shows no hovers. An image is drawn at the figure's final size. A scatter graph
-with the same scale and explicit ranges on both axes is laid out for that size, as if its figure's size were given.
-
-A plain or a scripted figure has a layout `uirevision`. It changes only when the graph's data, the scales of its axes,
-or their ranges change. When Plotly draws a new figure with the same `uirevision` in place of an old one
-(`Plotly.react`), it keeps the user's zoom and the traces they hid.
-"""
-@enum FigureKind PlainFigure ScriptedFigure StaticFigure
-
-"""
-    graph_to_figure(graph::Graph; kind::FigureKind = PlainFigure)::PlotlyFigure
-
-Render a graph given its data and configuration, as the `kind` of figure (see [`FigureKind`](@ref)). Technically this
-just converts the graph to a [`PlotlyFigure`](@ref) which Julia knows how display for us, rather than actually display
-the graph. The implementation depends on the specific graph kind.
-
-You can just write `graph.fig` instead of `graph_to_figure(graph)`.
-
-!!! note
-
-    When saving a figure to a file, Plotly in its infinite wisdom ignores the graph's figure `size` specified
-    inside the figure, (except for saving HTML file). You should therefore use [`save_graph`](@ref) rather than call
-    `savefig` on the result of `graph_to_figure`.
-"""
+# The Plotly figure of a `graph`, as the Julia layout builds it. The implementation depends on the specific graph kind.
 function graph_to_figure end
 
-"""
-    graph_to_json(graph::Graph; kind::FigureKind = PlainFigure)::AbstractString
-
-Render a graph given its data and configuration, as a JSON string describing the Plotly figure (`kind` as in
-[`graph_to_figure`](@ref)). Since this is plain text, it can be handed to any other programming language that has a
-Plotly binding (e.g., to display the interactive graph in a Python or R Jupyter notebook).
-
-You can just write `graph.json` instead of `graph_to_json(graph)`.
-
-!!! note
-
-    Plotly ignores the graph's figure `size` when rendering the figure, so whoever displays this JSON is
-    responsible for applying them (they are also included in the JSON `layout`).
-"""
-function graph_to_json(graph::AnyGraph; kind::FigureKind = PlainFigure)::AbstractString  # NOFLOSS
-    return figure_json(graph_to_figure(graph; kind))
+# The JSON text of the Plotly figure of a `graph` (see `graph_to_figure`).
+function graph_to_json(graph::AnyGraph)::AbstractString  # NOFLOSS
+    return figure_json(graph_to_figure(graph))
 end
 
 """
@@ -544,7 +368,7 @@ end
 # The fields of a `config` which aren't `nothing`, as PlotlyBase lowers it, and four which PlotlyBase's `PlotConfig`
 # has no field for. `doubleClick: "reset"`: a double click resets the axes, as the Plotly toolbar's "Reset axes" button
 # does, rather than alternate with fitting them to the data. Both reset them to the ranges of the first figure Plotly
-# drew in the element, so a host draws a figure with another `uirevision` anew (see `SOME_GRAPHS_SCRIPT`).
+# drew in the element, so a host draws a figure with another `uirevision` anew.
 # `showSendToCloud: false`: the Plotly toolbar has no "Share chart" button, which would post the figure, data included,
 # to Plotly's cloud.
 # `showAxisRangeEntryBoxes: false`: a click on an axis end opens no box to type its range in. In JupyterLab, the Enter
@@ -732,8 +556,7 @@ changing only how it looks.
 """
 Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::AnyGraph))::AnyGraph
     shared_values = IdDict{Any, Any}()
-    # Reading a field specializes on the graph (see `getproperty`).
-    share_data_values!(shared_values, graph.data)  # NOFLOSS
+    share_data_values!(shared_values, graph.data)
     return Base.deepcopy_internal(graph, shared_values)
 end
 
@@ -1042,8 +865,7 @@ Base.@nospecializeinfer function compile_graph(
     figure = with(FREE_FIGURE_SIZE => free_size) do
         return graph_to_figure(graph)
     end
-    # Reading a field specializes on the graph (see `getproperty`).
-    sizes = graph.configuration.figure.final_sizes  # NOFLOSS
+    sizes = graph.configuration.figure.final_sizes
     @assert sizes !== nothing
     return GraphFigure(; figure, sizes = schema_graph_sizes(sizes), graph_kind = graph_kind_name(graph))
 end
@@ -1067,7 +889,7 @@ graph's PNG, which the notebook shows where the page or the PDF doesn't show (se
 function render_graph end
 
 # Render a `graph` as a drawing in the `format` at the `size` (see `render_graph`). An HTML page names the files of its
-# downloads by the `base_path` (see `graph_to_html`), or by the graph's kind if it is `nothing`. An HTML or a PDF
+# downloads by the `base_path`, or by the graph's kind if it is `nothing`. An HTML or a PDF
 # drawing which `is_shown` in a notebook also holds the graph's PNG. An HTML one also holds its page for the notebook.
 function rendered_drawing end
 
@@ -1164,8 +986,6 @@ end
         base_path::AbstractString = <the drawing's graph kind>,
     )::Nothing
 
-    save_graph(graph::Graph; output_file::AbstractString, standalone::Bool = false)::Nothing
-
 Save a graph or a [`Drawing`](@ref) to a file, and display nothing. A graph is rendered first, in the `format` at the
 `size` (see [`render_graph`](@ref)). The default `format` and `directory` are set by [`set_figure_defaults`](@ref). If
 the `directory` is `nothing`, the file is in the working directory.
@@ -1181,31 +1001,16 @@ first. Pass another `base_path` to save another file. The exception is a noteboo
 file it saved in its earlier run. Saving it twice in the same run of a cell is still an error. If the front end doesn't
 identify its cells, any later run may save the file again. Pluto doesn't count the runs of a cell, so a Pluto cell may
 always save its own files again.
-
-An `output_file` saves the graph to that file instead, and the other parameters but `standalone` are ignored. It may be
-saved any number of times. The format is deduced from the suffix of the file name. An `.html` file is the page
-[`graph_to_html`](@ref) gives, which includes plotly.js if `standalone`. The downloads of the page are named by the
-file's name, without its `.html` (or `.standalone.html`, for a standalone page).
 """
 Base.@nospecializeinfer function save_graph(
     @nospecialize(graph::AnyGraph);
-    output_file::Maybe{AbstractString} = nothing,
-    standalone::Bool = false,
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::Nothing
-    if output_file === nothing
-        path = drawing_file_path(directory, base_path, format)
-        save_drawing_file(path, rendered_drawing(graph, format, size, base_path, false).content)
-    elseif endswith(output_file, ".html")
-        suffix = standalone && endswith(output_file, ".standalone.html") ? ".standalone.html" : ".html"
-        output_base_path = output_file[1:(end - length(suffix))]
-        write(output_file, graph_to_html(graph; standalone, base_path = output_base_path))
-    else
-        write(output_file, graph_to_image(graph; format = splitext(output_file)[2][2:end]))
-    end
+    path = drawing_file_path(directory, base_path, format)
+    save_drawing_file(path, rendered_drawing(graph, format, size, base_path, false).content)
     return nothing
 end
 
@@ -1439,8 +1244,7 @@ Base.@nospecializeinfer function free_figure_size(
     @nospecialize(graph::Graph),
     size::SomeGraphsSchema.MaybePixelSize,
 )::PixelSize
-    # Reading a field specializes on the graph (see `getproperty`).
-    figure_configuration = graph.configuration.figure  # NOFLOSS
+    figure_configuration = graph.configuration.figure
     for dimension in (:width, :height)
         given_length = getfield(size, dimension)
         if given_length !== nothing
@@ -1462,8 +1266,7 @@ end
 
 # The kind of a `graph`, as the wire names it (e.g. `"PointsGraph"` for a graph of `PointsGraphData`).
 Base.@nospecializeinfer function graph_kind_name(@nospecialize(graph::AnyGraph))::String
-    # Reading a field specializes on the graph (see `getproperty`).
-    data_name = string(nameof(typeof(graph.data)))  # NOFLOSS
+    data_name = string(nameof(typeof(graph.data)))
     @assert endswith(data_name, "GraphData")
     return data_name[1:(end - length("Data"))]
 end
@@ -1486,14 +1289,14 @@ function visit_graph_parts(visitor::Function, part::FigureConfiguration, visited
     return nothing
 end
 
-Base.@nospecializeinfer function graph_property(@nospecialize(graph::Graph), ::Val{:sizes})::GraphSizes
-    # Reading a field specializes on the graph (see `getproperty`).
-    if graph.configuration.figure.final_sizes === nothing  # NOFLOSS
+# The sizes of the figure of a `graph`, as the Julia layout gives them, laying out the figure if it wasn't yet.
+Base.@nospecializeinfer function final_sizes(@nospecialize(graph::Graph))::GraphSizes
+    if graph.configuration.figure.final_sizes === nothing
         graph_to_figure(graph)
     end
-    final_sizes = graph.configuration.figure.final_sizes  # NOFLOSS
-    @assert final_sizes !== nothing
-    return final_sizes
+    sizes = graph.configuration.figure.final_sizes
+    @assert sizes !== nothing
+    return sizes
 end
 
 function Validations.validate(context::ValidationContext, figure_configuration::FigureConfiguration)::Nothing

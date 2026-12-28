@@ -43,10 +43,10 @@ nested_test("utilities") do
         @test fields == Dict{Symbol, Any}(:kept => (1, nothing))
     end
 
-    # The view's revision changes with the data and the axes, and not with how they look. A static image has none.
+    # The view's revision changes with the data and the axes, and not with how they look.
     nested_test("ui_revision") do
         function revision(graph::Graph)::String
-            return graph.fig.layout[:uirevision]
+            return graph_to_figure(graph).layout[:uirevision]
         end
 
         function points(; xs::AbstractVector{<:Real} = Float32[1, 2, 3], x_title::Maybe{String} = nothing)::PointsGraph
@@ -71,10 +71,20 @@ nested_test("utilities") do
             @test revision(palette) == revision(points())
         end
 
-        nested_test("kinds") do
-            graph = points()
-            @test graph_to_figure(graph; kind = ScriptedFigure).layout[:uirevision] == revision(graph)
-            @test get(graph_to_figure(graph; kind = StaticFigure).layout, :uirevision, nothing) === nothing
+        # A hover format is part of the data, so it is part of the revision.
+        nested_test("hover_format") do
+            function formatted(digits::Integer)::PointsGraph
+                graph = points()
+                put_vector_data!(
+                    points_colors_vector_fields(graph),
+                    Float32[0.25, 0.5, 0.75];
+                    title = "C",
+                    hover_format = number_format(; digits),
+                )
+                return graph
+            end
+            @test revision(formatted(1)) == revision(formatted(1))
+            @test revision(formatted(1)) != revision(formatted(2))
         end
 
         # The revision doesn't depend on the type of the array which holds the values (e.g. a `PyArray` or a view).

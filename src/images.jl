@@ -1,6 +1,6 @@
 """
-Render a graph (see [`render_graph`](@ref) and [`graph_to_image`](@ref)). A static drawing goes through the export page
-of SomeGraphs.js (see [`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
+Render a graph (see [`render_graph`](@ref)). A static drawing goes through the export page of SomeGraphs.js (see
+[`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
 """
 module Images
 
@@ -14,29 +14,6 @@ using ..SchemaConverter
 import ..Common.AnyGraph
 import ..SomeGraphsSchema
 import ..Validations.Maybe
-
-# The drawing format of the export page, by the format of an image.
-const DRAWING_FORMAT_PER_IMAGE_FORMAT = Dict{String, SomeGraphsSchema.DrawingFormat}(
-    "svg" => SomeGraphsSchema.SvgFormat,
-    "png" => SomeGraphsSchema.PngFormat,
-    "pdf" => SomeGraphsSchema.PdfFormat,
-)
-
-Base.@nospecializeinfer function Common.graph_to_image(
-    @nospecialize(graph::AnyGraph);
-    format::AbstractString,
-)::Vector{UInt8}
-    drawing_format = get(DRAWING_FORMAT_PER_IMAGE_FORMAT, format, nothing)
-    if drawing_format === nothing
-        throw(ArgumentError("an image format which isn't svg, png or pdf: $(format)"))
-    end
-    reply = render_reply(graph, drawing_format, SomeGraphsSchema.MaybePixelSize())
-    if format == "svg"
-        return Vector{UInt8}(reply["content"])
-    else
-        return Base64.base64decode(reply["content"])
-    end
-end
 
 Base.@nospecializeinfer function Common.render_graph(
     @nospecialize(graph::AnyGraph);

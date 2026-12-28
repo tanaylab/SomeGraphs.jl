@@ -139,7 +139,7 @@ nested_test("sources") do
             # The sizes of the graph's figure aren't a part of the graph.
             nested_test("sizes") do
                 sized = heatmap_graph(; entries = MatrixTitledData(; matrix = [1.0 2.0; 3.0 4.0]))
-                @test sized.sizes.figure.width > 0
+                @test final_sizes(sized).figure.width > 0
                 @test !(:GraphSizes in visited_names(visit_graph_parts, sized))
                 return nothing
             end

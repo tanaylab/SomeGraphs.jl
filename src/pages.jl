@@ -1,5 +1,5 @@
 """
-Render a graph as an HTML page (see [`graph_to_html`](@ref)), by filling a page template of SomeGraphs.js (see "Pages"
+Render a graph as an HTML page (see [`render_graph`](@ref)), by filling a page template of SomeGraphs.js (see "Pages"
 in its usage page). Show an HTML or a PDF drawing, or some [`Drawings`](@ref), in a notebook (see [`show_graph`](@ref)),
 by filling the notebook templates of SomeGraphs.js. This module has no functions of its own.
 """
@@ -69,15 +69,6 @@ const JSON_ESCAPES = Dict{Char, String}(
     '\r' => "\\r",
     '\t' => "\\t",
 )
-
-Base.@nospecializeinfer function Common.graph_to_html(
-    @nospecialize(graph::AnyGraph);
-    standalone::Bool = false,
-    base_path::Maybe{AbstractString} = nothing,
-)::String
-    page, _ = Common.graph_pages(graph, standalone, base_path, false)
-    return page
-end
 
 Base.@nospecializeinfer function Common.graph_pages(
     @nospecialize(graph::AnyGraph),

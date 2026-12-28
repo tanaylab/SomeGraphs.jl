@@ -21,12 +21,6 @@ SomeGraphs.Common.flip_graph_axes
 SomeGraphs.Common.flip_graph_axes!
 SomeGraphs.Common.clone_graph_sharing_data
 SomeGraphs.Common.validate_graph
-SomeGraphs.Common.FigureKind
-SomeGraphs.Common.graph_to_figure
-SomeGraphs.Common.graph_to_json
-SomeGraphs.Common.graph_to_image
-SomeGraphs.Common.graph_to_html
-SomeGraphs.Common.SOME_GRAPHS_SCRIPT
 SomeGraphs.Common.graph_to_wire
 SomeGraphs.Common.compile_graph
 SomeGraphs.Common.GraphFigure
@@ -41,26 +35,6 @@ SomeGraphs.Common.default_figure_format
 SomeGraphs.Common.default_figure_directory
 SomeGraphs.Common.default_draw_seconds_per_entry
 ```
-
-**Graph properties:**
-
-A graph has these properties beside its `data` and its `configuration`:
-
-  - `.fig` is the figure, as a `PlotlyFigure` (see [`graph_to_figure`](@ref)). Interactive environments (such as Jupyter
-    notebooks or a Plotly-aware IDE) display it.
-  - `.json` is the same figure as a JSON string. It hands the graph over to another programming language (e.g., to
-    display it in a Python or R Jupyter notebook).
-  - `.scripted_json` is a `ScriptedFigure` (see [`FigureKind`](@ref)), for a front end which runs
-    [`SOME_GRAPHS_SCRIPT`](@ref).
-  - `.html` is an HTML page, which loads plotly.js and SomeGraphs.js from the internet. `.standalone_html` is a page
-    which includes them, so it works offline (see [`graph_to_html`](@ref)).
-  - `.svg` and `.png` are static images of the graph (see [`graph_to_image`](@ref)).
-  - `.sizes` is the [`GraphSizes`](@ref) of the graph's figure, in pixels. Reading it lays out the figure.
-
-!!! note
-
-    Call [`save_graph`](@ref) to save the graph to a file. Calling `savefig` on the `.fig` doesn't obey the graph's
-    size.
 
 ```@docs
 SomeGraphs.SomeGraphsSchema.FigureConfiguration

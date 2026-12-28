@@ -59,8 +59,6 @@ import Base64
 
 import ..Bars.push_annotations_traces!
 import ..Bars.push_plotly_annotation!
-import ..Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT
-import ..Common.SOME_GRAPHS_HOVERS_KEY
 import ..Common.hover_lines_texts
 import ..Common.validate_entities_order
 import ..Common.validate_hover_lines_length
@@ -68,24 +66,17 @@ import ..Common.validate_hover_lines_size
 import ..Common.visit_graph_fields
 import ..SomeGraphsSchema as Schema
 import ..Utilities.CATEGORICAL_LEGEND_ORDER
-import ..Utilities.PixelPatches
 import ..Utilities.PixelsSpent
 import ..Utilities.SidePanelItem
-import ..Utilities.add_pixel_patch!
-import ..Utilities.add_pixel_scalar!
-import ..Utilities.add_sub_graph_domain_pixel_patch!
-import ..Utilities.affine_coefficients
 import ..Utilities.annotations_names_anchor
 import ..Utilities.configured_plot_pixel_size
 import ..Utilities.data_gaps
 import ..Utilities.data_leading_overheads
 import ..Utilities.data_overheads
-import ..Utilities.dict_value
 import ..Utilities.finalize_layout
 import ..Utilities.least_net_data_size
 import ..Utilities.least_plot_pixel_size
 import ..Utilities.legend_side_panel_items
-import ..Utilities.set_layout_pixel_patches!
 import ..Utilities.set_layout_ui_revision!
 import ..Utilities.sub_graphs_overheads
 import ..Utilities.trace_uid
@@ -805,7 +796,7 @@ function validate_side_sources(
     return nothing
 end
 
-function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFigure)::PlotlyFigure
+function Common.graph_to_figure(graph::HeatmapGraph)::PlotlyFigure
     validate(ValidationContext(["graph"]), graph)
 
     traces = Vector{GenericTrace}()
@@ -927,38 +918,21 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
 
     rows_hovers = entities_hovers(graph.data.rows.entities; names_title = graph.configuration.rows.title)
     columns_hovers = entities_hovers(graph.data.columns.entities; names_title = graph.configuration.columns.title)
-    if kind === StaticFigure
-        hovers = nothing
-        scripted_hovers = nothing
-    elseif kind === ScriptedFigure
-        hovers = nothing
-        scripted_hovers =
-            heatmap_scripted_hovers(graph; rows_padded_order, columns_padded_order, rows_hovers, columns_hovers)
-    else
-        hovers = expand_hovers(;
-            rows_padded_order,
-            columns_padded_order,
-            rows_hovers,
-            columns_hovers,
-            entries_hovers = hover_lines_texts(graph.data.cells.hover_lines),
-        )
-        if hovers !== nothing
-            hovers = permutedims(hovers)
-        end
-        scripted_hovers = nothing
+    hovers = expand_hovers(;
+        rows_padded_order,
+        columns_padded_order,
+        rows_hovers,
+        columns_hovers,
+        entries_hovers = hover_lines_texts(graph.data.cells.hover_lines),
+    )
+    if hovers !== nothing
+        hovers = permutedims(hovers)
     end
 
     rows_boundaries = heatmap_boundaries(length(rows_order), rows_gap_per_entry)
     columns_boundaries = heatmap_boundaries(length(columns_order), columns_gap_per_entry)
-    # The hover is the text alone, without Plotly's lines of the position and the value. A scripted figure has no text;
-    # its fallback template shows the value until the script builds the text.
-    if hovers !== nothing
-        hovertemplate = "%{text}<extra></extra>"
-    elseif scripted_hovers !== nothing
-        hovertemplate = scripted_hovers.fallback_template
-    else
-        hovertemplate = nothing
-    end
+    # The hover is the text alone, without Plotly's lines of the position and the value.
+    hovertemplate = hovers === nothing ? nothing : "%{text}<extra></extra>"
     heatmap_trace = Core.invokelatest(
         heatmap;
         name = "",
@@ -978,9 +952,6 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     # Set in the fields, since `heatmap` (and indexing the trace) would take the keys of a `Dict` as the path of a
     # nested attribute. The trace was made with the matrix, so it already holds the `transpose` a Julia matrix needs.
     heatmap_trace.fields[:z] = binary_matrix(expanded_z)
-    if scripted_hovers !== nothing
-        heatmap_trace.fields[:meta] = scripted_hovers.meta
-    end
     push!(traces, heatmap_trace)
 
     has_legend_only_traces = [false]
@@ -1104,14 +1075,10 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
     # Each pass of the layout places the entries for its own size of the plot; the last pass is the final one.
     final_rows_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
     final_columns_gap_per_entry = Ref{Maybe{Vector{Float32}}}(nothing)
-    final_plot_size = Ref{Maybe{GenericSize{Float32}}}(nothing)
-    final_pixel_patches = Ref{Maybe{PixelPatches}}(nothing)
 
     # Rebound, so the closure doesn't box them.
     layout = let rows_max_height = rows_max_height, columns_max_height = columns_max_height
         finalize_layout(graph) do graph, plot_size
-            final_plot_size[] = plot_size
-            final_pixel_patches[] = kind === ScriptedFigure ? PixelPatches() : nothing
             final_rows_gap_per_entry[] = rows_gaps(plot_size)
             final_columns_gap_per_entry[] = columns_gaps(plot_size)
             return heatmap_layout(;
@@ -1133,7 +1100,6 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
                 columns_max_height,
                 has_legend_only_traces,
                 plot_size,
-                pixel_patches = final_pixel_patches[],
             )
         end
     end
@@ -1160,146 +1126,7 @@ function Common.graph_to_figure(graph::HeatmapGraph; kind::FigureKind = PlainFig
         end
     end
 
-    # The script keeps the pixel sizes exact when the browser draws the plot at another size. The rows lie along the
-    # plot's height, beside the annotations and the dendogram of the columns (which are along the height), and their
-    # gaps span the annotations of the rows across the plot's width. The columns are the other way around.
-    if kind === ScriptedFigure
-        # The domains were recorded by the final pass of the layout.
-        pixel_patches = final_pixel_patches[]
-        @assert pixel_patches !== nothing
-        add_pixel_scalar!(pixel_patches, "width"; axis = "x")
-        add_pixel_scalar!(pixel_patches, "height"; axis = "y")
-        plot_size = final_plot_size[]
-        @assert plot_size !== nothing
-        for (
-            name,
-            is_rows,
-            axis_letter,
-            axis_index,
-            gap_pixels_per_entry,
-            final_gap_per_entry,
-            padded_order,
-            position_per_entry,
-            boundaries,
-            clusters,
-            dendogram_values,
-            ticks,
-            along_pixel_length,
-            along_n_annotations,
-            along_configuration,
-            across_scalar,
-            across_pixel_length,
-            across_n_annotations,
-            across_configuration,
-        ) in (
-            (
-                "rows",
-                true,
-                "y",
-                yaxis_index,
-                rows_gap_pixels_per_entry,
-                final_rows_gap_per_entry[],
-                rows_padded_order,
-                rows_position_per_entry,
-                rows_boundaries,
-                rows_clusters,
-                rows_dendogram_values,
-                rows_ticks,
-                plot_size.height,
-                n_columns_annotations,
-                graph.configuration.columns,
-                "width",
-                plot_size.width,
-                n_rows_annotations,
-                graph.configuration.rows,
-            ),
-            (
-                "columns",
-                false,
-                "x",
-                xaxis_index,
-                columns_gap_pixels_per_entry,
-                final_columns_gap_per_entry[],
-                columns_padded_order,
-                columns_position_per_entry,
-                columns_boundaries,
-                columns_clusters,
-                columns_dendogram_values,
-                columns_ticks,
-                plot_size.width,
-                n_rows_annotations,
-                graph.configuration.rows,
-                "height",
-                plot_size.height,
-                n_columns_annotations,
-                graph.configuration.columns,
-            ),
-        )
-            if position_per_entry !== nothing
-                @assert gap_pixels_per_entry !== nothing && final_gap_per_entry !== nothing
-                part_base, part_rate = affine_coefficients(
-                    pixel_length -> entries_pixel_length(;
-                        plot_pixel_length = pixel_length,
-                        n_annotations = along_n_annotations,
-                        annotation_size = along_configuration.annotations,
-                        dendogram_size = along_configuration.dendogram_size,
-                    ),
-                    along_pixel_length,
-                    2 * along_pixel_length,
-                )
-                across_letter = is_rows ? "x" : "y"
-                across_coefficients = affine_coefficients(
-                    inverse_pixel_length -> begin
-                        shape = gaps_shapes(;
-                            gap_per_entry = final_gap_per_entry,
-                            is_rows,
-                            axis_index,
-                            n_annotations = across_n_annotations,
-                            annotation_size = across_configuration.annotations,
-                            dendogram_size = across_configuration.dendogram_size,
-                            pixel_length = 1 / inverse_pixel_length,
-                            color = "",
-                        )[1]
-                        return Float64[shape["$(across_letter)0"]::Float64, shape["$(across_letter)1"]::Float64]
-                    end,
-                    1 / across_pixel_length,
-                    1 / (2 * across_pixel_length),
-                )
-                # The side's own configuration is the `across_configuration` (its annotations lie across the plot).
-                far_axis_index = if has_far_names(across_configuration, ticks)
-                    far_names_axes(;
-                        n_names_annotations = along_n_annotations,
-                        n_anchor_annotations = across_n_annotations,
-                        has_dendogram = across_configuration.dendogram_size > 0,
-                    )[1]
-                else
-                    nothing
-                end
-                add_heatmap_side_pixel_patches!(
-                    pixel_patches;
-                    traces,
-                    layout,
-                    name,
-                    axis_letter,
-                    axis_index,
-                    far_axis_index,
-                    ticks,
-                    side_configuration = across_configuration,
-                    gap_pixels_per_entry,
-                    padded_order,
-                    position_per_entry,
-                    boundaries,
-                    clusters,
-                    dendogram_values,
-                    part = [part_rate, part_base],
-                    across_scalar,
-                    across_coefficients,
-                )
-            end
-        end
-        set_layout_pixel_patches!(layout, pixel_patches)
-    end
-    set_layout_ui_revision!(layout, graph, kind)
+    set_layout_ui_revision!(layout, graph)
 
     return plotly_figure(traces, layout)
 end
@@ -1428,7 +1255,6 @@ function set_layout_far_names_axis!(
     range::Range,
     sub_graph::SubGraph,
     sides_content::SidesContent,
-    pixel_patches::Maybe{PixelPatches},
 )::Nothing
     axis = plotly_axis(letter, index)
     @assert axis !== nothing
@@ -1443,7 +1269,6 @@ function set_layout_far_names_axis!(
         domain = plotly_sub_graph_domain(sub_graph),
         is_far_side = true,
     )
-    add_sub_graph_domain_pixel_patch!(pixel_patches; axis, sub_graph)
     main_axis = plotly_axis(letter, main_index; short = true, force = true)
     layout[axis][:overlaying] = main_axis
     layout[axis][:matches] = main_axis
@@ -1470,7 +1295,6 @@ function heatmap_layout(;
     columns_max_height::Real,
     has_legend_only_traces::AbstractVector{Bool},
     plot_size::GenericSize{Float32},
-    pixel_patches::Maybe{PixelPatches} = nothing,
 )::Layout
     n_rows_annotations = length(rows_annotations_data)
     n_columns_annotations = length(columns_annotations_data)
@@ -1545,11 +1369,6 @@ function heatmap_layout(;
         range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
         domain = plotly_sub_graph_domain(rows_axis_sub_graph),
     )
-    add_sub_graph_domain_pixel_patch!(
-        pixel_patches;
-        axis = plotly_axis("y", yaxis_index),
-        sub_graph = rows_axis_sub_graph,
-    )
     if has_far_names(graph.configuration.rows, rows_ticks)
         @assert rows_ticks !== nothing && rows_ticks_positions !== nothing
         names_index, anchor_index = far_names_axes(;
@@ -1570,7 +1389,6 @@ function heatmap_layout(;
             range = Range(; minimum = 0.5, maximum = last(rows_positions) + 0.5),
             sub_graph = rows_axis_sub_graph,
             sides_content,
-            pixel_patches,
         )
     end
 
@@ -1612,11 +1430,6 @@ function heatmap_layout(;
         range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
         domain = plotly_sub_graph_domain(columns_axis_sub_graph),
     )
-    add_sub_graph_domain_pixel_patch!(
-        pixel_patches;
-        axis = plotly_axis("x", xaxis_index),
-        sub_graph = columns_axis_sub_graph,
-    )
     # The columns' annotations are stacked vertically, so their names are anchored beyond the last one.
     columns_names_anchor =
         annotations_names_anchor(; axis_letter = "y", n_annotations = n_columns_annotations, is_vertical = true)
@@ -1645,7 +1458,6 @@ function heatmap_layout(;
             range = Range(; minimum = 0.5, maximum = last(columns_positions) + 0.5),
             sub_graph = columns_axis_sub_graph,
             sides_content,
-            pixel_patches,
         )
     end
 
@@ -1749,11 +1561,6 @@ function heatmap_layout(;
                     is_tick_axis = false,
                     is_fixed_range = true,
                 )
-                add_sub_graph_domain_pixel_patch!(
-                    pixel_patches;
-                    axis = plotly_axis(axis_letter, annotation_index),
-                    sub_graph,
-                )
             end
         end
 
@@ -1777,11 +1584,6 @@ function heatmap_layout(;
                 domain = plotly_sub_graph_domain(dendogram_sub_graph),
                 is_tick_axis = false,
                 is_fixed_range = true,
-            )
-            add_sub_graph_domain_pixel_patch!(
-                pixel_patches;
-                axis = plotly_axis(axis_letter, n_annotations + 1 + 1),
-                sub_graph = dendogram_sub_graph,
             )
         end
     end
@@ -1849,7 +1651,7 @@ function heatmap_layout(;
         layout["bargap"] = 0
     end
 
-    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content, pixel_patches)
+    place_side_panel!(layout, figure_configuration, side_panel_items; sides_content)
     set_layout_margins!(layout, figure_configuration, sides_content)
 
     return layout
@@ -2554,10 +2356,10 @@ The size in pixels of the cells of a heatmap `graph` whose data area is of the `
 less than one pixel. The columns give the width, and the rows the height. Each is what the gaps between the
 side's groups leave of the data area, divided by the number of the side's shown entries.
 
-For example, the size of the cells of the graph as it was last shown:
+For example, the size of the cells of the graph as it is laid out:
 
 ```julia
-data_rectangle = graph.sizes.data
+data_rectangle = compile_graph(graph).sizes.data
 cell_size = heatmap_cell_size(graph; data_size = PixelSize(data_rectangle.width, data_rectangle.height))
 ```
 """
@@ -3220,165 +3022,6 @@ function gaps_shapes(;
     return shapes
 end
 
-# Add to the `pixel_patches` how `SOME_GRAPHS_SCRIPT` moves the entries of one side of a heatmap (its `name` is `"rows"`
-# or `"columns"`) when the plot is drawn at another size: the scalar of the side's gaps (of its `gap_pixels_per_entry`),
-# and every field which places something along the side in data units, each affine in that scalar. These are the
-# fields of the `traces` which hold the side's `position_per_entry`, `boundaries` or `dendogram_values` (of its
-# `clusters`), and in the `layout`, the ticks and the range of the side's axis (the `axis_letter` axis of the
-# `axis_index`), the ticks of its far axis of names (of the `far_axis_index`, if any), and the shapes which cover the
-# side's gaps (the blank entries of its `padded_order`). The ticks are of the side's `ticks`, placed as its
-# `side_configuration` says. The side's own part of the axis is `part[1] * L + part[2]` pixels, where `L` is the plot's
-# length along it. Across the plot, the shapes span the fractions whose `across_coefficients` (the `base` and `rate` of
-# the low and high ends) are of the `across_scalar`.
-function add_heatmap_side_pixel_patches!(
-    pixel_patches::PixelPatches;
-    traces::AbstractVector{<:GenericTrace},
-    layout::Layout,
-    name::AbstractString,
-    axis_letter::AbstractString,
-    axis_index::Maybe{Integer},
-    far_axis_index::Maybe{Integer},
-    ticks::Maybe{SideTicks},
-    side_configuration::HeatmapSideConfiguration,
-    gap_pixels_per_entry::AbstractVector{<:Integer},
-    padded_order::AbstractVector{<:Integer},
-    position_per_entry::AbstractVector{<:Real},
-    boundaries::AbstractVector{<:Real},
-    clusters::Maybe{Hclust},
-    dendogram_values::Maybe{AbstractVector},
-    part::AbstractVector{<:Real},
-    across_scalar::AbstractString,
-    across_coefficients::Tuple{AbstractVector{<:Real}, AbstractVector{<:Real}},
-)::Nothing
-    n_entries = length(gap_pixels_per_entry)
-    add_pixel_scalar!(
-        pixel_patches,
-        name;
-        axis = axis_letter,
-        entries = n_entries,
-        gap_pixels = sum(gap_pixels_per_entry),
-        part,
-    )
-
-    # Each gap is its pixels times the scalar, so any two positive values of the scalar give the coefficients.
-    positions_of(scalar::Real)::Vector{Float32} = entries_centers(gap_pixels_per_entry .* Float64(scalar))
-    positions_coefficients = affine_coefficients(positions_of, 1, 2)
-    boundaries_coefficients =
-        affine_coefficients(scalar -> heatmap_boundaries(n_entries, gap_pixels_per_entry .* Float64(scalar)), 1, 2)
-    patched_vectors = Tuple{AbstractVector, Tuple{Any, Any}}[
-        (position_per_entry, positions_coefficients),
-        (boundaries, boundaries_coefficients),
-    ]
-    if clusters !== nothing
-        @assert dendogram_values !== nothing
-        push!(
-            patched_vectors,
-            (
-                dendogram_values,
-                affine_coefficients(scalar -> dendogram_coordinates(clusters, positions_of(scalar))[1], 1, 2),
-            ),
-        )
-    end
-
-    for (trace_index, trace) in enumerate(traces)
-        for (field, value) in pairs(trace)
-            for (vector, (base, rate)) in patched_vectors
-                if value === vector
-                    add_pixel_patch!(
-                        pixel_patches;
-                        trace = trace_index - 1,
-                        path = String(field),
-                        scalar = name,
-                        base,
-                        rate,
-                    )
-                end
-            end
-        end
-    end
-
-    axis = plotly_axis(axis_letter, axis_index)
-    axis_fields = layout[Symbol(axis)]
-    positions_base, positions_rate = positions_coefficients
-    if ticks !== nothing
-        ticks_positions_of(scalar::Real)::AbstractVector{<:Real} = ticks_positions(ticks, positions_of(scalar))
-        add_ticks_pixel_patch!(
-            pixel_patches;
-            layout,
-            axis,
-            name,
-            ticks_values_of = scalar -> main_names_entries(side_configuration, ticks_positions_of(scalar)),
-        )
-        if far_axis_index !== nothing
-            add_ticks_pixel_patch!(
-                pixel_patches;
-                layout,
-                axis = plotly_axis(axis_letter, far_axis_index),
-                name,
-                ticks_values_of = scalar -> far_names_entries(ticks_positions_of(scalar)),
-            )
-        end
-    end
-    @assert isapprox(axis_fields[:range], [0.5, last(position_per_entry) + 0.5])  # NOJET
-    add_pixel_patch!(
-        pixel_patches;
-        path = "$(axis).range",
-        scalar = name,
-        base = [0.5, last(positions_base) + 0.5],
-        rate = [0.0, last(positions_rate)],
-    )
-
-    # The shape of each gap spans the boundaries of the gap's blank entry.
-    along_reference = plotly_axis(axis_letter, axis_index; short = true)
-    across_letter = axis_letter == "x" ? "y" : "x"
-    blank_indices = findall(==(0), padded_order)
-    boundaries_base, boundaries_rate = boundaries_coefficients
-    across_base, across_rate = across_coefficients
-    n_gaps = 0
-    for (shape_index, shape) in enumerate(get(layout, :shapes, Dict{String, Any}[])::Vector{Dict{String, Any}})
-        if get(shape, "$(axis_letter)ref", nothing) == along_reference
-            n_gaps += 1
-            blank_index = blank_indices[n_gaps]
-            for (end_index, end_name) in enumerate(("0", "1"))
-                add_pixel_patch!(
-                    pixel_patches;
-                    path = "shapes[$(shape_index - 1)].$(axis_letter)$(end_name)",
-                    scalar = name,
-                    base = boundaries_base[blank_index + end_index - 1],
-                    rate = boundaries_rate[blank_index + end_index - 1],
-                )
-                add_pixel_patch!(
-                    pixel_patches;
-                    path = "shapes[$(shape_index - 1)].$(across_letter)$(end_name)",
-                    scalar = across_scalar,
-                    base = across_base[end_index],
-                    rate = across_rate[end_index],
-                )
-            end
-        end
-    end
-    @assert n_gaps == length(blank_indices)
-    return nothing
-end
-
-# Add to the `pixel_patches` how `SOME_GRAPHS_SCRIPT` moves the ticks of the `axis` of the `layout`, if it has any, when
-# the scalar of the `name` changes. The `ticks_values_of` a value of the scalar are where the ticks are then.
-function add_ticks_pixel_patch!(
-    pixel_patches::PixelPatches;
-    layout::Layout,
-    axis::AbstractString,
-    name::AbstractString,
-    ticks_values_of::Function,
-)::Nothing
-    ticks_values = dict_value(layout[Symbol(axis)], :tickvals)
-    if ticks_values !== nothing
-        base, rate = affine_coefficients(ticks_values_of, 1, 2)
-        @assert length(base) == length(ticks_values)
-        add_pixel_patch!(pixel_patches; path = "$(axis).tickvals", scalar = name, base, rate)
-    end
-    return nothing
-end
-
 # The order of the columns (or rows) of the heatmap trace: the `order` of the shown entries, with a 0 (a blank column)
 # wherever the `gap_per_entry` (see `entries_gaps`) has a gap before an entry.
 function padded_order(order::AbstractVector{<:Integer}, gap_per_entry::Maybe{AbstractVector{<:Real}})::Vector{Int32}
@@ -3469,112 +3112,6 @@ function base64_elements(::Type{T}, matrix::AbstractMatrix)::String where {T <: 
     gap = T <: AbstractFloat ? T(NaN) : zero(T)
     elements = T[value === missing ? gap : T(value) for value in vec(matrix)]
     return Base64.base64encode(reinterpret(UInt8, elements))
-end
-
-# The `hovers` of the entries of one side (if any) in its padded order, an empty hover for each gap.
-function padded_hovers(
-    hovers::Maybe{AbstractVector{<:AbstractString}},
-    padded_order::AbstractVector{<:Integer},
-)::Maybe{Vector{String}}
-    if hovers === nothing
-        return nothing
-    end
-    return String[index == 0 ? "" : hovers[index] for index in padded_order]
-end
-
-# What a scripted heatmap trace holds for `SOME_GRAPHS_SCRIPT` to build the hovers of its cells, in the padded orders of
-# the rows and the columns, and the template of the fallback hover, which shows the value of the colors matrix (if it is
-# a line of the hovers). This is `nothing` if the cells have no hovers at all.
-function heatmap_scripted_hovers(
-    graph::HeatmapGraph;
-    rows_padded_order::AbstractVector{<:Integer},
-    columns_padded_order::AbstractVector{<:Integer},
-    rows_hovers::Maybe{AbstractVector{<:AbstractString}},
-    columns_hovers::Maybe{AbstractVector{<:AbstractString}},
-)::Maybe{@NamedTuple{meta::Dict{String, Any}, fallback_template::Maybe{String}}}
-    hover_lines = graph.data.cells.hover_lines
-    if rows_hovers === nothing && columns_hovers === nothing && isempty(hover_lines)
-        return nothing
-    end
-
-    scale = graph.configuration.entries.colors.scale
-    fallback_template = nothing
-    cells = Dict{String, Any}[]
-    for line in hover_lines
-        if line isa AbstractMatrix
-            push!(cells, Dict{String, Any}("texts" => padded_matrix(line, rows_padded_order, columns_padded_order, "")))
-        elseif line.values === graph.data.entries.matrix
-            push!(
-                cells,
-                Dict{String, Any}(
-                    Pair{String, Any}["z" => true, "title" => line.title, "format" => hover_values_javascript(line)],
-                ),
-            )
-            if fallback_template === nothing
-                title_prefix = line.title === nothing ? "" : "$(line.title): "
-                fallback_template = title_prefix * scaled_value_template(line, scale) * "<extra></extra>"
-            end
-        else
-            push!(
-                cells,
-                Dict{String, Any}(
-                    Pair{String, Any}[
-                        "values" => binary_matrix(
-                            padded_matrix(line.values, rows_padded_order, columns_padded_order, missing),
-                        ),
-                        "title" => line.title,
-                        "format" => hover_values_javascript(line),
-                    ],
-                ),
-            )
-        end
-    end
-
-    log_base = scale.log_base === Log2Base ? 2 : scale.log_base === Log10Base ? 10 : nothing
-    hovers = Dict{String, Any}(
-        Pair{String, Any}[
-            "rows" => padded_hovers(rows_hovers, rows_padded_order),
-            "columns" => padded_hovers(columns_hovers, columns_padded_order),
-            "cells" => cells,
-            "z_scale" => Dict{String, Any}(
-                Pair{String, Any}[
-                    "log_base" => log_base,
-                    "regularization" => scale.log_regularization,
-                    "percent" => scale.percent,
-                ],
-            ),
-        ],
-    )
-    return (; meta = Dict{String, Any}(SOME_GRAPHS_HOVERS_KEY => hovers), fallback_template)
-end
-
-# The JavaScript source of the format of a hover `line` of values. Without a `hover_format`, this is the default for
-# floating point values, and plain printing for any other values (as `DEFAULT_SOME_GRAPHS_HOVER_FORMAT` shows them).
-function hover_values_javascript(line::MatrixHoverValues)::String
-    if line.hover_format !== nothing
-        return line.hover_format.javascript
-    elseif line.values isa AbstractArray{<:AbstractFloat}
-        return DEFAULT_SOME_GRAPHS_HOVER_FORMAT.javascript
-    else
-        return "(value) => String(value)"
-    end
-end
-
-# The Plotly template of the value of the colors matrix, as `z` holds it (scaled by the colors `scale`).
-function scaled_value_template(line::MatrixHoverValues, scale::ScaleConfiguration)::String
-    if line.hover_format !== nothing
-        return replace(line.hover_format.plotly, "%{value" => "%{z")
-    elseif scale.log_base === Log2Base
-        return "<sub>2</sub>%{z:.2f}"
-    elseif scale.log_base === Log10Base
-        return "<sub>10</sub>%{z:.2f}"
-    elseif scale.percent
-        return replace(DEFAULT_SOME_GRAPHS_HOVER_FORMAT.plotly, "%{value" => "%{z") * "%"
-    elseif line.values isa AbstractArray{<:AbstractFloat}
-        return replace(DEFAULT_SOME_GRAPHS_HOVER_FORMAT.plotly, "%{value" => "%{z")
-    else
-        return "%{z}"
-    end
 end
 
 # The hovers of the heatmap trace, in the padded orders of the rows and the columns (see `padded_order`), each combining

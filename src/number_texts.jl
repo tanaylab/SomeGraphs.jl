@@ -4,12 +4,9 @@ Write numbers as text, the same way in Julia and in a browser.
 Each function rounds the exact binary value of the number. A tie rounds away from zero (e.g., `0.125` to `0.13` with 2
 digits). A value which rounds to zero has no sign (never `-0.00`). A value which isn't finite is `NaN`, `Inf` or `-Inf`.
 A large number has all its digits (never `1e+21`).
-
-[`NUMBER_TEXTS_JAVASCRIPT`](@ref) is the browser half: JavaScript functions which give the same text for the same value.
 """
 module NumberTexts
 
-export NUMBER_TEXTS_JAVASCRIPT
 export number_text
 export percent_text
 export scientific_text
@@ -26,13 +23,10 @@ import ..Validations.Maybe
 
 include_dependency(joinpath(@__DIR__, "number_texts.js"))
 
-"""
-The source of JavaScript functions giving the same text as the Julia functions of this module, for the same value:
-`number_text(value, digits, sigdigits, separated)` as [`number_text`](@ref),
-`percent_text(value, digits, sigdigits, separated)` as [`percent_text`](@ref), and
-`scientific_text(value, digits, separated)` as [`scientific_text`](@ref). An absent keyword is `null`. Code which builds
-text in a browser (e.g., a graph's hovers) includes this source.
-"""
+# The source of JavaScript functions giving the same text as the Julia functions of this module, for the same value:
+# `number_text(value, digits, sigdigits, separated)`, `percent_text(value, digits, sigdigits, separated)`, and
+# `scientific_text(value, digits, separated)`. An absent keyword is `null`. The JavaScript half of the hover formats
+# includes this source.
 const NUMBER_TEXTS_JAVASCRIPT = read(joinpath(@__DIR__, "number_texts.js"), String)
 
 # The places between the groups of `DIGITS_PER_GROUP` digits of an integer, from the right.
