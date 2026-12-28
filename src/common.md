@@ -20,7 +20,6 @@ SomeGraphs.SomeGraphsSchema.DEFAULT_BASE_PATHS
 SomeGraphs.Common.flip_graph_axes
 SomeGraphs.Common.flip_graph_axes!
 SomeGraphs.Common.clone_graph_sharing_data
-SomeGraphs.Common.validate_graph
 SomeGraphs.Common.graph_to_wire
 SomeGraphs.Common.compile_graph
 SomeGraphs.Common.GraphFigure

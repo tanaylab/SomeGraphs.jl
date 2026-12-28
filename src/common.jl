@@ -80,7 +80,6 @@ export save_drawing
 export save_graph
 export show_drawing
 export show_graph
-export validate_graph
 
 using Base.Multimedia
 using NamedArrays
@@ -91,8 +90,6 @@ using ..Validations
 using Colors
 using ColorVectorSpace
 
-import Base.ScopedValues.ScopedValue
-import Base.ScopedValues.with
 import Clustering.Hclust
 import JSON
 import TanayLabUtilities
@@ -129,15 +126,12 @@ import ..SomeGraphsSchema.visit_graph_parts
 import ..Validations.Maybe
 
 """
-The type of a rendered graph which Julia knows how to display.
-
-A plotly figure contains everything needed to display an interactive graph (or generate a static one on disk). It can
-also be converted to a JSON string for handing it over to a different programming language (e.g., to be used to display
-the interactive graph in a Python Jupyter notebook, given an appropriate wrapper code).
+The type of the Plotly figure of a compiled graph (see [`GraphFigure`](@ref)). It holds everything needed to draw the
+graph. Its JSON text, which any language's Plotly binding reads, is given by [`figure_to_json`](@ref).
 """
 const PlotlyFigure = Plot
 
-# The hand-written `AbstractGraphConfiguration`, which the layout reads. See the generated one.
+# The hand-written `AbstractGraphConfiguration`, which the converter reads. See the generated one.
 abstract type AbstractGraphConfiguration <: Validated end
 
 # A function is compiled once for all the kinds of configurations. It reads their fields by name, or reaches the work of
@@ -148,13 +142,13 @@ function TanayLabUtilities.Types.is_unspecialized_type(
     return true
 end
 
-# The hand-written `AbstractGraphData`, which the layout reads. See the generated one.
+# The hand-written `AbstractGraphData`, which the converter reads. See the generated one.
 abstract type AbstractGraphData <: Validated end
 
-# The hand-written `AbstractPartData`, which the layout reads. See the generated one.
+# The hand-written `AbstractPartData`, which the converter reads. See the generated one.
 abstract type AbstractPartData end
 
-# The hand-written `Graph`, which the layout reads. See the generated one.
+# The hand-written `Graph`, which the converter reads. See the generated one.
 @kwdef mutable struct Graph{D <: AbstractGraphData, C <: AbstractGraphConfiguration} <: Validated  # NOJET
     data::D = D()
     configuration::C = C()
@@ -173,33 +167,15 @@ Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::AnyGraph
     return nothing
 end
 
-function Validations.validate(context::ValidationContext, graph::Graph)::Nothing  # NOFLOSS
-    validate_field(context, "data", graph.data)
-    validate_field(context, "configuration", graph.configuration)
-    validate_graph(graph)
-    return nothing
-end
-
-"""
-    validate_graph(::Graph)::Maybe{AbstractString}
-
-Validate that the combination of data and configuration in a graph is valid, after validating each one separately. This
-isn't invoked manually, instead it is called by the overall `validate` of the graph. It is provided (with a default
-empty implementation) to allow for type-specific validations.
-"""
-function validate_graph(::Graph)::Maybe{AbstractString}  # NOT COMPILED # NOFLOSS
-    return nothing
-end
-
 # The method `visit_graph_parts(visitor, part, visited)` calls the `visitor` on a `part` of a `Graph` (or on the whole
 # graph), and on every struct it holds, unless it is in the `visited` set. The walk doesn't go into a leaf: the struct
 # of a role, such as an `AxisConfiguration` or a `VectorTitledData`, which a visitor handles whole (e.g. together with
 # its scale). The generated `visit_graph_parts(visitor, target)` starts a walk with an empty set.
 #
-# Each struct of this package which a graph or a view may hold has a method of its own, defined right after it. A leaf's
-# method calls `visit_graph_leaf`. Any other struct's method calls `visit_graph_fields`, which also walks its fields, so
-# a new field is walked without further code. There is no fallback, so a walk which reaches a struct without a method is
-# an error.
+# Each struct of the schema which a graph holds has a method below. A leaf's method (see `SchemaGraphLeaf`) calls
+# `visit_graph_leaf`. Any other struct's method (see `SchemaGraphContainer`) calls `visit_graph_fields`, which also
+# walks its fields, so a new field is walked without further code. The views of `Sources` have methods of their own.
+# There is no fallback, so a walk which reaches a struct without a method is an error.
 
 """
     visit_graph_fields(visitor::Function, container::Any, visited::Base.IdSet)::Nothing
@@ -330,21 +306,9 @@ Base.@nospecializeinfer function visit_graph_parts(
     return nothing
 end
 
-# Plotly's default size of a graph, in pixels.
-const PLOTLY_DEFAULT_WIDTH = 700
-const PLOTLY_DEFAULT_HEIGHT = 450
-
 # The page of a `graph`, and its page for a notebook if it `is_shown` there, or `nothing`. The page for a notebook holds
 # the notebook part of SomeGraphs.js.
 function graph_pages end
-
-# The Plotly figure of a `graph`, as the Julia layout builds it. The implementation depends on the specific graph kind.
-function graph_to_figure end
-
-# The JSON text of the Plotly figure of a `graph` (see `graph_to_figure`).
-function graph_to_json(graph::AnyGraph)::AbstractString  # NOFLOSS
-    return figure_json(graph_to_figure(graph))
-end
 
 """
     graph_to_wire(graph::Graph)::Tuple{String, Vector{Vector{UInt8}}}
@@ -397,8 +361,10 @@ function config_fields(config::PlotConfig)::Dict{Symbol, Any}
     return fields
 end
 
-# A dictionary, with its keys sorted, as `JSON.json` sorts the keys of any `Dict`.
-function write_json(io::IOBuffer, dict::Dict)::Nothing
+# A dictionary, with its keys sorted, as `JSON.json` sorts the keys of any `Dict`. PlotlyBase gives the dictionaries
+# held directly in the data and the layout `Symbol` keys, and leaves those held in arrays with the `String` keys of the
+# parsed JSON.
+function write_json(io::IOBuffer, dict::AbstractDict)::Nothing
     entries = Pair{String, Any}[Pair{String, Any}(json_key(key), value) for (key, value) in dict]
     sort!(entries; by = first)
     write(io, UInt8('{'))
@@ -422,7 +388,7 @@ function json_key(key::AbstractString)::String
     return String(key)
 end
 
-# A vector or a tuple is an array of its elements, and a matrix is an array of its columns, as `JSON.json` writes them.
+# A vector or a tuple is an array of its elements, as `JSON.json` writes them.
 function write_json(io::IOBuffer, values::Union{AbstractVector, Tuple})::Nothing
     write(io, UInt8('['))
     for (index, value) in enumerate(values)
@@ -430,18 +396,6 @@ function write_json(io::IOBuffer, values::Union{AbstractVector, Tuple})::Nothing
             write(io, UInt8(','))
         end
         write_json_value(io, value)
-    end
-    write(io, UInt8(']'))
-    return nothing
-end
-
-function write_json(io::IOBuffer, matrix::AbstractMatrix)::Nothing
-    write(io, UInt8('['))
-    for column in axes(matrix, 2)
-        if column > first(axes(matrix, 2))
-            write(io, UInt8(','))
-        end
-        write_json(io, view(matrix, :, column))
     end
     write(io, UInt8(']'))
     return nothing
@@ -489,7 +443,9 @@ function write_json(io::IOBuffer, value::Union{Float32, Float64})::Nothing
     return nothing
 end
 
-# Write the JSON text of a value in a figure, by its concrete type. A type a figure doesn't hold is an error.
+# Write the JSON text of a value in a figure, by its concrete type. A figure is parsed from the JSON text of the export
+# page's reply, so it holds the values the parsed JSON holds (where a `null` is `nothing`), the traces of its data, and
+# the template of its layout as a dictionary. A type a figure doesn't hold is an error.
 Base.@nospecializeinfer function write_json_value(io::IOBuffer, @nospecialize(value))::Nothing
     if value isa String
         write_json(io, value)
@@ -501,25 +457,17 @@ Base.@nospecializeinfer function write_json_value(io::IOBuffer, @nospecialize(va
         write(io, value ? "true" : "false")
     elseif value isa Int64
         write(io, string(value))
-    elseif value isa Int32
-        write(io, string(value))
-    elseif value === nothing || value === missing
+    elseif value === nothing
         write(io, "null")
     elseif value isa Symbol
         write_json(io, String(value))
-    elseif value isa Dict
+    elseif value isa AbstractDict
         write_json(io, value)
-    elseif value isa Template
-        write(io, "{\"data\":")
-        write_json(io, value.data)
-        write(io, ",\"layout\":")
-        write_json(io, pairs(value.layout))
-        write(io, UInt8('}'))
     elseif value isa Union{GenericTrace, Shape}
         write_json(io, pairs(value))
     elseif value isa AbstractString
         write_json(io, value)
-    elseif value isa Union{AbstractVector, AbstractMatrix, Tuple}
+    elseif value isa Union{AbstractVector, Tuple}
         write_json(io, value)
     else
         throw(ArgumentError("can't write a $(typeof(value)) in a figure's JSON"))
@@ -610,7 +558,7 @@ function share_value!(shared_values::IdDict{Any, Any}, value::Any)::Nothing
     return nothing
 end
 
-# The hand-written `MarginsConfiguration`, which the layout reads. See the generated one.
+# The hand-written `MarginsConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct MarginsConfiguration <: Validated
     left::Int = 10
     bottom::Int = 10
@@ -618,77 +566,28 @@ end
     top::Int = 10
 end
 
-function visit_graph_parts(visitor::Function, part::MarginsConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, margins_configuration::MarginsConfiguration)::Nothing
-    for (field, value) in (
-        ("left", margins_configuration.left),
-        ("right", margins_configuration.right),
-        ("bottom", margins_configuration.bottom),
-        ("top", margins_configuration.top),
-    )
-        validate_in(context, field) do
-            validate_is_at_least(context, value, 0)
-            return nothing
-        end
-    end
-    return nothing
-end
-
-# The hand-written `FontConfiguration`, which the layout reads. See the generated one.
+# The hand-written `FontConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct FontConfiguration <: Validated
     size::Int = 12
     is_bold::Bool = false
     is_italic::Bool = false
 end
 
-function visit_graph_parts(visitor::Function, part::FontConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, font_configuration::FontConfiguration)::Nothing
-    validate_in(context, "size") do
-        validate_is_above(context, font_configuration.size, 0)
-        return nothing
-    end
-    return nothing
-end
-
-# Whether a `font_configuration` is left at the `default_configuration` of its field.
-function is_default_font(font_configuration::FontConfiguration, default_configuration::FontConfiguration)::Bool
-    return font_configuration.size == default_configuration.size &&
-           font_configuration.is_bold == default_configuration.is_bold &&
-           font_configuration.is_italic == default_configuration.is_italic
-end
-
-# A `width` and a `height`, of any type `T`, which the layout uses.
+# A `width` and a `height`, of any type `T`.
 @kwdef mutable struct GenericSize{T}
     width::T
     height::T
 end
 
-# The hand-written `PixelSize`, which the layout reads. See the generated one.
+# The hand-written `PixelSize`, which the converter reads. See the generated one.
 const PixelSize = GenericSize{Int}
 
-# The hand-written `MaybePixelSize`, which the layout reads. See the generated one.
+# The hand-written `MaybePixelSize`, which the converter reads. See the generated one.
 const MaybePixelSize = GenericSize{Maybe{Int}}
 
 function GenericSize{Maybe{Int}}(; width::Maybe{Integer} = nothing, height::Maybe{Integer} = nothing)::MaybePixelSize
     return GenericSize{Maybe{Int}}(width, height)
 end
-
-function visit_graph_parts(visitor::Function, part::GenericSize, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-# The size of a figure along each dimension which its configuration leaves free, before it grows to fit its content:
-# Plotly's default size, or the size which a call of `compile_graph` gives. Only the Julia layout reads it.
-const FREE_FIGURE_SIZE = ScopedValue(PixelSize(PLOTLY_DEFAULT_WIDTH, PLOTLY_DEFAULT_HEIGHT))
 
 """
     @kwdef mutable struct GenericRange{T}
@@ -724,7 +623,7 @@ function GenericRange{Float32}(; minimum::Real, maximum::Real)::Range
     return GenericRange{Float32}(Float32(minimum, RoundDown), Float32(maximum, RoundUp))
 end
 
-# The hand-written `PixelRectangle`, which the layout reads. See the generated one.
+# The hand-written `PixelRectangle`, which the converter reads. See the generated one.
 @kwdef struct PixelRectangle
     left::Int
     top::Int
@@ -732,12 +631,7 @@ end
     height::Int
 end
 
-function visit_graph_parts(visitor::Function, part::PixelRectangle, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-# The hand-written `GraphSizes`, which the layout reads. See the generated one.
+# The hand-written `GraphSizes`, which the converter reads. See the generated one.
 @kwdef struct GraphSizes
     figure::PixelSize
     plot::PixelRectangle
@@ -745,11 +639,6 @@ end
     used_data::PixelRectangle
     net_data::PixelSize
     minimal::PixelSize
-end
-
-function visit_graph_parts(visitor::Function, part::GraphSizes, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
 end
 
 """
@@ -862,23 +751,10 @@ The `size` gives the length of each dimension which the graph's configuration le
 nor its `data_size`, see [`FigureConfiguration`](@ref SomeGraphs.SomeGraphsSchema.FigureConfiguration)). A length
 left out is Plotly's default: 700 for the width, and 450 for the height. As with the default, the figure grows if its
 content needs more. A given length for a dimension which the configuration fixes is an `ArgumentError`. Leaving out the
-`size` never fails this way, so one call fits graphs with different configurations.
+`size` never fails this way, so one call fits graphs with different configurations. Compiling starts a headless Chrome,
+which is slow the first time (see [`SomeGraphs.ExportDriver`](@ref)).
 """
-Base.@nospecializeinfer function compile_graph(
-    @nospecialize(graph::Graph);
-    size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
-)::GraphFigure
-    free_size = free_figure_size(graph, size)
-    figure = with(FREE_FIGURE_SIZE => free_size) do
-        return graph_to_figure(graph)
-    end
-    sizes = graph.configuration.figure.final_sizes
-    @assert sizes !== nothing
-    return GraphFigure(; figure, sizes = schema_graph_sizes(sizes), graph_kind = graph_kind_name(graph))
-end
-
-# The sizes of the schema for the hand-written `sizes` which the layout gives.
-function schema_graph_sizes end
+function compile_graph end
 
 """
     render_graph(
@@ -1230,32 +1106,6 @@ function is_in_pluto()::Bool
     return isdefined(Main, :PlutoRunner)
 end
 
-# The size of the free dimensions of the figure of a `graph`, given the `size` of a call: each given length, or Plotly's
-# default. Fails if a given length is for a dimension which the configuration fixes, by its `size` or its `data_size`.
-Base.@nospecializeinfer function free_figure_size(
-    @nospecialize(graph::Graph),
-    size::SomeGraphsSchema.MaybePixelSize,
-)::PixelSize
-    figure_configuration = graph.configuration.figure
-    for dimension in (:width, :height)
-        given_length = getfield(size, dimension)
-        if given_length !== nothing
-            for field in (:size, :data_size)
-                fixed = getfield(getfield(figure_configuration, field), dimension)
-                if fixed !== nothing
-                    throw(
-                        ArgumentError(
-                            "can't specify the $(dimension) of the size: $(given_length)\n" *
-                            "for graph.configuration.figure.$(field).$(dimension): $(fixed)",
-                        ),
-                    )
-                end
-            end
-        end
-    end
-    return PixelSize(something(size.width, PLOTLY_DEFAULT_WIDTH), something(size.height, PLOTLY_DEFAULT_HEIGHT))
-end
-
 # The kind of a `graph`, as the wire names it (e.g. `"PointsGraph"` for a graph of `PointsGraphData`).
 Base.@nospecializeinfer function graph_kind_name(@nospecialize(graph::AnyGraph))::String
     data_name = string(nameof(typeof(graph.data)))
@@ -1263,7 +1113,7 @@ Base.@nospecializeinfer function graph_kind_name(@nospecialize(graph::AnyGraph))
     return data_name[1:(end - length("Data"))]
 end
 
-# The hand-written `FigureConfiguration`, which the layout reads. See the generated one.
+# The hand-written `FigureConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct FigureConfiguration <: Validated
     margins::MarginsConfiguration = MarginsConfiguration()
     size::MaybePixelSize = MaybePixelSize()
@@ -1273,85 +1123,15 @@ end
     paper_color::String = "white"
     title_font::FontConfiguration = FontConfiguration(; size = 17, is_bold = true)
     legends_gap::Int = 10
-    final_sizes::Maybe{GraphSizes} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::FigureConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-# The sizes of the figure of a `graph`, as the Julia layout gives them, laying out the figure if it wasn't yet.
-Base.@nospecializeinfer function final_sizes(@nospecialize(graph::Graph))::GraphSizes
-    if graph.configuration.figure.final_sizes === nothing
-        graph_to_figure(graph)
-    end
-    sizes = graph.configuration.figure.final_sizes
-    @assert sizes !== nothing
-    return sizes
-end
-
-function Validations.validate(context::ValidationContext, figure_configuration::FigureConfiguration)::Nothing
-    validate_field(context, "margins", figure_configuration.margins)
-    for field in ("size", "data_size")
-        size = getfield(figure_configuration, Symbol(field))
-        validate_in(context, field) do
-            validate_in(context, "width") do
-                validate_is_above(context, size.width, 0)
-                return nothing
-            end
-            validate_in(context, "height") do
-                validate_is_above(context, size.height, 0)
-                return nothing
-            end
-            return nothing
-        end
-    end
-    for dimension in (:width, :height)
-        if getfield(figure_configuration.size, dimension) !== nothing &&
-           getfield(figure_configuration.data_size, dimension) !== nothing
-            throw(
-                ArgumentError(
-                    "can't specify both $(location(context)).size.$(dimension)\n" *
-                    "and $(location(context)).data_size.$(dimension)",
-                ),
-            )
-        end
-    end
-    validate_in(context, "minimal_net_data_size") do
-        validate_in(context, "width") do
-            validate_is_above(context, figure_configuration.minimal_net_data_size.width, 0)
-            return nothing
-        end
-        validate_in(context, "height") do
-            validate_is_above(context, figure_configuration.minimal_net_data_size.height, 0)
-            return nothing
-        end
-        return nothing
-    end
-    validate_field(context, "title_font", figure_configuration.title_font)
-    validate_in(context, "legends_gap") do
-        validate_is_at_least(context, figure_configuration.legends_gap, 0)
-        return nothing
-    end
-    validate_in(context, "background_color") do
-        validate_is_color(context, figure_configuration.background_color)
-        return nothing
-    end
-    validate_in(context, "paper_color") do
-        validate_is_color(context, figure_configuration.paper_color)
-        return nothing
-    end
-    return nothing
-end
-
-# The hand-written `ValuesOrientation`, which the layout reads. See the generated one.
+# The hand-written `ValuesOrientation`, which the converter reads. See the generated one.
 @enum ValuesOrientation HorizontalValues VerticalValues
 
-# The hand-written `LogBase`, which the layout reads. See the generated one.
+# The hand-written `LogBase`, which the converter reads. See the generated one.
 @enum LogBase Log10Base Log2Base
 
-# The hand-written `ScaleConfiguration`, which the layout reads. See the generated one.
+# The hand-written `ScaleConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct ScaleConfiguration <: Validated
     minimum::Maybe{Float32} = nothing
     maximum::Maybe{Float32} = nothing
@@ -1362,64 +1142,10 @@ end
     ticks_digits::Maybe{Int} = nothing
 end
 
-function Validations.validate(context::ValidationContext, scale_configuration::ScaleConfiguration)::Nothing
-    for (field, value) in (
-        ("minimum", scale_configuration.minimum),
-        ("maximum", scale_configuration.maximum),
-        ("log_regularization", scale_configuration.log_regularization),
-    )
-        validate_in(context, field) do
-            validate_is_finite(context, value)
-            return nothing
-        end
-    end
-
-    validate_is_range(context, "minimum", scale_configuration.minimum, "maximum", scale_configuration.maximum)
-
-    if scale_configuration.log_base === nothing
-        if scale_configuration.log_regularization != 0
-            throw(
-                ArgumentError(
-                    "non-zero non-log $(location(context)).log_regularization: " *
-                    "$(scale_configuration.log_regularization)",
-                ),
-            )
-        end
-    else
-        validate_in(context, "log_regularization") do
-            validate_is_at_least(context, scale_configuration.log_regularization, 0)
-            return nothing
-        end
-        scale_minimum = scale_configuration.minimum
-        if scale_minimum !== nothing
-            validate_in(context, "(minimum + log_regularization)") do
-                validate_is_above(context, scale_minimum + scale_configuration.log_regularization, 0)
-                return nothing
-            end
-        end
-        scale_maximum = scale_configuration.maximum
-        if scale_maximum !== nothing
-            validate_in(context, "(maximum + log_regularization)") do
-                validate_is_above(context, scale_maximum + scale_configuration.log_regularization, 0)
-                return nothing
-            end
-        end
-    end
-
-    if scale_configuration.ticks_digits !== nothing
-        validate_in(context, "ticks_digits") do
-            validate_is_at_least(context, scale_configuration.ticks_digits, 0)
-            return nothing
-        end
-    end
-
-    return nothing
-end
-
-# The hand-written `AxisPosition`, which the layout reads. See the generated one.
+# The hand-written `AxisPosition`, which the converter reads. See the generated one.
 @enum AxisPosition EdgePosition MinimumPosition ZeroPosition ValuePosition
 
-# The hand-written `AxisConfiguration`, which the layout reads. See the generated one.
+# The hand-written `AxisConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct AxisConfiguration <: Validated
     scale::ScaleConfiguration = ScaleConfiguration()
     position::AxisPosition = EdgePosition
@@ -1433,51 +1159,10 @@ end
     title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
 end
 
-function visit_graph_parts(visitor::Function, part::AxisConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, axis_configuration::AxisConfiguration)::Nothing
-    validate_field(context, "scale", axis_configuration.scale)
-
-    if axis_configuration.position == ValuePosition
-        if axis_configuration.position_value === nothing
-            throw(ArgumentError("must specify $(location(context)).position_value for a ValuePosition"))
-        end
-        validate_in(context, "position_value") do
-            validate_is_finite(context, axis_configuration.position_value)
-            return nothing
-        end
-    elseif axis_configuration.position_value !== nothing
-        throw(ArgumentError("can't specify $(location(context)).position_value w/o a ValuePosition"))
-    end
-
-    if axis_configuration.ticks_angle !== nothing
-        validate_in(context, "ticks_angle") do
-            validate_is_finite(context, axis_configuration.ticks_angle)
-            validate_is_at_least(context, axis_configuration.ticks_angle, -90)
-            validate_is_at_most(context, axis_configuration.ticks_angle, 90)
-            return nothing
-        end
-    end
-
-    validate_field(context, "ticks_font", axis_configuration.ticks_font)
-
-    validate_in(context, "grid_color") do
-        validate_is_color(context, axis_configuration.grid_color)
-        return nothing
-    end
-
-    validate_field(context, "title_font", axis_configuration.title_font)
-
-    return nothing
-end
-
-# The hand-written `LineStyle`, which the layout reads. See the generated one.
+# The hand-written `LineStyle`, which the converter reads. See the generated one.
 @enum LineStyle SolidLine DashLine DotLine DashDotLine
 
-# The hand-written `LineConfiguration`, which the layout reads. See the generated one.
+# The hand-written `LineConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct LineConfiguration <: Validated
     width::Maybe{Float32} = nothing
     style::Maybe{LineStyle} = SolidLine
@@ -1485,128 +1170,32 @@ end
     color::Maybe{String} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::LineConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, line_configuration::LineConfiguration)::Nothing
-    validate_in(context, "width") do
-        validate_is_above(context, line_configuration.width, 0)
-        return nothing
-    end
-    validate_in(context, "color") do
-        validate_is_color(context, line_configuration.color)
-        return nothing
-    end
-    return nothing
-end
-
-# The hand-written `BandConfiguration`, which the layout reads. See the generated one.
+# The hand-written `BandConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct BandConfiguration <: Validated
     offset::Maybe{Float32} = nothing
     line::LineConfiguration = LineConfiguration()
 end
 
-function visit_graph_parts(visitor::Function, part::BandConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(
-    context::ValidationContext,
-    band_configuration::BandConfiguration,
-    axis_configuration::Maybe{AxisConfiguration} = nothing,
-)::Nothing
-    validate_in(context, "offset") do
-        validate_is_finite(context, band_configuration.offset)
-        if axis_configuration !== nothing && axis_configuration.scale.log_base !== nothing
-            validate_is_above(context, band_configuration.offset, 0)
-        end
-        return nothing
-    end
-
-    validate_field(context, "line", band_configuration.line)
-
-    return nothing
-end
-
-# The hand-written `BandsConfiguration`, which the layout reads. See the generated one.
+# The hand-written `BandsConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct BandsConfiguration <: Validated
     low::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DotLine))
     middle::BandConfiguration = BandConfiguration()
     high::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DashLine))
 end
 
-function visit_graph_parts(visitor::Function, part::BandsConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(
-    context::ValidationContext,
-    bands_configuration::BandsConfiguration,
-    axis_configuration::Maybe{AxisConfiguration} = nothing,
-)::Nothing
-    for (field, band_configuration) in
-        (("low", bands_configuration.low), ("middle", bands_configuration.middle), ("high", bands_configuration.high))
-        validate_field(context, field, band_configuration, axis_configuration)
-    end
-
-    validate_is_range(
-        context,
-        "low.offset",
-        bands_configuration.low.offset,
-        "middle.offset",
-        bands_configuration.middle.offset,
-    )
-
-    validate_is_range(
-        context,
-        "middle.offset",
-        bands_configuration.middle.offset,
-        "high.offset",
-        bands_configuration.high.offset,
-    )
-
-    validate_is_range(
-        context,
-        "low.offset",
-        bands_configuration.low.offset,
-        "high.offset",
-        bands_configuration.high.offset,
-    )
-
-    return nothing
-end
-
-# The hand-written `BandsData`, which the layout reads. See the generated one.
+# The hand-written `BandsData`, which the converter reads. See the generated one.
 @kwdef mutable struct BandsData
     low_offset::Maybe{Float32} = nothing
     middle_offset::Maybe{Float32} = nothing
     high_offset::Maybe{Float32} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::BandsData, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-# The hand-written `ContinuousColors`, which the layout reads. See the generated `ContinuousPalette`.
+# The hand-written `ContinuousColors`, which the converter reads. See the generated `ContinuousPalette`.
 const ContinuousColors =
     Union{AbstractVector{<:Pair{<:Real, <:AbstractString}}, AbstractVector{<:Tuple{<:Real, <:AbstractString}}}
 
-# The hand-written `CategoricalColors`, which the layout reads. See the generated `CategoricalPalette`.
+# The hand-written `CategoricalColors`, which the converter reads. See the generated `CategoricalPalette`.
 const CategoricalColors = Union{AbstractDict{<:AbstractString, <:AbstractString}, NamedVector{<:AbstractString}}
-
-# The palette as a dictionary, in the same order.
-function categorical_colors_dict(palette::CategoricalColors)::AbstractDict{<:AbstractString, <:AbstractString}
-    if palette isa NamedVector
-        return OrderedDict(zip(keys(palette.dicts[1]), palette.array))  # UNTESTED
-    else
-        return palette
-    end
-end
 
 """
 The color of the entities whose categorical value is empty, by default (see
@@ -1616,7 +1205,7 @@ palette holds only fully saturated colors, and this isn't one of them.
 """
 const EMPTY_CATEGORY_COLOR = "grey"
 
-# The hand-written `AutomaticColors`, which the layout reads. See the generated one.
+# The hand-written `AutomaticColors`, which the converter reads. See the generated one.
 @kwdef struct AutomaticColors
     empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
 end
@@ -1666,7 +1255,7 @@ function zero_colors_scale(
             @assert previous_value !== nothing
             alpha = (color_fraction - previous_value) / (value - previous_value)
             if alpha > 1e-6
-                previous_xyz = parse(XYZ, previous_color)
+                previous_xyz = parse(XYZ, previous_color)  # NOJET
                 first_middle_xyz = parse(XYZ, color)
                 correct_xyz = previous_xyz * (1 - alpha) + first_middle_xyz * alpha
                 correct_color = "#$(hex(correct_xyz))"
@@ -2159,7 +1748,7 @@ function categorical_palette_body(
     )
 end
 
-# The colors of the string `values` in Julia's blend, which the layout and MetacellsGraphs.jl's `get_category_colors`
+# The colors of the string `values` in Julia's blend, which the converter and MetacellsGraphs.jl's `get_category_colors`
 # use. It gives each unique non-empty value, in sorted order, the color of the continuous `palette` (a name, or a scale
 # from 0 to 1) at `index / n`. The empty value, if any, gets the `empty_color`, after the others. TS's blend of a
 # `ComputedCategoricalPalette` may differ from it by one step of a channel.
@@ -2224,17 +1813,7 @@ function palette_segment(palette::ContinuousColors, value::Real)::Tuple{String, 
     end
 end
 
-# Whether a scale configuration is left at its defaults.
-function is_default_scale(scale_configuration::ScaleConfiguration)::Bool
-    return scale_configuration.minimum === nothing &&
-           scale_configuration.maximum === nothing &&
-           scale_configuration.include_hidden &&
-           scale_configuration.log_base === nothing &&
-           scale_configuration.log_regularization == 0 &&
-           !scale_configuration.percent
-end
-
-# A graph's configuration: a hand-written one, which the layout validates, or a generated one. Both have the same
+# A graph's configuration: a hand-written one, which the converter reads, or a generated one. Both have the same
 # fields, so the facts of their axes are read the same way, by the names of their kinds and fields.
 const AnyGraphConfiguration = Union{AbstractGraphConfiguration, SomeGraphsSchema.AbstractGraphConfiguration}
 
@@ -2407,27 +1986,7 @@ Base.@nospecializeinfer function axis_field_hider_reason(
     end
 end
 
-# Validate that each specified field of the axis at the `axis_field` of a graph's `configuration` is relevant (see
-# `is_relevant_field`), in the order of the fields. This is done after the rules of the axis's values.
-function validate_axis_fields(  # NOFLOSS
-    context::ValidationContext,
-    configuration::AbstractGraphConfiguration,
-    axis_field::AbstractString,
-)::Nothing
-    default_configuration = typeof(configuration)()
-    for (axis_path, _) in SomeGraphsSchema.AXIS_FIELD_HIDERS
-        path = "$(axis_field).$(axis_path)"
-        if !are_equal_field_values(field_value(configuration, path), field_value(default_configuration, path))
-            reason = irrelevant_field_reason(configuration, path)
-            if reason !== nothing
-                throw(ArgumentError("no effect for specified $(location(context)).$(path)\n$(reason)"))
-            end
-        end
-    end
-    return nothing
-end
-
-# The hand-written `LegendConfiguration`, which the layout reads. See the generated one.
+# The hand-written `LegendConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct LegendConfiguration <: Validated
     show::Bool = false
     width::Maybe{Int} = nothing
@@ -2438,68 +1997,7 @@ end
     title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
 end
 
-function visit_graph_parts(visitor::Function, part::LegendConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, legend_configuration::LegendConfiguration)::Nothing
-    for (field, value) in (
-        ("width", legend_configuration.width),
-        ("height", legend_configuration.height),
-        ("column", legend_configuration.column),
-        ("order", legend_configuration.order),
-    )
-        if value !== nothing && !legend_configuration.show
-            throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).show"))
-        end
-    end
-
-    default_legend_configuration = LegendConfiguration()
-    for (field, font_configuration, default_configuration) in (
-        ("font", legend_configuration.font, default_legend_configuration.font),
-        ("title_font", legend_configuration.title_font, default_legend_configuration.title_font),
-    )
-        if !is_default_font(font_configuration, default_configuration) && !legend_configuration.show
-            throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).show"))
-        end
-        validate_field(context, field, font_configuration)
-    end
-
-    if legend_configuration.width !== nothing
-        validate_in(context, "width") do
-            validate_is_above(context, legend_configuration.width, 0)
-            return nothing
-        end
-    end
-
-    if legend_configuration.height !== nothing
-        validate_in(context, "height") do
-            validate_is_finite(context, legend_configuration.height)
-            validate_is_above(context, legend_configuration.height, 0)
-            validate_is_at_most(context, legend_configuration.height, 1)
-            return nothing
-        end
-    end
-
-    if legend_configuration.column !== nothing
-        validate_in(context, "column") do
-            validate_is_at_least(context, legend_configuration.column, 1)
-            return nothing
-        end
-    end
-
-    if legend_configuration.order !== nothing
-        validate_in(context, "order") do
-            validate_is_finite(context, legend_configuration.order)
-            return nothing
-        end
-    end
-
-    return nothing
-end
-
-# The hand-written `SizesConfiguration`, which the layout reads. See the generated one.
+# The hand-written `SizesConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct SizesConfiguration <: Validated
     fixed::Maybe{Float32} = nothing
     scale::ScaleConfiguration = ScaleConfiguration()
@@ -2509,62 +2007,7 @@ end
     title::Maybe{String} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::SizesConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, sizes_configuration::SizesConfiguration)::Nothing
-    validate_field(context, "scale", sizes_configuration.scale)
-    validate_field(context, "legend", sizes_configuration.legend)
-
-    if sizes_configuration.scale.percent
-        throw(ArgumentError("unsupported $(location(context)).scale.percent\n" * "(sizes are not shown as percents)"))
-    end
-
-    if sizes_configuration.scale.ticks_digits !== nothing
-        throw(
-            ArgumentError("unsupported $(location(context)).scale.ticks_digits\n" * "(sizes are shown without ticks)"),
-        )
-    end
-
-    if sizes_configuration.fixed !== nothing
-        validate_in(context, "fixed") do
-            validate_is_finite(context, sizes_configuration.fixed)
-            return validate_is_above(context, sizes_configuration.fixed, 0)
-        end
-
-        if !is_default_scale(sizes_configuration.scale)
-            throw(ArgumentError("can't specify both $(location(context)).fixed\n" * "and $(location(context)).scale"))
-        end
-
-        if sizes_configuration.legend.show
-            throw(
-                ArgumentError(
-                    "can't specify both $(location(context)).fixed\n" * "and $(location(context)).legend.show",
-                ),
-            )
-        end
-
-        return nothing
-    else
-        validate_in(context, "smallest") do
-            validate_is_finite(context, sizes_configuration.smallest)
-            validate_is_above(context, sizes_configuration.smallest, 0)
-            return nothing
-        end
-
-        validate_in(context, "span") do
-            validate_is_finite(context, sizes_configuration.span)
-            validate_is_above(context, sizes_configuration.span, 0)
-            return nothing
-        end
-    end
-
-    return nothing
-end
-
-# The hand-written `ColorsConfiguration`, which the layout reads. See the generated one.
+# The hand-written `ColorsConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct ColorsConfiguration <: Validated
     palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
     fixed::Maybe{String} = nothing
@@ -2573,163 +2016,18 @@ end
     title::Maybe{String} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::ColorsConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(
-    context::ValidationContext,
-    colors_configuration::ColorsConfiguration,
-)::Maybe{AbstractString}
-    validate_field(context, "scale", colors_configuration.scale)
-    validate_field(context, "legend", colors_configuration.legend)
-
-    palette = colors_configuration.palette
-
-    if colors_configuration.fixed !== nothing
-        if palette !== nothing
-            throw(ArgumentError("can't specify both $(location(context)).fixed\n" * "and $(location(context)).palette"))
-        end
-
-        if colors_configuration.scale.minimum !== nothing ||
-           colors_configuration.scale.maximum !== nothing ||
-           colors_configuration.scale.log_base !== nothing ||
-           colors_configuration.scale.percent
-            throw(
-                ArgumentError(
-                    "can't specify both $(location(context)).fixed\n" *
-                    "and any of $(location(context)).scale.(minimum,maximum,log_base,percent)",
-                ),
-            )
-        end
-
-        if colors_configuration.legend.show
-            throw(
-                ArgumentError(
-                    "can't specify both $(location(context)).fixed\n" * "and $(location(context)).legend.show",
-                ),
-            )
-        end
-
-        validate_in(context, "fixed") do
-            validate_is_color(context, colors_configuration.fixed)
-            return nothing
-        end
-    end
-
-    if palette === nothing
-        return nothing
-    end
-
-    if palette isa AbstractString
-        ensure_cached_scale(context, palette)
-        return nothing
-    end
-
-    if palette isa ContinuousColors
-        validate_vector_is_not_empty(context, "palette", palette)
-
-        values = palette_values(fieldtype(eltype(palette), 1), palette)  # NOLINT
-        for (index, (low_value, high_value)) in enumerate(zip(values[1:(end - 1)], values[2:end]))
-            if low_value > high_value
-                throw(
-                    ArgumentError(
-                        "palette value $(location(context)).palette[$(index)].value: $(low_value)\n" *
-                        "is above value $(location(context)).palette[$(index + 1)].value: $(high_value)",
-                    ),
-                )
-            end
-        end
-
-        validate_vector_entries(context, "palette", palette) do _, (_, color)
-            validate_in(context, "color") do
-                validate_is_color(context, color)
-                return nothing
-            end
-        end
-
-        validate_is_range(context, "palette[1].value", palette[1][1], "palette[end].value", palette[end][1])
-
-        if colors_configuration.scale.log_base !== nothing
-            validate_in(context, "(palette[1].value + scale.log_regularization)") do
-                validate_is_above(context, palette[1][1] + colors_configuration.scale.log_regularization, 0)
-                return nothing
-            end
-        end
-
-        return nothing
-    end
-
-    if palette isa CategoricalColors
-        palette_dict = categorical_colors_dict(palette)
-
-        validate_dict_is_not_empty(context, "palette", palette_dict)
-
-        validate_dict_entries(context, "palette", palette_dict) do _, color
-            validate_in(context, "color") do
-                validate_is_color(context, color)
-                return nothing
-            end
-        end
-
-        if colors_configuration.scale.minimum !== nothing ||
-           colors_configuration.scale.maximum !== nothing ||
-           colors_configuration.scale.log_base !== nothing ||
-           colors_configuration.scale.percent
-            throw(
-                ArgumentError(
-                    "can't specify both categorical $(location(context)).palette\n" *
-                    "and any of $(location(context)).scale.(minimum,maximum,log_base,percent)",
-                ),
-            )
-        end
-
-        return nothing
-    end
-
-    if palette isa AutomaticColors
-        empty_color = palette.empty_color
-        if empty_color !== nothing
-            validate_in(context, "palette.empty_color") do
-                validate_is_color(context, empty_color)
-                return nothing
-            end
-        end
-        return nothing
-    end
-
-    @assert false
-end
-
-# The value of each entry of the `palette`, as a vector of `T`.
-function palette_values(::Type{T}, palette::ContinuousColors)::Vector{T} where {T <: Real}
-    return T[entry[1] for entry in palette]
-end
-
-# The hand-written `Stacking`, which the layout reads. See the generated one.
+# The hand-written `Stacking`, which the converter reads. See the generated one.
 @enum Stacking StackValues StackFractions
 
-# The hand-written `VectorTitledData`, which the layout reads. See the generated one.
+# The hand-written `VectorTitledData`, which the converter reads. See the generated one.
 @kwdef mutable struct VectorTitledData
     vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
     title::Maybe{String} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::VectorTitledData, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-# The hand-written `VectorOnlyData`, which the layout reads. See the generated one. Only an `ArrangementData` holds it,
-# and that is a leaf, so a walk doesn't reach it.
+# The hand-written `VectorOnlyData`, which the converter reads. See the generated one.
 @kwdef mutable struct VectorOnlyData
     vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
-end
-
-function visit_graph_parts(visitor::Function, part::VectorOnlyData, visited::Base.IdSet)::Nothing  # NOT COMPILED
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
 end
 
 # How to show each value as hover text, in Julia and in a browser. The `julia` function takes a value and returns its
@@ -2882,9 +2180,9 @@ function some_graphs_hover_format(format::SomeGraphsSchema.LogFormat)::HoverForm
     return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
 end
 
-# The hand-written `HoverFormat` of the schema's `DEFAULT_HOVER_FORMAT`, which the layout reads. A floating point value
-# has 3 significant digits, and any other value is as Julia prints it. Its `javascript` and `plotly` halves are those of
-# floating point values, since a browser holds every number as one.
+# The hand-written `HoverFormat` of the schema's `DEFAULT_HOVER_FORMAT`, which the converter reads. A floating point
+# value has 3 significant digits, and any other value is as Julia prints it. Its `javascript` and `plotly` halves are
+# those of floating point values, since a browser holds every number as one.
 const DEFAULT_SOME_GRAPHS_HOVER_FORMAT =
     let float_format = some_graphs_hover_format(SomeGraphsSchema.DEFAULT_HOVER_FORMAT)
         HoverFormat(
@@ -2909,34 +2207,25 @@ function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::Abstr
     return String[DEFAULT_SOME_GRAPHS_HOVER_FORMAT(value) for value in value_per_entry]
 end
 
-# The hand-written `VectorHoverValues`, which the layout reads. See the generated one.
+# The hand-written `VectorHoverValues`, which the converter reads. See the generated one.
 @kwdef struct VectorHoverValues
     values::AbstractVector
     title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 
-# The hand-written `VectorHoverLine`, which the layout reads. See the generated one.
+# The hand-written `VectorHoverLine`, which the converter reads. See the generated one.
 const VectorHoverLine = Union{AbstractVector{<:AbstractString}, VectorHoverValues}
 
-# The hand-written `MatrixHoverValues`, which the layout reads. See the generated one.
+# The hand-written `MatrixHoverValues`, which the converter reads. See the generated one.
 @kwdef struct MatrixHoverValues
     values::AbstractMatrix
     title::Maybe{String} = nothing
     hover_format::Maybe{HoverFormat} = nothing
 end
 
-# The hand-written `MatrixHoverLine`, which the layout reads. See the generated one.
+# The hand-written `MatrixHoverLine`, which the converter reads. See the generated one.
 const MatrixHoverLine = Union{AbstractMatrix{<:AbstractString}, MatrixHoverValues}
-
-# The array of the entries of a hover `line`: the texts, or the values to show as text.
-function hover_line_entries(line::AbstractArray{<:AbstractString})::AbstractArray
-    return line
-end
-
-function hover_line_entries(line::Union{VectorHoverValues, MatrixHoverValues})::AbstractArray
-    return line.values
-end
 
 # The text of each entry of a hover `line`.
 function hover_line_texts(line::AbstractArray{<:AbstractString})::AbstractArray{<:AbstractString}
@@ -2994,43 +2283,7 @@ function joined_hover_texts(
     return next_joined_texts
 end
 
-# Validate that each of the `hover_lines` of a `field` of a graph has an entry per entity, as per the `base` field.
-function validate_hover_lines_length(
-    context::ValidationContext,
-    field::AbstractString,
-    hover_lines::AbstractVector{<:VectorHoverLine},
-    base::AbstractString,
-    n_entities::Integer,
-)::Nothing
-    for (index, line) in enumerate(hover_lines)
-        validate_vector_length(context, "$(field).hover_lines[$(index)]", hover_line_entries(line), base, n_entities)
-    end
-    return nothing
-end
-
-# Validate that each of the `hover_lines` of a `field` of a graph has an entry per cell, as per the `base` field.
-function validate_hover_lines_size(
-    context::ValidationContext,
-    field::AbstractString,
-    hover_lines::AbstractVector{<:MatrixHoverLine},
-    base::AbstractString,
-    expected_size::Tuple{Integer, Integer},
-)::Nothing
-    for (index, line) in enumerate(hover_lines)
-        validate_matrix_size(context, "$(field).hover_lines[$(index)]", hover_line_entries(line), base, expected_size)
-    end
-    return nothing
-end
-
-# Validate that at least one of the `parts` of a `field` of a graph (series, distributions, lines) `is_shown`.
-function validate_some_are_shown(context::ValidationContext, field::AbstractString, parts::AbstractVector)::Nothing
-    if !any(part.is_shown for part in parts)
-        throw(ArgumentError("no is_shown $(location(context)).$(field)"))
-    end
-    return nothing
-end
-
-# The hand-written `VectorEntitiesData`, which the layout reads. See the generated one.
+# The hand-written `VectorEntitiesData`, which the converter reads. See the generated one.
 @kwdef mutable struct VectorEntitiesData
     names::Maybe{AbstractVector{<:AbstractString}} = nothing
     hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
@@ -3038,31 +2291,7 @@ end
     order::Maybe{AbstractVector{<:Integer}} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::VectorEntitiesData, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-# Validate the `order` of the `entities` of a `field` of a graph, which has `n_entities` entities as per the `base`
-# field. It is validated where the graph lays these entities out by it (`is_ordered`), and rejected where the graph
-# would ignore it.
-function validate_entities_order(
-    context::ValidationContext,
-    field::AbstractString,
-    entities::VectorEntitiesData,
-    base::AbstractString,
-    n_entities::Integer;
-    is_ordered::Bool,
-)::Nothing
-    if is_ordered
-        validate_vector_length(context, "$(field).order", entities.order, base, n_entities)
-    elseif entities.order !== nothing
-        throw(ArgumentError("no effect for specified $(location(context)).$(field).order"))
-    end
-    return nothing
-end
-
-# The hand-written `ArrangementData`, which the layout reads. See the generated one.
+# The hand-written `ArrangementData`, which the converter reads. See the generated one.
 @kwdef mutable struct ArrangementData
     hclust::Maybe{Hclust} = nothing
     groups::VectorOnlyData = VectorOnlyData()
@@ -3071,161 +2300,45 @@ end
     arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
 end
 
-function visit_graph_parts(visitor::Function, part::ArrangementData, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-# The hand-written `SidePlacement`, which the layout reads. See the generated one.
+# The hand-written `SidePlacement`, which the converter reads. See the generated one.
 struct SidePlacement
     order::AbstractVector{<:Integer}
     hclust::Maybe{Hclust}
 end
 
-function visit_graph_parts(visitor::Function, part::SidePlacement, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-# The hand-written `MatrixTitledData`, which the layout reads. See the generated one.
+# The hand-written `MatrixTitledData`, which the converter reads. See the generated one.
 @kwdef mutable struct MatrixTitledData
     matrix::Maybe{AbstractMatrix{<:Real}} = nothing
     title::Maybe{String} = nothing
-end
-
-function visit_graph_parts(visitor::Function, part::MatrixTitledData, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
 end
 
 function MatrixTitledData(matrix::AbstractMatrix{<:Real})::MatrixTitledData
     return MatrixTitledData(; matrix)
 end
 
-# The hand-written `MatrixEntitiesData`, which the layout reads. See the generated one.
+# The hand-written `MatrixEntitiesData`, which the converter reads. See the generated one.
 @kwdef mutable struct MatrixEntitiesData
     hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
 end
 
-function visit_graph_parts(visitor::Function, part::MatrixEntitiesData, visited::Base.IdSet)::Nothing
-    visit_graph_leaf(visitor, part, visited)
-    return nothing
-end
-
-# The hand-written `AnnotationData`, which the layout reads. See the generated one.
+# The hand-written `AnnotationData`, which the converter reads. See the generated one.
 @kwdef mutable struct AnnotationData <: Validated
     values::VectorTitledData = VectorTitledData()
     colors::ColorsConfiguration = ColorsConfiguration()
     is_shown::Bool = true
 end
 
-function visit_graph_parts(visitor::Function, part::AnnotationData, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(
-    context::ValidationContext,
-    annotation_data::AnnotationData,
-    expected_base::AbstractString,
-    expected_length::Integer,
-    mask::Maybe{Union{AbstractVector{Bool}, BitVector}},
-)::Nothing
-    validate_field(context, "colors", annotation_data.colors)
-
-    if annotation_data.colors.fixed !== nothing
-        throw(ArgumentError("can't specify $(location(context)).colors.fixed"))
-    end
-
-    values = annotation_data.values.vector
-    if values === nothing
-        throw(ArgumentError("must specify $(location(context)).values.vector"))
-    end
-
-    validate_vector_length(context, "values.vector", values, expected_base, expected_length)
-    validate_vector_is_finite(context, "values.vector", values)
-
-    # With no palette, the annotation's string values are used as explicit color names; validate them (an invalid color
-    # name would otherwise be silently rendered black by Plotly).
-    palette = annotation_data.colors.palette
-    if palette === nothing && values isa AbstractVector{<:AbstractString}
-        validate_vector_entries(context, "values.vector", values) do _, color
-            validate_is_color(context, color)
-            return nothing
-        end
-    elseif palette isa AutomaticColors && palette.empty_color === nothing && values isa AbstractVector{<:AbstractString}
-        annotation_location = location(context)
-        validate_vector_entries(context, "values.vector", values, mask) do _, value
-            if isempty(value)
-                throw(
-                    ArgumentError(
-                        "empty $(location(context))\nfor $(annotation_location).colors.palette.empty_color: nothing",
-                    ),
-                )
-            end
-        end
-    end
-
-    return nothing
-end
-
-# The hand-written `AnnotationSize`, which the layout reads. See the generated one.
+# The hand-written `AnnotationSize`, which the converter reads. See the generated one.
 @kwdef mutable struct AnnotationSize <: Validated
     size::Int = 16
     gap::Int = 2
 end
 
-function visit_graph_parts(visitor::Function, part::AnnotationSize, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, annotation_size::AnnotationSize)::Nothing
-    validate_in(context, "size") do
-        return validate_is_above(context, annotation_size.size, 0)
-    end
-
-    validate_in(context, "gap") do
-        return validate_is_at_least(context, annotation_size.gap, 0)
-    end
-
-    return nothing
-end
-
-# The hand-written `SubGraphsConfiguration`, which the layout reads. See the generated one.
+# The hand-written `SubGraphsConfiguration`, which the converter reads. See the generated one.
 @kwdef mutable struct SubGraphsConfiguration <: Validated
     separate::Bool = false
     gap::Int = 10
     minimal_size::Int = 10
-end
-
-function visit_graph_parts(visitor::Function, part::SubGraphsConfiguration, visited::Base.IdSet)::Nothing
-    visit_graph_fields(visitor, part, visited)
-    return nothing
-end
-
-function Validations.validate(context::ValidationContext, sub_graphs_configuration::SubGraphsConfiguration)::Nothing
-    for (field, value) in
-        (("gap", sub_graphs_configuration.gap), ("minimal_size", sub_graphs_configuration.minimal_size))
-        if value != 10 && !sub_graphs_configuration.separate
-            throw(ArgumentError("can't specify $(location(context)).$(field) w/o $(location(context)).separate"))
-        end
-    end
-
-    validate_in(context, "gap") do
-        return validate_is_at_least(context, sub_graphs_configuration.gap, 0)
-    end
-
-    validate_in(context, "minimal_size") do
-        return validate_is_at_least(context, sub_graphs_configuration.minimal_size, 0)
-    end
-
-    return nothing
-end
-
-# The gap between separate sub-graphs, or `nothing` if they aren't separate.
-function sub_graphs_gap(sub_graphs_configuration::SubGraphsConfiguration)::Maybe{Integer}
-    return sub_graphs_configuration.separate ? sub_graphs_configuration.gap : nothing
 end
 
 end  # module

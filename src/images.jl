@@ -1,11 +1,13 @@
 """
-Render a graph (see [`render_graph`](@ref)). A static drawing goes through the export page of SomeGraphs.js (see
-[`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
+Compile a graph (see [`compile_graph`](@ref)) and render it (see [`render_graph`](@ref)). A compile, and a static
+drawing, go through the export page of SomeGraphs.js (see [`SomeGraphs.ExportDriver`](@ref)). This module has no
+functions of its own.
 """
 module Images
 
 import Base64
 import JSON
+import PlotlyBase
 
 using ..Common
 using ..ExportDriver
@@ -14,6 +16,24 @@ using ..SchemaConverter
 import ..Common.AnyGraph
 import ..SomeGraphsSchema
 import ..Validations.Maybe
+
+Base.@nospecializeinfer function Common.compile_graph(
+    @nospecialize(graph::AnyGraph);
+    size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
+)::GraphFigure
+    reply = export_call("compile", Any[JSON.JSONText(page_message(graph)), size_options(size)])
+    return compiled_figure(reply, Common.graph_kind_name(graph))  # NOJET
+end
+
+# The figure of a graph of the `graph_kind` from the `reply` of the export page's `compile`: the JSON text of its
+# figure, and the text of the page message of its sizes.
+function compiled_figure(reply::AbstractDict, graph_kind::AbstractString)::GraphFigure
+    return GraphFigure(;
+        figure = JSON.parse(PlotlyBase.Plot, reply["figure"]),
+        sizes = page_message_sizes(reply["sizes"]),
+        graph_kind,
+    )
+end
 
 Base.@nospecializeinfer function Common.render_graph(
     @nospecialize(graph::AnyGraph);
@@ -83,14 +103,19 @@ Base.@nospecializeinfer function render_reply(
     format::SomeGraphsSchema.DrawingFormat,
     size::SomeGraphsSchema.MaybePixelSize,
 )::Any
-    size_options = Dict{String, Any}()
+    return export_call("render_graph", Any[JSON.JSONText(page_message(graph)), string(format), size_options(size)])
+end
+
+# The options of the export page for a `size` (see `compile_graph`): each given length.
+function size_options(size::SomeGraphsSchema.MaybePixelSize)::Dict{String, Any}
+    options = Dict{String, Any}()
     for dimension in (:width, :height)
         given_length = getfield(size, dimension)
         if given_length !== nothing
-            size_options[string(dimension)] = given_length
+            options[string(dimension)] = given_length
         end
     end
-    return export_call("render_graph", Any[JSON.JSONText(page_message(graph)), string(format), size_options])
+    return options
 end
 
 # The sizes of a drawing, from the text of their page message (see `page_message`).

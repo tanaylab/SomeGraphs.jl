@@ -75,99 +75,6 @@ nested_test("points") do
         end
     end
 
-    # Angles are counterclockwise from the right; points are in pixels from the top left of a 200 x 100 plot area.
-    nested_test("label_angles") do
-        function angle(
-            direction::LabelDirection;
-            point_x::Real,
-            point_y::Real,
-            plot_width::Real,
-            plot_height::Real,
-        )::Float64
-            return SomeGraphs.Scatters.label_direction_angle(
-                some_graphs_value(direction);
-                point_x,
-                point_y,
-                plot_width,
-                plot_height,
-            )
-        end
-        plot_size = (; plot_width = 200, plot_height = 100)
-
-        @test angle(AnyDirection; point_x = 10, point_y = 10, plot_size...) == 90
-        @test angle(UpDirection; point_x = 10, point_y = 10, plot_size...) == 90
-        @test angle(DownLeftDirection; point_x = 10, point_y = 10, plot_size...) == -135
-        @test angle(LeftDirection; point_x = 10, point_y = 10, plot_size...) == 180
-
-        @test angle(AwayFromCenterDirection; point_x = 150, point_y = 50, plot_size...) == 0
-        @test angle(TowardsCenterDirection; point_x = 150, point_y = 50, plot_size...) == 180
-        @test angle(AwayFromCenterDirection; point_x = 100, point_y = 50, plot_size...) == 90
-
-        # The top left corner is above the rising diagonal; away from it is perpendicular to it, up and left.
-        @test angle(AwayFromRisingDiagonalDirection; point_x = 0, point_y = 0, plot_size...) ==
-              atan(200, -100) * 180 / pi
-        @test angle(TowardsRisingDiagonalDirection; point_x = 0, point_y = 0, plot_size...) ==
-              atan(-200, 100) * 180 / pi
-        @test angle(AwayFromRisingDiagonalDirection; point_x = 100, point_y = 50, plot_size...) == 90
-
-        @test angle(AwayFromFallingDiagonalDirection; point_x = 200, point_y = 0, plot_size...) ==
-              atan(200, 100) * 180 / pi
-        @test angle(TowardsFallingDiagonalDirection; point_x = 0, point_y = 100, plot_size...) ==
-              atan(200, 100) * 180 / pi
-        @test angle(AwayFromFallingDiagonalDirection; point_x = 100, point_y = 50, plot_size...) == 90
-
-        @test angle(AwayFromTopLeftDirection; point_x = 50, point_y = 50, plot_size...) == -45
-        @test angle(TowardsTopLeftDirection; point_x = 50, point_y = 50, plot_size...) == 135
-        @test angle(AwayFromTopRightDirection; point_x = 150, point_y = 50, plot_size...) == -135
-        @test angle(AwayFromBottomLeftDirection; point_x = 50, point_y = 50, plot_size...) == 45
-        @test angle(AwayFromBottomRightDirection; point_x = 150, point_y = 50, plot_size...) == 135
-        @test angle(TowardsBottomRightDirection; point_x = 200, point_y = 100, plot_size...) == 90
-    end
-
-    # Boxes Plotly drew in Kaleido: "Foxa2" at 12 px is 36 x 16 with a padding and a border of 1, and "WWWWWW" at 20 px
-    # is 125 x 20 with neither. With a border of 1 and no padding, a bold "AVATAR" at 20 px is 78 x 22, an italic "WAVE"
-    # at 12 px is 34 x 14, and a bold italic "Type groups" at 12 px is 63 x 14.
-    nested_test("label_box_size") do
-        label_box_size = SomeGraphs.Scatters.label_box_size
-        @test label_box_size(
-            "Foxa2";
-            font = some_graphs_value(FontConfiguration(; size = 12)),
-            borderpad = 1,
-            borderwidth = 1,
-        ) == (36, 16)
-        @test label_box_size(
-            "WWWWWW";
-            font = some_graphs_value(FontConfiguration(; size = 20)),
-            borderpad = 0,
-            borderwidth = 0,
-        ) == (125, 20)
-        @test label_box_size(
-            "AVATAR";
-            font = some_graphs_value(FontConfiguration(; size = 20, is_bold = true)),
-            borderpad = 0,
-            borderwidth = 1,
-        ) == (78, 22)
-        @test label_box_size(
-            "WAVE";
-            font = some_graphs_value(FontConfiguration(; size = 12, is_italic = true)),
-            borderpad = 0,
-            borderwidth = 1,
-        ) == (34, 14)
-        @test label_box_size(
-            "Type groups";
-            font = some_graphs_value(FontConfiguration(; size = 12, is_bold = true, is_italic = true)),
-            borderpad = 0,
-            borderwidth = 1,
-        ) == (63, 14)
-    end
-
-    # An axis without a domain covers all the pixels of its side of the plot area, and one with a domain covers its
-    # part.
-    nested_test("domain_pixels") do
-        @test SomeGraphs.Scatters.domain_pixels(Float32(400), nothing) == 400
-        @test SomeGraphs.Scatters.domain_pixels(Float32(400), Float32[0.25, 0.75]) == 200
-    end
-
     # Points far from the falling diagonal get labels pointing away from it, as genes far from the diagonal of a
     # differential expression graph would.
     nested_test("labels") do
@@ -266,15 +173,6 @@ nested_test("points") do
             graph.data.points.entities.hover_lines = [["H: $(index)" for index in 1:11]]
             graph.configuration.labels.color = nothing
             test_html(graph, "points.labels.hovers.html")
-            labeled_indices =
-                [index for (index, direction) in enumerate(graph.data.points.label_directions) if direction !== nothing]
-            hover_per_point = entities_hovers(
-                some_graphs_value(graph.data.points.entities);
-                names_title = graph.configuration.points_title,
-            )
-            labels = filter(annotation -> haskey(annotation, :hovertext), graph_to_figure(graph).layout[:annotations])
-            @test [label[:hovertext] for label in labels] == hover_per_point[labeled_indices]
-            @test [label[:hoverlabel][:bgcolor] for label in labels] == [label[:font][:color] for label in labels]
             return nothing
         end
 
@@ -305,427 +203,6 @@ nested_test("points") do
                 graph.data.x = VectorTitledData(; vector = fill(50, 11))
                 test_html(graph, "points.labels.same_scale.flat.html")
                 return nothing
-            end
-        end
-
-        # A fixed direction has its own angle wherever its point is. A crowd of labels of every direction is placed
-        # again until no move makes it cheaper, and the same inputs always give the same places.
-        nested_test("directions") do
-            fixed_angle_per_direction = Dict(
-                UpDirection => 90.0,
-                AnyDirection => 90.0,
-                UpRightDirection => 45.0,
-                RightDirection => 0.0,
-                DownRightDirection => -45.0,
-                DownDirection => -90.0,
-                DownLeftDirection => -135.0,
-                LeftDirection => 180.0,
-                UpLeftDirection => 135.0,
-            )
-            for (direction, angle) in fixed_angle_per_direction
-                @test SomeGraphs.Scatters.label_direction_angle(
-                    some_graphs_value(direction);
-                    point_x = 10,
-                    point_y = 20,
-                    plot_width = 300,
-                    plot_height = 240,
-                ) == angle
-            end
-
-            directions = collect(instances(LabelDirection))
-            n_labels = length(directions)
-            plot_width = 300.0
-            plot_height = 240.0
-            # A crowd near the middle, and a few points at the edges and corners.
-            x_per_label = vcat([150 + 40 * sin(1.7 * index) for index in 1:(n_labels - 4)], [2.0, 298.0, 150.0, 5.0])
-            y_per_label = vcat([120 + 30 * cos(2.3 * index) for index in 1:(n_labels - 4)], [3.0, 120.0, 238.0, 236.0])
-            angle_per_label = [
-                SomeGraphs.Scatters.label_direction_angle(
-                    some_graphs_value(direction);
-                    point_x,
-                    point_y,
-                    plot_width,
-                    plot_height,
-                ) for (direction, point_x, point_y) in zip(directions, x_per_label, y_per_label)
-            ]
-            turn_cost_per_label = Float64[
-                if direction == AnyDirection
-                    SomeGraphs.Scatters.LABEL_ANY_TURN_COST
-                else
-                    SomeGraphs.Scatters.LABEL_TURN_COST
-                end for direction in directions
-            ]
-            function place_crowd()::Tuple{AbstractVector{<:Real}, AbstractVector{<:Real}}
-                return SomeGraphs.Scatters.place_point_labels(;
-                    x_per_label,
-                    y_per_label,
-                    angle_per_label,
-                    turn_cost_per_label,
-                    width_per_label = [20.0 + 3 * mod(index, 7) for index in 1:n_labels],
-                    height_per_label = fill(14.0, n_labels),
-                    standoff_per_label = fill(6.5, n_labels),
-                    x_per_marker = vcat(x_per_label, [150 + 60 * sin(0.9 * index) for index in 1:40]),
-                    y_per_marker = vcat(y_per_label, [120 + 50 * cos(1.3 * index) for index in 1:40]),
-                    radius_per_marker = fill(6.5, n_labels + 40),
-                    plot_width,
-                    plot_height,
-                )
-            end
-            ax_per_label, ay_per_label = place_crowd()
-            @test length(ax_per_label) == length(ay_per_label) == n_labels
-            @test all(isfinite, ax_per_label) && all(isfinite, ay_per_label)
-            @test place_crowd() == (ax_per_label, ay_per_label)
-            return nothing
-        end
-    end
-
-    # Each label is 20 x 10 pixels, with a standoff of 5 pixels, in a 200 x 200 plot area.
-    nested_test("label_placement") do
-        function place(;
-            x_per_label::AbstractVector{<:Real},
-            y_per_label::AbstractVector{<:Real},
-            angle_per_label::AbstractVector{<:Real},
-            turn_cost::Real = SomeGraphs.Scatters.LABEL_TURN_COST,
-            x_per_marker::AbstractVector{<:Real} = Float64[],
-            y_per_marker::AbstractVector{<:Real} = Float64[],
-            radius_per_marker::AbstractVector{<:Real} = Float64[],
-        )::Tuple{Vector{Int32}, Vector{Int32}}
-            n_labels = length(x_per_label)
-            return SomeGraphs.Scatters.place_point_labels(;
-                x_per_label,
-                y_per_label,
-                angle_per_label,
-                turn_cost_per_label = fill(turn_cost, n_labels),
-                width_per_label = fill(20, n_labels),
-                height_per_label = fill(10, n_labels),
-                standoff_per_label = fill(5, n_labels),
-                x_per_marker,
-                y_per_marker,
-                radius_per_marker,
-                plot_width = 200,
-                plot_height = 200,
-            )
-        end
-
-        # The box of each label, as (left, top, right, bottom).
-        function boxes(
-            x_per_label::AbstractVector{<:Real},
-            y_per_label::AbstractVector{<:Real},
-            placement::Tuple{Vector{Int32}, Vector{Int32}},
-        )::Vector{NTuple{4, Float64}}
-            ax_per_label, ay_per_label = placement
-            return [
-                (x + ax - 10.0, y + ay - 5.0, x + ax + 10.0, y + ay + 5.0) for
-                (x, y, ax, ay) in zip(x_per_label, y_per_label, ax_per_label, ay_per_label)
-            ]
-        end
-
-        # The shortest line, in the label's direction: 5 for the standoff, 10 for the line, and half the box.
-        nested_test("alone") do
-            @test place(; x_per_label = [100], y_per_label = [100], angle_per_label = [90]) == ([0], [-20])
-            @test place(; x_per_label = [100], y_per_label = [100], angle_per_label = [0]) == ([25], [0])
-        end
-
-        nested_test("marker") do
-            placement = place(;
-                x_per_label = [100],
-                y_per_label = [100],
-                angle_per_label = [90],
-                x_per_marker = [100, 100],
-                y_per_marker = [100, 80],
-                radius_per_marker = [4, 8],
-            )
-            left, top, right, bottom = boxes([100], [100], placement)[1]
-            @test !(left < 108 && 92 < right && top < 88 && 72 < bottom)
-            @test placement[2][1] < 0
-        end
-
-        # Two markers are on the sides of the shortest place above the point. Going up, the label stays above on a
-        # longer line. Going any direction, turning far aside is cheaper than the longer line.
-        nested_test("any") do
-            markers = (; x_per_marker = [93, 107], y_per_marker = [80, 80], radius_per_marker = [3, 3])
-            @test place(; x_per_label = [100], y_per_label = [100], angle_per_label = [90], markers...) == ([0], [-30])
-            @test place(;
-                x_per_label = [100],
-                y_per_label = [100],
-                angle_per_label = [90],
-                turn_cost = SomeGraphs.Scatters.LABEL_ANY_TURN_COST,
-                markers...,
-            ) == ([23], [-14])
-        end
-
-        # A segment of no length is over a circle if its point is.
-        nested_test("point_segment") do
-            @test SomeGraphs.Scatters.is_segment_over_circle(0, 0, 0, 0, 1, 0, 2)
-            @test !SomeGraphs.Scatters.is_segment_over_circle(0, 0, 0, 0, 3, 0, 2)
-        end
-
-        # The label's own marker is computed apart from its point, so it may be a hair off. It still doesn't count.
-        nested_test("own") do
-            @test place(;
-                x_per_label = [100],
-                y_per_label = [100],
-                angle_per_label = [90],
-                x_per_marker = [100],
-                y_per_marker = [99.999999],
-                radius_per_marker = [5],
-            ) == ([0], [-20])
-        end
-
-        nested_test("edge") do
-            placement = place(; x_per_label = [100], y_per_label = [5], angle_per_label = [90])
-            left, top, right, bottom = boxes([100], [5], placement)[1]
-            @test 0 <= left && 0 <= top && right <= 200 && bottom <= 200
-        end
-
-        nested_test("crowd") do
-            x_per_label = [90, 95, 100, 105, 110, 95, 100, 105]
-            y_per_label = [100, 95, 90, 95, 100, 105, 110, 105]
-            angle_per_label = [
-                SomeGraphs.Scatters.label_direction_angle(
-                    some_graphs_value(AwayFromCenterDirection);
-                    point_x = x,
-                    point_y = y,
-                    plot_width = 200,
-                    plot_height = 200,
-                ) for (x, y) in zip(x_per_label, y_per_label)
-            ]
-            placement = place(;
-                x_per_label,
-                y_per_label,
-                angle_per_label,
-                x_per_marker = x_per_label,
-                y_per_marker = y_per_label,
-                radius_per_marker = fill(3, 8),
-            )
-            @test place(;
-                x_per_label,
-                y_per_label,
-                angle_per_label,
-                x_per_marker = x_per_label,
-                y_per_marker = y_per_label,
-                radius_per_marker = fill(3, 8),
-            ) == placement
-
-            label_boxes = boxes(x_per_label, y_per_label, placement)
-            for (first_index, (first_left, first_top, first_right, first_bottom)) in enumerate(label_boxes)
-                @test 0 <= first_left && 0 <= first_top && first_right <= 200 && first_bottom <= 200
-                for (second_left, second_top, second_right, second_bottom) in label_boxes[(first_index + 1):end]
-                    @test !(
-                        first_left < second_right &&
-                        second_left < first_right &&
-                        first_top < second_bottom &&
-                        second_top < first_bottom
-                    )
-                end
-            end
-        end
-    end
-
-    nested_test("invalid") do
-        context = ValidationContext(["graph"])
-
-        nested_test("!mask") do
-            graph.data.points.entities.mask = fill(false, 11)
-            @test_throws "ArgumentError: all entries hidden by graph.data.points.entities.mask" validate(context, graph)
-        end
-
-        nested_test("~ticks_font") do
-            graph.configuration.x_axis.show_ticks = false
-            graph.configuration.x_axis.ticks_font.size = 20
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.x_axis.ticks_font.size
-                               for graph.configuration.x_axis.show_ticks: false
-                               """) validate(context, graph)
-        end
-
-        nested_test("~grid_color") do
-            graph.configuration.y_axis.show_grid = false
-            graph.configuration.y_axis.grid_color = "red"
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.y_axis.grid_color
-                               for graph.configuration.y_axis.show_grid: false
-                               """) validate(context, graph)
-        end
-
-        nested_test("labels") do
-            nested_test("!names") do
-                graph.data.points.label_directions = vcat([UpDirection], fill(nothing, 10))
-                @test_throws chomp("""
-                                   ArgumentError: can't specify graph.data.points.label_directions
-                                   w/o graph.data.points.entities.names
-                                   """) validate(context, graph)
-            end
-
-            nested_test("~length") do
-                graph.data.points.label_directions = [UpDirection]
-                @test_throws chomp("""
-                                   ArgumentError: invalid length of graph.data.points.label_directions: 1
-                                   is different from length of graph.data.x.vector: 11
-                                   """) validate(context, graph)
-            end
-
-            nested_test("!font_size") do
-                graph.configuration.labels.font.size = 0
-                @test_throws chomp("""
-                                   ArgumentError: too low graph.configuration.labels.font.size: 0
-                                   is not above: 0
-                                   """) validate(context, graph)
-            end
-
-            nested_test("!color") do
-                graph.configuration.labels.background_color = "Oobleck"
-                @test_throws "ArgumentError: invalid graph.configuration.labels.background_color: Oobleck" validate(
-                    context,
-                    graph,
-                )
-            end
-
-            nested_test("!style") do
-                graph.configuration.labels.line.style = DashLine
-                @test_throws "ArgumentError: unsupported graph.configuration.labels.line.style: DashLine" validate(
-                    context,
-                    graph,
-                )
-            end
-
-            nested_test("!is_filled") do
-                graph.configuration.labels.border.is_filled = true
-                @test_throws "ArgumentError: can't specify graph.configuration.labels.border.is_filled" validate(
-                    context,
-                    graph,
-                )
-            end
-        end
-
-        nested_test("same_scale") do
-            graph.configuration.same_scale = true
-
-            nested_test("log_base") do
-                graph.configuration.x_axis.scale.log_base = Log10Base
-                @test_throws "ArgumentError: same_scale requires " *
-                             "graph.configuration.(x_axis.scale.log_base == y_axis.scale.log_base)" validate(
-                    context,
-                    graph,
-                )
-            end
-
-            nested_test("percent") do
-                graph.configuration.y_axis.scale.percent = true
-                @test_throws "ArgumentError: same_scale requires " *
-                             "graph.configuration.(x_axis.scale.percent == y_axis.scale.percent)" validate(
-                    context,
-                    graph,
-                )
-            end
-        end
-
-        nested_test("outline") do
-            graph.configuration.points.outline_width = -1
-            @test_throws chomp("""
-                               ArgumentError: too low graph.configuration.points.outline_width: -1.0
-                               is not at least: 0
-                               """) validate(context, graph)
-
-            graph.configuration.points.outline_width = 1
-            graph.configuration.points.outline_color = "Oobleck"
-            @test_throws "ArgumentError: invalid graph.configuration.points.outline_color: Oobleck" validate(
-                context,
-                graph,
-            )
-        end
-
-        nested_test("!values") do
-            graph.data.x.vector = nothing
-            @test_throws "ArgumentError: must specify graph.data.x.vector" validate(context, graph)
-        end
-
-        nested_test("~values") do
-            graph.data.points.sizes.vector = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]
-            @test_throws "ArgumentError: non-numeric graph.data.points.sizes.vector" validate(context, graph)
-        end
-
-        nested_test("!sizes") do
-            graph.configuration.points.sizes.legend.show = true
-            @test_throws chomp("""
-                               ArgumentError: must specify graph.data.points.sizes.vector
-                               for graph.configuration.points.sizes.legend.show
-                               """) validate(context, graph)
-        end
-
-        nested_test("finite") do
-            nested_test("x") do
-                graph.data.x.vector = Float32[0, 1, 2, 3, 4, NaN, 6, 7, 8, 9, 10]
-                @test_throws "ArgumentError: non-finite graph.data.x.vector[6]: NaN" validate(context, graph)
-            end
-
-            nested_test("colors") do
-                graph.data.points.colors.vector = Float32[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, Inf]
-                @test_throws "ArgumentError: non-finite graph.data.points.colors.vector[11]: Inf" validate(
-                    context,
-                    graph,
-                )
-            end
-
-            nested_test("sizes") do
-                graph.data.points.sizes.vector = Float32[-Inf, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-                @test_throws "ArgumentError: non-finite graph.data.points.sizes.vector[1]: -Inf" validate(
-                    context,
-                    graph,
-                )
-            end
-        end
-
-        nested_test("diagonal") do
-            nested_test("log") do
-                graph.configuration.x_axis.scale.log_base = Log10Base
-                graph.configuration.x_axis.scale.log_regularization = 1
-
-                nested_test("configuration") do
-                    graph.configuration.diagonal_bands.middle.offset = 1
-                    message =
-                        "diagonal bands require " *
-                        "graph.configuration.(x_axis.scale.log_base == y_axis.scale.log_base)"
-                    @test_throws message validate(context, graph)
-                end
-
-                nested_test("data") do
-                    graph.data.diagonal_bands.middle_offset = 1
-                    message =
-                        "diagonal bands require " *
-                        "graph.configuration.(x_axis.scale.log_base == y_axis.scale.log_base)"
-                    @test_throws message validate(context, graph)
-                end
-            end
-
-            nested_test("percent") do
-                graph.configuration.x_axis.scale.percent = true
-
-                nested_test("configuration") do
-                    graph.configuration.diagonal_bands.middle.offset = 1
-                    message =
-                        "diagonal bands require " * "graph.configuration.(x_axis.scale.percent == y_axis.scale.percent)"
-                    @test_throws message validate(context, graph)
-                end
-
-                nested_test("data") do
-                    graph.data.diagonal_bands.middle_offset = 1
-                    message =
-                        "diagonal bands require " * "graph.configuration.(x_axis.scale.percent == y_axis.scale.percent)"
-                    @test_throws message validate(context, graph)
-                end
-            end
-        end
-
-        nested_test("continuous") do
-            nested_test("explicit") do
-                graph.configuration.edges.colors.palette = [0 => "red", 1 => "blue"]
-                @test_throws "continuous colors for edges are not implemented" validate(context, graph)
-            end
-
-            nested_test("named") do
-                graph.configuration.edges.colors.palette = "Viridis"
-                @test_throws "continuous colors for edges are not implemented" validate(context, graph)
             end
         end
     end
@@ -852,32 +329,6 @@ nested_test("points") do
         return nothing
     end
 
-    # The size of the data area may be given instead of the figure's, which then holds it beside the margins.
-    nested_test("data_size") do
-        graph.configuration.figure.data_size.width = 300
-        graph.configuration.figure.data_size.height = 200
-        sizes = final_sizes(graph)
-        @test (sizes.data.width, sizes.data.height) == (300, 200)
-        @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
-        return nothing
-    end
-
-    # The plot spans exactly the range of the values.
-    nested_test("range") do
-        @test graph_to_figure(graph).layout[:xaxis][:range] == [0, 100]
-        @test graph_to_figure(graph).layout[:yaxis][:range] == [0, 100]
-        return nothing
-    end
-
-    # The markers at the ends of the range extend past the plot's border, into the margins which hold them.
-    nested_test("markers") do
-        top_of_small_markers = final_sizes(graph).plot.top
-        graph.configuration.points.sizes.fixed = 40
-        @test graph_to_figure(graph).layout[:yaxis][:range] == [0, 100]
-        @test final_sizes(graph).plot.top >= top_of_small_markers + 14
-        return nothing
-    end
-
     nested_test("position") do
         nested_test("edge") do
             graph.configuration.x_axis.position = EdgePosition
@@ -901,7 +352,6 @@ nested_test("points") do
             graph.data.y.vector .-= 50
             graph.configuration.x_axis.position = ZeroPosition
             graph.configuration.y_axis.position = ZeroPosition
-            @test graph_to_figure(graph).layout[:xaxis][:position] == 0.5
             test_html(graph, "points.position.zero.html")
             return nothing
         end
@@ -909,46 +359,9 @@ nested_test("points") do
         nested_test("value") do
             graph.configuration.x_axis.position = ValuePosition
             graph.configuration.x_axis.position_value = 25
-
-            nested_test("()") do
-                @test graph_to_figure(graph).layout[:xaxis][:position] == 0.25
-                test_html(graph, "points.position.value.html")
-                return nothing
-            end
-
-            nested_test("~range") do
-                graph.configuration.x_axis.position_value = 200
-                @test_throws chomp("""
-                                   ArgumentError: invalid graph.configuration.x_axis.position_value: 200.0
-                                   is outside the range of the other axis
-                                   """) graph_to_figure(graph)
-            end
-        end
-
-        # A log scale can't show 0, so the line is at its minimum.
-        nested_test("zero_log") do
-            graph.configuration.y_axis.scale.log_base = Log10Base
-            graph.configuration.y_axis.scale.log_regularization = 1
-            graph.configuration.x_axis.position = ZeroPosition
-            @test graph_to_figure(graph).layout[:xaxis][:position] == 0
+            test_html(graph, "points.position.value.html")
             return nothing
         end
-    end
-
-    # A figure grown to fit its least net data area lays out its side panel for the plot's real height, as it does when
-    # the figure's size is given.
-    nested_test("grown") do
-        graph.configuration.points.colors.palette = Dict("Foo" => "red", "Bar" => "green", "Baz" => "blue")
-        graph.data.points.colors.vector = ["Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz", "Bar", "Foo", "Bar", "Baz"]
-        graph.configuration.points.colors.legend.show = true
-        graph.configuration.figure.minimal_net_data_size.height = 800
-        sizes = final_sizes(graph)
-        @test sizes.figure.height > 450
-        sized_graph = deepcopy(graph)
-        sized_graph.configuration.figure.size.height = sizes.figure.height
-        @test some_graphs_value(final_sizes(sized_graph).plot) == some_graphs_value(sizes.plot)
-        @test graph_to_figure(graph).layout[:legend] == graph_to_figure(sized_graph).layout[:legend]
-        return nothing
     end
 
     nested_test("horizontal") do
@@ -1161,37 +574,7 @@ nested_test("points") do
             graph.data.points.sizes.title = "Sizes"
             graph.configuration.points.sizes.legend.show = true
             test_html(graph, "points.same_scale.sized.html")
-
-            # The data is drawn in a square at the data area's left, so a unit has the same length on both axes.
-            sizes = final_sizes(graph)
-            @test sizes.used_data.width == sizes.used_data.height
-            @test sizes.used_data.width < sizes.data.width
-            @test (sizes.used_data.left, sizes.used_data.top, sizes.used_data.height) ==
-                  (sizes.data.left, sizes.data.top, sizes.data.height)
             return nothing
-        end
-
-        # The part of the data area which the data is drawn in is at least the `minimal_net_data_size`. With a span of
-        # X ten times that of Y, the data area must be at least 1000 by 100 pixels.
-        nested_test("minimal") do
-            graph.configuration.x_axis.scale.minimum = 0
-            graph.configuration.x_axis.scale.maximum = 100
-            graph.configuration.y_axis.scale.minimum = 0
-            graph.configuration.y_axis.scale.maximum = 10
-
-            nested_test("()") do
-                sizes = final_sizes(graph)
-                @test sizes.used_data.width >= 1000
-                @test sizes.used_data.height >= 100
-                @test sizes.minimal.width >= 1000
-                return nothing
-            end
-
-            nested_test("~sized") do
-                graph.configuration.figure.size.width = 900
-                @test_throws "ArgumentError: too low graph.configuration.figure.size.width: 900" graph_to_figure(graph)
-                return nothing
-            end
         end
 
         # The titles of positioned axes follow the plot area laid out at its final size.
@@ -1205,23 +588,6 @@ nested_test("points") do
             graph.configuration.x_axis.title = "X"
             graph.configuration.y_axis.title = "Y"
             test_html(graph, "points.same_scale.titles.html")
-            return nothing
-        end
-
-        # A rounding error never puts a domain outside [0, 1] (a range of 0.7 does at some sizes, unless clamped).
-        nested_test("rounding") do
-            graph.configuration.x_axis.scale.minimum = 0
-            graph.configuration.x_axis.scale.maximum = 0.7
-            graph.configuration.y_axis.scale.minimum = 0
-            graph.configuration.y_axis.scale.maximum = 0.7
-            graph.configuration.figure.size.height = 450
-            domains = Float32[]
-            for width in 400:700
-                graph.configuration.figure.size.width = width
-                layout = graph_to_figure(graph).layout
-                append!(domains, layout[:xaxis][:domain], layout[:yaxis][:domain])
-            end
-            @test all(0 .<= domains .<= 1)
             return nothing
         end
 
@@ -1406,11 +772,6 @@ nested_test("points") do
             end
         end
 
-        nested_test("continuous") do
-            graph.data.edges.colors.vector = collect(1:5)
-            @test_throws "continuous colors for edges are not implemented" validate(ValidationContext(["graph"]), graph)
-        end
-
         nested_test("mask") do
             graph.data.edges.entities.mask = [true, true, true, false, false]
             test_html(graph, "points.edges.mask.html")
@@ -1461,18 +822,6 @@ nested_test("points") do
 
                 nested_test("()") do
                     test_html(graph, "points.edges.categorical.legend.html")
-                    return nothing
-                end
-
-                # Every edge of a category (and its outline) is in the category's legend group, so a legend click hides
-                # and shows all of them, not only the edge which shows in the legend.
-                nested_test("groups") do
-                    edges_traces =
-                        [trace for trace in graph_to_figure(graph).data if get(trace, :mode, nothing) == "lines"]
-                    @test length(edges_traces) == 10
-                    groups = [get(trace, :legendgroup, nothing) for trace in edges_traces]
-                    categories = ["Foo", "Bar", "Baz", "Bar", "Foo"]
-                    @test groups == repeat(["Edges " * category for category in categories]; inner = 2)
                     return nothing
                 end
 
@@ -1564,50 +913,6 @@ nested_test("points") do
                 graph.data.selection.polygon = [(10, 0), (90, 40), (70, 90)]
                 @test some_graphs_value(flip_graph_axes(graph).data.selection.polygon) == [(0, 10), (40, 90), (90, 70)]
                 @test some_graphs_value(flip_graph_axes!(graph).data.selection.polygon) == [(0, 10), (40, 90), (90, 70)]
-            end
-        end
-
-        nested_test("invalid") do
-            context = ValidationContext(["graph"])
-
-            nested_test("both") do
-                graph.data.selection.box = (25, 75, 5, 50)
-                graph.data.selection.polygon = [(10, 0), (90, 40), (70, 90)]
-                @test_throws chomp("""
-                                   ArgumentError: can't specify both graph.data.selection.box
-                                   and graph.data.selection.polygon
-                                   """) validate(context, graph)
-            end
-
-            nested_test("finite") do
-                graph.data.selection.box = (NaN, 75, 5, 50)
-                @test_throws "ArgumentError: non-finite graph.data.selection.box[1]: NaN" validate(context, graph)
-            end
-
-            nested_test("range") do
-                graph.data.selection.box = (25, 75, 50, 5)
-                @test_throws chomp("""
-                                   ArgumentError: range low limit graph.data.selection.box[3]: 50.0
-                                   is above high limit graph.data.selection.box[4]: 5.0
-                                   """) validate(context, graph)
-            end
-
-            nested_test("vertices") do
-                graph.data.selection.polygon = [(10, 0), (90, 40)]
-                @test_throws chomp("""
-                                   ArgumentError: too few vertices in graph.data.selection.polygon: 2
-                                   is not at least: 3
-                                   """) validate(context, graph)
-            end
-
-            nested_test("log") do
-                graph.configuration.y_axis.scale.log_base = Log10Base
-                graph.configuration.y_axis.scale.log_regularization = 1
-                graph.data.selection.polygon = [(10, -1), (90, 40), (70, 90)]
-                @test_throws (
-                    "ArgumentError: too low " *
-                    "(graph.data.selection.polygon[1].y + graph.configuration.y_axis.scale.log_regularization)"
-                ) validate(context, graph)
             end
         end
     end
@@ -1726,14 +1031,6 @@ nested_test("points") do
                                 graph.configuration.y_axis.title_font.is_italic = true
                                 test_html(graph, "points.continuous.$(log_name).legend.fonts.styled.html")
                                 return nothing
-                            end
-
-                            nested_test("!show") do
-                                graph.configuration.points.colors.legend =
-                                    LegendConfiguration(; show = false, font = FontConfiguration(; is_bold = true))
-                                legend = "graph.configuration.points.colors.legend"
-                                message = "can't specify $(legend).font w/o $(legend).show"
-                                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
                             end
                         end
                     end
@@ -1886,15 +1183,6 @@ nested_test("points") do
                 return nothing
             end
 
-            nested_test("!color") do
-                graph.configuration.points.colors.palette = AutomaticColors(; empty_color = nothing)
-                @test_throws chomp("""
-                                   ArgumentError: empty graph.data.points.colors.vector[2]
-                                   for graph.configuration.points.colors.palette.empty_color: nothing
-                                   """) graph_to_figure(graph)
-                return nothing
-            end
-
             # Without an empty color, a hidden point may have an empty value.
             nested_test("hidden") do
                 graph.configuration.points.colors.palette = AutomaticColors(; empty_color = nothing)
@@ -1902,22 +1190,6 @@ nested_test("points") do
                 test_html(graph, "points.automatic.empty.hidden.html")
                 return nothing
             end
-        end
-
-        nested_test("~numeric") do
-            graph.data.points.colors.vector = collect(0:10)
-            @test_throws chomp("""
-                               ArgumentError: numeric graph.data.points.colors.vector
-                               specified for automatic graph.configuration.points.colors.palette
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~missing") do
-            graph.data.points.colors.vector = nothing
-            @test_throws chomp("""
-                               ArgumentError: must specify (categorical) graph.data.points.colors.vector
-                               for automatic graph.configuration.points.colors.palette
-                               """) graph_to_figure(graph)
         end
     end
 
@@ -2312,80 +1584,6 @@ nested_test("line") do
         @test graph.data.y === x
     end
 
-    nested_test("invalid") do
-        context = ValidationContext(["graph"])
-
-        nested_test("!mask") do
-            graph.data.points.mask = fill(false, 11)
-            @test_throws "ArgumentError: all entries hidden by graph.data.points.mask" validate(context, graph)
-        end
-
-        # The points of a line are connected in the order given, so an order of them has no meaning.
-        nested_test("order") do
-            graph.data.points.order = reverse(collect(1:11))
-            @test_throws "no effect for specified graph.data.points.order" validate(context, graph)
-        end
-
-        nested_test("points_size") do
-            graph.configuration.points_size = 6
-
-            @test_throws "can't specify graph.configuration.points_size w/o graph.configuration.show_points" validate(
-                context,
-                graph,
-            )
-        end
-
-        nested_test("points_color") do
-            graph.configuration.points_color = "red"
-
-            @test_throws "can't specify graph.configuration.points_color w/o graph.configuration.show_points" validate(
-                context,
-                graph,
-            )
-        end
-
-        nested_test("diagonal") do
-            nested_test("log") do
-                graph.configuration.x_axis.scale.log_base = Log10Base
-                graph.configuration.x_axis.scale.log_regularization = 1
-
-                nested_test("configuration") do
-                    graph.configuration.diagonal_bands.middle.offset = 1
-                    message =
-                        "diagonal bands require " *
-                        "graph.configuration.(x_axis.scale.log_base == y_axis.scale.log_base)"
-                    @test_throws message validate(context, graph)
-                end
-
-                nested_test("data") do
-                    graph.data.diagonal_bands.middle_offset = 1
-                    message =
-                        "diagonal bands require " *
-                        "graph.configuration.(x_axis.scale.log_base == y_axis.scale.log_base)"
-                    @test_throws message validate(context, graph)
-                end
-            end
-
-            nested_test("percent") do
-                graph.configuration.x_axis.scale.percent = true
-
-                nested_test("configuration") do
-                    graph.configuration.diagonal_bands.middle.offset = 1
-                    message =
-                        "diagonal bands require " * "graph.configuration.(x_axis.scale.percent == y_axis.scale.percent)"
-                    @test_throws message validate(context, graph)
-                end
-
-                nested_test("data") do
-                    graph.data.diagonal_bands.middle_offset = 1
-                    message =
-                        "diagonal bands require " * "graph.configuration.(x_axis.scale.percent == y_axis.scale.percent)"
-                    @test_throws message validate(context, graph)
-                end
-            end
-        end
-    end
-
     nested_test("()") do
         test_html(graph, "line.html")
         return nothing
@@ -2520,94 +1718,6 @@ nested_test("lines") do
         @test flip_graph_axes!(graph) === graph
         @test graph.data.lines[1].x === y
         @test graph.data.lines[1].y === x
-    end
-
-    nested_test("invalid") do
-        context = ValidationContext(["graph"])
-
-        nested_test("!mask") do
-            graph.data.lines[2].points.mask = [false, false]
-
-            nested_test("shown") do
-                @test_throws "ArgumentError: all entries hidden by graph.data.lines[2].points.mask" validate(
-                    context,
-                    graph,
-                )
-            end
-
-            nested_test("hidden") do
-                graph.data.lines[2].is_shown = false
-                @test validate(context, graph) === nothing
-            end
-        end
-
-        nested_test("!is_shown") do
-            graph.data.lines[1].is_shown = false
-            graph.data.lines[2].is_shown = false
-            @test_throws "ArgumentError: no is_shown graph.data.lines" validate(context, graph)
-        end
-
-        nested_test("log") do
-            graph.configuration.stacking = StackFractions
-            graph.configuration.y_axis.scale.log_base = Log10Base
-            message = "can't specify both graph.configuration.stacking and graph.configuration.y_axis.scale.log_base"
-            @test_throws message validate(context, graph)
-        end
-
-        nested_test("negative") do
-            graph.configuration.stacking = StackFractions
-            graph.data.lines[1].y.vector[1] = -1
-            @test_throws chomp("""
-                               ArgumentError: too low scaled graph.data.lines[1].y.vector[1]: -1.0
-                               is not at least: 0
-                               when using graph.configuration.stacking: StackFractions
-                               """) validate(context, graph)
-        end
-
-        nested_test("stacked_hovers") do
-            graph.configuration.stacking = StackValues
-            graph.data.lines[2].points.hover_lines = [["A", "B"]]
-            @test_throws chomp("""
-                               ArgumentError: can't specify both graph.data.lines[2].points.(names,hover_lines)
-                               and graph.configuration.stacking
-                               """) validate(context, graph)
-        end
-
-        nested_test("legend") do
-            graph.configuration.legend.show = true
-            @test_throws "must specify graph.data.lines[1].name for graph.configuration.legend.show" validate(
-                context,
-                graph,
-            )
-        end
-
-        nested_test("legend_entry") do
-            graph.configuration.legend.show = true
-            graph.data.lines[1].name = "Foo"
-            @test_throws "must specify graph.data.lines[2].name for graph.configuration.legend.show" validate(
-                context,
-                graph,
-            )
-        end
-
-        nested_test("~titles") do
-            graph.data.lines[1].x.title = "Foo"
-            graph.data.lines[2].x.title = "Bar"
-            @test_throws chomp("""
-                               ArgumentError: conflicting graph.data.lines[2].x.title: Bar
-                               is different from graph.data.lines[1].x.title: Foo
-                               """) validate(context, graph)
-        end
-
-        nested_test("~colors") do
-            graph.data.lines[2].color = "Oobleck"
-            @test_throws "ArgumentError: invalid graph.data.lines[2].color: Oobleck" validate(context, graph)
-        end
-
-        nested_test("~points_colors") do
-            graph.data.lines[2].points_color = "Oobleck"
-            @test_throws "ArgumentError: invalid graph.data.lines[2].points_color: Oobleck" validate(context, graph)
-        end
     end
 
     nested_test("()") do
@@ -2842,30 +1952,5 @@ nested_test("lines") do
                 return nothing
             end
         end
-    end
-
-    nested_test("unify") do
-        lines_points_xs = [[0.0, 1.0, 2.0], [0.25, 0.5, 1.5, 2.5]]
-        lines_points_ys = [[-0.2, 1.2, 1.8], [0.1, 1.0, 0.5, 2.0]]
-        unified_points_xs, unified_points_ys, stacked_range =
-            SomeGraphs.Scatters.unify_lines_points(lines_points_xs, lines_points_ys)
-
-        @test isapprox(stacked_range.minimum, -0.2)
-        @test isapprox(stacked_range.maximum, 3.05)
-
-        @test isapprox(
-            unified_points_xs,
-            [  #
-                [0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 2.0, 2.0, 2.5],  #
-                [0.0, 0.0, 0.25, 0.25, 0.25, 0.5, 1.0, 1.5, 2.0, 2.5],  #
-            ],
-        )
-        @test isapprox(
-            unified_points_ys,
-            [  #
-                [-0.2, 0.15, 0.5, 1.2, 1.5, 1.8, 0.0, 0.0],  #
-                [0.0, 0.0, 0.1, 1.0, 0.75, 0.5, 1.25, 2.0],  #
-            ],
-        )
     end
 end

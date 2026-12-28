@@ -23,7 +23,6 @@ using ..Common
 using ..Distributions
 using ..Heatmaps
 using ..Scatters
-using ..Validations
 
 import ..Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT
 import ..Common.julia_categorical_palette
@@ -39,8 +38,7 @@ const SOME_GRAPHS_BINDINGS = Dict{Symbol, Any}(
 
 # The fields of SomeGraphs.jl's structs which the schema doesn't have (the results of drawing), as the names of the
 # struct and the field.
-const SKIPPED_FIELDS =
-    Set{Tuple{Symbol, Symbol}}([(:FigureConfiguration, :final_sizes), (:HeatmapGraphConfiguration, :final_placement)])
+const SKIPPED_FIELDS = Set{Tuple{Symbol, Symbol}}([(:HeatmapGraphConfiguration, :final_placement)])
 
 # The fields of the schema's structs which SomeGraphs.jl's structs don't have, as the names of the struct and the
 # field. A converted struct gives them their defaults.
@@ -298,57 +296,6 @@ end
 # The value of the schema for a value of SomeGraphs.jl, as a dynamic call, as in `schema_graph`.
 function dynamic_schema_value(value::Any)::Any
     return Core.invokelatest(schema_value, value)
-end
-
-# A graph of the schema draws the figure of its graph of SomeGraphs.jl's structs.
-Base.@nospecializeinfer function Common.graph_to_figure(@nospecialize(graph::SomeGraphsSchema.Graph))::PlotlyFigure
-    converted_graph = drawn_graph(graph)
-    figure = Common.graph_to_figure(converted_graph)
-    cache_drawn_placement!(graph, converted_graph)
-    return figure
-end
-
-# A graph of the schema compiles as its graph of SomeGraphs.jl's structs.
-Base.@nospecializeinfer function Common.compile_graph(
-    @nospecialize(graph::SomeGraphsSchema.Graph);
-    size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
-)::GraphFigure
-    converted_graph = drawn_graph(graph)
-    figure = compile_graph(converted_graph; size)
-    cache_drawn_placement!(graph, converted_graph)
-    return figure
-end
-
-function Common.schema_graph_sizes(sizes::GraphSizes)::SomeGraphsSchema.GraphSizes
-    return dynamic_schema_value(sizes)::SomeGraphsSchema.GraphSizes
-end
-
-# The sizes of the figure of a graph of the schema are those of the figure of its graph of SomeGraphs.jl's structs.
-Base.@nospecializeinfer function Common.final_sizes(
-    @nospecialize(graph::SomeGraphsSchema.Graph),
-)::SomeGraphsSchema.GraphSizes
-    converted_graph = drawn_graph(graph)
-    sizes = Common.final_sizes(converted_graph)
-    cache_drawn_placement!(graph, converted_graph)
-    return dynamic_schema_value(sizes)::SomeGraphsSchema.GraphSizes
-end
-
-Base.@nospecializeinfer function Validations.validate(
-    context::ValidationContext,
-    @nospecialize(graph::SomeGraphsSchema.Graph),
-)::Nothing
-    validate(context, some_graphs_graph(graph))
-    return nothing
-end
-
-# A part of a graph of the schema is valid if its struct of SomeGraphs.jl is.
-Base.@nospecializeinfer function Validations.validate(
-    context::ValidationContext,
-    @nospecialize(part::Union{Common.SchemaGraphLeaf, Common.SchemaGraphContainer}),
-)::Nothing
-    # `some_graphs_struct` specializes on the part, so the workload compiles the constructor of each struct.
-    validate(context, Core.invokelatest(some_graphs_struct, part))  # NOFLOSS
-    return nothing
 end
 
 Base.@nospecializeinfer function Common.is_specified_field_body(

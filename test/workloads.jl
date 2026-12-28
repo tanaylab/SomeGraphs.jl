@@ -6,17 +6,17 @@
 # Each of these compiles methods which Julia's system image holds only inferred, so no package's cache can hold their
 # native code. They are called from packages which aren't ours.
 const KNOWN_COMPILE_GAPS = Dict{String, Vector{String}}(
-    # PlotlyBase loads its default template from a JSON file when a session makes its first layout.
-    "points.json" => [
-        "precompile(Tuple{typeof(Base.Compiler._return_type), Base.Compiler.NativeInterpreter, typeof(DataType)})",
+    # The page message is written to an `IOBuffer` through `unsafe_write`.
+    "points.wire" =>
+        ["precompile(Tuple{typeof(Base.unsafe_write), Base.GenericIOBuffer{Memory{UInt8}}, Ptr{UInt8}, Int64})"],
+    # PlotlyBase parses the figure of a compiled heatmap into a `Plot`, and the sizes are read from their wire message
+    # and its buffers.
+    "heatmap.figure" => [
         "precompile(Tuple{typeof(Base.iterate), Base.Dict{Symbol, Any}})",
         "precompile(Tuple{typeof(Base.iterate), Base.Dict{Symbol, Any}, Int64})",
-        "precompile(Tuple{typeof(Base.hashindex), Symbol, Int64})",
+        "precompile(Tuple{Type{Base.LinearIndices{N, R} where R<:Tuple{Vararg{Base.AbstractUnitRange{Int64}, N}} " *
+        "where N}, Array{Array{UInt8, 1}, 1}})",
     ],
-    # The page message, which a page holds, is written to an `IOBuffer` through `unsafe_write`. A heatmap's figure
-    # compiles the same method when Base64 writes its encoded matrix.
-    "points.html" =>
-        ["precompile(Tuple{typeof(Base.unsafe_write), Base.GenericIOBuffer{Memory{UInt8}}, Ptr{UInt8}, Int64})"],
 )
 
 # The trace lines which each case compiled, from the `output` of the compile executor: the lines which follow its

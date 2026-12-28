@@ -48,6 +48,14 @@ nested_test("common") do
         exact_range = Range(; minimum = 0, maximum = 0.5)
         @test exact_range.minimum === 0.0f0
         @test exact_range.maximum === 0.5f0
+
+        # A bound of a maybe range which isn't given is `nothing`.
+        maybe_range = MaybeRange(; minimum = 1)
+        @test maybe_range.minimum === 1.0f0
+        @test maybe_range.maximum === nothing
+        empty_range = MaybeRange()
+        @test empty_range.minimum === nothing
+        @test empty_range.maximum === nothing
     end
 
     # A function is compiled once for all the kinds of graphs, of configurations and of configuration halves.
@@ -99,44 +107,6 @@ nested_test("common") do
         end
     end
 
-    nested_test("margins") do
-        margins = MarginsConfiguration()
-        context = ValidationContext(["margins"])
-        validate(context, margins)
-
-        nested_test("left") do
-            margins.left = -1
-            @test_throws chomp("""
-                               ArgumentError: too low margins.left: -1
-                               is not at least: 0
-                               """) validate(context, margins)
-        end
-
-        nested_test("right") do
-            margins.right = -1
-            @test_throws chomp("""
-                               ArgumentError: too low margins.right: -1
-                               is not at least: 0
-                               """) validate(context, margins)
-        end
-
-        nested_test("top") do
-            margins.top = -1
-            @test_throws chomp("""
-                               ArgumentError: too low margins.top: -1
-                               is not at least: 0
-                               """) validate(context, margins)
-        end
-
-        nested_test("bottom") do
-            margins.bottom = -1
-            @test_throws chomp("""
-                               ArgumentError: too low margins.bottom: -1
-                               is not at least: 0
-                               """) validate(context, margins)
-        end
-    end
-
     nested_test("json") do
         graph = distribution_graph(;
             distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
@@ -147,6 +117,34 @@ nested_test("common") do
         @test occursin("\"data\"", json)
         @test occursin("\"layout\"", json)
         @test occursin("json title", json)
+        return nothing
+    end
+
+    # The figure of a compiled heatmap writes the data and the layout of the page's reply, with the typed array of its
+    # values.
+    nested_test("heatmap_figure") do
+        reply = JSON.parse(read(SomeGraphs.Workloads.HEATMAP_COMPILE_REPLY_PATH, String))
+        figure = SomeGraphs.Images.compiled_figure(reply, "HeatmapGraph")
+        @test figure.graph_kind == "HeatmapGraph"
+        written = JSON.parse(figure_to_json(figure))
+        expected = JSON.parse(reply["figure"])
+        @test written["data"] == expected["data"]
+        @test written["layout"] == expected["layout"]
+        @test sort(collect(keys(written["data"][1]["z"]))) == ["bdata", "dtype", "shape"]
+        return nothing
+    end
+
+    # The figure of a reply writes the `null`s and the arrays of objects of its layout as they are.
+    nested_test("figure_layout") do
+        reply = JSON.parse(read(SomeGraphs.Workloads.HEATMAP_COMPILE_REPLY_PATH, String); dicttype = Dict{String, Any})
+        figure_fields = JSON.parse(reply["figure"]; dicttype = Dict{String, Any})
+        shapes = [Dict{String, Any}("type" => "line", "x0" => 1, "y0" => 0.5, "visible" => true)]
+        figure_fields["layout"]["meta"] = nothing
+        figure_fields["layout"]["shapes"] = shapes
+        reply["figure"] = JSON.json(figure_fields)
+        written = JSON.parse(figure_to_json(SomeGraphs.Images.compiled_figure(reply, "HeatmapGraph")))
+        @test written["layout"]["meta"] === nothing
+        @test written["layout"]["shapes"] == shapes
         return nothing
     end
 
@@ -162,22 +160,12 @@ nested_test("common") do
         return nothing
     end
 
-    nested_test("graph_figure") do
-        graph = distribution_graph(;
-            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
-        )
-        figure =
-            GraphFigure(; figure = graph_to_figure(graph), sizes = final_sizes(graph), graph_kind = "DistributionGraph")
-        @test figure_to_json(figure) == graph_to_json(graph)
-        return nothing
-    end
-
     # A drawing's content is bytes for a PNG or a PDF and text otherwise, and only an HTML page has no sizes.
     nested_test("drawing") do
         graph = distribution_graph(;
             distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
         )
-        sizes = final_sizes(graph)
+        sizes = compile_graph(graph).sizes
         graph_kind = "DistributionGraph"
 
         drawing = Drawing(; format = PngFormat, content = UInt8[1, 2], sizes, graph_kind)
@@ -550,7 +538,7 @@ nested_test("common") do
         @test png[1:4] == [0x89, 0x50, 0x4e, 0x47]
 
         # Both hold where the data is drawn: the SVG as attributes of its root, the PNG as text chunks.
-        data = final_sizes(graph).used_data
+        data = compile_graph(graph).sizes.used_data
         @test occursin(
             "<svg xmlns:sg=\"https://github.com/tanaylab/SomeGraphs.jl\" sg:data-left=\"$(data.left)\" " *
             "sg:data-top=\"$(data.top)\" sg:data-width=\"$(data.width)\" sg:data-height=\"$(data.height)\" ",
@@ -648,83 +636,6 @@ nested_test("common") do
         return nothing
     end
 
-    nested_test("figure") do
-        figure = FigureConfiguration()
-        context = ValidationContext(["figure"])
-        validate(context, figure)
-
-        nested_test("margins") do
-            figure.margins.left = -1
-            @test_throws chomp("""
-                               ArgumentError: too low figure.margins.left: -1
-                               is not at least: 0
-                               """) validate(context, figure)
-        end
-
-        nested_test("width") do
-            figure.size.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low figure.size.width: 0
-                               is not above: 0
-                               """) validate(context, figure)
-        end
-
-        nested_test("height") do
-            figure.size.height = 0
-            @test_throws chomp("""
-                               ArgumentError: too low figure.size.height: 0
-                               is not above: 0
-                               """) validate(context, figure)
-        end
-
-        nested_test("data_size") do
-            figure.data_size.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low figure.data_size.width: 0
-                               is not above: 0
-                               """) validate(context, figure)
-        end
-
-        nested_test("both") do
-            figure.size.height = 300
-            figure.data_size.height = 200
-            @test_throws chomp("""
-                               ArgumentError: can't specify both figure.size.height
-                               and figure.data_size.height
-                               """) validate(context, figure)
-        end
-
-        nested_test("minimal_net_data_size") do
-            figure.minimal_net_data_size.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low figure.minimal_net_data_size.width: 0
-                               is not above: 0
-                               """) validate(context, figure)
-        end
-    end
-
-    nested_test("size") do
-        size = SizesConfiguration()
-        context = ValidationContext(["size"])
-        validate(context, size)
-
-        nested_test("smallest") do
-            size.smallest = 0
-            @test_throws chomp("""
-                               ArgumentError: too low size.smallest: 0.0
-                               is not above: 0
-                               """) validate(context, size)
-        end
-
-        nested_test("span") do
-            size.span = 0
-            @test_throws chomp("""
-                               ArgumentError: too low size.span: 0.0
-                               is not above: 0
-                               """) validate(context, size)
-        end
-    end
-
     nested_test("values_data") do
         nested_test("()") do
             values_data = VectorTitledData()
@@ -742,418 +653,6 @@ nested_test("common") do
             values_data = VectorTitledData(; vector = ["a", "b"], title = "Names")
             @test values_data.vector == ["a", "b"]
             @test values_data.title == "Names"
-        end
-    end
-
-    nested_test("legend") do
-        legend = LegendConfiguration()
-        context = ValidationContext(["legend"])
-        validate(context, legend)
-
-        nested_test("shown") do
-            legend.show = true
-            legend.width = 100
-            legend.height = 0.5
-            legend.column = 2
-            legend.order = 0.5
-            return validate(context, legend)
-        end
-
-        nested_test("!show") do
-            legend.height = 0.5
-            @test_throws chomp("""
-                               ArgumentError: can't specify legend.height w/o legend.show
-                               """) validate(context, legend)
-        end
-
-        nested_test("~width") do
-            legend.show = true
-            legend.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low legend.width: 0
-                               is not above: 0
-                               """) validate(context, legend)
-        end
-
-        nested_test("~height") do
-            legend.show = true
-            legend.height = 1.5
-            @test_throws chomp("""
-                               ArgumentError: too high legend.height: 1.5
-                               is not at most: 1
-                               """) validate(context, legend)
-        end
-
-        nested_test("~column") do
-            legend.show = true
-            legend.column = 0
-            @test_throws chomp("""
-                               ArgumentError: too low legend.column: 0
-                               is not at least: 1
-                               """) validate(context, legend)
-        end
-    end
-
-    nested_test("sizes") do
-        sizes = SizesConfiguration()
-        context = ValidationContext(["sizes"])
-        validate(context, sizes)
-
-        nested_test("fixed") do
-            sizes.fixed = 2
-            return validate(context, sizes)
-        end
-
-        nested_test("~fixed") do
-            sizes.fixed = 0
-            @test_throws chomp("""
-                               ArgumentError: too low sizes.fixed: 0.0
-                               is not above: 0
-                               """) validate(context, sizes)
-        end
-
-        nested_test("!fixed") do
-            sizes.fixed = 1
-            sizes.scale.log_base = Log2Base
-            @test_throws chomp("""
-                               ArgumentError: can't specify both sizes.fixed
-                               and sizes.scale
-                               """) validate(context, sizes)
-        end
-
-        nested_test("!legend") do
-            sizes.fixed = 1
-            sizes.legend.show = true
-            @test_throws chomp("""
-                               ArgumentError: can't specify both sizes.fixed
-                               and sizes.legend.show
-                               """) validate(context, sizes)
-        end
-
-        nested_test("~percent") do
-            sizes.scale.percent = true
-            @test_throws chomp("""
-                               ArgumentError: unsupported sizes.scale.percent
-                               (sizes are not shown as percents)
-                               """) validate(context, sizes)
-        end
-
-        nested_test("~ticks_digits") do
-            sizes.scale.ticks_digits = 2
-            @test_throws chomp("""
-                               ArgumentError: unsupported sizes.scale.ticks_digits
-                               (sizes are shown without ticks)
-                               """) validate(context, sizes)
-        end
-
-        nested_test("range") do
-            sizes.scale.minimum = 0
-            sizes.scale.maximum = 0
-            @test_throws chomp("""
-                               ArgumentError: range low limit sizes.scale.minimum: 0.0
-                               is not below high limit sizes.scale.maximum: 0.0
-                               """) validate(context, sizes)
-        end
-
-        nested_test("~log_regularization") do
-            sizes.scale.log_regularization = 1
-            @test_throws "ArgumentError: non-zero non-log sizes.scale.log_regularization: 1" validate(context, sizes)
-        end
-
-        nested_test("log_regularization") do
-            sizes.scale.log_base = Log2Base
-            sizes.scale.log_regularization = -1
-            @test_throws chomp("""
-                               ArgumentError: too low sizes.scale.log_regularization: -1.0
-                               is not at least: 0
-                               """) validate(context, sizes)
-        end
-
-        nested_test("log_regularization+minimum") do
-            sizes.scale.log_base = Log2Base
-            sizes.scale.log_regularization = 1
-
-            sizes.scale.minimum = -3
-            @test_throws chomp("""
-                               ArgumentError: too low sizes.scale.(minimum + log_regularization): -2.0
-                               is not above: 0
-                               """) validate(context, sizes)
-
-            sizes.scale.minimum = 2
-            return validate(context, sizes)
-        end
-
-        nested_test("log_regularization+maximum") do
-            sizes.scale.log_base = Log2Base
-            sizes.scale.log_regularization = 1
-
-            sizes.scale.maximum = -3
-            @test_throws chomp("""
-                               ArgumentError: too low sizes.scale.(maximum + log_regularization): -2.0
-                               is not above: 0
-                               """) validate(context, sizes)
-
-            sizes.scale.maximum = 2
-            return validate(context, sizes)
-        end
-
-        nested_test("smallest") do
-            sizes.smallest = 0
-            @test_throws chomp("""
-                               ArgumentError: too low sizes.smallest: 0.0
-                               is not above: 0
-                               """) validate(context, sizes)
-        end
-
-        nested_test("span") do
-            sizes.span = 0
-            @test_throws chomp("""
-                               ArgumentError: too low sizes.span: 0.0
-                               is not above: 0
-                               """) validate(context, sizes)
-        end
-    end
-
-    nested_test("axis") do
-        axis = AxisConfiguration()
-        context = ValidationContext(["axis"])
-        validate(context, axis)
-
-        nested_test("range") do
-            axis.scale.minimum = 0
-            axis.scale.maximum = 0
-            @test_throws chomp("""
-                               ArgumentError: range low limit axis.scale.minimum: 0.0
-                               is not below high limit axis.scale.maximum: 0.0
-                               """) validate(context, axis)
-        end
-
-        nested_test("position") do
-            nested_test("!value") do
-                axis.position = ValuePosition
-                @test_throws "ArgumentError: must specify axis.position_value for a ValuePosition" validate(
-                    context,
-                    axis,
-                )
-            end
-
-            nested_test("~value") do
-                axis.position_value = 1
-                @test_throws "ArgumentError: can't specify axis.position_value w/o a ValuePosition" validate(
-                    context,
-                    axis,
-                )
-            end
-
-            nested_test("~finite") do
-                axis.position = ValuePosition
-                axis.position_value = Inf
-                @test_throws "ArgumentError: non-finite axis.position_value: Inf" validate(context, axis)
-            end
-        end
-
-        nested_test("~log_regularization") do
-            axis.scale.log_regularization = 1
-            @test_throws "ArgumentError: non-zero non-log axis.scale.log_regularization: 1" validate(context, axis)
-        end
-
-        nested_test("ticks_digits") do
-            axis.scale.ticks_digits = -1
-            @test_throws chomp("""
-                               ArgumentError: too low axis.scale.ticks_digits: -1
-                               is not at least: 0
-                               """) validate(context, axis)
-
-            axis.scale.ticks_digits = 2
-            for log_base in (nothing, Log2Base, Log10Base)
-                axis.scale.log_base = log_base
-                validate(context, axis)
-            end
-            return nothing
-        end
-
-        nested_test("log_regularization") do
-            axis.scale.log_base = Log10Base
-            axis.scale.log_regularization = -1
-            @test_throws chomp("""
-                               ArgumentError: too low axis.scale.log_regularization: -1.0
-                               is not at least: 0
-                               """) validate(context, axis)
-        end
-
-        nested_test("log_regularization+minimum") do
-            axis.scale.log_base = Log10Base
-            axis.scale.log_regularization = 1
-
-            axis.scale.minimum = -3
-            @test_throws chomp("""
-                               ArgumentError: too low axis.scale.(minimum + log_regularization): -2.0
-                               is not above: 0
-                               """) validate(context, axis)
-
-            axis.scale.minimum = 2
-            return validate(context, axis)
-        end
-
-        nested_test("log_regularization+maximum") do
-            axis.scale.log_base = Log10Base
-            axis.scale.log_regularization = 1
-
-            axis.scale.maximum = -3
-            @test_throws chomp("""
-                               ArgumentError: too low axis.scale.(maximum + log_regularization): -2.0
-                               is not above: 0
-                               """) validate(context, axis)
-
-            axis.scale.maximum = 2
-            return validate(context, axis)
-        end
-
-        nested_test("ticks_angle") do
-            axis.ticks_angle = 91
-            @test_throws chomp("""
-                               ArgumentError: too high axis.ticks_angle: 91.0
-                               is not at most: 90
-                               """) validate(context, axis)
-
-            axis.ticks_angle = -91
-            @test_throws chomp("""
-                               ArgumentError: too low axis.ticks_angle: -91.0
-                               is not at least: -90
-                               """) validate(context, axis)
-        end
-    end
-
-    nested_test("line") do
-        line = LineConfiguration()
-        context = ValidationContext(["line"])
-        validate(context, line)
-
-        nested_test("width") do
-            line.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low line.width: 0.0
-                               is not above: 0
-                               """) validate(context, line)
-        end
-
-        nested_test("color") do
-            line.color = "Oobleck"
-            @test_throws "ArgumentError: invalid line.color: Oobleck" validate(context, line)
-        end
-    end
-
-    nested_test("band") do
-        axis = AxisConfiguration()
-        band = BandConfiguration()
-        context = ValidationContext(["root", "band"])
-        validate(context, some_graphs_value(band), some_graphs_value(axis))
-
-        nested_test("offsets") do
-            axis.scale.log_base = Log2Base
-            band.offset = -1
-            @test_throws chomp("""
-                               ArgumentError: too low root.band.offset: -1.0
-                               is not above: 0
-                               """) validate(context, some_graphs_value(band), some_graphs_value(axis))
-        end
-
-        nested_test("line") do
-            band.line.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low root.band.line.width: 0.0
-                               is not above: 0
-                               """) validate(context, some_graphs_value(band), some_graphs_value(axis))
-        end
-    end
-
-    nested_test("bands") do
-        axis = AxisConfiguration()
-        bands = BandsConfiguration()
-        context = ValidationContext(["root", "bands"])
-        validate(context, some_graphs_value(bands), some_graphs_value(axis))
-
-        nested_test("low") do
-            bands.low.line.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low root.bands.low.line.width: 0.0
-                               is not above: 0
-                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
-        end
-
-        nested_test("fill") do
-            bands.middle.line.is_filled = true
-
-            nested_test("!high") do
-                bands.low.offset = 0
-                @test_throws (
-                    "graph.configuration.bands.middle.line.is_filled " *
-                    "requires graph.configuration.bands.high.offset " *
-                    "or graph.data.bands.high_offset"
-                ) SomeGraphs.Utilities.validate_graph_bands(
-                    "bands",
-                    some_graphs_value(bands),
-                    some_graphs_value(BandsData()),
-                    some_graphs_value(AxisConfiguration()),
-                )
-            end
-
-            nested_test("!low") do
-                bands.high.offset = 0
-                @test_throws (
-                    "graph.configuration.bands.middle.line.is_filled " *
-                    "requires graph.configuration.bands.low.offset " *
-                    "or graph.data.bands.low_offset"
-                ) SomeGraphs.Utilities.validate_graph_bands(
-                    "bands",
-                    some_graphs_value(bands),
-                    some_graphs_value(BandsData()),
-                    some_graphs_value(AxisConfiguration()),
-                )
-            end
-        end
-
-        nested_test("middle") do
-            bands.middle.line.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low root.bands.middle.line.width: 0.0
-                               is not above: 0
-                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
-        end
-
-        nested_test("high") do
-            bands.high.line.width = 0
-            @test_throws chomp("""
-                               ArgumentError: too low root.bands.high.line.width: 0.0
-                               is not above: 0
-                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
-        end
-
-        nested_test("low-middle") do
-            bands.low.offset = 0
-            bands.middle.offset = 0
-            @test_throws chomp("""
-                               ArgumentError: range low limit root.bands.low.offset: 0.0
-                               is not below high limit root.bands.middle.offset: 0.0
-                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
-        end
-
-        nested_test("middle-high") do
-            bands.middle.offset = 0
-            bands.high.offset = 0
-            @test_throws chomp("""
-                               ArgumentError: range low limit root.bands.middle.offset: 0.0
-                               is not below high limit root.bands.high.offset: 0.0
-                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
-        end
-
-        nested_test("low-high") do
-            bands.low.offset = 0
-            bands.high.offset = 0
-            @test_throws chomp("""
-                               ArgumentError: range low limit root.bands.low.offset: 0.0
-                               is not below high limit root.bands.high.offset: 0.0
-                               """) validate(context, some_graphs_value(bands), some_graphs_value(axis))
         end
     end
 
@@ -1215,23 +714,6 @@ nested_test("common") do
             @test SomeGraphs.Common.interpolate_color(palette, 1) == "#0000FF"
         end
 
-        # Plotly blends linearly in RGB, rounding each channel up at half: (255 + 0) / 2 is 128.
-        nested_test("plotly") do
-            plotly_color = SomeGraphs.Utilities.plotly_continuous_color
-            @test plotly_color(palette, 0.25; range = Range(; minimum = 0, maximum = 1)) == "#804000"
-            @test plotly_color([(0, "blue"), (1, "red")], 15; range = Range(; minimum = 10, maximum = 20)) == "#800080"
-            @test plotly_color(palette, -1; range = Range(; minimum = 0, maximum = 1)) == "#ff0000"
-            @test plotly_color(palette, 2; range = Range(; minimum = 0, maximum = 1)) == "#0000ff"
-        end
-
-        # Plotly widens an empty range by 0.5 on each side, and picks its default scale by the range's sign.
-        nested_test("plotly_default") do
-            @test SomeGraphs.Utilities.plotly_colors_range(Range(; minimum = 2, maximum = 2)) == (1.5, 2.5)
-            @test SomeGraphs.Utilities.plotly_default_colors_scale_name(Range(; minimum = 0, maximum = 1)) == "Reds"
-            @test SomeGraphs.Utilities.plotly_default_colors_scale_name(Range(; minimum = -1, maximum = 1)) == "RdBu"
-            @test SomeGraphs.Utilities.plotly_default_colors_scale_name(Range(; minimum = -2, maximum = -1)) == "Blues"
-        end
-
         # The named scales have plotly.js's stops, which aren't always evenly spaced.
         nested_test("named") do
             @test SomeGraphs.Common.JULIA_COLOR_SCALES["Reds"] == [
@@ -1242,7 +724,7 @@ nested_test("common") do
             ]
         end
 
-        # Julia's blend, which the layout and the converter back from the schema use.
+        # Julia's blend, which the converter back from the schema uses.
         nested_test("categorical") do
             julia_categorical_palette = SomeGraphs.Common.julia_categorical_palette
 
@@ -1295,61 +777,17 @@ nested_test("common") do
     end
 
     nested_test("colors") do
-        colors = ColorsConfiguration()
         context = ValidationContext(["colors"])
-        validate(context, colors)
-
-        nested_test("fixed") do
-            nested_test("()") do
-                colors.fixed = "red"
-                return validate(context, colors)
-            end
-
-            nested_test("invalid") do
-                colors.fixed = "Oobleck"
-                @test_throws "ArgumentError: invalid colors.fixed: Oobleck" validate(context, colors)
-            end
-
-            nested_test("legend") do
-                colors.fixed = "red"
-                colors.legend.show = true
-                @test_throws chomp("""
-                                   ArgumentError: can't specify both colors.fixed
-                                   and colors.legend.show
-                                   """) validate(context, colors)
-            end
-
-            nested_test("precent") do
-                colors.fixed = "red"
-                colors.scale.percent = true
-                @test_throws chomp("""
-                                   ArgumentError: can't specify both colors.fixed
-                                   and any of colors.scale.(minimum,maximum,log_base,percent)
-                                   """) validate(context, colors)
-            end
-
-            nested_test("palette") do
-                colors.fixed = "red"
-                colors.palette = "Viridis"
-                @test_throws chomp("""
-                                   ArgumentError: can't specify both colors.fixed
-                                   and colors.palette
-                                   """) validate(context, colors)
-            end
-        end
+        ensure_cached_scale = SomeGraphs.Common.ensure_cached_scale
 
         nested_test("builtin") do
-            colors.palette = "Viridis"
-            validate(context, colors)
-
-            colors.palette = "Oobleck_r"
-            @test_throws "ArgumentError: invalid colors.palette: Oobleck" validate(context, colors)
+            ensure_cached_scale(context, "Viridis")
+            @test_throws "ArgumentError: invalid colors.palette: Oobleck" ensure_cached_scale(context, "Oobleck_r")
         end
 
         nested_test("cached") do
             nested_test("()") do
-                colors.palette = "Reds"
-                validate(context, colors)
+                ensure_cached_scale(context, "Reds")
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds"],
                     [
@@ -1362,8 +800,7 @@ nested_test("common") do
             end
 
             nested_test("r") do
-                colors.palette = "Reds_r"
-                validate(context, colors)
+                ensure_cached_scale(context, "Reds_r")
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_r"],
                     [
@@ -1376,8 +813,7 @@ nested_test("common") do
             end
 
             nested_test("z") do
-                colors.palette = "Reds_z:0.2:0.4"
-                validate(context, colors)
+                ensure_cached_scale(context, "Reds_z:0.2:0.4")
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_z:0.2:0.4"],
                     [(0, "white"), (0.2 - 1e-6, "white"), (0.2, "rgb(245,160,105)"), (1, "rgb(178,10,28)")],
@@ -1385,8 +821,7 @@ nested_test("common") do
             end
 
             nested_test("c") do
-                colors.palette = "RdBu_r_c:0.2:0.4"
-                validate(context, colors)
+                ensure_cached_scale(context, "RdBu_r_c:0.2:0.4")
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["RdBu_r_c:0.2:0.4"],
                     [
@@ -1401,8 +836,7 @@ nested_test("common") do
             end
 
             nested_test("o") do
-                colors.palette = "Reds_o:0.2:magenta"
-                validate(context, colors)
+                ensure_cached_scale(context, "Reds_o:0.2:magenta")
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_o:0.2:magenta"],
                     [
@@ -1417,8 +851,7 @@ nested_test("common") do
             end
 
             nested_test("u") do
-                colors.palette = "Reds_u:0.2:magenta"
-                validate(context, colors)
+                ensure_cached_scale(context, "Reds_u:0.2:magenta")
                 return test_same_palette(
                     SomeGraphs.Common.CACHED_COLOR_SCALES["Reds_u:0.2:magenta"],
                     [
@@ -1433,84 +866,10 @@ nested_test("common") do
             end
 
             nested_test("invalid") do
-                colors.palette = "Reds_z:0.2:magenta"
-                @test_throws "ArgumentError: invalid colors.palette: Reds_z:0.2:magenta" validate(context, colors)
-            end
-        end
-
-        nested_test("order") do
-            colors.palette = [0 => "red", 1 => "green", 1 => "blue", 0 => "red"]
-            @test_throws chomp("""
-                               ArgumentError: palette value colors.palette[3].value: 1
-                               is above value colors.palette[4].value: 0
-                               """) validate(context, colors)
-        end
-
-        nested_test("color") do
-            colors.palette = [0 => "red", 1 => "green", 1 => "Oobleck"]
-            @test_throws "ArgumentError: invalid colors.palette[3].color: Oobleck" validate(context, colors)
-        end
-
-        nested_test("range") do
-            colors.palette = [0 => "red", 0 => "green", 0 => "blue"]
-            @test_throws chomp("""
-                               ArgumentError: range low limit colors.palette[1].value: 0
-                               is not below high limit colors.palette[end].value: 0
-                               """) validate(context, colors)
-        end
-
-        nested_test("log_regularization+cmin") do
-            colors.palette = [0 => "red", 1 => "green", 1 => "blue"]
-            colors.scale.log_base = Log10Base
-            @test_throws chomp("""
-                               ArgumentError: too low colors.(palette[1].value + scale.log_regularization): 0.0
-                               is not above: 0
-                               """) validate(context, colors)
-
-            colors.scale.log_regularization = 1
-            return validate(context, colors)
-        end
-
-        nested_test("categorical") do
-            nested_test("()") do
-                colors.palette = Dict(["foo" => "red", "bar" => "green"])
-                return validate(context, colors)
-            end
-
-            nested_test("empty") do
-                colors.palette = Dict{String, String}()
-                @test_throws "ArgumentError: empty dict colors.palette" validate(context, colors)
-            end
-
-            nested_test("invalid") do
-                colors.palette = Dict(["baz" => "Oobleck"])
-                @test_throws "ArgumentError: invalid colors.palette[baz].color: Oobleck" validate(context, colors)
-            end
-
-            nested_test("percent") do
-                colors.palette = Dict(["foo" => "red", "bar" => "green"])
-                colors.scale.percent = true
-                @test_throws chomp("""
-                                   ArgumentError: can't specify both categorical colors.palette
-                                   and any of colors.scale.(minimum,maximum,log_base,percent)
-                                   """) validate(context, colors)
-            end
-        end
-
-        nested_test("automatic") do
-            nested_test("()") do
-                colors.palette = AutomaticColors(; empty_color = "black")
-                return validate(context, colors)
-            end
-
-            nested_test("!empty_color") do
-                colors.palette = AutomaticColors(; empty_color = nothing)
-                return validate(context, colors)
-            end
-
-            nested_test("invalid") do
-                colors.palette = AutomaticColors(; empty_color = "Oobleck")
-                @test_throws "ArgumentError: invalid colors.palette.empty_color: Oobleck" validate(context, colors)
+                @test_throws "ArgumentError: invalid colors.palette: Reds_z:0.2:magenta" ensure_cached_scale(
+                    context,
+                    "Reds_z:0.2:magenta",
+                )
             end
         end
     end

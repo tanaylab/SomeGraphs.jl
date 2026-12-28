@@ -48,148 +48,51 @@ nested_test("heatmaps") do
         8 9 10 11;
     ]))
 
-    # The smallest figure leaves the least net data area beside what the graph spends on the dendogram and the gaps, and
-    # a configured size below it is an error.
-    nested_test("sizes") do
+    # The data size of given cells holds the shown entries and the gaps between their groups, rounded up. The cells of a
+    # given data size are what the gaps leave of it, so converting back gives the same data size.
+    nested_test("cells") do
+        graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
+
         nested_test("()") do
-            sizes = final_sizes(graph)
-            @test (sizes.figure.width, sizes.figure.height) == (700, 450)
-            @test sizes.plot.left > 0 && sizes.plot.left + sizes.plot.width < 700
-            @test sizes.plot.top > 0 && sizes.plot.top + sizes.plot.height < 450
-            @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
-            @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 100
+            data_size = heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 2.5, height = 3.3))
+            @test (data_size.width, data_size.height) == (4 * 2.5 + 5, 10)
+            cell_size = heatmap_cell_size(graph; data_size = PixelSize(15, 10))
+            @test (cell_size.width, cell_size.height) == (2.5f0, 10.0f0 / 3)
+            data_size = heatmap_data_size(graph; cell_size)
+            @test (data_size.width, data_size.height) == (15, 10)
             return nothing
         end
 
-        # The dendograms are beside the data area: the rows' right of it, and the columns' above it. The gaps are
-        # within it.
-        nested_test("overheads") do
-            graph.configuration.rows.dendogram_size = 40
-            graph.configuration.columns.dendogram_size = 30
-            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-            sizes = final_sizes(graph)
-            @test (sizes.data.left, sizes.data.width) == (sizes.plot.left, sizes.plot.width - 40)
-            @test (sizes.data.top, sizes.data.height) == (sizes.plot.top + 30, sizes.plot.height - 30)
-            graph.configuration.columns.dendogram_size = 0
-            sizes = final_sizes(graph)
-            @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 40 + 5 + 100
-            graph.configuration.figure.size.width = sizes.minimal.width - 1
-            @test_throws chomp("""
-                               dendogram: 40
-                               gaps between the columns groups: 5
-                               leave a net data width of: 99
-                               which is less than: 100
-                               """) graph_to_figure(graph)
+        nested_test("nothing") do
+            data_size = heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 2.5, height = nothing))
+            @test (data_size.width, data_size.height) == (15, nothing)
             return nothing
         end
 
-        # The size of the data area may be given instead of the figure's, which then holds it beside the dendogram. The
-        # data area includes the gaps, so a data size too small for them and the least net data area is an error.
-        nested_test("data_size") do
-            graph.configuration.rows.dendogram_size = 40
-            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-            graph.configuration.figure.data_size.width = 300
-            sizes = final_sizes(graph)
-            @test sizes.data.width == 300
-            @test sizes.net_data.width == 295
-            @test sizes.plot.width == 40 + 300
-            @test graph_to_figure(graph).layout[:width] == sizes.figure.width
-            @test graph.configuration.figure.size.width === nothing
-            graph.configuration.figure.data_size.width = 104
-            @test_throws chomp("""
-                               too low graph.configuration.figure.data_size.width: 104
-                               gaps between the columns groups: 5
-                               leave a net data width of: 99
-                               which is less than: 100
-                               """) graph_to_figure(graph)
+        nested_test("hidden") do
+            graph.data.rows.entities.mask = [true, false, true]
+            data_size = heatmap_data_size(graph; cell_size = FloatSize(; width = 1.0, height = 1.0))
+            @test (data_size.width, data_size.height) == (4 + 5, 2)
+            cell_size = heatmap_cell_size(graph; data_size = PixelSize(9, 2))
+            @test (cell_size.width, cell_size.height) == (1, 1)
             return nothing
         end
 
-        # The least net data area may be configured, for each dimension.
-        nested_test("minimal") do
-            graph.configuration.figure.minimal_net_data_size.width = 50
-            sizes = final_sizes(graph)
-            @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 50
+        nested_test("!cell_size") do
+            @test_throws "too low cell_size.width: 0.0\nis not above: 0" heatmap_data_size(
+                graph;
+                cell_size = MaybeFloatSize(; width = 0.0, height = 1.0),
+            )
             return nothing
         end
 
-        # Without a configured size, the figure grows from Plotly's default size to fit.
-        nested_test("grown") do
-            graph.configuration.rows.dendogram_size = 800
-            @test final_sizes(graph).plot.width == 800 + 100
+        nested_test("!data_size") do
+            @test_throws "too low data_size.width: 5\nis not above: 5" heatmap_cell_size(
+                graph;
+                data_size = PixelSize(5, 10),
+            )
             return nothing
         end
-
-        # A side may have at most 10 shown entries per pixel by default.
-        nested_test("entries") do
-            graph = heatmap_graph(; entries = MatrixTitledData(; matrix = rand(Float32, 3, 1500)))
-            sizes = final_sizes(graph)
-            @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 150
-            graph.configuration.columns.max_entries_per_pixel = 5
-            graph_to_figure(graph)
-            sizes = final_sizes(graph)
-            @test sizes.minimal.width == sizes.figure.width - sizes.plot.width + 300
-            return nothing
-        end
-
-        # The data size of given cells holds the shown entries and the gaps between their groups, rounded up. The cells
-        # of a given data size are what the gaps leave of it, so converting back gives the same data size.
-        nested_test("cells") do
-            graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-
-            nested_test("()") do
-                data_size = heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 2.5, height = 3.3))
-                @test (data_size.width, data_size.height) == (4 * 2.5 + 5, 10)
-                cell_size = heatmap_cell_size(graph; data_size = PixelSize(15, 10))
-                @test (cell_size.width, cell_size.height) == (2.5f0, 10.0f0 / 3)
-                data_size = heatmap_data_size(graph; cell_size)
-                @test (data_size.width, data_size.height) == (15, 10)
-                return nothing
-            end
-
-            nested_test("nothing") do
-                data_size = heatmap_data_size(graph; cell_size = MaybeFloatSize(; width = 2.5, height = nothing))
-                @test (data_size.width, data_size.height) == (15, nothing)
-                return nothing
-            end
-
-            nested_test("hidden") do
-                graph.data.rows.entities.mask = [true, false, true]
-                data_size = heatmap_data_size(graph; cell_size = FloatSize(; width = 1.0, height = 1.0))
-                @test (data_size.width, data_size.height) == (4 + 5, 2)
-                cell_size = heatmap_cell_size(graph; data_size = PixelSize(9, 2))
-                @test (cell_size.width, cell_size.height) == (1, 1)
-                return nothing
-            end
-
-            nested_test("!cell_size") do
-                @test_throws "too low cell_size.width: 0.0\nis not above: 0" heatmap_data_size(
-                    graph;
-                    cell_size = MaybeFloatSize(; width = 0.0, height = 1.0),
-                )
-                return nothing
-            end
-
-            nested_test("!data_size") do
-                @test_throws "too low data_size.width: 5\nis not above: 5" heatmap_cell_size(
-                    graph;
-                    data_size = PixelSize(5, 10),
-                )
-                return nothing
-            end
-        end
-    end
-
-    # The values aren't clamped to the color scale's range, since the color axis caps the colors at it.
-    nested_test("unclamped") do
-        graph.configuration.entries.colors.scale.minimum = 2
-        graph.configuration.entries.colors.scale.maximum = 9
-        figure = graph_to_figure(graph)
-        heatmap = only(trace for trace in figure.data if trace[:type] == "heatmap")
-        columns = JSON.parse(decoded_binary_array(JSON.json(heatmap[:z])))
-        @test extrema(value for column in columns for value in column if value !== nothing) == (0, 11)
-        @test (figure.layout[:coloraxis][:cmin], figure.layout[:coloraxis][:cmax]) == (2, 9)
-        return nothing
     end
 
     # A heatmap has no axes, so every field of its configuration is relevant.
@@ -284,558 +187,6 @@ nested_test("heatmaps") do
         return nothing
     end
 
-    nested_test("invalid") do
-        nested_test("fixed") do
-            graph.configuration.entries.colors.fixed = "black"
-            @test_throws "ArgumentError: can't specify heatmap graph.configuration.entries.colors.fixed" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("same") do
-            nested_test("both") do
-                graph.configuration.rows.order_source = SameOrder
-                graph.configuration.columns.tree_source = SameTree
-                @test_throws chomp("""
-                                   can't specify both heatmap graph.configuration.rows.order_source: SameOrder
-                                   and heatmap graph.configuration.columns.tree_source: SameTree
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("rectangle") do
-                graph.configuration.rows.order_source = SameOrder
-                @test_throws chomp("""
-                                   can't specify heatmap graph.configuration.rows.order_source: SameOrder
-                                   for a non-square matrix: 3 rows x 4 columns
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("tree") do
-                graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
-                    0 1 2;
-                    7 6 5;
-                    8 9 10;
-                ]))
-                graph.configuration.rows.dendogram_size = 40
-
-                nested_test("explicit") do
-                    graph.configuration.rows.tree_source = SameTree
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.rows.tree_source: SameTree
-                                       without a tree for the columns
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("inferred") do
-                    graph.configuration.rows.order_source = SameOrder
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.rows.tree_source: SameTree
-                                       without a tree for the columns
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            # A side copying the other one is cut as the side it copies.
-            nested_test("include_hidden") do
-                graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
-                    0 1 2;
-                    7 6 5;
-                    8 9 10;
-                ]))
-                graph.configuration.columns.include_hidden = false
-
-                nested_test("order") do
-                    graph.configuration.columns.order_source = SameOrder
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.columns.include_hidden
-                                       for graph.configuration.columns.order_source: SameOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("tree") do
-                    graph.configuration.rows.dendogram_size = 40
-                    graph.configuration.columns.tree_source = SameTree
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.columns.include_hidden
-                                       for graph.configuration.columns.tree_source: SameTree
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-        end
-
-        nested_test("slant") do
-            nested_test("mixed") do
-                graph.configuration.rows.order_source = SlantedOrder
-                graph.configuration.columns.order_source = SlantedPreSquaredOrder
-                @test_throws chomp("""
-                                   can't specify heatmap graph.configuration.rows.order_source: SlantedOrder
-                                   with graph.configuration.columns.order_source: SlantedPreSquaredOrder
-                                   for the same graph.data.entries.matrix
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("same") do
-                graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
-                    0 1 2;
-                    7 6 5;
-                    8 9 10;
-                ]))
-                graph.data.rows.arrangement.arrange_by = [1 2; 3 4; 5 6]
-                graph.configuration.rows.order_source = SlantedOrder
-                graph.configuration.columns.order_source = SameOrder
-                @test_throws chomp("""
-                                   can't specify heatmap graph.data.rows.arrangement.arrange_by
-                                   for graph.configuration.rows.order_source: SlantedOrder
-                                   with graph.configuration.columns.order_source: SameOrder
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("cycle") do
-                graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
-                    0 1 2;
-                    7 6 5;
-                    8 9 10;
-                ]))
-                graph.configuration.rows.order_source = SlantedOrder
-                graph.configuration.columns.tree_source = SameTree
-
-                nested_test("order_tree") do
-                    graph.configuration.rows.tree_source = OrderTree
-                    graph.data.columns.entities.order = [3, 2, 1]
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.columns.tree_source: SameTree
-                                       with graph.configuration.columns.order_source: GivenOrder
-                                       for graph.configuration.rows.tree_source: OrderTree
-                                       with graph.configuration.rows.order_source: SlantedOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("given_tree_order") do
-                    graph.configuration.rows.tree_source = ClusteredTree
-                    graph.configuration.columns.order_source = GivenTreeOrder
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.columns.tree_source: SameTree
-                                       with graph.configuration.columns.order_source: GivenTreeOrder
-                                       for graph.configuration.rows.tree_source: ClusteredTree
-                                       with graph.configuration.rows.order_source: SlantedOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            nested_test("pre_squared") do
-                nested_test("entries") do
-                    graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
-                        0 1 2;
-                        7 -6 5;
-                    ]))
-                    graph.configuration.rows.order_source = SlantedPreSquaredOrder
-                    @test_throws chomp("""
-                                       too low graph.data.entries.matrix[2, 2]: -6
-                                       is not at least: 0
-                                       when using graph.configuration.rows.order_source: SlantedPreSquaredOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                # With a log color scale, the logs of the entries must not be negative.
-                nested_test("log") do
-                    graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
-                        1 2 4;
-                        8 0.5 2;
-                    ]))
-                    graph.configuration.entries.colors.scale.log_base = Log2Base
-                    graph.configuration.rows.order_source = SlantedPreSquaredOrder
-                    @test_throws chomp("""
-                                       too low log2(graph.data.entries.matrix[2, 2] +
-                                       graph.configuration.entries.colors.scale.log_regularization): -1.0
-                                       is not at least: 0
-                                       when using graph.configuration.rows.order_source: SlantedPreSquaredOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("arrange_by") do
-                    graph.data.rows.arrangement.arrange_by = [1 2; 3 -4; 5 6]
-                    graph.configuration.rows.order_source = SlantedPreSquaredOrder
-                    @test_throws chomp("""
-                                       too low graph.data.rows.arrangement.arrange_by[2, 2]: -4
-                                       is not at least: 0
-                                       when using graph.configuration.rows.order_source: SlantedPreSquaredOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-        end
-
-        nested_test("groups") do
-            graph.data.rows.arrangement.groups.vector = [1, 2, 2]
-            graph.configuration.rows.groups_gap = 0
-            @test_throws chomp("no effect for specified graph.data.rows.arrangement.groups.vector") validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("categorical") do
-            graph.configuration.entries.colors.palette = Dict("Foo" => "red", "Bar" => "green")
-            message = "ArgumentError: can't specify heatmap categorical graph.configuration.entries.colors.palette"
-            @test_throws message validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("annotation") do
-            push!(
-                graph.data.rows.annotations,
-                AnnotationData(; values = VectorTitledData(; vector = ["red", "green", "Oobleck"])),
-            )
-            @test_throws "ArgumentError: invalid graph.data.rows.annotations[1].values.vector[3]: Oobleck" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~annotations_order") do
-            push!(graph.data.rows.annotations, AnnotationData(; values = VectorTitledData(; vector = [1, 0.5, 0])))
-            graph.data.rows.annotations_order = [1, 2]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.rows.annotations_order: 2
-                               is different from length of graph.data.rows.annotations: 1
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("!annotation") do
-            push!(graph.data.rows.annotations, AnnotationData())
-            @test_throws "ArgumentError: must specify graph.data.rows.annotations[1].values.vector" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("!entries") do
-            graph.data.entries.matrix = nothing
-            @test_throws "ArgumentError: must specify graph.data.entries.matrix" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~entries") do
-            nested_test("rows") do
-                graph.data.entries.matrix = zeros(Float32, 0, 3)
-                @test_throws "ArgumentError: empty matrix graph.data.entries.matrix size: (0, 3)" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("columns") do
-                graph.data.entries.matrix = zeros(Float32, 3, 0)
-                @test_throws "ArgumentError: empty matrix graph.data.entries.matrix size: (3, 0)" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-        end
-
-        nested_test("~names") do
-            graph.data.rows.entities.names = ["X", "Y"]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.rows.entities.names: 2
-                               is different from length of graph.data.entries.matrix.rows: 3
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("mask") do
-            nested_test("!rows") do
-                graph.data.rows.entities.mask = [false, false, false]
-                @test_throws "ArgumentError: all entries hidden by graph.data.rows.entities.mask" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("~rows") do
-                graph.data.rows.entities.mask = [true, false]
-                @test_throws chomp("""
-                                   ArgumentError: invalid length of graph.data.rows.entities.mask: 2
-                                   is different from length of graph.data.entries.matrix.rows: 3
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-        end
-
-        nested_test("~cells") do
-            graph.data.cells.hover_lines = [fill("H", 2, 2)]
-            @test_throws chomp("""
-                               ArgumentError: invalid size of graph.data.cells.hover_lines[1]: (2, 2)
-                               is different from size of graph.data.entries.matrix: (3, 4)
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("finite") do
-            nested_test("entries") do
-                graph.data.entries.matrix = Float32[0 1 2 3; 7 6 NaN 4; 8 9 10 11]
-                @test_throws "ArgumentError: non-finite graph.data.entries.matrix[2, 3]: NaN" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("arrange_by") do
-                graph.data.rows.arrangement.arrange_by = Float32[0 1; 2 Inf; 4 5]
-                @test_throws "ArgumentError: non-finite graph.data.rows.arrangement.arrange_by[2, 2]: Inf" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("groups") do
-                graph.data.rows.arrangement.groups.vector = Float32[1, 1, NaN]
-                @test_throws "ArgumentError: non-finite graph.data.rows.arrangement.groups.vector[3]: NaN" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("annotation") do
-                graph.data.rows.annotations =
-                    [AnnotationData(; values = VectorTitledData(; vector = Float32[1, -Inf, 0]))]
-                @test_throws "ArgumentError: non-finite graph.data.rows.annotations[1].values.vector[2]: -Inf" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-        end
-
-        nested_test("filled") do
-            graph.configuration.rows.dendogram_line.is_filled = true
-            @test_throws chomp("""
-                               can't specify heatmap graph.configuration.rows.dendogram_line.is_filled
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("width") do
-            graph.configuration.rows.dendogram_line.width = 1
-            @test_throws chomp("""
-                               can't specify heatmap graph.configuration.rows.dendogram_line.*
-                               without graph.configuration.rows.dendogram_size
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        # A size of 0 (the default) shows no dendogram, and a negative size is an error.
-        nested_test("dendogram_size") do
-            graph.configuration.rows.dendogram_size = -1
-            @test_throws chomp("""
-                               too low graph.configuration.rows.dendogram_size: -1
-                               is not at least: 0
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("layout") do
-            distances = pairwise(Euclidean(), graph.data.entries.matrix; dims = 2)
-
-            nested_test("linkage") do
-                graph.configuration.columns.linkage = CompleteLinkage
-
-                nested_test("()") do
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.columns.linkage
-                                       without graph.configuration.columns.tree_source: ClusteredTree or OrderTree
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("hclust") do
-                    graph.data.columns.arrangement.hclust = hclust(distances)
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.configuration.columns.linkage
-                                       without graph.configuration.columns.tree_source: ClusteredTree or OrderTree
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            nested_test("metric") do
-                graph.configuration.columns.metric = EuclideanMetric
-                @test_throws chomp("""
-                                   can't specify heatmap graph.configuration.columns.metric
-                                   without graph.configuration.columns.tree_source: ClusteredTree or OrderTree
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("hclust") do
-                nested_test("missing") do
-                    graph.configuration.columns.tree_source = GivenTree
-                    graph.configuration.columns.dendogram_size = 40
-                    @test_throws chomp("""
-                                       must specify heatmap graph.data.columns.arrangement.hclust
-                                       for graph.configuration.columns.tree_source: GivenTree
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("clustered") do
-                    graph.data.columns.arrangement.hclust = hclust(distances)
-                    graph.configuration.columns.tree_source = ClusteredTree
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.data.columns.arrangement.hclust
-                                       for graph.configuration.columns.tree_source: ClusteredTree
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            nested_test("order") do
-                nested_test("missing") do
-                    graph.configuration.columns.order_source = GivenOrder
-                    @test_throws chomp("""
-                                       must specify heatmap graph.data.columns.entities.order
-                                       or graph.data.columns.arrangement.order_by.vector
-                                       for graph.configuration.columns.order_source: GivenOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("entry") do
-                    graph.data.columns.entities.order = collect(1:4)
-                    graph.configuration.columns.order_source = EntryOrder
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.data.columns.entities.order
-                                       for graph.configuration.columns.order_source: EntryOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            nested_test("order_by") do
-                graph.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
-
-                nested_test("entry") do
-                    graph.configuration.columns.order_source = EntryOrder
-                    @test_throws chomp("""
-                                       can't specify heatmap graph.data.columns.arrangement.order_by.vector
-                                       for graph.configuration.columns.order_source: EntryOrder
-                                       """) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("order") do
-                    graph.data.columns.entities.order = collect(1:4)
-                    @test_throws (
-                        "can't specify heatmap graph.data.columns.arrangement.order_by.vector" *
-                        " with columns.entities.order"
-                    ) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("~length") do
-                    graph.data.columns.arrangement.order_by.vector = [3, 2, 1]
-                    @test_throws chomp(
-                        """
-                        ArgumentError: invalid length of graph.data.columns.arrangement.order_by.vector: 3
-                        is different from length of graph.data.entries.matrix.columns: 4
-                        """,
-                    ) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("!numeric") do
-                    graph.data.columns.arrangement.order_by.vector = ["D", "C", "B", "A"]
-                    @test_throws "ArgumentError: non-numeric graph.data.columns.arrangement.order_by.vector" validate(
-                        ValidationContext(["graph"]),
-                        graph,
-                    )
-                end
-
-                nested_test("!finite") do
-                    graph.data.columns.arrangement.order_by.vector = Float32[4, 3, NaN, 1]
-                    message = "ArgumentError: non-finite graph.data.columns.arrangement.order_by.vector[3]: NaN"
-                    @test_throws message validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            nested_test("tree_order") do
-                graph.configuration.columns.order_source = GivenTreeOrder
-                @test_throws chomp("""
-                                   can't specify heatmap graph.configuration.columns.order_source: GivenTreeOrder
-                                   for graph.configuration.columns.tree_source: ClusteredTree
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("tree_reorder") do
-                graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
-
-                nested_test("given") do
-                    graph.data.columns.arrangement.hclust = hclust(distances)
-                    @test_throws chomp(
-                        """
-                        can't specify heatmap graph.configuration.columns.order_source: GruvaeusWainerTreeReorder
-                        for graph.configuration.columns.tree_source: GivenTree
-                        """,
-                    ) validate(ValidationContext(["graph"]), graph)
-                end
-
-                nested_test("order") do
-                    graph.configuration.columns.tree_source = OrderTree
-                    @test_throws chomp(
-                        """
-                        can't specify heatmap graph.configuration.columns.order_source: GruvaeusWainerTreeReorder
-                        for graph.configuration.columns.tree_source: OrderTree
-                        """,
-                    ) validate(ValidationContext(["graph"]), graph)
-                end
-            end
-
-            nested_test("arrange_by") do
-                graph.data.columns.arrangement.arrange_by = graph.data.entries.matrix
-
-                nested_test("()") do
-                    @test_throws "no effect for specified graph.data.columns.arrangement.arrange_by" validate(
-                        ValidationContext(["graph"]),
-                        graph,
-                    )
-                end
-
-                nested_test("hclust") do
-                    graph.data.columns.arrangement.hclust = hclust(distances)
-                    @test_throws "no effect for specified graph.data.columns.arrangement.arrange_by" validate(
-                        ValidationContext(["graph"]),
-                        graph,
-                    )
-                end
-            end
-        end
-    end
-
-    nested_test("arrange") do
-        nested_test("columns") do
-            graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
-
-            nested_test("features") do
-                # A different number of feature rows is allowed; only the reordered (columns) count must match.
-                graph.data.columns.arrangement.arrange_by = Float32[1 2 3 4; 5 6 7 8]
-                validate(ValidationContext(["graph"]), graph)
-                return nothing
-            end
-
-            nested_test("mismatch") do
-                graph.data.columns.arrangement.arrange_by = Float32[1 2 3; 4 5 6]
-                @test_throws chomp("""
-                                   ArgumentError: invalid columns count of graph.data.columns.arrangement.arrange_by: 3
-                                   is different from length of graph.data.entries.matrix.columns: 4
-                                   """) validate(ValidationContext(["graph"]), graph)
-                return nothing
-            end
-        end
-
-        nested_test("rows") do
-            graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
-
-            nested_test("features") do
-                # A different number of feature columns is allowed; only the reordered (rows) count must match.
-                graph.data.rows.arrangement.arrange_by = Float32[1 2; 3 4; 5 6]
-                validate(ValidationContext(["graph"]), graph)
-                return nothing
-            end
-
-            nested_test("mismatch") do
-                graph.data.rows.arrangement.arrange_by = Float32[1 2 3 4; 5 6 7 8]
-                @test_throws chomp("""
-                                   ArgumentError: invalid rows count of graph.data.rows.arrangement.arrange_by: 2
-                                   is different from length of graph.data.entries.matrix.rows: 3
-                                   """) validate(ValidationContext(["graph"]), graph)
-                return nothing
-            end
-        end
-    end
-
     nested_test("()") do
         test_html(graph, "heatmap.html")
         return nothing
@@ -874,13 +225,6 @@ nested_test("heatmaps") do
                 graph.configuration.entries.colors.legend.show = true
                 test_html(graph, "heatmap.names.alternate.legend.html")
                 return nothing
-            end
-
-            nested_test("~ticks") do
-                graph.configuration.rows.show_ticks = false
-                rows = "graph.configuration.rows"
-                message = "can't specify $(rows).alternate_names w/o $(rows).show_ticks"
-                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
             end
         end
 
@@ -926,28 +270,6 @@ nested_test("heatmaps") do
                 test_html(graph, "heatmap.names.groups.single.html")
                 return nothing
             end
-
-            nested_test("~ticks") do
-                graph.configuration.columns.show_ticks = false
-                columns = "graph.configuration.columns"
-                message = "can't specify $(columns).ticks_source: GroupsTicks w/o $(columns).show_ticks"
-                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("!groups") do
-                graph.data.columns.arrangement.groups.vector = nothing
-                message =
-                    "can't specify heatmap graph.configuration.columns.ticks_source: GroupsTicks\n" *
-                    "without graph.data.columns.arrangement.groups.vector"
-                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
-            end
-
-            # The labels of the groups don't show the subgroups.
-            nested_test("subgroups") do
-                graph.data.columns.arrangement.subgroups.vector = ["S", "T", "T", "T"]
-                message = "no effect for specified graph.data.columns.arrangement.subgroups.vector"
-                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
-            end
         end
 
         # A run of a subgroup also ends where the run of its group ends.
@@ -956,19 +278,8 @@ nested_test("heatmaps") do
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
             graph.data.columns.arrangement.subgroups.vector = ["S", "S", "S", "T"]
             graph.configuration.columns.ticks_source = SubgroupsTicks
-
-            nested_test("()") do
-                test_html(graph, "heatmap.names.subgroups.html")
-                return nothing
-            end
-
-            nested_test("!subgroups") do
-                graph.data.columns.arrangement.subgroups.vector = nothing
-                message =
-                    "can't specify heatmap graph.configuration.columns.ticks_source: SubgroupsTicks\n" *
-                    "without graph.data.columns.arrangement.subgroups.vector"
-                @test_throws "ArgumentError: $(message)" validate(ValidationContext(["graph"]), graph)
-            end
+            test_html(graph, "heatmap.names.subgroups.html")
+            return nothing
         end
 
         # Each side's names and title have their own sizes, and the margins follow them.
@@ -1008,22 +319,6 @@ nested_test("heatmaps") do
                 test_html(graph, "heatmap.names.fonts.lines.html")
                 return nothing
             end
-
-            nested_test("!ticks_font_size") do
-                graph.configuration.rows.ticks_font.size = 0
-                @test_throws chomp("""
-                                   ArgumentError: too low graph.configuration.rows.ticks_font.size: 0
-                                   is not above: 0
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("!title_font_size") do
-                graph.configuration.figure.title_font.size = 0
-                @test_throws chomp("""
-                                   ArgumentError: too low graph.configuration.figure.title_font.size: 0
-                                   is not above: 0
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
         end
 
         # Naming one side alone is normal when the other has too many entries to label.
@@ -1043,19 +338,8 @@ nested_test("heatmaps") do
         nested_test("angle") do
             graph.data.columns.entities.names = ["A", "B", "C", "D"]
             graph.configuration.columns.ticks_angle = 90
-
-            nested_test("()") do
-                test_html(graph, "heatmap.names.angle.html")
-                return nothing
-            end
-
-            nested_test("invalid") do
-                graph.configuration.columns.ticks_angle = 91
-                @test_throws chomp("""
-                                   too high graph.configuration.columns.ticks_angle: 91.0
-                                   is not at most: 90
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
+            test_html(graph, "heatmap.names.angle.html")
+            return nothing
         end
     end
 
@@ -1076,8 +360,7 @@ nested_test("heatmaps") do
             return nothing
         end
 
-        # A gap's width in pixels becomes a width in data units, so that the entries (each 1 unit wide) and the gaps
-        # fill the axis: 4 entries and a gap of 5 pixels on 105 pixels give each entry 25 pixels, so the gap is 0.2.
+        # The first entry of each group but the first has a gap before it.
         nested_test("positions") do
             gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
                 [1, 2, 3, 4],
@@ -1086,9 +369,32 @@ nested_test("heatmaps") do
                 some_graphs_value(graph.configuration.columns),
             )
             @test gap_pixels_per_entry == [0, 0, 5, 0]
-            gap_per_entry = SomeGraphs.Heatmaps.entries_gaps(gap_pixels_per_entry; pixel_length = 105)
-            @test gap_per_entry == Float32[0, 0, 0.2, 0]
-            @test SomeGraphs.Heatmaps.entries_centers(gap_per_entry) == Float32[1, 2, 3.2, 4.2]
+            return nothing
+        end
+
+        # A boundary between the subgroups within a group gets the subgroups' gap, and one between the groups gets the
+        # groups' gap.
+        nested_test("subgroups") do
+            graph.configuration.columns.subgroups_gap = 2
+            gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
+                [1, 2, 3, 4],
+                [1, 1, 2, 2],
+                [1, 2, 1, 1],
+                some_graphs_value(graph.configuration.columns),
+            )
+            @test gap_pixels_per_entry == [0, 2, 5, 0]
+            return nothing
+        end
+
+        # Entries which are all in one group have no gaps between them.
+        nested_test("none") do
+            gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
+                [1, 2, 3, 4],
+                [1, 1, 1, 1],
+                nothing,
+                some_graphs_value(graph.configuration.columns),
+            )
+            @test gap_pixels_per_entry === nothing
             return nothing
         end
 
@@ -1097,16 +403,6 @@ nested_test("heatmaps") do
             graph.data.columns.arrangement.groups.vector = [1, 1, 1, 1]
             test_html(graph, "heatmap.gaps.single.html")
             return nothing
-        end
-
-        nested_test("invalid") do
-            nested_test("gap") do
-                graph.configuration.columns.groups_gap = -1
-                @test_throws chomp("""
-                                   too low graph.configuration.columns.groups_gap: -1
-                                   is not at least: 0
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
         end
     end
 
@@ -1249,15 +545,6 @@ nested_test("heatmaps") do
                     return nothing
                 end
 
-                nested_test("!color") do
-                    graph.data.rows.annotations[1].colors.palette = AutomaticColors(; empty_color = nothing)
-                    @test_throws chomp("""
-                                       ArgumentError: empty graph.data.rows.annotations[1].values.vector[2]
-                                       for graph.data.rows.annotations[1].colors.palette.empty_color: nothing
-                                       """) graph_to_figure(graph)
-                    return nothing
-                end
-
                 # Without an empty color, a hidden row may have an empty value.
                 nested_test("hidden") do
                     graph.data.rows.annotations[1].colors.palette = AutomaticColors(; empty_color = nothing)
@@ -1341,7 +628,6 @@ nested_test("heatmaps") do
 
             # A category of the palette which no row has isn't listed.
             nested_test("absent") do
-                @test sort(legend_entries_names(graph)) == ["maybe", "no", "yes"]
                 test_html(graph, "heatmap.annotations.shown.absent.html")
                 return nothing
             end
@@ -1349,7 +635,6 @@ nested_test("heatmaps") do
             # A category which only hidden rows have isn't listed either.
             nested_test("hidden") do
                 graph.data.rows.entities.mask = [true, false, true]
-                @test sort(legend_entries_names(graph)) == ["no", "yes"]
                 test_html(graph, "heatmap.annotations.shown.hidden.html")
                 return nothing
             end
@@ -1427,18 +712,6 @@ nested_test("heatmaps") do
 
             nested_test("()") do
                 test_html(graph, "heatmap.annotations.dendogram.html")
-                return nothing
-            end
-
-            # Only the axes of the entries can be zoomed or panned. The axes of the annotations (`xaxis`, `yaxis`) and
-            # of the dendograms (`xaxis3`, `yaxis3`) only lay them out.
-            nested_test("fixed") do
-                layout = JSON.parse(graph_to_json(graph))["layout"]
-                fixed_axes = sort!([
-                    key for (key, axis) in layout if
-                    occursin(r"^[xy]axis[0-9]*$", key) && get(axis, "fixedrange", false) === true
-                ])
-                @test fixed_axes == ["xaxis", "xaxis3", "yaxis", "yaxis3"]
                 return nothing
             end
 
@@ -1546,7 +819,9 @@ nested_test("heatmaps") do
                         ]
                         pop!(graph.data.columns.annotations[1].values.vector)
                         graph.configuration.columns.order_source = SameOrder
-                        return test_html(graph, "heatmap.reorder.slanted.rows.same.html")
+                        test_html(graph, "heatmap.reorder.slanted.rows.same.html")
+                        @test graph_placement(graph).columns.order == graph_placement(graph).rows.order
+                        return nothing
                     end
                 end
 
@@ -1566,7 +841,9 @@ nested_test("heatmaps") do
                         ]
                         pop!(graph.data.columns.annotations[1].values.vector)
                         graph.configuration.rows.order_source = SameOrder
-                        return test_html(graph, "heatmap.reorder.slanted.columns.same.html")
+                        test_html(graph, "heatmap.reorder.slanted.columns.same.html")
+                        @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
+                        return nothing
                     end
                 end
 
@@ -1755,19 +1032,6 @@ nested_test("heatmaps") do
                 graph.data.rows.entities.mask = [true, true, false]
                 graph.data.rows.annotations[1].colors.scale.include_hidden = false
                 test_html(graph, "heatmap.mask.rows.!hidden.html")
-                return nothing
-            end
-
-            # A cell is hidden when its row is, so the hidden row leaves the range of the colors scale.
-            nested_test("!colors") do
-                graph.data.rows.entities.mask = [true, true, false]
-                @test graph_to_figure(graph).layout[:coloraxis][:cmax] == 11
-                graph.configuration.entries.colors.scale.include_hidden = false
-                @test graph_to_figure(graph).layout[:coloraxis][:cmax] == 7
-
-                # With no mask at all there is nothing to leave out, so the range covers everything again.
-                graph.data.rows.entities.mask = nothing
-                @test graph_to_figure(graph).layout[:coloraxis][:cmax] == 11
                 return nothing
             end
         end
@@ -2007,33 +1271,6 @@ nested_test("heatmaps") do
         end
     end
 
-    # A matrix is sent as a binary array, of the type of its values, or of the narrowest type which holds them.
-    nested_test("binary") do
-        for (matrix, dtype) in (
-            (Float32[1 2; 3 4], "f4"),
-            (Union{Float32, Missing}[1 missing; 3 4], "f4"),
-            ([1.0 2.0; 3.0 4.0], "f8"),
-            (Int64[1 2; 3 4], "i4"),
-            (UInt64[1 2; 3 4], "u4"),
-            (Int64[1 2; 3 typemax(Int64)], "f8"),
-            (Int16[1 2; 3 4], "i2"),
-            (Bool[true false; false true], "u1"),
-            (Rational{Int}[1//2 1; 3 4], "f8"),
-        )
-            binary = SomeGraphs.Heatmaps.binary_matrix(matrix)
-            @test binary["dtype"] == dtype
-            @test binary["shape"] == "2,2"
-            if dtype != "f8" || eltype(matrix) == Float64
-                columns = JSON.parse(decoded_binary_array(JSON.json(binary)))
-                @test columns == [
-                    [Float64(matrix[1, 1]), Float64(matrix[2, 1])],
-                    [matrix[1, 2] === missing ? nothing : Float64(matrix[1, 2]), Float64(matrix[2, 2])],
-                ]
-            end
-        end
-        return nothing
-    end
-
     nested_test("placement") do
         nested_test("()") do
             @test graph_placement(graph).rows.order == 1:3
@@ -2043,13 +1280,15 @@ nested_test("heatmaps") do
             return nothing
         end
 
+        # The placement computed for the size of the data area is cached, and computing the size again reuses it.
         nested_test("only") do
+            cell_size = FloatSize(; width = 1.0, height = 1.0)
             @test cached_placement(graph) === nothing
-            graph_to_figure(graph)
+            heatmap_data_size(graph; cell_size)
             placement = cached_placement(graph)
             @test placement !== nothing
             @test graph_placement(graph) === placement
-            graph_to_figure(graph)
+            heatmap_data_size(graph; cell_size)
             @test graph_placement(graph) === placement
             return nothing
         end
@@ -2129,7 +1368,27 @@ nested_test("heatmaps") do
                     @test graph_placement(graph).rows.hclust.order == graph_placement(graph).rows.order
                     return nothing
                 end
+
+                # A side with the tree of the other side copies its order too.
+                nested_test("inferred") do
+                    graph.configuration.rows.order_source = nothing
+                    graph.configuration.rows.tree_source = SameTree
+                    @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
+                    @test graph_placement(graph).rows.hclust.merges == graph_placement(graph).columns.hclust.merges
+                    return nothing
+                end
             end
+        end
+
+        # Slanting both sides together puts the high values on the diagonal.
+        nested_test("slanted") do
+            matrix = Float32[0 0 9; 0 9 0; 9 0 0]
+            graph.data.entries.matrix = matrix
+            graph.configuration.rows.order_source = SlantedOrder
+            graph.configuration.columns.order_source = SlantedOrder
+            placement = graph_placement(graph)
+            @test matrix[placement.rows.order, placement.columns.order] == Float32[9 0 0; 0 9 0; 0 0 9]
+            return nothing
         end
 
         # The groups constrain the clustering, so they change the order - but only once the cache is reset.
@@ -2156,9 +1415,6 @@ nested_test("heatmaps") do
                 other_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = graph_placement(graph).columns.order
                 @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
-                # The same figure of other data, so only the revision of the view differs.
-                @test replace(graph_to_json(other_graph), UI_REVISION_REGEX => "") ==
-                      replace(graph_to_json(graph), UI_REVISION_REGEX => "")
                 return nothing
             end
 
@@ -2182,9 +1438,8 @@ nested_test("heatmaps") do
                 other_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = columns_order
                 other_graph.configuration.origin = HeatmapTopLeft
-                # The same figure of other data, so only the revision of the view differs.
-                @test replace(graph_to_json(other_graph), UI_REVISION_REGEX => "") ==
-                      replace(graph_to_json(graph), UI_REVISION_REGEX => "")
+                @test graph_placement(other_graph).columns.order == columns_order
+                @test graph_placement(other_graph).rows.order == 1:3
                 return nothing
             end
         end
@@ -2650,7 +1905,6 @@ nested_test("heatmaps") do
                 source = columns_side(base),
                 placement = graph_placement(base).columns,
             )
-            validate(ValidationContext(["other"]), other)
 
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
             @test graph_placement(other).columns.hclust.merges == graph_placement(base).columns.hclust.merges
@@ -2684,7 +1938,6 @@ nested_test("heatmaps") do
                 source = columns_side(base),
                 placement = graph_placement(base).columns,
             )
-            validate(ValidationContext(["other"]), other)
             @test other.data.columns.arrangement.groups.vector === nothing
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
             return nothing
@@ -2726,7 +1979,6 @@ nested_test("heatmaps") do
                 source = columns_side(base),
                 placement = graph_placement(base).columns,
             )
-            validate(ValidationContext(["other"]), other)
             @test graph_placement(other).columns.order == graph_placement(base).columns.order
             @test other.data.columns.arrangement.order_by.vector === nothing
             @test base.data.columns.arrangement.order_by.vector == [4, 3, 2, 1]
@@ -2876,31 +2128,6 @@ nested_test("heatmaps") do
             reset_placement!(graph)
             @test graph_placement(graph).columns.order == columns_order
             return nothing
-        end
-
-        nested_test("invalid") do
-            nested_test("groups") do
-                graph.data.columns.arrangement.groups.vector = nothing
-                message =
-                    "ArgumentError: can't specify " *
-                    "heatmap graph.data.columns.arrangement.subgroups.vector without columns.arrangement.groups.vector"
-                @test_throws message validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("effect") do
-                graph.configuration.columns.order_source = nothing
-                message = "ArgumentError: no effect for specified graph.data.columns.arrangement.subgroups.vector"
-                @test_throws message validate(ValidationContext(["graph"]), graph)
-            end
-
-            nested_test("gap") do
-                graph.data.columns.arrangement.subgroups.vector = nothing
-                graph.configuration.columns.subgroups_gap = 1
-                @test_throws chomp("""
-                                   can't specify heatmap graph.configuration.columns.subgroups_gap
-                                   without graph.data.columns.arrangement.subgroups.vector
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
         end
     end
 end

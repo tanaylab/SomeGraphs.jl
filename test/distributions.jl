@@ -22,31 +22,7 @@ function test_distributions(  # UNTESTED
                 end
 
                 nested_test("line") do
-                    nested_test("~style") do
-                        graph.configuration.distribution.line.style = DotLine
-                        @test_throws "unsupported graph.configuration.distribution.line.style: DotLine" validate(
-                            ValidationContext(["graph"]),
-                            graph,
-                        )
-                    end
-
                     if kind == "histogram"
-                        nested_test("~width") do
-                            graph.configuration.distribution.line.width = 4
-                            @test_throws chomp("""
-                                               unsupported graph.configuration.distribution.line.width: 4.0
-                                               for graph.configuration.distribution.style: HistogramDistribution
-                                               """) validate(ValidationContext(["graph"]), graph)
-                        end
-
-                        nested_test("~fill") do
-                            graph.configuration.distribution.line.is_filled = false
-                            @test_throws chomp("""
-                                         unsupported graph.configuration.distribution.line.is_filled: false
-                                         for graph.configuration.distribution.style: HistogramDistribution
-                                         """) validate(ValidationContext(["graph"]), graph)
-                        end
-
                         nested_test("color") do
                             graph.configuration.distribution.line.color = "red"
                             test_html(graph, "$(plurality).$(kind).$(name).line.html")
@@ -224,13 +200,10 @@ function test_distributions(  # UNTESTED
                         end
                     end
 
-                    nested_test("!gap") do
-                        graph.configuration.sub_graphs.separate = false
+                    if !contains(kind, "box")
+                        nested_test("!gap") do
+                            graph.configuration.sub_graphs.separate = false
 
-                        if contains(kind, "box")
-                            message = "overlay (no graph.configuration.sub_graphs.separate) " * "for box distributions"
-                            @test_throws message validate(ValidationContext(["graph"]), graph)
-                        else
                             nested_test("()") do
                                 test_html(graph, "$(plurality).$(kind).$(name).!gap.html")
                                 return nothing
@@ -291,26 +264,6 @@ nested_test("distribution") do
         return nothing
     end
 
-    # The axis of the values can be zoomed or panned, and so can the density axis of a histogram, which shows ticks. The
-    # density axis of any other style only lays out the width of the distribution.
-    nested_test("fixed") do
-        function fixed_axes()::Vector{String}
-            layout = JSON.parse(graph_to_json(graph))["layout"]
-            return sort!([
-                key for
-                (key, axis) in layout if occursin(r"^[xy]axis[0-9]*$", key) && get(axis, "fixedrange", false) === true
-            ])
-        end
-        density_axis = graph.configuration.distribution.values_orientation == VerticalValues ? "xaxis" : "yaxis"
-
-        graph.configuration.distribution.style = BoxDistribution
-        @test fixed_axes() == [density_axis]
-
-        graph.configuration.distribution.style = HistogramDistribution
-        @test fixed_axes() == []
-        return nothing
-    end
-
     nested_test("mask") do
         n_values = length(graph.data.distribution.values.vector)
 
@@ -343,128 +296,6 @@ nested_test("distribution") do
             graph.data.distribution.hover = "Distribution"
             test_html(graph, "distribution.hovers.box_outliers.html")
             return nothing
-        end
-    end
-
-    nested_test("invalid") do
-        nested_test("!values") do
-            graph.data.distribution.values.vector = nothing
-            @test_throws "ArgumentError: must specify graph.data.distribution.values.vector" graph_to_figure(graph)
-        end
-
-        # A distribution has no order to its points, so an order of them has no meaning.
-        nested_test("order") do
-            graph.data.distribution.points.order = reverse(collect(1:length(graph.data.distribution.values.vector)))
-            @test_throws "ArgumentError: no effect for specified graph.data.distribution.points.order" graph_to_figure(
-                graph,
-            )
-        end
-
-        nested_test("~values") do
-            graph.data.distribution.values.vector = ["Foo"]
-            @test_throws "ArgumentError: non-numeric graph.data.distribution.values.vector" graph_to_figure(graph)
-        end
-
-        nested_test("~mask") do
-            graph.data.distribution.points.mask = [true, false]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.distribution.points.mask: 2
-                               is different from length of graph.data.distribution.values.vector: 274
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~shown") do
-            graph.data.distribution.is_shown = false
-            @test_throws "ArgumentError: not is_shown graph.data.distribution" graph_to_figure(graph)
-        end
-
-        nested_test("~density_axis") do
-            graph.configuration.density_axis.ticks_font.size = 20
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.density_axis.ticks_font.size
-                               for graph.configuration.distribution.style: CurveDistribution
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~value_axis_position") do
-            graph.configuration.value_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.value_axis.position
-                               for an axis which isn't positioned
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~density_axis_position") do
-            graph.configuration.distribution.style = CumulativeDistribution
-            graph.configuration.density_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.density_axis.position
-                               for an axis which isn't positioned
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~color") do
-            graph.data.distribution.color = "Oobleck"
-            @test_throws "ArgumentError: invalid graph.data.distribution.color: Oobleck" graph_to_figure(graph)
-        end
-
-        nested_test("!mask") do
-            graph.data.distribution.points.mask = fill(false, length(graph.data.distribution.values.vector))
-            @test_throws "ArgumentError: all entries hidden by graph.data.distribution.points.mask" graph_to_figure(
-                graph,
-            )
-        end
-
-        nested_test("~normalize") do
-            graph.configuration.distribution.normalize = true
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.distribution.normalize
-                               for graph.configuration.distribution.style: CurveDistribution
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~cumulative_descending") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.distribution.cumulative_descending = true
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.distribution.cumulative_descending
-                               for non-cumulative graph.configuration.distribution.style: HistogramDistribution
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~percent") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.scale.percent = true
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.scale.percent
-                               without graph.configuration.distribution.normalize
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~log") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.scale.log_base = Log10Base
-            @test_throws(
-                "ArgumentError: unsupported graph.configuration.density_axis.scale.log_base: Log10Base",
-                graph_to_figure(graph)
-            )
-        end
-
-        nested_test("~ticks_angle") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.ticks_angle = 91
-            @test_throws chomp("""
-                               ArgumentError: too high graph.configuration.density_axis.ticks_angle: 91.0
-                               is not at most: 90
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~bands") do
-            graph.configuration.cumulative_bands.middle.offset = 0.5
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.cumulative_bands
-                               for non-cumulative graph.configuration.distribution.style: CurveDistribution
-                               """) graph_to_figure(graph)
         end
     end
 
@@ -724,11 +555,17 @@ nested_test("distributions") do
         @test is_relevant_field(configuration; path = "series_axis.ticks_angle")
         @test !is_relevant_field(configuration; path = "series_axis.scale.percent")
         @test is_relevant_field(configuration; path = "value_axis.show_grid")
+        @test is_relevant_field(configuration; path = "value_axis.grid_color")
         @test !is_relevant_field(configuration; path = "value_axis.position")
         @test !is_relevant_field(configuration; path = "density_axis.scale.ticks_digits")
         @test !is_relevant_field(configuration; path = "density_axis.title")
         @test is_relevant_field(configuration; path = "figure.margins.left")
         @test is_relevant_field(configuration; path = "figure")
+
+        # The color of the grid has no effect without a grid.
+        configuration.value_axis.show_grid = false
+        @test is_relevant_field(configuration; path = "value_axis.show_grid")
+        @test !is_relevant_field(configuration; path = "value_axis.grid_color")
 
         configuration.sub_graphs.separate = false
         @test !is_relevant_field(configuration; path = "series_axis.ticks_angle")
@@ -747,177 +584,6 @@ nested_test("distributions") do
         graph.data.distributions[1].is_shown = false
         test_html(graph, "distributions.!shown.html")
         return nothing
-    end
-
-    nested_test("invalid") do
-        nested_test("~density_axis") do
-            graph.configuration.density_axis.ticks_font.size = 20
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.density_axis.ticks_font.size
-                               for graph.configuration.distribution.style: CurveDistribution
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~value_axis_position") do
-            graph.configuration.value_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.value_axis.position
-                               for an axis which isn't positioned
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~density_axis_position") do
-            graph.configuration.distribution.style = CumulativeDistribution
-            graph.configuration.density_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.density_axis.position
-                               for an axis which isn't positioned
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~series_axis_position") do
-            graph.configuration.series_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.series_axis.position
-                               for an axis which isn't positioned
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~percent") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.scale.percent = true
-            @test_throws chomp("""
-                               ArgumentError: specified graph.configuration.density_axis.scale.percent
-                               without graph.configuration.distribution.normalize
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("!distributions") do
-            empty!(graph.data.distributions)
-            @test_throws "ArgumentError: empty vector graph.data.distributions" graph_to_figure(graph)
-        end
-
-        nested_test("!values") do
-            empty!(graph.data.distributions[1].values.vector)
-            @test_throws "ArgumentError: empty vector graph.data.distributions[1].values.vector" graph_to_figure(graph)
-        end
-
-        nested_test("~order") do
-            graph.data.order = [1]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.order: 1
-                               is different from length of graph.data.distributions: 2
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~values_titles") do
-            graph.data.distributions[1].values.title = "Foo"
-            graph.data.distributions[2].values.title = "Bar"
-            @test_throws chomp("""
-                               ArgumentError: conflicting graph.data.distributions[2].values.title: Bar
-                               is different from graph.data.distributions[1].values.title: Foo
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~both_titles") do
-            graph.data.density_axis_title = "Density"
-            graph.data.series_axis_title = "Series"
-            @test_throws chomp("""
-                               ArgumentError: can't specify both graph.data.density_axis_title: Density
-                               and graph.data.series_axis_title: Series
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~series_axis_title") do
-            graph.configuration.sub_graphs.separate = false
-            graph.data.series_axis_title = "Series"
-            @test_throws chomp("""
-                               ArgumentError: can't specify graph.data.series_axis_title: Series
-                               for overlay (no graph.configuration.sub_graphs.separate)
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~series_axis_numeric") do
-            graph.configuration.series_axis.scale.percent = true
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.series_axis.scale.percent
-                               for the cross-series names
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~series_axis_grid") do
-            graph.configuration.series_axis.show_grid = false
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.series_axis.show_grid
-                               for the cross-series names
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~series_axis_overlay") do
-            graph.configuration.sub_graphs.separate = false
-            graph.configuration.series_axis.ticks_angle = 45
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.series_axis.ticks_angle
-                               for overlay (no graph.configuration.sub_graphs.separate)
-                               """) graph_to_figure(graph)
-        end
-
-        # Each separate sub-graph is at least its minimal size along the density axis, so the figure grows to fit them,
-        # and an explicit size too small for them is an error.
-        nested_test("minimal_size") do
-            graph.configuration.sub_graphs.minimal_size = 400
-            n_distributions = length(graph.data.distributions)
-            dimension = graph.configuration.distribution.values_orientation == VerticalValues ? :width : :height
-            @test getfield(final_sizes(graph).net_data, dimension) >= 400 * n_distributions
-            setfield!(graph.configuration.figure.size, dimension, 450)
-            @test_throws "ArgumentError: too low graph.configuration.figure.size.$(dimension): 450" graph_to_figure(
-                graph,
-            )
-            return nothing
-        end
-
-        nested_test("~density_axis_title") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.title_font.size = 20
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.density_axis.title_font.size
-                               with graph.configuration.sub_graphs.separate
-                               """) graph_to_figure(graph)
-        end
-
-        nested_test("~log") do
-            graph.configuration.distribution.style = HistogramDistribution
-            graph.configuration.density_axis.scale.log_base = Log10Base
-            @test_throws(
-                "ArgumentError: unsupported graph.configuration.density_axis.scale.log_base: Log10Base",
-                graph_to_figure(graph)
-            )
-        end
-
-        nested_test("~color") do
-            graph.data.distributions[2].color = "Oobleck"
-            @test_throws "ArgumentError: invalid graph.data.distributions[2].color: Oobleck" graph_to_figure(graph)
-        end
-
-        nested_test("!mask") do
-            graph.data.distributions[2].points.mask = fill(false, length(graph.data.distributions[2].values.vector))
-
-            nested_test("shown") do
-                message = "ArgumentError: all entries hidden by graph.data.distributions[2].points.mask"
-                @test_throws message graph_to_figure(graph)
-            end
-
-            nested_test("hidden") do
-                graph.data.distributions[2].is_shown = false
-                @test validate(ValidationContext(["graph"]), graph) === nothing
-            end
-        end
-
-        nested_test("!is_shown") do
-            graph.data.distributions[1].is_shown = false
-            graph.data.distributions[2].is_shown = false
-            @test_throws "ArgumentError: no is_shown graph.data.distributions" graph_to_figure(graph)
-        end
     end
 
     for (name, style) in (

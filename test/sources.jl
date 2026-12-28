@@ -136,14 +136,6 @@ nested_test("sources") do
                 return nothing
             end
 
-            # The sizes of the graph's figure aren't a part of the graph.
-            nested_test("sizes") do
-                sized = heatmap_graph(; entries = MatrixTitledData(; matrix = [1.0 2.0; 3.0 4.0]))
-                @test final_sizes(sized).figure.width > 0
-                @test !(:GraphSizes in visited_names(visit_graph_parts, sized))
-                return nothing
-            end
-
             nested_test("scales") do
                 # A leaf is not walked into, so the scales held by the axes and the colors are not visited on their own.
                 @test !(:ScaleConfiguration in visited_names(visit_graph_parts, graph))
@@ -444,8 +436,6 @@ nested_test("sources") do
             put_vector_names_data!(x_axis_vector_fields(points), ["a", "b"])
             @test points.data.points.entities.names == ["a", "b"]
             @test points.data.x.vector === nothing
-            @test entities_hovers(some_graphs_value(points.data.points.entities)) == ["a", "b"]
-            @test entities_hovers(some_graphs_value(points.data.points.entities); names_title = "N") == ["N: a", "N: b"]
             return nothing
         end
 
@@ -507,15 +497,6 @@ nested_test("sources") do
             put_vector_data!(annotation, ["P", "Q"]; title = "kind")
             @test heatmap.data.rows.annotations[1].values.vector == ["P", "Q"]
             @test hover_lines_texts(some_graphs_value(heatmap.data.rows.entities.hover_lines)) == ["kind: P", "kind: Q"]
-            return nothing
-        end
-
-        # Joined hovers skip missing parts, and lines an earlier part already has.
-        nested_test("joined") do
-            @test joined_hovers(nothing, nothing) === nothing
-            @test joined_hovers(["a", "b"], nothing) == ["a", "b"]
-            @test joined_hovers(["a", "b"], ["a<br>x", ""], ["y", "b"]) == ["a<br>x<br>y", "b"]
-            @test joined_hovers(["", "b"], ["x", ""]) == ["x", "b"]
             return nothing
         end
 

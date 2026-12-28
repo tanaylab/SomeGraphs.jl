@@ -68,7 +68,6 @@ using ..SomeGraphsSchema
 import Clustering.Hclust
 import TanayLabUtilities
 import ..Common.clone_part_sharing_data
-import ..Common.hover_line_entries
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
 import ..Common.visit_graph_parts

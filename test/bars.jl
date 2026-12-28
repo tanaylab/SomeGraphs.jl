@@ -28,93 +28,6 @@ nested_test("bars") do
         end
     end
 
-    nested_test("invalid") do
-        nested_test("legend") do
-            graph.configuration.colors.legend.show = true
-            graph.configuration.colors.palette = Dict(["Foo" => "red"])
-            graph.data.colors.vector = ["Foo", "Foo", "Foo", "Foo"]
-            @test_throws chomp("""
-                               ArgumentError: can't specify graph.configuration.colors.legend.show
-                               for a categorical graph.configuration.colors.palette
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("~names") do
-            graph.data.bars.names = ["Foo", "Bar"]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.bars.names: 2
-                               is different from length of graph.data.values.vector: 4
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("!mask") do
-            graph.data.bars.mask = fill(false, 4)
-            @test_throws "ArgumentError: all entries hidden by graph.data.bars.mask" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~bar_axis") do
-            graph.configuration.bar_axis.scale.percent = true
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.bar_axis.scale.percent
-                               for the names of the bars
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("~bar_axis_position") do
-            graph.configuration.bar_axis.position = ValuePosition
-            graph.configuration.bar_axis.position_value = 1
-            @test_throws "ArgumentError: unsupported graph.configuration.bar_axis.position: ValuePosition" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~value_axis_position") do
-            graph.configuration.value_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.value_axis.position
-                               for an axis which isn't positioned
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("finite") do
-            nested_test("values") do
-                graph.data.values.vector = Float32[0, NaN, 2, 3]
-                @test_throws "ArgumentError: non-finite graph.data.values.vector[2]: NaN" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("colors") do
-                graph.data.colors.vector = Float32[0, 1, Inf, 3]
-                @test_throws "ArgumentError: non-finite graph.data.colors.vector[3]: Inf" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("band") do
-                graph.data.value_bands.middle_offset = NaN
-                @test_throws "ArgumentError: non-finite graph.configuration.value_bands.middle_offset: NaN" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("axis") do
-                graph.configuration.value_axis.scale.minimum = -Inf
-                @test_throws "ArgumentError: non-finite graph.configuration.value_axis.scale.minimum: -Inf" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-        end
-    end
-
     nested_test("svg") do
         test_svg(graph, "bars.svg")
         return nothing
@@ -312,30 +225,6 @@ nested_test("bars") do
                 return nothing
             end
 
-            # The gap is in pixels: a fraction of each position of the bars, whose number divides the bar axis.
-            nested_test("gap") do
-                graph.configuration.bars.gap = 10
-                n_bars = length(graph.data.values.vector)
-                plot = final_sizes(graph).plot
-                bar_axis_length = orientation_name == "vertical" ? plot.width : plot.height
-                @test isapprox(graph_to_figure(graph).layout[:bargap] * bar_axis_length / n_bars, 10)
-                return nothing
-            end
-
-            # The gaps are part of the data area, which grows to hold them.
-            nested_test("wide_gap") do
-                graph.configuration.bars.gap = 300
-                n_bars = length(graph.data.values.vector)
-                data = final_sizes(graph).data
-                minimal = graph.configuration.figure.minimal_net_data_size
-                if orientation_name == "vertical"
-                    @test data.width >= n_bars * 300 + minimal.width
-                else
-                    @test data.height >= n_bars * 300 + minimal.height
-                end
-                return nothing
-            end
-
             nested_test("value_lines") do
                 graph.configuration.value_bands.low.offset = 0.5
                 graph.data.value_bands.middle_offset = 1
@@ -449,41 +338,6 @@ nested_test("bars") do
                         return nothing
                     end
 
-                    # The annotation, and its extra gap from the tick labels, are beside the data area: left of it if
-                    # the values are horizontal, else below it.
-                    nested_test("sizes") do
-                        sizes = final_sizes(graph)
-                        annotation_pixels =
-                            graph.configuration.annotations.size +
-                            graph.configuration.annotations.gap +
-                            SomeGraphs.Bars.annotations_extra_gap(some_graphs_graph(graph))
-                        if graph.configuration.values_orientation == HorizontalValues
-                            @test (sizes.data.left, sizes.data.width) ==
-                                  (sizes.plot.left + annotation_pixels, sizes.plot.width - annotation_pixels)
-                            @test (sizes.data.top, sizes.data.height) == (sizes.plot.top, sizes.plot.height)
-                        else
-                            @test (sizes.data.left, sizes.data.width) == (sizes.plot.left, sizes.plot.width)
-                            @test (sizes.data.top, sizes.data.height) ==
-                                  (sizes.plot.top, sizes.plot.height - annotation_pixels)
-                        end
-                        return nothing
-                    end
-
-                    # Only the axes of the bars can be zoomed or panned. The axis of the annotation's own length only
-                    # lays out the annotation.
-                    nested_test("fixed") do
-                        figure = JSON.parse(graph_to_json(graph))
-                        function is_fixed(trace::AbstractDict, letter::AbstractString)::Bool
-                            reference = get(trace, "$(letter)axis", letter)
-                            axis = figure["layout"][letter * "axis" * reference[2:end]]
-                            return get(axis, "fixedrange", false) === true
-                        end
-                        bars_trace, annotation_trace = figure["data"]
-                        @test !is_fixed(bars_trace, "x") && !is_fixed(bars_trace, "y")
-                        @test is_fixed(annotation_trace, "x") != is_fixed(annotation_trace, "y")
-                        return nothing
-                    end
-
                     nested_test("ticks_angle") do
                         graph.configuration.value_axis.ticks_angle = 45
                         test_html(graph, "bars.$(orientation_name).continuous.ticks_angle.html")
@@ -549,7 +403,6 @@ nested_test("bars") do
 
                         # A category of the palette which no bar has isn't listed.
                         nested_test("absent") do
-                            @test sort(legend_entries_names(graph)) == ["maybe", "no", "yes"]
                             test_html(graph, "bars.$(orientation_name).categorical.shown.absent.html")
                             return nothing
                         end
@@ -557,7 +410,6 @@ nested_test("bars") do
                         # A category which only hidden bars have isn't listed either.
                         nested_test("hidden") do
                             graph.data.bars.mask = [true, false, true, true]
-                            @test sort(legend_entries_names(graph)) == ["no", "yes"]
                             test_html(graph, "bars.$(orientation_name).categorical.shown.hidden.html")
                             return nothing
                         end
@@ -736,14 +588,6 @@ nested_test("series_bars") do
             test_html(graph, "series_bars.order.bars.html")
             return nothing
         end
-
-        nested_test("series") do
-            graph.data.series[2].bars.order = reverse(collect(1:11))
-            @test_throws "no effect for specified graph.data.series[2].bars.order" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
     end
 
     nested_test("arrangement") do
@@ -792,236 +636,6 @@ nested_test("series_bars") do
         end
     end
 
-    nested_test("invalid") do
-        nested_test("~bar_axis_position") do
-            graph.configuration.bar_axis.position = ValuePosition
-            graph.configuration.bar_axis.position_value = 1
-            @test_throws "ArgumentError: unsupported graph.configuration.bar_axis.position: ValuePosition" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~value_axis_position") do
-            graph.configuration.value_axis.position = MinimumPosition
-            @test_throws chomp("""
-                               ArgumentError: no effect for specified graph.configuration.value_axis.position
-                               for an axis which isn't positioned
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("!values") do
-            graph.data.series[1].values.vector = Float32[]
-            @test_throws "ArgumentError: empty vector graph.data.series[1].values.vector" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~values") do
-            graph.data.series[2].values.vector = [1, 2, 3]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.series[2].values.vector: 3
-                               is different from length of graph.data.series[1].values.vector: 11
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("~titles") do
-            graph.data.series[1].values.title = "Foo"
-            graph.data.series[2].values.title = "Bar"
-            @test_throws chomp("""
-                               ArgumentError: conflicting graph.data.series[2].values.title: Bar
-                               is different from graph.data.series[1].values.title: Foo
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("~color") do
-            graph.data.series[2].color = "Oobleck"
-            @test_throws "ArgumentError: invalid graph.data.series[2].color: Oobleck" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("stacked_mask") do
-            graph.configuration.stacking = StackValues
-            graph.data.series[2].bars.mask = fill(true, 11)
-            @test_throws chomp("""
-                               ArgumentError: can't specify both graph.data.series[2].bars.mask
-                               and graph.configuration.stacking
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("separate") do
-            graph.configuration.stacking = StackValues
-            graph.configuration.sub_graphs.separate = true
-            @test_throws chomp("""
-                               ArgumentError: can't specify both graph.configuration.stacking
-                               and graph.configuration.sub_graphs.separate
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("gap") do
-            graph.configuration.sub_graphs.gap = 20
-            message =
-                "can't specify graph.configuration.sub_graphs.gap " * "w/o graph.configuration.sub_graphs.separate"
-            @test_throws message validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("minimal_size") do
-            graph.configuration.sub_graphs.minimal_size = 20
-            message =
-                "can't specify graph.configuration.sub_graphs.minimal_size " *
-                "w/o graph.configuration.sub_graphs.separate"
-            @test_throws message validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("~gap") do
-            graph.configuration.sub_graphs.separate = true
-            graph.configuration.sub_graphs.gap = -1
-            @test_throws "ArgumentError: too low graph.configuration.sub_graphs.gap: -1" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("~minimal_size") do
-            graph.configuration.sub_graphs.separate = true
-            graph.configuration.sub_graphs.minimal_size = -1
-            @test_throws "ArgumentError: too low graph.configuration.sub_graphs.minimal_size: -1" validate(
-                ValidationContext(["graph"]),
-                graph,
-            )
-        end
-
-        nested_test("log") do
-            graph.configuration.stacking = StackValues
-            graph.configuration.value_axis.scale.log_base = Log10Base
-            graph.configuration.value_axis.scale.log_regularization = 1
-            message =
-                "can't specify both " * "graph.configuration.stacking and graph.configuration.value_axis.scale.log_base"
-            @test_throws message validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("~order") do
-            graph.data.order = [1]
-            @test_throws chomp("""
-                               ArgumentError: invalid length of graph.data.order: 1
-                               is different from length of graph.data.series: 2
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("!is_shown") do
-            graph.data.series[1].is_shown = false
-            graph.data.series[2].is_shown = false
-            @test_throws "ArgumentError: no is_shown graph.data.series" validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("!mask") do
-            nested_test("shared") do
-                graph.data.bars.mask = fill(false, 11)
-                @test_throws "ArgumentError: all entries hidden by graph.data.bars.mask" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("series") do
-                graph.data.series[2].bars.mask = fill(false, 11)
-                @test_throws "ArgumentError: all entries hidden by graph.data.series[2].bars.mask" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("combined") do
-                graph.data.bars.mask = [index <= 5 for index in 1:11]
-                graph.data.series[2].bars.mask = [index > 5 for index in 1:11]
-                @test_throws "ArgumentError: all entries hidden by graph.data.bars.mask & series[2].bars.mask" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("hidden") do
-                graph.data.series[2].bars.mask = fill(false, 11)
-                graph.data.series[2].is_shown = false
-                @test validate(ValidationContext(["graph"]), graph) === nothing
-            end
-        end
-
-        nested_test("annotations") do
-            graph.data.annotations = [
-                AnnotationData(;
-                    values = VectorTitledData(; vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0], title = "score"),
-                ),
-            ]
-
-            nested_test("fixed") do
-                graph.data.annotations[1].colors.fixed = "black"
-                @test_throws "ArgumentError: can't specify graph.data.annotations[1].colors.fixed" validate(
-                    ValidationContext(["graph"]),
-                    graph,
-                )
-            end
-
-            nested_test("~order") do
-                graph.data.annotations_order = [1, 2]
-                @test_throws chomp("""
-                                   ArgumentError: invalid length of graph.data.annotations_order: 2
-                                   is different from length of graph.data.annotations: 1
-                                   """) validate(ValidationContext(["graph"]), graph)
-            end
-
-            # An explicit size too small for what the graph spends on annotations and gaps is an error.
-            nested_test("size") do
-                graph.configuration.figure.size.height = 450
-                graph.configuration.sub_graphs.separate = true
-                graph.configuration.sub_graphs.gap = 40
-                graph.configuration.annotations.size = 360
-                graph.configuration.annotations.gap = 320
-                @test_throws "ArgumentError: too low graph.configuration.figure.size.height: 450" graph_to_figure(graph)
-                @test_throws chomp("""
-                                   1 annotations of 360 + 320: 680
-                                   1 gaps between graphs of 40: 40
-                                   """) graph_to_figure(graph)
-            end
-        end
-
-        nested_test("values") do
-            graph.configuration.stacking = StackFractions
-            graph.data.series[1].values.vector[1] = -1
-            @test_throws chomp("""
-                               ArgumentError: too low scaled graph.data.series[1].values.vector[1]: -1.0
-                               is not at least: 0
-                               when using graph.configuration.stacking: StackFractions
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("mirrored") do
-            push!(graph.data.series, SeriesData(; values = VectorTitledData(; vector = reverse(foos))))
-            graph.configuration.mirrored = true
-            @test_throws chomp("""
-                               ArgumentError: odd number of graph.data.series: 3
-                               when using graph.configuration.mirrored
-                               """) validate(ValidationContext(["graph"]), graph)
-        end
-
-        nested_test("title") do
-            graph.data.series[1].values.title = "Values"
-            graph.data.series[1].name = "Foo"
-            graph.data.series[2].name = "Bar"
-            graph.configuration.sub_graphs.separate = true
-            graph.configuration.sub_graphs.gap = 4
-            @test_throws chomp(
-                """
-                ArgumentError: can't specify both graph.data.series[*].values.title and graph.data.series[*].name
-                together with graph.configuration.sub_graphs.separate
-                """,
-            ) validate(ValidationContext(["graph"]), graph)
-        end
-    end
-
     for (orientation_name, orientation_value) in (("vertical", VerticalValues), ("horizontal", HorizontalValues))
         nested_test(orientation_name) do
             graph.configuration.values_orientation = orientation_value
@@ -1051,27 +665,6 @@ nested_test("series_bars") do
                         ),
                     ]
                     test_html(graph, "series_bars.$(orientation_name).mirrored.annotations.html")
-                    return nothing
-                end
-
-                # The annotations between the two sides are a gap inside the data area, which spans both sides.
-                nested_test("sizes") do
-                    graph.data.annotations = [
-                        AnnotationData(;
-                            values = VectorTitledData(;
-                                vector = [1, 0.5, 0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5, 0],
-                                title = "score",
-                            ),
-                        ),
-                    ]
-                    sizes = final_sizes(graph)
-                    annotation_pixels = graph.configuration.annotations.size + graph.configuration.annotations.gap
-                    @test some_graphs_value(sizes.data) == some_graphs_value(sizes.plot)
-                    if graph.configuration.values_orientation == HorizontalValues
-                        @test sizes.net_data.width == sizes.data.width - annotation_pixels
-                    else
-                        @test sizes.net_data.height == sizes.data.height - annotation_pixels
-                    end
                     return nothing
                 end
 
@@ -1179,18 +772,6 @@ nested_test("series_bars") do
 
                 nested_test("()") do
                     test_html(graph, "series_bars.$(orientation_name).gap.html")
-                    return nothing
-                end
-
-                # Each separate sub-graph is at least its minimal size along the value axis, so the figure grows to fit
-                # them, and an explicit size too small for them is an error.
-                nested_test("minimal_size") do
-                    graph.configuration.sub_graphs.minimal_size = 400
-                    dimension = orientation_value == VerticalValues ? :height : :width
-                    @test getfield(final_sizes(graph).net_data, dimension) >= 800
-                    setfield!(graph.configuration.figure.size, dimension, 450)
-                    message = "ArgumentError: too low graph.configuration.figure.size.$(dimension): 450"
-                    @test_throws message graph_to_figure(graph)
                     return nothing
                 end
 
@@ -1459,12 +1040,6 @@ nested_test("series_bars") do
                 nested_test("fractions") do
                     graph.configuration.stacking = StackFractions
                     test_html(graph, "series_bars.$(orientation_name).fractions.html")
-
-                    # The figure doesn't change floating point values of the graph.
-                    float_values = Float64.(foos)
-                    graph.data.series[1].values.vector = float_values
-                    graph_to_figure(graph)
-                    @test float_values == Float64.(foos)
                     return nothing
                 end
 
