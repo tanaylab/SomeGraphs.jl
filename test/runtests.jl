@@ -39,6 +39,9 @@ import SomeGraphs.SchemaConverter.schema_graph
 import SomeGraphs.SchemaConverter.some_graphs_graph
 import SomeGraphs.SchemaConverter.some_graphs_value
 import SomeGraphs.SomeGraphsSchema
+import SomeGraphs.SomeGraphsSchema.number_text_body
+import SomeGraphs.SomeGraphsSchema.percent_text_body
+import SomeGraphs.SomeGraphsSchema.scientific_text_body
 import SomeGraphs.Utilities.SidesContent
 import SomeGraphs.Utilities.axis_screen_ticks_angle
 import SomeGraphs.Utilities.entities_hovers

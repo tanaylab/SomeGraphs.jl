@@ -69,25 +69,14 @@ export VectorOnlyData
 export VectorTitledData
 export VerticalValues
 export ZeroPosition
-export categorical_palette
 export clone_graph_sharing_data
 export compile_graph
-export default_draw_seconds_per_entry
-export default_figure_directory
-export default_figure_format
 export figure_to_json
 export flip_graph_axes
 export flip_graph_axes!
 export graph_to_wire
-export is_relevant_field
-export is_specified_field
-export log_hover_format
-export number_format
-export percent_format
 export render_graph
 export save_graph
-export scientific_format
-export set_figure_defaults
 export show_graph
 export validate_graph
 
@@ -96,7 +85,6 @@ using NamedArrays
 using OrderedCollections
 using PlotlyBase
 
-using ..NumberTexts
 using ..Validations
 using Colors
 using ColorVectorSpace
@@ -118,6 +106,23 @@ import ..SomeGraphsSchema.PdfFormat
 import ..SomeGraphsSchema.PngFormat
 import ..SomeGraphsSchema.StandaloneHtmlFormat
 import ..SomeGraphsSchema.SvgFormat
+import ..SomeGraphsSchema.categorical_palette_body
+import ..SomeGraphsSchema.default_draw_seconds_per_entry
+import ..SomeGraphsSchema.default_draw_seconds_per_entry_body
+import ..SomeGraphsSchema.default_figure_directory
+import ..SomeGraphsSchema.default_figure_directory_body
+import ..SomeGraphsSchema.default_figure_format
+import ..SomeGraphsSchema.default_figure_format_body
+import ..SomeGraphsSchema.is_relevant_field_body
+import ..SomeGraphsSchema.is_specified_field_body
+import ..SomeGraphsSchema.log_hover_format_body
+import ..SomeGraphsSchema.number_format_body
+import ..SomeGraphsSchema.number_text_body
+import ..SomeGraphsSchema.percent_format_body
+import ..SomeGraphsSchema.percent_text_body
+import ..SomeGraphsSchema.scientific_format_body
+import ..SomeGraphsSchema.scientific_text_body
+import ..SomeGraphsSchema.set_figure_defaults_body
 import ..SomeGraphsSchema.visit_graph_parts
 import ..Validations.Maybe
 
@@ -910,8 +915,9 @@ function rendered_drawing end
 
 Show a graph or a [`Drawing`](@ref), and return the drawing. A graph is rendered first, in the `format` at the `size`
 (see [`render_graph`](@ref)). The drawing is saved to a file in the `directory`, as [`save_graph`](@ref) does, if the
-`directory` isn't `nothing`. The default `format` and `directory` are set by [`set_figure_defaults`](@ref). So by
-default, a script saves the graph as a PNG in the working directory.
+`directory` isn't `nothing`. The default `format` and `directory` are set by
+[`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). So by default, a script saves the graph
+as a PNG in the working directory.
 
 This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_graph` which
 isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An HTML or a PDF
@@ -987,8 +993,9 @@ end
     )::Nothing
 
 Save a graph or a [`Drawing`](@ref) to a file, and display nothing. A graph is rendered first, in the `format` at the
-`size` (see [`render_graph`](@ref)). The default `format` and `directory` are set by [`set_figure_defaults`](@ref). If
-the `directory` is `nothing`, the file is in the working directory.
+`size` (see [`render_graph`](@ref)). The default `format` and `directory` are set by
+[`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). If the `directory` is `nothing`, the file
+is in the working directory.
 
 The file's path is the `base_path`, plus the suffix of the format (`.png`, `.svg`, `.pdf`, `.html` or
 `.standalone.html`). A relative base path is in the `directory`. By default, the base path is the graph's kind in snake
@@ -1153,18 +1160,8 @@ include_dependency(SOME_GRAPHS_JS_MANIFEST_PATH)
 # The version of the vendored SomeGraphs.js. It ends with `-dev` between its releases.
 const SOME_GRAPHS_JS_VERSION = String(JSON.parse(read(SOME_GRAPHS_JS_MANIFEST_PATH, String))["version"])
 
-"""
-    set_figure_defaults(;
-        format::DrawingFormat = default_figure_format(),
-        directory::Maybe{AbstractString} = default_figure_directory(),
-        draw_seconds_per_entry::Real = default_draw_seconds_per_entry(),
-    )::Nothing
-
-Set the default `format` and the default `directory` of showing and saving a graph (see [`show_graph`](@ref) and
-[`save_graph`](@ref)), and the `draw_seconds_per_entry` (see [`default_draw_seconds_per_entry`](@ref)). A left out
-argument keeps that default as it is.
-"""
-function set_figure_defaults(;
+# The body of the schema's `set_figure_defaults`.
+function set_figure_defaults_body(;
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
     draw_seconds_per_entry::Real = default_draw_seconds_per_entry(),
@@ -1178,26 +1175,16 @@ function set_figure_defaults(;
     return nothing
 end
 
-"""
-    default_draw_seconds_per_entry()::Float64
-
-How long drawing a graph may take, in seconds per data entry, when rendering it (see [`render_graph`](@ref)). Drawing
-a graph may take this long for each of its data entries, on top of the 3 seconds any step of rendering may take. A
-longer draw fails the rendering. It is set by [`set_figure_defaults`](@ref). Until set, it is `0.0002`.
-"""
-function default_draw_seconds_per_entry()::Float64
+# The body of the schema's `default_draw_seconds_per_entry`. A drawing may take this long for each of its data entries,
+# on top of the 3 seconds any step of rendering may take. Until set, it is `0.0002`.
+function default_draw_seconds_per_entry_body()::Float64
     return DRAW_SECONDS_PER_ENTRY[]
 end
 
-"""
-    default_figure_format()::DrawingFormat
-
-The default format of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
-[`set_figure_defaults`](@ref). Until set, it is `PngFormat` outside a notebook (e.g. in a script or a Jupyter console).
-In a notebook (Jupyter or Pluto) it is `HtmlFormat`. Between releases of SomeGraphs.js, it is `StandaloneHtmlFormat` in
-a notebook instead, since a small page loads the released scripts from the web.
-"""
-function default_figure_format()::DrawingFormat
+# The body of the schema's `default_figure_format`. Until set, it is `PngFormat` outside a notebook (e.g. in a script or
+# a Jupyter console). In a notebook (Jupyter or Pluto) it is `HtmlFormat`. Between releases of SomeGraphs.js, it is
+# `StandaloneHtmlFormat` in a notebook instead, since a small page loads the released scripts from the web.
+function default_figure_format_body()::DrawingFormat
     return something(FIGURE_FORMAT[], is_in_notebook() ? notebook_figure_format(SOME_GRAPHS_JS_VERSION) : PngFormat)
 end
 
@@ -1207,14 +1194,9 @@ function notebook_figure_format(version::AbstractString)::DrawingFormat
     return endswith(version, "-dev") ? StandaloneHtmlFormat : HtmlFormat
 end
 
-"""
-    default_figure_directory()::Maybe{AbstractString}
-
-The default directory of showing and saving a graph (see [`show_graph`](@ref) and [`save_graph`](@ref)). It is set by
-[`set_figure_defaults`](@ref). Until set, it is `nothing` in a notebook (Jupyter or Pluto), so [`show_graph`](@ref)
-saves no file there. Elsewhere (e.g. in a script or a Jupyter console) it is `"."`.
-"""
-function default_figure_directory()::Maybe{AbstractString}
+# The body of the schema's `default_figure_directory`. Until set, it is `nothing` in a notebook (Jupyter or Pluto), so
+# `show_graph` saves no file there. Elsewhere (e.g. in a script or a Jupyter console) it is `"."`.
+function default_figure_directory_body()::Maybe{AbstractString}
     return something(FIGURE_DIRECTORY[], Some(is_in_notebook() ? nothing : "."))
 end
 
@@ -1618,8 +1600,9 @@ end
 
 """
 The color of the entities whose categorical value is empty, by default (see
-[`AutomaticColors`](@ref SomeGraphs.SomeGraphsSchema.AutomaticColors) and [`categorical_palette`](@ref)). The `HSV`
-color scale of a computed palette holds only fully saturated colors, and this isn't one of them.
+[`AutomaticColors`](@ref SomeGraphs.SomeGraphsSchema.AutomaticColors) and
+[`categorical_palette`](@ref SomeGraphs.SomeGraphsSchema.categorical_palette)). The `HSV` color scale of a computed
+palette holds only fully saturated colors, and this isn't one of them.
 """
 const EMPTY_CATEGORY_COLOR = "grey"
 
@@ -2153,33 +2136,15 @@ function ensure_cached_scale(context::ValidationContext, palette::AbstractString
     end
 end
 
-"""
-    categorical_palette(
-        values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
-        palette::Union{AbstractString, NumericPalette, ContinuousColors} = "HSV",
-        empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
-    )::ComputedCategoricalPalette
-
-A [`ComputedCategoricalPalette`](@ref SomeGraphs.SomeGraphsSchema.ComputedCategoricalPalette) of the string `values`,
-whose colors are taken from the `palette` when the graph is drawn. The `palette` is the name of a color scale, which may
-have suffixes (see [`NamedPalette`](@ref SomeGraphs.SomeGraphsSchema.NamedPalette)), or a color scale given by its
-values and colors. The empty value takes none of these colors. If it is one of the `values`, it gets the `empty_color`.
-If the `empty_color` is `nothing`, the `values` can't be empty.
-
-!!! note
-
-    This is *not* the best way to color categorical data. It is merely an adequate one for quick and dirty results. A
-    manually created palette would be better for a low number of values, and for a high number of values, `HSV` uses
-    only a 1D subset of the 3D color space.
-"""
-function categorical_palette(
-    values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
-    palette::Union{AbstractString, SomeGraphsSchema.NumericPalette, ContinuousColors} = "HSV",
-    empty_color::Maybe{AbstractString} = EMPTY_CATEGORY_COLOR,
+# The body of the schema's `categorical_palette`.
+function categorical_palette_body(
+    values::AbstractVector{<:AbstractString};
+    palette::SomeGraphsSchema.NumericPalette = SomeGraphsSchema.NamedPalette(; name = "HSV"),
+    empty_color::Maybe{AbstractString},
 )::SomeGraphsSchema.ComputedCategoricalPalette
     return SomeGraphsSchema.ComputedCategoricalPalette(;
-        categories = values isa AbstractSet ? collect(values) : values,
-        palette = convert(SomeGraphsSchema.NumericPalette, palette),
+        categories = values,
+        palette,
         empty_color = empty_color === nothing ? nothing : String(empty_color),
     )
 end
@@ -2363,33 +2328,23 @@ function are_equal_field_values(left::Any, right::Any)::Bool
     return isequal(left, right)
 end
 
-"""
-    is_specified_field(configuration::AbstractGraphConfiguration; path::AbstractString)::Bool
-
-Whether the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of a graph's `configuration` is specified.
-That is, whether it differs from the same field of the default configuration of the same kind of graph.
-"""
-Base.@nospecializeinfer function is_specified_field(
+# The body of the schema's `is_specified_field`, for a configuration of this package. The schema's configurations are
+# converted to this package's (see the converter).
+Base.@nospecializeinfer function is_specified_field_body(
     @nospecialize(configuration::AbstractGraphConfiguration);
     path::AbstractString,
 )::Bool
     return !are_equal_field_values(field_value(configuration, path), field_value(typeof(configuration)(), path))
 end
 
-"""
-    is_relevant_field(configuration::AbstractGraphConfiguration; path::AbstractString)::Bool
-
-Whether the graph draws the field at the `path` (e.g., `"density_axis.ticks_font.size"`) of its `configuration`.
-Specifying a field which isn't relevant is an error. Only the leaf fields of the axes are checked; any other field is
-relevant.
-
-Each kind of graph says, for each of its axes, whether it has a title, whether it has ticks, whether it is numeric, and
-whether it is positioned. The `scale` fields are relevant for a numeric axis. So are its `show_grid`, and its
-`grid_color` if the `show_grid` is set. The `show_ticks` is relevant for an axis with ticks. If it is set, so are the
-`ticks_angle` and the `ticks_font`, and the `scale.ticks_digits` of a numeric axis. The `position` and `position_value`
-are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a title.
-"""
-Base.@nospecializeinfer function is_relevant_field(
+# The body of the schema's `is_relevant_field`. Only the leaf fields of the axes are checked; any other field is
+# relevant. Each kind of graph says, for each of its axes, whether it has a title, whether it has ticks, whether it is
+# numeric, and whether it is positioned. The `scale` fields are relevant for a numeric axis. So are its `show_grid`, and
+# its `grid_color` if the `show_grid` is set. The `show_ticks` is relevant for an axis with ticks. If it is set, so are
+# the `ticks_angle` and the `ticks_font`, and the `scale.ticks_digits` of a numeric axis. The `position` and
+# `position_value` are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a
+# title.
+Base.@nospecializeinfer function is_relevant_field_body(
     @nospecialize(configuration::AnyGraphConfiguration);
     path::AbstractString,
 )::Bool
@@ -2811,73 +2766,34 @@ function plotly_number_template(digits::Maybe{Integer}, sigdigits::Maybe{Integer
     end
 end
 
-"""
-    number_format(;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::NumberFormat
-
-A [`NumberFormat`](@ref SomeGraphs.SomeGraphsSchema.NumberFormat) showing each value as its [`number_text`](@ref) with
-these keywords. Exactly one of `digits` and `sigdigits` must be given, as in `round`. A fixed number of `digits` suits a
-linear scale, and `sigdigits` suits a log scale. If `separated`, the digits are grouped by 3. The same holds for the
-other formats.
-"""
-function number_format(;
-    digits::Maybe{Integer} = nothing,
-    sigdigits::Maybe{Integer} = nothing,
-    separated::Bool = true,
+# The body of the schema's `number_format`.
+function number_format_body(;
+    digits::Maybe{Integer},
+    sigdigits::Maybe{Integer},
+    separated::Bool,
 )::SomeGraphsSchema.NumberFormat
     validate_text_digits(digits, sigdigits)
     return SomeGraphsSchema.NumberFormat(; digits, sigdigits, separated)
 end
 
-"""
-    scientific_format(; digits::Integer, separated::Bool = true)::ScientificFormat
-
-A [`ScientificFormat`](@ref SomeGraphs.SomeGraphsSchema.ScientificFormat) showing each value as its
-[`scientific_text`](@ref) with these keywords (e.g., `1.23e-02` for `0.012345` with 2 digits).
-"""
-function scientific_format(; digits::Integer, separated::Bool = true)::SomeGraphsSchema.ScientificFormat
+# The body of the schema's `scientific_format`.
+function scientific_format_body(; digits::Integer, separated::Bool)::SomeGraphsSchema.ScientificFormat
     validate_text_digits(digits, nothing)
     return SomeGraphsSchema.ScientificFormat(; digits, separated)
 end
 
-"""
-    percent_format(;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::PercentFormat
-
-A [`PercentFormat`](@ref SomeGraphs.SomeGraphsSchema.PercentFormat) showing each value (a fraction) as its
-[`percent_text`](@ref) with these keywords (e.g., `25.0%` for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3
-significant digits). This matches an axis whose `scale.percent` is set.
-"""
-function percent_format(;
-    digits::Maybe{Integer} = nothing,
-    sigdigits::Maybe{Integer} = nothing,
-    separated::Bool = true,
+# The body of the schema's `percent_format`.
+function percent_format_body(;
+    digits::Maybe{Integer},
+    sigdigits::Maybe{Integer},
+    separated::Bool,
 )::SomeGraphsSchema.PercentFormat
     validate_text_digits(digits, sigdigits)
     return SomeGraphsSchema.PercentFormat(; digits, sigdigits, separated)
 end
 
-"""
-    log_hover_format(
-        hover_format::HoverFormat;
-        log_base::Maybe{LogBase},
-        percent::Bool = false,
-    )::HoverFormat
-
-A [`LogFormat`](@ref SomeGraphs.SomeGraphsSchema.LogFormat) showing each value by the `hover_format`, followed by its
-exponent in the `log_base`, marked as the ticks of a `Log2Base` axis are (e.g., `4.00 (\u20822.00)` for `4`, with a
-`Log2Base`). This matches an axis or a color scale with this `log_base`. If `percent`, the exponent is of the percent
-(`100` times the value), as for an axis whose `scale.percent` is set. The exponent has 2 digits after the decimal point.
-A value which isn't positive has no exponent. Without a `log_base`, this is just the `hover_format`. With a
-`log_base`, the `hover_format` must not already have an exponent.
-"""
-function log_hover_format(
+# The body of the schema's `log_hover_format`.
+function log_hover_format_body(
     hover_format::SomeGraphsSchema.HoverFormat;
     log_base::Maybe{SomeGraphsSchema.LogBase},
     percent::Bool = false,
@@ -2897,7 +2813,7 @@ function some_graphs_hover_format(format::SomeGraphsSchema.NumberFormat)::HoverF
     sigdigits = format.sigdigits
     separated = format.separated
     return HoverFormat(
-        value -> number_text(value; digits, sigdigits, separated),
+        value -> number_text_body(value; digits, sigdigits, separated),
         number_texts_javascript(
             "number_text(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
         ),
@@ -2909,7 +2825,7 @@ function some_graphs_hover_format(format::SomeGraphsSchema.ScientificFormat)::Ho
     digits = format.digits
     separated = format.separated
     return HoverFormat(
-        value -> scientific_text(value; digits, separated),
+        value -> scientific_text_body(value; digits, separated),
         number_texts_javascript("scientific_text(value, $(digits), $(separated))"),
         "%{value:.$(digits)e}",
     )
@@ -2920,7 +2836,7 @@ function some_graphs_hover_format(format::SomeGraphsSchema.PercentFormat)::Hover
     sigdigits = format.sigdigits
     separated = format.separated
     return HoverFormat(
-        value -> percent_text(value; digits, sigdigits, separated),
+        value -> percent_text_body(value; digits, sigdigits, separated),
         number_texts_javascript(
             "percent_text(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
         ),
@@ -2938,7 +2854,7 @@ function some_graphs_hover_format(format::SomeGraphsSchema.LogFormat)::HoverForm
         if value <= 0
             return hover_format(value)
         end
-        exponent = number_text(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
+        exponent = number_text_body(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
         return "$(hover_format(value)) (<sub>$(base)</sub>$(exponent))"
     end
     javascript = """

@@ -276,10 +276,14 @@ SomeGraphs.SomeGraphsSchema.PercentFormat
 SomeGraphs.SomeGraphsSchema.ScientificFormat
 SomeGraphs.SomeGraphsSchema.LogFormat
 SomeGraphs.SomeGraphsSchema.DEFAULT_HOVER_FORMAT
-SomeGraphs.Common.number_format
-SomeGraphs.Common.percent_format
-SomeGraphs.Common.log_hover_format
-SomeGraphs.Common.scientific_format
+SomeGraphs.SomeGraphsSchema.number_format
+SomeGraphs.SomeGraphsSchema.number_format_body
+SomeGraphs.SomeGraphsSchema.percent_format
+SomeGraphs.SomeGraphsSchema.percent_format_body
+SomeGraphs.SomeGraphsSchema.log_hover_format
+SomeGraphs.SomeGraphsSchema.log_hover_format_body
+SomeGraphs.SomeGraphsSchema.scientific_format
+SomeGraphs.SomeGraphsSchema.scientific_format_body
 ```
 
 **Example:**

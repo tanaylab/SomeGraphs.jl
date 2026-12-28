@@ -15,7 +15,6 @@ include(joinpath("..", "vendored", "SomeGraphsSchema.jl"))
 @reexport using .SomeGraphsSchema
 
 include("number_texts.jl")
-@reexport using .NumberTexts
 
 include("templates.jl")
 @reexport using .Templates
@@ -25,13 +24,9 @@ include("templates.jl")
 include("common.jl")
 @reexport using .Common:
     CategoricalColors,
-    categorical_palette,
     clone_graph_sharing_data,
     compile_graph,
     ContinuousColors,
-    default_draw_seconds_per_entry,
-    default_figure_directory,
-    default_figure_format,
     Drawing,
     Drawings,
     EMPTY_CATEGORY_COLOR,
@@ -41,18 +36,11 @@ include("common.jl")
     GenericRange,
     GraphFigure,
     graph_to_wire,
-    is_relevant_field,
-    is_specified_field,
-    log_hover_format,
     MaybeRange,
-    number_format,
-    percent_format,
     PlotlyFigure,
     Range,
     render_graph,
     save_graph,
-    scientific_format,
-    set_figure_defaults,
     show_graph,
     validate_graph
 

@@ -2,8 +2,9 @@
 Fill the templates of file names and titles.
 
 A file name or a title of a graph is a template over the graph's parameters, such as `{x_gene}_vs_{y_gene}`.
-[`fill_template`](@ref) fills it for a [`TemplatePurpose`](@ref). Every language fills templates the same way. The
-rules:
+[`fill_template`](@ref SomeGraphs.SomeGraphsSchema.fill_template) fills it for a
+[`TemplatePurpose`](@ref SomeGraphs.SomeGraphsSchema.TemplatePurpose). Every language fills templates the same way.
+The rules:
 
   - `{name}` puts in the value of the parameter `name`. Other text stays as it is.
 
@@ -28,26 +29,15 @@ value which isn't a list of names. So is an axis for a title or a description.
 """
 module Templates
 
-export DescriptionPurpose
-export FileNamePurpose
 export TemplateNames
 export TemplatePart
-export TemplatePurpose
-export TitlePurpose
-export fill_template
 
+import ..SomeGraphsSchema.DescriptionPurpose
+import ..SomeGraphsSchema.FileNamePurpose
+import ..SomeGraphsSchema.TemplatePurpose
+import ..SomeGraphsSchema.TitlePurpose
+import ..SomeGraphsSchema.fill_template_body
 import ..Validations.Maybe
-
-"""
-What a filled template is for
-
-  - `FileNamePurpose` fills the file name of a graph.
-
-  - `TitlePurpose` fills a title of a graph.
-
-  - `DescriptionPurpose` fills the description of a graph.
-"""
-@enum TemplatePurpose FileNamePurpose TitlePurpose DescriptionPurpose
 
 """
     @kwdef struct TemplateNames
@@ -70,39 +60,15 @@ end
     end
 
 A part with its own `templates`, such as a gene selection or an entry filter. It has a template for each
-[`TemplatePurpose`](@ref), and the values of their `parameters`.
+[`TemplatePurpose`](@ref SomeGraphs.SomeGraphsSchema.TemplatePurpose), and the values of their `parameters`.
 """
 @kwdef struct TemplatePart
     templates::AbstractDict{TemplatePurpose, <:AbstractString}
     parameters::AbstractDict{<:AbstractString}
 end
 
-"""
-    fill_template(
-        template::AbstractString;
-        parameters::AbstractDict{<:AbstractString},
-        purpose::TemplatePurpose,
-        axis::Maybe{AbstractString} = nothing,
-    )::String
-
-Fill a `template` with the values of its `parameters`, for a `purpose`. The `axis` of the entries of the graph is given
-only for a file name. A template which can't be filled is an `ArgumentError`.
-
-```jldoctest
-using SomeGraphs
-
-types = TemplateNames(; names = ["T1", "T2", "T3"], counted = "types")
-parameters = Dict("gene" => "Foxa2", "types" => types)
-println(fill_template("{gene}[ in {types}]"; parameters, purpose = TitlePurpose))
-println(fill_template("{gene}[_{types}]"; parameters, purpose = FileNamePurpose, axis = "metacell"))
-
-# output
-
-Foxa2 in 3 types
-Foxa2_of_3_types.metacells
-```
-"""
-function fill_template(
+# The body of the schema's `fill_template`. An axis for a title or a description is an `ArgumentError`.
+function fill_template_body(
     template::AbstractString;
     parameters::AbstractDict{<:AbstractString},
     purpose::TemplatePurpose,

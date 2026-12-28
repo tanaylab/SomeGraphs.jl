@@ -351,12 +351,12 @@ Base.@nospecializeinfer function Validations.validate(
     return nothing
 end
 
-Base.@nospecializeinfer function Common.is_specified_field(
+Base.@nospecializeinfer function Common.is_specified_field_body(
     @nospecialize(configuration::SomeGraphsSchema.AbstractGraphConfiguration);
     path::AbstractString,
 )::Bool
     # `some_graphs_value` specializes on the configuration, so the workload compiles the conversion of each kind.
-    return is_specified_field(Core.invokelatest(some_graphs_value, configuration); path)  # NOFLOSS
+    return Common.is_specified_field_body(Core.invokelatest(some_graphs_value, configuration); path)  # NOFLOSS
 end
 
 # The placement of a heatmap graph of the schema is computed once, and cached by its configuration.

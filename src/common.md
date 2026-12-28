@@ -30,10 +30,14 @@ SomeGraphs.Common.Drawing
 SomeGraphs.Common.Drawings
 SomeGraphs.Common.show_graph
 SomeGraphs.Common.save_graph
-SomeGraphs.Common.set_figure_defaults
-SomeGraphs.Common.default_figure_format
-SomeGraphs.Common.default_figure_directory
-SomeGraphs.Common.default_draw_seconds_per_entry
+SomeGraphs.SomeGraphsSchema.set_figure_defaults
+SomeGraphs.SomeGraphsSchema.set_figure_defaults_body
+SomeGraphs.SomeGraphsSchema.default_figure_format
+SomeGraphs.SomeGraphsSchema.default_figure_format_body
+SomeGraphs.SomeGraphsSchema.default_figure_directory
+SomeGraphs.SomeGraphsSchema.default_figure_directory_body
+SomeGraphs.SomeGraphsSchema.default_draw_seconds_per_entry
+SomeGraphs.SomeGraphsSchema.default_draw_seconds_per_entry_body
 ```
 
 ```@docs
@@ -45,8 +49,10 @@ SomeGraphs.SomeGraphsSchema.BundledFont
 SomeGraphs.SomeGraphsSchema.AxisConfiguration
 SomeGraphs.SomeGraphsSchema.AxisPosition
 SomeGraphs.SomeGraphsSchema.ScaleConfiguration
-SomeGraphs.Common.is_specified_field
-SomeGraphs.Common.is_relevant_field
+SomeGraphs.SomeGraphsSchema.is_specified_field
+SomeGraphs.SomeGraphsSchema.is_specified_field_body
+SomeGraphs.SomeGraphsSchema.is_relevant_field
+SomeGraphs.SomeGraphsSchema.is_relevant_field_body
 SomeGraphs.SomeGraphsSchema.AXIS_FACTS
 SomeGraphs.SomeGraphsSchema.AXIS_FIELD_HIDERS
 SomeGraphs.SomeGraphsSchema.LogBase
@@ -68,7 +74,8 @@ SomeGraphs.SomeGraphsSchema.NumericPalette
 SomeGraphs.SomeGraphsSchema.AutomaticColors
 SomeGraphs.SomeGraphsSchema.EMPTY_CATEGORY_COLOR
 SomeGraphs.Common.EMPTY_CATEGORY_COLOR
-SomeGraphs.Common.categorical_palette
+SomeGraphs.SomeGraphsSchema.categorical_palette
+SomeGraphs.SomeGraphsSchema.categorical_palette_body
 SomeGraphs.SomeGraphsSchema.NAMED_COLOR_SCALES
 SomeGraphs.SomeGraphsSchema.AnnotationData
 SomeGraphs.SomeGraphsSchema.AnnotationSize

@@ -7,10 +7,6 @@ A large number has all its digits (never `1e+21`).
 """
 module NumberTexts
 
-export number_text
-export percent_text
-export scientific_text
-
 import ..SomeGraphsSchema.DIGITS_PER_GROUP
 import ..SomeGraphsSchema.DIGITS_SEPARATOR
 import ..SomeGraphsSchema.EXPONENT_DIGITS
@@ -19,6 +15,9 @@ import ..SomeGraphsSchema.INFINITY_TEXT
 import ..SomeGraphsSchema.NAN_TEXT
 import ..SomeGraphsSchema.NEGATIVE_INFINITY_TEXT
 import ..SomeGraphsSchema.PERCENT_SIGN
+import ..SomeGraphsSchema.number_text_body
+import ..SomeGraphsSchema.percent_text_body
+import ..SomeGraphsSchema.scientific_text_body
 import ..Validations.Maybe
 
 include_dependency(joinpath(@__DIR__, "number_texts.js"))
@@ -32,41 +31,8 @@ const NUMBER_TEXTS_JAVASCRIPT = read(joinpath(@__DIR__, "number_texts.js"), Stri
 # The places between the groups of `DIGITS_PER_GROUP` digits of an integer, from the right.
 const INTEGER_GROUPS_REGEX = Regex("(?<=[0-9])(?=(?:[0-9]{$(DIGITS_PER_GROUP)})+\$)")
 
-"""
-    number_text(
-        value::Real;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::String
-
-The `value` as text. Exactly one of `digits` and `sigdigits` must be given, as in `round`.
-
-With `digits`, the text has a fixed number of digits after the decimal point (e.g., `0.01` for `0.012345` with 2
-digits).
-
-With `sigdigits`, the text has that many significant digits (e.g., `0.0123` for `0.012345` with 3 digits). It has as
-many digits after the decimal point as these need, so trailing zeros are kept (e.g., `25.0` for `25` with 3 digits). It
-never uses scientific notation (e.g., `1230` for `1234` with 3 digits).
-
-If `separated`, the digits are grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g.,
-`12 345.678 9`, or `0.000 123`). This is a no-op for short numbers.
-
-```jldoctest
-using SomeGraphs
-
-println(number_text(0.125; digits = 2))
-println(number_text(1234.5; sigdigits = 3, separated = false))
-println(number_text(-0.001; digits = 2))
-
-# output
-
-0.13
-1230
-0.00
-```
-"""
-function number_text(
+# The body of the schema's `number_text`. The hover formats call it directly, with the `Float64` value a browser holds.
+function number_text_body(
     value::Real;
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
@@ -91,31 +57,8 @@ function number_text(
     return separated ? separate_digits(text) : text
 end
 
-"""
-    percent_text(
-        value::Real;
-        digits::Maybe{Integer} = nothing,
-        sigdigits::Maybe{Integer} = nothing,
-        separated::Bool = true,
-    )::String
-
-The `value` (a fraction) as a percent: the [`number_text`](@ref) of the percent (`100` times the `value`), with the same
-keywords, followed by `%` (e.g., `25.0%` for `0.25` with 1 digit, or `0.123%` for `0.00123` with 3 significant digits).
-A value which isn't finite has no `%`.
-
-```jldoctest
-using SomeGraphs
-
-println(percent_text(0.25; digits = 1))
-println(percent_text(0.00123; sigdigits = 3))
-
-# output
-
-25.0%
-0.123%
-```
-"""
-function percent_text(
+# The body of the schema's `percent_text`. A value which isn't finite has no `%`.
+function percent_text_body(
     value::Real;
     digits::Maybe{Integer} = nothing,
     sigdigits::Maybe{Integer} = nothing,
@@ -127,29 +70,11 @@ function percent_text(
         return special
     end
     # In `Float64`, as JavaScript multiplies, so a `Float32` value gives the same text in both.
-    return number_text(100 * Float64(value); digits, sigdigits, separated) * PERCENT_SIGN
+    return number_text_body(100 * Float64(value); digits, sigdigits, separated) * PERCENT_SIGN
 end
 
-"""
-    scientific_text(value::Real; digits::Integer, separated::Bool = true)::String
-
-The `value` in scientific notation, with `digits` digits after the decimal point, and an exponent of at least 2 digits
-(e.g., `1.23e-02` for `0.012345` with 2 digits). The digits of the mantissa are `separated` as in
-[`number_text`](@ref); those of the exponent never are.
-
-```jldoctest
-using SomeGraphs
-
-println(scientific_text(0.012345; digits = 2))
-println(scientific_text(-98765.0; digits = 1))
-
-# output
-
-1.23e-02
--9.9e+04
-```
-"""
-function scientific_text(value::Real; digits::Integer, separated::Bool = true)::String
+# The body of the schema's `scientific_text`. The exponent has at least 2 digits, which are never separated.
+function scientific_text_body(value::Real; digits::Integer, separated::Bool = true)::String
     validate_text_digits(digits, nothing)
     special = special_text(value)
     if special !== nothing

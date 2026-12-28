@@ -2,10 +2,11 @@
 
 ```@docs
 SomeGraphs.Templates
-SomeGraphs.Templates.TemplatePurpose
+SomeGraphs.SomeGraphsSchema.TemplatePurpose
 SomeGraphs.Templates.TemplateNames
 SomeGraphs.Templates.TemplatePart
-SomeGraphs.Templates.fill_template
+SomeGraphs.SomeGraphsSchema.fill_template
+SomeGraphs.SomeGraphsSchema.fill_template_body
 ```
 
 ## Index

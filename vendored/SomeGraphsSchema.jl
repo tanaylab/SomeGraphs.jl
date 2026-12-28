@@ -67,6 +67,7 @@ export DashLine
 export DataContainer
 export DataLeaf
 export DataSink
+export DescriptionPurpose
 export DistributionConfiguration
 export DistributionData
 export DistributionGraph
@@ -91,6 +92,7 @@ export EntryOrder
 export EuclideanMetric
 export FILE_SUFFIXES
 export FigureConfiguration
+export FileNamePurpose
 export FloatSize
 export FontConfiguration
 export GivenOrder
@@ -198,7 +200,9 @@ export StandaloneHtmlFormat
 export SubGraphsConfiguration
 export SubgroupsTicks
 export SvgFormat
+export TemplatePurpose
 export TicksSource
+export TitlePurpose
 export TowardsBottomLeftDirection
 export TowardsBottomRightDirection
 export TowardsCenterDirection
@@ -239,6 +243,7 @@ export bars_entities
 export bars_graph
 export borders_colors_vector_fields
 export borders_sizes_vector_fields
+export categorical_palette
 export colors_vector_fields
 export columns_annotations_colors_vector_fields
 export columns_arrangement
@@ -252,6 +257,9 @@ export copy_arrangement!
 export copy_configuration!
 export copy_entities!
 export copy_side!
+export default_draw_seconds_per_entry
+export default_figure_directory
+export default_figure_format
 export distribution_axis_vector_fields
 export distribution_entities
 export distribution_graph
@@ -261,13 +269,21 @@ export edges_colors_vector_fields
 export edges_entities
 export edges_sizes_vector_fields
 export entries_matrix_fields
+export fill_template
 export from_wire
 export get_matrix_names_data
 export get_vector_names_data
 export heatmap_graph
+export is_relevant_field
+export is_specified_field
 export line_graph
 export line_part_fields
 export lines_graph
+export log_hover_format
+export number_format
+export number_text
+export percent_format
+export percent_text
 export points_colors_vector_fields
 export points_entities
 export points_graph
@@ -290,9 +306,12 @@ export rows_groups_vector_data_fields
 export rows_order_by_vector_data_fields
 export rows_side
 export rows_subgroups_vector_data_fields
+export scientific_format
+export scientific_text
 export series_bars_graph
 export series_part_fields
 export set_driver
+export set_figure_defaults
 export side_configuration
 export side_data
 export side_placement
@@ -733,6 +752,17 @@ The format of a drawing of a graph:
   - `StandaloneHtmlFormat` is a standalone page, which holds its scripts.
 """
 @enum DrawingFormat PngFormat SvgFormat PdfFormat HtmlFormat StandaloneHtmlFormat
+
+"""
+    @enum TemplatePurpose FileNamePurpose TitlePurpose DescriptionPurpose
+
+What the text which a template fills is for:
+
+  - `FileNamePurpose` is the base name of a file.
+  - `TitlePurpose` is a title.
+  - `DescriptionPurpose` is a description, in a sentence.
+"""
+@enum TemplatePurpose FileNamePurpose TitlePurpose DescriptionPurpose
 
 """
     mutable struct Graph{D <: AbstractGraphData, C <: AbstractGraphConfiguration}
@@ -8578,6 +8608,14 @@ function checked_number(value, path::AbstractString)::Float32
     return fitted_float32(convert(Real, value)::Real, path)
 end
 
+# The value of a number parameter of a function, as a `Float64`, which fails if it overflows a `Float32`, but isn't
+# rounded to one (as Python's `_check_float32_range`).
+function checked_float32_range(value, path::AbstractString)::Float64
+    number = Float64(convert(Real, value)::Real)
+    fitted_float32(number, path)
+    return number
+end
+
 # The value of a field of a vector or a matrix of numbers. No dtype holds 64-bit integers, since JS holds every
 # number as a double. So a vector or a matrix of them becomes one of `Int32` if each value fits in an `Int32`, and else
 # one of `Float64`. The latter fails unless each magnitude is at most 2^53. Any other value is left for the field to
@@ -13353,6 +13391,498 @@ throws Julia's own `MethodError` or `TypeError`.
 function copy_side!(; destination::HeatmapSide, source::HeatmapSide, placement)::Nothing
     copy_side_body!(; destination = destination, source = source, placement = convert(SidePlacement, placement))
     return nothing
+end
+
+"""
+The body of [`number_text`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function number_text_body end
+
+"""
+    function number_text(
+        value::Real;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::AbstractString
+
+A value as text. Exactly one of `digits` and `sigdigits` must be given. With `digits`, the text has a fixed number of
+digits after the decimal point (e.g. `0.01` for `0.012345` with 2 digits). With `sigdigits`, the text has that many
+significant digits (e.g. `0.0123` for `0.012345` with 3 digits), so trailing zeros are kept (e.g. `25.0` for `25` with 3
+digits), and it never uses scientific notation (e.g. `1230` for `1234` with 3 digits). If `separated`, the digits are
+grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g. `12 345.678 9`). A tie rounds away
+from zero, a value which rounds to zero has no sign, and a value which isn't finite is `NaN`, `Inf` or `-Inf`. It
+refuses anything but exactly one of `digits` and `sigdigits`, or one which is too low.
+
+  - `value`: The value.
+  - `digits`: The number of digits after the decimal point, if fixed. The default is `nothing`.
+  - `sigdigits`: The number of significant digits, if not fixed. The default is `nothing`.
+  - `separated`: Whether to group the digits by 3. The default is `true`.
+
+Returns the text.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function number_text(
+    value::Real;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::AbstractString
+    return number_text_body(
+        checked_float32_range(value, "number_text.value");
+        digits = (digits === nothing ? nothing : checked_integer(digits, "number_text.digits")),
+        sigdigits = (sigdigits === nothing ? nothing : checked_integer(sigdigits, "number_text.sigdigits")),
+        separated = separated,
+    )
+end
+
+"""
+The body of [`percent_text`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function percent_text_body end
+
+"""
+    function percent_text(
+        value::Real;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::AbstractString
+
+A value (a fraction) as a percent: the `number_text` of the percent (100 times the value), with the same `digits` or
+`sigdigits`, followed by `%` (e.g. `12.3%` for `0.123` with 1 digit).
+
+  - `value`: The value, a fraction.
+  - `digits`: The number of digits of the percent after the decimal point, if fixed. The default is `nothing`.
+  - `sigdigits`: The number of significant digits of the percent, if not fixed. The default is `nothing`.
+  - `separated`: Whether to group the digits by 3. The default is `true`.
+
+Returns the text.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function percent_text(
+    value::Real;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::AbstractString
+    return percent_text_body(
+        checked_float32_range(value, "percent_text.value");
+        digits = (digits === nothing ? nothing : checked_integer(digits, "percent_text.digits")),
+        sigdigits = (sigdigits === nothing ? nothing : checked_integer(sigdigits, "percent_text.sigdigits")),
+        separated = separated,
+    )
+end
+
+"""
+The body of [`scientific_text`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function scientific_text_body end
+
+"""
+    function scientific_text(value::Real; digits::Integer, separated::Bool = true)::AbstractString
+
+A value as text in scientific notation: a mantissa with `digits` digits after the decimal point, then the exponent (e.g.
+`1.23e-4` for `0.000123` with 2 digits). It refuses `digits` which isn't an integer of at least 0.
+
+  - `value`: The value.
+  - `digits`: The number of digits of the mantissa after the decimal point.
+  - `separated`: Whether to group the digits of the mantissa by 3. The default is `true`.
+
+Returns the text.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function scientific_text(value::Real; digits::Integer, separated::Bool = true)::AbstractString
+    return scientific_text_body(
+        checked_float32_range(value, "scientific_text.value");
+        digits = checked_integer(digits, "scientific_text.digits"),
+        separated = separated,
+    )
+end
+
+"""
+The body of [`number_format`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function number_format_body end
+
+"""
+    function number_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::NumberFormat
+
+A hover format showing each value as its `number_text` with these options. A fixed number of `digits` suits a linear
+scale, and `sigdigits` suits a log scale. It refuses anything but exactly one of `digits` and `sigdigits`, or one which
+is too low.
+
+  - `digits`: The number of digits after the decimal point, if fixed. The default is `nothing`.
+  - `sigdigits`: The number of significant digits, if not fixed. The default is `nothing`.
+  - `separated`: Whether to group the digits by 3. The default is `true`.
+
+Returns the hover format.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function number_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::NumberFormat
+    return number_format_body(;
+        digits = (digits === nothing ? nothing : checked_integer(digits, "number_format.digits")),
+        sigdigits = (sigdigits === nothing ? nothing : checked_integer(sigdigits, "number_format.sigdigits")),
+        separated = separated,
+    )
+end
+
+"""
+The body of [`percent_format`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function percent_format_body end
+
+"""
+    function percent_format(;
+        digits::Maybe{Integer} = nothing,
+        sigdigits::Maybe{Integer} = nothing,
+        separated::Bool = true,
+    )::PercentFormat
+
+A hover format showing each value (a fraction) as its `percent_text` with these options. This matches an axis whose
+`scale.percent` is set. It refuses anything but exactly one of `digits` and `sigdigits`, or one which is too low.
+
+  - `digits`: The number of digits of the percent after the decimal point, if fixed. The default is `nothing`.
+  - `sigdigits`: The number of significant digits of the percent, if not fixed. The default is `nothing`.
+  - `separated`: Whether to group the digits by 3. The default is `true`.
+
+Returns the hover format.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function percent_format(;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::PercentFormat
+    return percent_format_body(;
+        digits = (digits === nothing ? nothing : checked_integer(digits, "percent_format.digits")),
+        sigdigits = (sigdigits === nothing ? nothing : checked_integer(sigdigits, "percent_format.sigdigits")),
+        separated = separated,
+    )
+end
+
+"""
+The body of [`scientific_format`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function scientific_format_body end
+
+"""
+    function scientific_format(; digits::Integer, separated::Bool = true)::ScientificFormat
+
+A hover format showing each value as its `scientific_text` with these options. It refuses `digits` which isn't an
+integer of at least 0.
+
+  - `digits`: The number of digits of the mantissa after the decimal point.
+  - `separated`: Whether to group the digits of the mantissa by 3. The default is `true`.
+
+Returns the hover format.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function scientific_format(; digits::Integer, separated::Bool = true)::ScientificFormat
+    return scientific_format_body(; digits = checked_integer(digits, "scientific_format.digits"), separated = separated)
+end
+
+"""
+The body of [`log_hover_format`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function log_hover_format_body end
+
+"""
+    function log_hover_format(hover_format::HoverFormat; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+
+A hover format showing each value by the `hover_format`, followed by its exponent in the `log_base`, marked as the ticks
+of a `Log2Base` axis are (e.g. `4.00 (<sub>2</sub>2.00)` for 4, with a `Log2Base`). This matches an axis or a color
+scale with this `log_base`. If `percent`, the exponent is of the percent, as for an axis whose `scale.percent` is set.
+The exponent has 2 digits after the decimal point. A value which isn't positive has no exponent. Without a `log_base`,
+this is just the `hover_format`, so it may wrap any hover format. It refuses a `hover_format` which has an exponent
+already, when there is a `log_base`.
+
+  - `hover_format`: How to show the value itself.
+  - `log_base`: The base of the exponent, or `nothing` for none.
+  - `percent`: Whether the exponent is of the percent (100 times the value). The default is `false`.
+
+Returns the hover format.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function log_hover_format(hover_format; log_base::Maybe{LogBase}, percent::Bool = false)::HoverFormat
+    return log_hover_format_body(convert(HoverFormat, hover_format); log_base = log_base, percent = percent)
+end
+
+"""
+The body of [`categorical_palette`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function categorical_palette_body end
+
+"""
+    function categorical_palette(
+        values::AbstractVector{<:AbstractString};
+        empty_color::Maybe{AbstractString} = "grey",
+        palette::NumericPalette,
+    )::ComputedCategoricalPalette
+
+A categorical palette of some values, whose colors are taken from a color scale when the graph is drawn (see
+[`ComputedCategoricalPalette`](@ref)). It is only checked then.
+
+  - `values`: The values, in any order, possibly repeated.
+  - `palette`: The color scale the colors are taken from. The default is the named palette `HSV`.
+  - `empty_color`: The color of the empty value (`EMPTY_CATEGORY_COLOR`). If it is `nothing`, the values can't include
+    the empty one. The default is `"grey"`.
+
+Returns the palette.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function categorical_palette(
+    values;
+    empty_color::Maybe{AbstractString} = "grey",
+    computed...,
+)::ComputedCategoricalPalette
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :palette
+            push!(checked_computed, :palette => convert(NumericPalette, computed_value))
+        else
+            throw(ArgumentError("categorical_palette: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    return categorical_palette_body(
+        convert(AbstractVector{<:AbstractString}, checked_strings(values));
+        empty_color = empty_color,
+        checked_computed...,
+    )
+end
+
+"""
+The body of [`is_relevant_field`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function is_relevant_field_body end
+
+"""
+    function is_relevant_field(configuration::AbstractGraphConfiguration; path::AbstractString)::Bool
+
+Whether the field at the `path` (e.g. `"density_axis.ticks_font.size"`) of the configuration of a graph is relevant:
+whether drawing the graph uses it, given the rest of the configuration. It refuses a `path` which isn't of a field of
+the configuration.
+
+  - `configuration`: The configuration of a graph.
+  - `path`: The names of the fields leading to the field, joined by dots.
+
+Returns whether the field is relevant.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function is_relevant_field(configuration; path::AbstractString)::Bool
+    return is_relevant_field_body(convert(AbstractGraphConfiguration, configuration); path = path)
+end
+
+"""
+The body of [`is_specified_field`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function is_specified_field_body end
+
+"""
+    function is_specified_field(configuration::AbstractGraphConfiguration; path::AbstractString)::Bool
+
+Whether the field at the `path` (e.g. `"density_axis.ticks_font.size"`) of the configuration of a graph is specified:
+whether it differs from the same field of the default configuration of the same kind of graph. It refuses a `path` which
+isn't of a field of the configuration.
+
+  - `configuration`: The configuration of a graph.
+  - `path`: The names of the fields leading to the field, joined by dots.
+
+Returns whether the field is specified.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function is_specified_field(configuration; path::AbstractString)::Bool
+    return is_specified_field_body(convert(AbstractGraphConfiguration, configuration); path = path)
+end
+
+"""
+The body of [`fill_template`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function fill_template_body end
+
+"""
+    function fill_template(
+        template::AbstractString;
+        parameters::AbstractDict{<:AbstractString},
+        purpose::TemplatePurpose,
+        axis::Maybe{AbstractString} = nothing,
+    )::AbstractString
+
+Fill a template with the values of its parameters, for a purpose. `{name}` puts in the value of the parameter `name`,
+and other text stays as it is. A list of names is named if it has up to 2, and counted otherwise. Its form follows the
+`purpose`: a file name gets `of_A_B` or `of_3_types`, a title `A, B` or `3 types`, and a description `of types A, B` or
+`of 3 types`. `{name:file_name}`, `{name:title}` or `{name:description}` picks the form instead. A part is filled by its
+own template of the `purpose`, with its own parameters. An optional section `[...]` drops out if a list inside it is
+empty. A file name is made safe: each character other than an ASCII letter, a digit, `_`, `.` or `-` becomes `_`, after
+`.<axis>s` is added if an `axis` is given. It refuses a template whose syntax is wrong, or which names a parameter which
+isn't given.
+
+  - `template`: The template, such as `{x_gene}_vs_{y_gene}`.
+  - `parameters`: The values of the parameters, by name.
+  - `purpose`: What the text is for.
+  - `axis`: The axis of the entries of the graph, for a file name only. The default is `nothing`.
+
+Returns the filled text.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function fill_template(
+    template::AbstractString;
+    parameters::AbstractDict{<:AbstractString},
+    purpose::TemplatePurpose,
+    axis::Maybe{AbstractString} = nothing,
+)::AbstractString
+    return fill_template_body(template; parameters = parameters, purpose = purpose, axis = axis)
+end
+
+"""
+The body of [`set_figure_defaults`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function set_figure_defaults_body end
+
+"""
+    function set_figure_defaults(;
+        format::DrawingFormat,
+        directory::Maybe{AbstractString},
+        draw_seconds_per_entry::Real,
+    )::Nothing
+
+Set the defaults of a graph's save. A keyword which is left out keeps its current default. A page can't name a
+directory, so there it refuses any directory.
+
+  - `format`: The default format of a save. The default is the current default (`default_figure_format()`).
+  - `directory`: The default directory of a save, or `nothing` for the current directory. The default is the current
+    default (`default_figure_directory()`).
+  - `draw_seconds_per_entry`: The seconds a drawing may take per entry of its data, before the driver gives up on it.
+    The default is the current default (`default_draw_seconds_per_entry()`).
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function set_figure_defaults(; computed...)::Nothing
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :format
+            push!(checked_computed, :format => convert(DrawingFormat, computed_value))
+        elseif computed_name === :directory
+            push!(checked_computed, :directory => convert(Maybe{AbstractString}, computed_value))
+        elseif computed_name === :draw_seconds_per_entry
+            push!(
+                checked_computed,
+                :draw_seconds_per_entry =>
+                    checked_float32_range(convert(Real, computed_value), "set_figure_defaults.draw_seconds_per_entry"),
+            )
+        else
+            throw(ArgumentError("set_figure_defaults: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    set_figure_defaults_body(; checked_computed...)
+    return nothing
+end
+
+"""
+The body of [`default_figure_format`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function default_figure_format_body end
+
+"""
+    function default_figure_format()::DrawingFormat
+
+The default format of a graph's save, which `set_figure_defaults` sets. Until it is set, the host decides it: in a
+notebook, an HTML page (a standalone one with a build of somegraphsts between releases, whose version ends in `-dev`),
+and elsewhere (e.g. in a script or a page), a PNG.
+
+Returns the default format.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function default_figure_format()::DrawingFormat
+    return default_figure_format_body()
+end
+
+"""
+The body of [`default_figure_directory`](@ref), which the package of the language adds its method to. The front calls it
+with its checked arguments, and with a computed default only when it is given.
+"""
+function default_figure_directory_body end
+
+"""
+    function default_figure_directory()::Maybe{AbstractString}
+
+The default directory of a graph's save, which `set_figure_defaults` sets. Until it is set, the host decides it: in a
+notebook, `nothing`, so showing a graph saves no file, and elsewhere (e.g. in a script), the current directory. A page
+can't name a directory, so there it is always `nothing`.
+
+Returns the default directory.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function default_figure_directory()::Maybe{AbstractString}
+    return default_figure_directory_body()
+end
+
+"""
+The body of [`default_draw_seconds_per_entry`](@ref), which the package of the language adds its method to. The front
+calls it with its checked arguments, and with a computed default only when it is given.
+"""
+function default_draw_seconds_per_entry_body end
+
+"""
+    function default_draw_seconds_per_entry()::Real
+
+The seconds a drawing may take per entry of its data before the driver gives up on it, which `set_figure_defaults` sets.
+
+Returns the seconds per entry.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function default_draw_seconds_per_entry()::Real
+    return default_draw_seconds_per_entry_body()
 end
 
 """

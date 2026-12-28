@@ -2,9 +2,12 @@
 
 ```@docs
 SomeGraphs.NumberTexts
-SomeGraphs.NumberTexts.number_text
-SomeGraphs.NumberTexts.percent_text
-SomeGraphs.NumberTexts.scientific_text
+SomeGraphs.SomeGraphsSchema.number_text
+SomeGraphs.SomeGraphsSchema.number_text_body
+SomeGraphs.SomeGraphsSchema.percent_text
+SomeGraphs.SomeGraphsSchema.percent_text_body
+SomeGraphs.SomeGraphsSchema.scientific_text
+SomeGraphs.SomeGraphsSchema.scientific_text_body
 SomeGraphs.SomeGraphsSchema.DIGITS_SEPARATOR
 SomeGraphs.SomeGraphsSchema.DIGITS_PER_GROUP
 SomeGraphs.SomeGraphsSchema.EXPONENT_MARK

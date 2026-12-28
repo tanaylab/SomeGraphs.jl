@@ -26,8 +26,8 @@ using LazyArtifacts
 
 import JSON
 
-import ..Common.default_draw_seconds_per_entry
 import ..SomeGraphsSchema
+import ..SomeGraphsSchema.default_draw_seconds_per_entry
 import ..Validations.Maybe
 
 # The directory of the export page and of SomeGraphs.js's 4 scripts which it loads (the PDF code and the subsetter code
