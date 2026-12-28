@@ -80,6 +80,7 @@ export save_drawing
 export save_graph
 export show_drawing
 export show_graph
+export validate_graph
 
 using Base.Multimedia
 using NamedArrays
@@ -741,6 +742,17 @@ The JSON text of the Plotly `figure` of a [`GraphFigure`](@ref), which any langu
 function figure_to_json(figure::GraphFigure)::String
     return figure_json(figure.figure)
 end
+
+"""
+    validate_graph(graph::Graph)::Nothing
+
+Check that a graph is valid: its values, then its data against its configuration. An invalid graph is an
+`ArgumentError`, whose message gives the path of the invalid value, starting with `graph`. This lays nothing out, so a
+graph whose only problem shows in its layout (e.g. a size too small for its margins) passes, and
+[`compile_graph`](@ref) still rejects it. Validating starts a headless Chrome, which is slow the first time (see
+[`SomeGraphs.ExportDriver`](@ref)).
+"""
+function validate_graph end
 
 """
     compile_graph(graph::Graph; size::MaybePixelSize = MaybePixelSize())::GraphFigure

@@ -43,7 +43,8 @@ include("common.jl")
     save_drawing,
     save_graph,
     show_drawing,
-    show_graph
+    show_graph,
+    validate_graph
 
 include("utilities.jl")
 

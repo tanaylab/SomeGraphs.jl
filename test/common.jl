@@ -120,6 +120,22 @@ nested_test("common") do
         return nothing
     end
 
+    # The path in the error of an invalid graph starts with `graph`.
+    nested_test("validate") do
+        graph = bars_graph(; values = VectorTitledData(; vector = [1, 2, 3, 4]))
+        @test validate_graph(graph) === nothing
+        graph.data.bars.names = ["Foo", "Bar"]
+        error = try
+            validate_graph(graph)
+            nothing
+        catch exception
+            exception
+        end
+        @test error isa ArgumentError
+        @test occursin("graph.data.bars.names", error.msg)
+        return nothing
+    end
+
     # The figure of a compiled heatmap writes the data and the layout of the page's reply, with the typed array of its
     # values.
     nested_test("heatmap_figure") do

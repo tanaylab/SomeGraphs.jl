@@ -1,7 +1,7 @@
 """
-Compile a graph (see [`compile_graph`](@ref)) and render it (see [`render_graph`](@ref)). A compile, and a static
-drawing, go through the export page of SomeGraphs.js (see [`SomeGraphs.ExportDriver`](@ref)). This module has no
-functions of its own.
+Validate a graph (see [`validate_graph`](@ref)), compile it (see [`compile_graph`](@ref)) and render it (see
+[`render_graph`](@ref)). A validation, a compile, and a static drawing, go through the export page of SomeGraphs.js
+(see [`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
 """
 module Images
 
@@ -16,6 +16,11 @@ using ..SchemaConverter
 import ..Common.AnyGraph
 import ..SomeGraphsSchema
 import ..Validations.Maybe
+
+Base.@nospecializeinfer function Common.validate_graph(@nospecialize(graph::AnyGraph))::Nothing
+    export_call("validate", Any[JSON.JSONText(page_message(graph))])
+    return nothing
+end
 
 Base.@nospecializeinfer function Common.compile_graph(
     @nospecialize(graph::AnyGraph);

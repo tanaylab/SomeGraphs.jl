@@ -21,6 +21,7 @@ SomeGraphs.Common.flip_graph_axes
 SomeGraphs.Common.flip_graph_axes!
 SomeGraphs.Common.clone_graph_sharing_data
 SomeGraphs.Common.graph_to_wire
+SomeGraphs.Common.validate_graph
 SomeGraphs.Common.compile_graph
 SomeGraphs.Common.GraphFigure
 SomeGraphs.Common.figure_to_json
