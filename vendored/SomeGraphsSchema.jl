@@ -8099,6 +8099,87 @@ Base.@nospecializeinfer function positive_size(@nospecialize(json))::Maybe{Int}
     end
 end
 
+"""
+    wire_contents(
+        json::AbstractString,
+        buffers::AbstractVector{<:AbstractVector{UInt8}} = Vector{UInt8}[],
+    )::Dict{String, Any}
+
+The contents of the wire form of a value (see [`from_wire`](@ref)): the parsed message `{"version": ..., "value": ...}`
+with no trace of how it was encoded. Each reference to a buffer is the buffer's values (0-based, for indices), a matrix
+is a vector of its rows, and each number is a `Float32`. Two wire forms of the same value have equal contents (by `==`),
+though one may share a buffer between fields which hold the same array where the other doesn't, keep a matrix in the
+other layout, or hold numbers of a wider dtype. The examples of the manual check themselves by it. It isn't exported.
+
+Fails with an `ArgumentError` if the message isn't `{version, buffers, value}`, or a buffer doesn't fit its description.
+"""
+function wire_contents(
+    json::AbstractString,
+    buffers::AbstractVector{<:AbstractVector{UInt8}} = Vector{UInt8}[],
+)::Dict{String, Any}
+    parsed = Core.invokelatest(JSON.parse, json; dicttype = Dict{String, Any})
+    if !(parsed isa Dict{String, Any}) ||
+       length(parsed) != 3 ||
+       !haskey(parsed, "version") ||
+       !haskey(parsed, "value") ||
+       !(get(parsed, "buffers", nothing) isa Vector{Any})
+        wire_error("value", "expected {version, buffers, value}")
+    end
+    reader = WireReader(buffers, parsed["buffers"]::Vector{Any}, "value")
+    contents = json_contents(parsed["value"], reader, "value")
+    return Dict{String, Any}("version" => parsed["version"], "value" => contents)
+end
+
+# The contents of a parsed JSON value of a message (see `wire_contents`).
+Base.@nospecializeinfer function json_contents(@nospecialize(json), reader::WireReader, path::AbstractString)::Any
+    if json isa Dict{String, Any}
+        if haskey(json, "\$buffer")
+            return buffer_contents(json, reader, path)
+        else
+            return Dict{String, Any}(key => json_contents(value, reader, "$(path).$(key)") for (key, value) in json)
+        end
+    elseif json isa Vector{Any}
+        return Any[json_contents(value, reader, element_path(path, position)) for (position, value) in enumerate(json)]
+    else
+        return element_contents(json)
+    end
+end
+
+# The contents of a reference to a buffer: its values (0-based, for indices of base 1), or the rows of a matrix.
+function buffer_contents(json::Dict{String, Any}, reader::WireReader, path::AbstractString)::Vector{Any}
+    for key in keys(json)
+        if !(key == "\$buffer" || key == "base")
+            wire_error("$(path).$(key)", "is not a field")
+        end
+    end
+    index = read_integer(json["\$buffer"], "$(path).\$buffer")
+    base = haskey(json, "base") ? read_base(json["base"], "$(path).base") : 0
+    if index < 0 || index >= length(reader.buffers)
+        wire_error(path, "refers to the buffer $(index), but there are only $(length(reader.buffers))")
+    end
+    values = buffer_values(reader, index, path)
+    if base == 1
+        if !(eltype(values) <: Integer) || eltype(values) === Bool
+            wire_error("$(path).base", "is given for a buffer which isn't of integers")
+        end
+        values = values .- 1
+    end
+    if values isa AbstractMatrix
+        return Any[Any[element_contents(value) for value in values[row, :]] for row in axes(values, 1)]
+    else
+        return Any[element_contents(value) for value in values]
+    end
+end
+
+# The contents of a scalar of a message: a number as a `Float32`, and anything else as it is.
+Base.@nospecializeinfer function element_contents(@nospecialize(value))::Any
+    if value isa Real && !(value isa Bool)
+        return Float32(value)
+    else
+        return value
+    end
+end
+
 # Fail with the path of the problem.
 function wire_error(path::AbstractString, message::AbstractString)::Union{}
     return throw(ArgumentError("$(path): $(message)"))

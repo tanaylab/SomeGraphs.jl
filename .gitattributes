@@ -1,3 +1,4 @@
+src/assets/*.js linguist-generated
 test/expected/** linguist-generated
 test/export/** linguist-generated
 test/fixtures/** linguist-generated

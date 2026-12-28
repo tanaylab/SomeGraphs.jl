@@ -65,85 +65,9 @@ A graph has these properties beside its `data` and its `configuration`:
 ```@docs
 SomeGraphs.SomeGraphsSchema.FigureConfiguration
 SomeGraphs.SomeGraphsSchema.Stacking
-```
-
-**Examples:**
-
-Default (serves as a baseline to compare with when modifying options):
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Reduced size:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.figure.size.width = 300
-graph.configuration.figure.size.height = 300
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Change colors:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.figure.background_color = "lightyellow"
-graph.configuration.figure.paper_color = "lightgrey"
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-```@docs
 SomeGraphs.SomeGraphsSchema.MarginsConfiguration
-```
-
-**Examples:**
-
-Increased margins:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.figure.margins.left = 100
-graph.configuration.figure.margins.right = 200
-graph.configuration.figure.margins.top = 150
-graph.configuration.figure.margins.bottom = 250
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-```@docs
 SomeGraphs.SomeGraphsSchema.FontConfiguration
 SomeGraphs.SomeGraphsSchema.BundledFont
-```
-
-**Examples:**
-
-Bold tick labels and an italic axis title:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.ticks_font.is_bold = true
-graph.configuration.value_axis.title = "Values"
-graph.configuration.value_axis.title_font.is_italic = true
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-```@docs
 SomeGraphs.SomeGraphsSchema.AxisConfiguration
 SomeGraphs.SomeGraphsSchema.AxisPosition
 SomeGraphs.SomeGraphsSchema.ScaleConfiguration
@@ -151,97 +75,7 @@ SomeGraphs.Common.is_specified_field
 SomeGraphs.Common.is_relevant_field
 SomeGraphs.SomeGraphsSchema.AXIS_FACTS
 SomeGraphs.SomeGraphsSchema.AXIS_FIELD_HIDERS
-```
-
-**Examples:**
-
-Disable ticks:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.show_ticks = false
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Disable grid:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.show_grid = false
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Override grid color:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.grid_color = "red"
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Override range:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.scale.minimum = 1
-graph.configuration.value_axis.scale.maximum = 4
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Percent:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.scale.percent = 1
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-```@docs
 SomeGraphs.SomeGraphsSchema.LogBase
-```
-
-**Examples:**
-
-Log 2:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.scale.log_base = Log2Base
-graph.configuration.value_axis.scale.log_regularization = 1
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-Log 10:
-
-```@example
-using SomeGraphs
-graph =
-    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
-graph.configuration.value_axis.scale.log_base = Log10Base
-graph.configuration.value_axis.scale.log_regularization = 1e-5
-using PlotlyDocumenter
-to_documenter(graph.fig)
-```
-
-```@docs
 SomeGraphs.SomeGraphsSchema.LegendConfiguration
 SomeGraphs.SomeGraphsSchema.SizesConfiguration
 SomeGraphs.SomeGraphsSchema.LineConfiguration
@@ -288,6 +122,11 @@ SomeGraphs.SomeGraphsSchema.MatrixHoverLine
 SomeGraphs.SomeGraphsSchema.MatrixHoverValues
 SomeGraphs.SomeGraphsSchema.MatrixHoverTexts
 ```
+
+**Examples:**
+
+The settings every kind of graph shares are shown in [the common examples](examples_common.md), [the colors and sizes
+examples](examples_colors_and_sizes.md) and [the hovers and entities examples](examples_hovers_and_entities.md).
 
 **Puts and hovers:**
 

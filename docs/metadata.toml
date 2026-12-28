@@ -10,6 +10,9 @@ pages = [
     "scatters.md",
     "bars.md",
     "heatmaps.md",
+    "examples_common.md",
+    "examples_colors_and_sizes.md",
+    "examples_hovers_and_entities.md",
     "sources.md",
     "utilities.md",
     "export_driver.md",
@@ -17,3 +20,6 @@ pages = [
     "images.md",
     "pages.md",
 ]
+
+# The pages of the examples hold the messages of their graphs, which the search index includes.
+search_size_threshold_warn = 1_048_576

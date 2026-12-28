@@ -7,6 +7,10 @@ ci: vendored
 # templates of a notebook's outputs. Also the files of the tests: the page and the script of the export page's reference
 # test, and the fixture sets of the pages, of the template filler, of the wrapper shape (compile, render, save and
 # show), of the helpers, of the flips, of the notebook outputs, and of the puts and copies.
+# Also the examples of the manual: a fragment per kind of graph and the loader of the drawing scripts, which are kept in
+# vendored/examples and copied into the regions of the reference pages which their markers name, the pages of the
+# examples which no builder owns, and the scripts of the drawing in src/assets. Plotly isn't tracked in somegraphsts,
+# so it is downloaded from the address of the small page, and checked against that page's integrity hash.
 # Their font, Lato's regular face, isn't tracked in somegraphsts, so it isn't fetched. They come from the somegraphsts
 # commit which is the second word of the first line of vendored/SOURCE. Use `make fetch_vendored
 # SOMEGRAPHS_TS_COMMIT=<commit>` to fetch another commit, and `SOMEGRAPHS_TS=<clone>` to fetch from another clone.
@@ -20,6 +24,30 @@ VENDORED_PAGES_FILES = \
 EXPORT_TEST_FILES = somegraphs.export_test.html somegraphs.export_test.js
 FIXTURE_SETS = pages template_filler wrapper_shape helpers flips notebook_outputs puts_and_copies
 FIXTURE_FILES = $(addsuffix /*, $(addprefix test/fixtures/, $(FIXTURE_SETS)))
+EXAMPLE_FRAGMENTS = points line lines bars series_bars distribution distributions heatmap
+EXAMPLE_PAGES = examples_common examples_colors_and_sizes examples_hovers_and_entities
+EXAMPLE_REGION_PAGES = scatters bars distributions heatmaps
+EXAMPLE_ASSET_FILES = somegraphs.iife.js somegraphs.pdf.js somegraphs.subset.js
+EXAMPLE_FILES = vendored/examples/* $(addsuffix .md, $(addprefix src/, $(EXAMPLE_PAGES))) \
+    $(addprefix src/assets/, $(EXAMPLE_ASSET_FILES) plotly.min.js)
+
+# Write a page to the standard output, with each region between a `<!-- examples: <name> -->` line and a
+# `<!-- end examples: <name> -->` line holding vendored/examples/<name>.md, between blank lines (as the formatter
+# wants).
+SPLICE_EXAMPLES = awk ' \
+    /^<!-- examples: [a-z_]+ -->$$/ { \
+        print; print ""; name = $$3; file = "vendored/examples/" name ".md"; status = (getline line < file); \
+        if (status < 0) { print "No " file " for " FILENAME "." > "/dev/stderr"; exit 1 } \
+        while (status > 0) { print line; status = (getline line < file) } \
+        close(file); is_region = 1; next \
+    } \
+    /^<!-- end examples: [a-z_]+ -->$$/ { \
+        if (!is_region || $$4 != name) { print "Unmatched " $$0 " in " FILENAME "." > "/dev/stderr"; exit 1 } \
+        print ""; is_region = 0 \
+    } \
+    !is_region { print } \
+    END { if (is_region) { print "Unended region " name " in " FILENAME "." > "/dev/stderr"; exit 1 } } \
+'
 
 .PHONY: fetch_vendored
 fetch_vendored:
@@ -44,20 +72,55 @@ fetch_vendored:
 	    do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:$$FILE" > test/fixtures/$$SET/$$(basename $$FILE); \
 	    done; \
 	done; \
+	rm -rf vendored/examples; \
+	mkdir -p vendored/examples; \
+	for NAME in $(EXAMPLE_FRAGMENTS) loader; \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/julia/examples/$$NAME.md" > vendored/examples/$$NAME.md; \
+	done; \
+	for PAGE in $(EXAMPLE_PAGES); \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/julia/examples/$$PAGE.md" > src/$$PAGE.md; \
+	done; \
+	for FILE in $(EXAMPLE_ASSET_FILES); \
+	do git -C $(SOMEGRAPHS_TS) show "$$COMMIT:dist/js/$$FILE" > src/assets/$$FILE; \
+	done; \
+	URL=$$(sed -n 's/.*src="\(https:[^"]*\/plotly.min.js\)".*/\1/p' vendored/pages/somegraphs.small.html); \
+	INTEGRITY=$$(grep -A1 '/plotly.min.js"' vendored/pages/somegraphs.small.html \
+	    | sed -n 's/.*integrity="\([^"]*\)".*/\1/p'); \
+	curl -sSf -o src/assets/plotly.min.js "$$URL"; \
+	if [ "sha384-$$(openssl dgst -sha384 -binary src/assets/plotly.min.js | base64 -w0)" != "$$INTEGRITY" ]; \
+	then \
+	    rm -f src/assets/plotly.min.js; \
+	    echo "The plotly.js of $$URL isn't of the integrity $$INTEGRITY of the small page."; \
+	    false; \
+	fi; \
+	for PAGE in $(EXAMPLE_REGION_PAGES); \
+	do $(SPLICE_EXAMPLES) src/$$PAGE.md > src/$$PAGE.md.spliced; \
+	    mv src/$$PAGE.md.spliced src/$$PAGE.md; \
+	done; \
 	(echo "somegraphsts $$COMMIT"; sha256sum vendored/SomeGraphsSchema.jl vendored/package.json vendored/export/* \
-	    vendored/pages/* $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)) > vendored/SOURCE
+	    vendored/pages/* $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES) $(EXAMPLE_FILES)) \
+	    > vendored/SOURCE
 
-# The check that the vendored files are the ones recorded in vendored/SOURCE.
+# The check that the vendored files are the ones recorded in vendored/SOURCE, and that each region of examples in a
+# reference page holds its vendored file.
 .PHONY: vendored
 vendored: deps/.did.vendored
 
 deps/.did.vendored: vendored/SOURCE vendored/SomeGraphsSchema.jl vendored/package.json vendored/export/* \
-    vendored/pages/* $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES)
+    vendored/pages/* $(addprefix test/export/, $(EXPORT_TEST_FILES)) $(FIXTURE_FILES) $(EXAMPLE_FILES) \
+    $(addsuffix .md, $(addprefix src/, $(EXAMPLE_REGION_PAGES)))
 	@if ! tail -n +2 vendored/SOURCE | sha256sum --check --quiet; \
 	then \
 	    echo 'The vendored files differ from vendored/SOURCE (run `make fetch_vendored`).'; \
 	    false; \
 	fi
+	@for PAGE in $(EXAMPLE_REGION_PAGES); \
+	do if ! $(SPLICE_EXAMPLES) src/$$PAGE.md | cmp --silent - src/$$PAGE.md; \
+	    then \
+	        echo "The examples in src/$$PAGE.md differ from vendored/examples (run \`make fetch_vendored\`)."; \
+	        exit 1; \
+	    fi; \
+	done
 	@touch deps/.did.vendored
 
 # Repack a version of Chrome for Testing's chrome-headless-shell as the artifact of the export driver (not part of the
