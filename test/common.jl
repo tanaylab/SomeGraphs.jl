@@ -330,10 +330,10 @@ nested_test("common") do
         try
             @test show_graph(graph; format = SvgFormat).format == SvgFormat
             drawing = render_graph(graph; format = HtmlFormat)
-            @test show_graph(drawing; base_path = "shown") === drawing
-            @test show_graph(drawing; directory = nothing, base_path = "hidden") === drawing
-            save_graph(drawing; base_path = "saved")
-            save_graph(drawing; directory = nothing, base_path = joinpath(directory, "working"))
+            @test show_drawing(drawing; base_path = "shown") === drawing
+            @test show_drawing(drawing; directory = nothing, base_path = "hidden") === drawing
+            save_drawing(drawing; base_path = "saved")
+            save_drawing(drawing; directory = nothing, base_path = joinpath(directory, "working"))
             save_graph(graph; format = HtmlFormat, base_path = "named")
             show_graph(graph; format = HtmlFormat, base_path = "default")
         finally

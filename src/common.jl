@@ -76,7 +76,9 @@ export flip_graph_axes
 export flip_graph_axes!
 export graph_to_wire
 export render_graph
+export save_drawing
 export save_graph
+export show_drawing
 export show_graph
 export validate_graph
 
@@ -832,7 +834,7 @@ end
 
 Some [`Drawing`](@ref)s, in order. It is made from any vector or tuple of drawings, and its `vector` holds a copy of
 them. A notebook displays the drawings one after another, in one output, when this is the value of a cell. This needs
-each HTML or PDF drawing to be rendered in the notebook (see [`show_graph`](@ref)).
+each HTML or PDF drawing to be rendered in the notebook (see [`show_drawing`](@ref)).
 """
 struct Drawings
     vector::Vector{Drawing}
@@ -889,7 +891,7 @@ Render a graph as a [`Drawing`](@ref) in the `format`. A static drawing (PNG, SV
 [`compile_graph`](@ref) takes it. Rendering it starts a headless Chrome, which is slow the first time (see
 [`SomeGraphs.ExportDriver`](@ref)). An HTML page takes no `size`, since it lays out the graph at each size it is shown
 at. Any given length for it is an `ArgumentError`. In a notebook, rendering an HTML page or a PDF also renders the
-graph's PNG, which the notebook shows where the page or the PDF doesn't show (see [`show_graph`](@ref)).
+graph's PNG, which the notebook shows where the page or the PDF doesn't show (see [`show_drawing`](@ref)).
 """
 function render_graph end
 
@@ -907,29 +909,10 @@ function rendered_drawing end
         size::MaybePixelSize = MaybePixelSize(),
     )::Drawing
 
-    show_graph(
-        drawing::Drawing;
-        directory::Maybe{AbstractString} = default_figure_directory(),
-        base_path::AbstractString = <the drawing's graph kind>,
-    )::Drawing
-
-Show a graph or a [`Drawing`](@ref), and return the drawing. A graph is rendered first, in the `format` at the `size`
-(see [`render_graph`](@ref)). The drawing is saved to a file in the `directory`, as [`save_graph`](@ref) does, if the
-`directory` isn't `nothing`. The default `format` and `directory` are set by
-[`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). So by default, a script saves the graph
-as a PNG in the working directory.
-
-This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_graph` which
-isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An HTML or a PDF
-drawing displays only if it was rendered in the notebook. An HTML drawing then displays as its page. A PDF drawing
-then displays in the browser's PDF viewer. Each also holds a PNG of the graph. The notebook shows the PNG wherever the
-page or the PDF doesn't show (e.g. in an untrusted notebook). Some [`Drawings`](@ref) display one after another, in one
-output.
-
-!!! warning
-
-    If the `directory` is `nothing`, nothing is saved, even if a `base_path` is given. In a notebook, the default
-    directory is `nothing`. To save the file, give a `directory` (e.g. `"."`), or use [`save_graph`](@ref).
+Show a graph, and return its [`Drawing`](@ref). The graph is rendered in the `format` at the `size` (see
+[`render_graph`](@ref)), and its drawing is shown as [`show_drawing`](@ref) shows it. The default `format` and
+`directory` are set by [`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). So by default, a
+script saves the graph as a PNG in the working directory.
 """
 Base.@nospecializeinfer function show_graph(
     @nospecialize(graph::AnyGraph);
@@ -938,16 +921,39 @@ Base.@nospecializeinfer function show_graph(
     base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::Drawing
-    return show_graph(rendered_drawing(graph, format, size, base_path, is_in_notebook()); directory, base_path)
+    return show_drawing(rendered_drawing(graph, format, size, base_path, is_in_notebook()); directory, base_path)
 end
 
-function show_graph(
+"""
+    show_drawing(
+        drawing::Drawing;
+        directory::Maybe{AbstractString} = default_figure_directory(),
+        base_path::AbstractString = <the drawing's graph kind>,
+    )::Drawing
+
+Show a [`Drawing`](@ref), and return it. The drawing is saved to a file in the `directory`, as [`save_drawing`](@ref)
+does, if the `directory` isn't `nothing`. The default `directory` is set by
+[`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults).
+
+This displays nothing. A notebook displays the returned drawing if it is the value of a cell. So a `show_drawing` (or a
+`show_graph`) which isn't the last value of its cell displays nothing. A PNG or an SVG drawing displays as its image. An
+HTML or a PDF drawing displays only if it was rendered in the notebook. An HTML drawing then displays as its page. A PDF
+drawing then displays in the browser's PDF viewer. Each also holds a PNG of the graph. The notebook shows the PNG
+wherever the page or the PDF doesn't show (e.g. in an untrusted notebook). Some [`Drawings`](@ref) display one after
+another, in one output.
+
+!!! warning
+
+    If the `directory` is `nothing`, nothing is saved, even if a `base_path` is given. In a notebook, the default
+    directory is `nothing`. To save the file, give a `directory` (e.g. `"."`), or use [`save_drawing`](@ref).
+"""
+function show_drawing(
     drawing::Drawing;
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[drawing.graph_kind],
 )::Drawing
     if directory !== nothing
-        save_graph(drawing; directory, base_path)
+        save_drawing(drawing; directory, base_path)
     end
     return drawing
 end
@@ -986,28 +992,10 @@ end
         size::MaybePixelSize = MaybePixelSize(),
     )::Nothing
 
-    save_graph(
-        drawing::Drawing;
-        directory::Maybe{AbstractString} = default_figure_directory(),
-        base_path::AbstractString = <the drawing's graph kind>,
-    )::Nothing
-
-Save a graph or a [`Drawing`](@ref) to a file, and display nothing. A graph is rendered first, in the `format` at the
-`size` (see [`render_graph`](@ref)). The default `format` and `directory` are set by
-[`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). If the `directory` is `nothing`, the file
-is in the working directory.
-
-The file's path is the `base_path`, plus the suffix of the format (`.png`, `.svg`, `.pdf`, `.html` or
-`.standalone.html`). A relative base path is in the `directory`. By default, the base path is the graph's kind in snake
-case, without `Graph` (e.g. `heatmap`). A base path which already ends with one of these suffixes is an
-`ArgumentError`. When a graph is saved as an HTML page, the page's download button names its files by the base path
-too.
-
-Saving the same file twice in one Julia process is an `ArgumentError`, since the second save would overwrite the
-first. Pass another `base_path` to save another file. The exception is a notebook cell which runs again, and saves the
-file it saved in its earlier run. Saving it twice in the same run of a cell is still an error. If the front end doesn't
-identify its cells, any later run may save the file again. Pluto doesn't count the runs of a cell, so a Pluto cell may
-always save its own files again.
+Save a graph to a file, and display nothing. The graph is rendered in the `format` at the `size` (see
+[`render_graph`](@ref)), and its drawing is saved as [`save_drawing`](@ref) saves it. The default `format` and
+`directory` are set by [`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). When a graph is
+saved as an HTML page, the page's download button names its files by the base path too.
 """
 Base.@nospecializeinfer function save_graph(
     @nospecialize(graph::AnyGraph);
@@ -1021,7 +1009,29 @@ Base.@nospecializeinfer function save_graph(
     return nothing
 end
 
-function save_graph(
+"""
+    save_drawing(
+        drawing::Drawing;
+        directory::Maybe{AbstractString} = default_figure_directory(),
+        base_path::AbstractString = <the drawing's graph kind>,
+    )::Nothing
+
+Save a [`Drawing`](@ref) to a file, and display nothing. The default `directory` is set by
+[`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). If the `directory` is `nothing`, the file
+is in the working directory.
+
+The file's path is the `base_path`, plus the suffix of the format (`.png`, `.svg`, `.pdf`, `.html` or
+`.standalone.html`). A relative base path is in the `directory`. By default, the base path is the graph's kind in snake
+case, without `Graph` (e.g. `heatmap`). A base path which already ends with one of these suffixes is an
+`ArgumentError`.
+
+Saving the same file twice in one Julia process is an `ArgumentError`, since the second save would overwrite the
+first. Pass another `base_path` to save another file. The exception is a notebook cell which runs again, and saves the
+file it saved in its earlier run. Saving it twice in the same run of a cell is still an error. If the front end doesn't
+identify its cells, any later run may save the file again. Pluto doesn't count the runs of a cell, so a Pluto cell may
+always save its own files again.
+"""
+function save_drawing(
     drawing::Drawing;
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[drawing.graph_kind],

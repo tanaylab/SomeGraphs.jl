@@ -40,7 +40,9 @@ include("common.jl")
     PlotlyFigure,
     Range,
     render_graph,
+    save_drawing,
     save_graph,
+    show_drawing,
     show_graph,
     validate_graph
 

@@ -30,6 +30,8 @@ SomeGraphs.Common.Drawing
 SomeGraphs.Common.Drawings
 SomeGraphs.Common.show_graph
 SomeGraphs.Common.save_graph
+SomeGraphs.Common.show_drawing
+SomeGraphs.Common.save_drawing
 SomeGraphs.SomeGraphsSchema.set_figure_defaults
 SomeGraphs.SomeGraphsSchema.set_figure_defaults_body
 SomeGraphs.SomeGraphsSchema.default_figure_format
