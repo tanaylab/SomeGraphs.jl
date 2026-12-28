@@ -120,6 +120,31 @@ function check_recovery(call_name::AbstractString, cause::AbstractString; is_cra
     return nothing
 end
 
+# The directory of the pages of examples, with the manual's assets/ beside them.
+const EXAMPLES_DIRECTORY = mktempdir()
+
+cp(joinpath(dirname(@__DIR__), "src", "assets"), joinpath(EXAMPLES_DIRECTORY, "assets"))
+
+# The HTML lines of a vendored file of examples.
+function vendored_html_lines(name::AbstractString)::Vector{String}
+    markdown = read(joinpath(dirname(@__DIR__), "vendored", "examples", "$(name).md"), String)
+    return [String(line) for line in split(markdown, "\n") if startswith(line, "<")]
+end
+
+# The HTML lines of the example of the points' examples whose name is `name`: its element and its graph.
+function points_example_lines(name::AbstractString)::Vector{String}
+    return filter(line -> occursin("id=\"somegraphs-example-points-$(name)", line), vendored_html_lines("points"))
+end
+
+# Write a page of examples with the `lines` in its body, followed by the loader of the manual's examples. Return its
+# path.
+function write_examples_page(name::AbstractString, lines::AbstractVector{<:AbstractString})::String
+    path = joinpath(EXAMPLES_DIRECTORY, "$(name).html")
+    head = ["<!DOCTYPE html>", "<html>", "<head>", "<meta charset=\"utf-8\">", "</head>", "<body>"]
+    write(path, join([head..., lines..., vendored_html_lines("loader")..., "</body>", "</html>", ""], "\n"))
+    return path
+end
+
 nested_test("export_driver") do
     page_directory = mktempdir()
     for directory in (ExportDriver.export_page_directory(), joinpath(@__DIR__, "export"))
@@ -263,6 +288,45 @@ nested_test("export_driver") do
                       "or set SOMEGRAPHS_CHROME_LIBRARY_PATH to a list of directories " *
                       "(dir1:dir2:...) which hold them.\n" *
                       "To run another Chrome, set SOMEGRAPHS_CHROME to its path."
+                return nothing
+            end
+
+            return nothing
+        end
+
+        nested_test("examples") do
+            nested_test("drawn") do
+                @test examples_problems(write_examples_page("drawn", points_example_lines("default"))) == String[]
+                return nothing
+            end
+
+            nested_test("error_box") do
+                lines = [
+                    """<div id="somegraphs-example-bad"></div>""",
+                    """<script type="application/json" id="somegraphs-example-bad-graph">{}</script>""",
+                ]
+                problems = examples_problems(write_examples_page("error_box", lines))
+                @test any(startswith("the example somegraphs-example-bad shows an error box: "), problems)
+                @test any(startswith("an error of the page: "), problems)
+                return nothing
+            end
+
+            nested_test("console_error") do
+                lines = [points_example_lines("default")..., """<script>console.error("oops", 1, {});</script>"""]
+                @test examples_problems(write_examples_page("console_error", lines)) ==
+                      ["an error of the page: oops 1 Object"]
+                return nothing
+            end
+
+            nested_test("not_drawn") do
+                path = write_examples_page("not_drawn", ["""<div id="somegraphs-example-lost"></div>"""])
+                @test examples_problems(path; draw_seconds = 1) ==
+                      ["the example somegraphs-example-lost didn't draw in 1 s"]
+                return nothing
+            end
+
+            nested_test("none") do
+                @test examples_problems(write_examples_page("none", String[])) == ["no examples"]
                 return nothing
             end
 

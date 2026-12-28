@@ -29,6 +29,7 @@ import SomeGraphs.Common.is_saved_again_allowed
 import SomeGraphs.Common.notebook_figure_format
 import SomeGraphs.Common.rendered_drawing
 import SomeGraphs.ExportDriver
+import SomeGraphs.ExportDriver.examples_problems
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver
 import SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT

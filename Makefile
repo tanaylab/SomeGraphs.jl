@@ -123,6 +123,19 @@ deps/.did.vendored: vendored/SOURCE vendored/SomeGraphsSchema.jl vendored/packag
 	done
 	@touch deps/.did.vendored
 
+ci: manual_examples
+
+# The check that every example of the built manual (`docs/v<version>`) draws, with no error box and no error of its
+# page (see test/manual_examples.jl).
+MANUAL_DIRECTORY = docs/v$(shell sed -n 's/^version = "\(.*\)"$$/\1/p' Project.toml)
+
+.PHONY: manual_examples
+manual_examples: deps/.did.manual_examples
+
+deps/.did.manual_examples: deps/.did.docs test/manual_examples.jl src/export_driver.jl
+	@$(call RUN_LOGGED,julia --project=test --startup-file=no test/manual_examples.jl $(MANUAL_DIRECTORY),manual_examples)
+	@touch deps/.did.manual_examples
+
 # Repack a version of Chrome for Testing's chrome-headless-shell as the artifact of the export driver (not part of the
 # gate): write its tarballs into junk/chrome_artifact, and bind them in Artifacts.toml (see test/chrome_artifact.jl).
 .PHONY: chrome_artifact

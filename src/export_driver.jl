@@ -64,9 +64,10 @@ struct ChromeFailure <: Exception
     message::String
 end
 
-# A Chrome with one tab of the export page, talking the DevTools protocol over a pipe, and the state of its pending
-# commands. The `lock` guards the pipe's writes and the `reply_channel_per_id`. The task which reads Chrome's messages
-# writes the atomic fields.
+# A Chrome with one tab of a page (the export page, unless another is given), talking the DevTools protocol over a pipe,
+# and the state of its pending commands. The `lock` guards the pipe's writes, the `reply_channel_per_id` and the
+# `page_errors` (the page's uncaught exceptions and console errors, in the order they happened). The task which reads
+# Chrome's messages writes the atomic fields.
 mutable struct Chrome
     process::Base.Process
     profile_directory::String
@@ -74,6 +75,7 @@ mutable struct Chrome
     session_id::Maybe{String}
     next_id::Int
     reply_channel_per_id::Dict{Int, Channel{Any}}
+    page_errors::Vector{String}
     @atomic last_beat_time::Float64
     @atomic silence_seconds::Float64
     @atomic failure::Maybe{String}
@@ -201,15 +203,19 @@ function evaluated(chrome::Chrome, expression::AbstractString; silence_seconds::
     return get(result["result"], "value", nothing)
 end
 
-# Start Chrome, and open a tab of the page.
-function started_chrome()::Chrome
+# Start Chrome, and open a tab of the page at the `page_url` (by default, the driver's page), once its `ready_global`
+# is defined.
+function started_chrome(
+    page_url::Maybe{AbstractString} = PAGE_URL[];
+    ready_global::AbstractString = EXPORT_GLOBAL,
+)::Chrome
     if Sys.iswindows()
         error("static exports (PNG, SVG and PDF) need Linux or macOS; on Windows, run Julia in WSL")  # UNTESTED
     end
     chrome_path = chrome_executable()
     library_path = chrome_library_path()
     # The page's directory downloads plotly.js on its first use, so it is made before Chrome starts.
-    page_url = something(PAGE_URL[], "file://" * joinpath(export_page_directory(), "somegraphs.export.html"))
+    page_url = something(page_url, "file://" * joinpath(export_page_directory(), "somegraphs.export.html"))
     profile_directory = mktempdir()
     flags = `--headless --no-sandbox --remote-debugging-pipe --user-data-dir=$(profile_directory)`
     # Chrome reads the DevTools protocol from file descriptor 3 and writes it to 4, so `sh` moves stdin and stdout
@@ -220,10 +226,21 @@ function started_chrome()::Chrome
     end
     log_path = joinpath(profile_directory, "chrome.log")
     process = open(pipeline(command; stderr = log_path), "r+")
-    chrome = Chrome(process, profile_directory, ReentrantLock(), nothing, 0, Dict(), time(), SILENCE_SECONDS, nothing)
+    chrome = Chrome(
+        process,
+        profile_directory,
+        ReentrantLock(),
+        nothing,
+        0,
+        Dict(),
+        String[],
+        time(),
+        SILENCE_SECONDS,
+        nothing,
+    )
     errormonitor(Threads.@spawn read_messages(chrome))
     try
-        open_page(chrome, page_url)
+        open_page(chrome, page_url, ready_global)
     catch failure
         if failure isa ChromeFailure && failure.message == "Chrome exited"
             message = start_failure_message(chrome_path, library_path, log_path)
@@ -325,9 +342,9 @@ function start_failure_text(
     end
 end
 
-# Open a tab of the page at the `page_url`, with the beats' function defined before the page loads, and check the
-# browser's features.
-function open_page(chrome::Chrome, page_url::AbstractString)::Nothing
+# Open a tab of the page at the `page_url`, with the beats' function defined before the page loads, and wait until its
+# `ready_global` is defined. An export page (whose global is `EXPORT_GLOBAL`) also checks the browser's features.
+function open_page(chrome::Chrome, page_url::AbstractString, ready_global::AbstractString)::Nothing
     # Nothing beats while Chrome starts and the page loads.
     @atomic chrome.last_beat_time = time()
     @atomic chrome.silence_seconds = CHROME_START_SECONDS
@@ -341,11 +358,14 @@ function open_page(chrome::Chrome, page_url::AbstractString)::Nothing
     send_command(chrome, "Runtime.addBinding", Dict{String, Any}("name" => "somegraphs_beat"))
     send_command(chrome, "Page.navigate", Dict{String, Any}("url" => page_url))
     ready_time = time() + PAGE_READY_SECONDS
-    while evaluated(chrome, "typeof $(EXPORT_GLOBAL)"; silence_seconds = PAGE_READY_SECONDS) != "object"
+    while evaluated(chrome, "typeof $(ready_global)"; silence_seconds = PAGE_READY_SECONDS) != "object"
         if time() > ready_time
-            error("the export page didn't load: $(page_url)")  # UNTESTED
+            error("the page didn't load: $(page_url)")  # UNTESTED
         end
         sleep(0.1)
+    end
+    if ready_global != EXPORT_GLOBAL
+        return nothing
     end
     missing_features = evaluated(chrome, "somegraphs_missing_features")
     if !isempty(missing_features)
@@ -374,6 +394,12 @@ function read_messages(chrome::Chrome)::Nothing
             end
         elseif method == "Runtime.bindingCalled"
             heard_beat(chrome, message["params"]["payload"])
+        elseif method == "Runtime.exceptionThrown"
+            details = message["params"]["exceptionDetails"]
+            add_page_error(chrome, get(get(details, "exception", Dict()), "description", details["text"]))
+        elseif method == "Runtime.consoleAPICalled" && message["params"]["type"] == "error"
+            texts = String[console_text(argument) for argument in message["params"]["args"]]
+            add_page_error(chrome, join(texts, " ")::String)
         elseif method == "Inspector.targetCrashed"
             @atomic chrome.failure = "the tab crashed"
         end
@@ -398,6 +424,81 @@ function heard_beat(chrome::Chrome, payload::AbstractString)::Nothing
         @atomic chrome.silence_seconds = SILENCE_SECONDS
     end
     return nothing
+end
+
+# The text of an argument of a console call: a string value as it is, another value as JSON, and an object by its
+# description.
+function console_text(argument::AbstractDict)::String
+    value = get(argument, "value", nothing)
+    if value isa AbstractString
+        return value
+    elseif value !== nothing
+        return JSON.json(value)
+    else
+        return String(get(argument, "description", ""))
+    end
+end
+
+function add_page_error(chrome::Chrome, text::AbstractString)::Nothing
+    lock(chrome.lock) do
+        push!(chrome.page_errors, String(text))
+        return nothing
+    end
+    return nothing
+end
+
+# The state of the examples of a page of a manual: the ids of their elements, those which show neither a graph nor an
+# error box yet, and the id and the text of each which shows an error box.
+const EXAMPLES_STATE_JAVASCRIPT = raw"""
+    (() => {
+        const ids = [...document.querySelectorAll('div[id^="somegraphs-example-"]')].map((element) => element.id);
+        const error_box = (id) =>
+            [...document.querySelectorAll(`#${CSS.escape(id)} div`)].find(
+                (node) => node.firstElementChild?.textContent === "This graph can't be drawn",
+            );
+        const pending = ids.filter(
+            (id) => document.querySelector(`#${CSS.escape(id)} svg.main-svg`) === null && error_box(id) === undefined,
+        );
+        const failed = ids.filter((id) => error_box(id) !== undefined).map((id) => [id, error_box(id).textContent]);
+        return { ids, pending, failed };
+    })()
+    """
+
+# How long the examples of a page of a manual may take to draw, in seconds.
+const EXAMPLES_DRAW_SECONDS = 60.0
+
+# The problems of the examples of the page of a manual at the `page_path`, which loads the bundle and draws its examples
+# (by `SomeGraphs.show_examples`): an example which doesn't draw in `draw_seconds`, one which shows an error box, an
+# uncaught exception or a console error of the page, or no example at all. A page with no problem gives none.
+function examples_problems(page_path::AbstractString; draw_seconds::Real = EXAMPLES_DRAW_SECONDS)::Vector{String}
+    chrome = started_chrome("file://" * abspath(page_path); ready_global = "SomeGraphs")
+    try
+        deadline = time() + draw_seconds
+        state = evaluated(chrome, EXAMPLES_STATE_JAVASCRIPT)
+        while !isempty(state["pending"]) && time() < deadline
+            sleep(0.1)
+            state = evaluated(chrome, EXAMPLES_STATE_JAVASCRIPT)
+        end
+        problems = String[]
+        if isempty(state["ids"])
+            push!(problems, "no examples")
+        end
+        for id in state["pending"]
+            push!(problems, "the example $(id) didn't draw in $(draw_seconds) s")
+        end
+        for (id, text) in state["failed"]
+            push!(problems, "the example $(id) shows an error box: $(text)")
+        end
+        lock(chrome.lock) do
+            for page_error in chrome.page_errors
+                push!(problems, "an error of the page: $(page_error)")
+            end
+            return nothing
+        end
+        return problems
+    finally
+        kill_chrome(chrome)
+    end
 end
 
 # Send a command to Chrome (to the tab, if `is_in_page`), and return its result. Throw a `ChromeFailure` if the tab
