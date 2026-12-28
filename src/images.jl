@@ -1,7 +1,11 @@
 """
-Validate a graph (see [`validate_graph`](@ref)), compile it (see [`compile_graph`](@ref)) and render it (see
-[`render_graph`](@ref)). A validation, a compile, and a static drawing, go through the export page of SomeGraphs.js
-(see [`SomeGraphs.ExportDriver`](@ref)). This module has no functions of its own.
+The bodies of the schema's `validate_graph`, `compile_graph` and `render_graph` (see
+[`validate_graph`](@ref SomeGraphs.SomeGraphsSchema.validate_graph),
+[`compile_graph`](@ref SomeGraphs.SomeGraphsSchema.compile_graph) and
+[`render_graph`](@ref SomeGraphs.SomeGraphsSchema.render_graph)). A validation, a compile, and a static drawing, go
+through the export page of SomeGraphs.js (see [`SomeGraphs.ExportDriver`](@ref)), which starts a headless Chrome, which
+is slow the first time. A compile gives a [`GraphFigure`](@ref), and a render gives a [`Drawing`](@ref). This module
+has no functions of its own.
 """
 module Images
 
@@ -15,14 +19,19 @@ using ..SchemaConverter
 
 import ..Common.AnyGraph
 import ..SomeGraphsSchema
+import ..SomeGraphsSchema.compile_graph_body
+import ..SomeGraphsSchema.render_graph_body
+import ..SomeGraphsSchema.validate_graph_body
 import ..Validations.Maybe
 
-Base.@nospecializeinfer function Common.validate_graph(@nospecialize(graph::AnyGraph))::Nothing
+# The body of the schema's `validate_graph`.
+Base.@nospecializeinfer function validate_graph_body(@nospecialize(graph::AnyGraph))::Nothing
     export_call("validate", Any[JSON.JSONText(page_message(graph))])
     return nothing
 end
 
-Base.@nospecializeinfer function Common.compile_graph(
+# The body of the schema's `compile_graph`: a `GraphFigure`.
+Base.@nospecializeinfer function compile_graph_body(
     @nospecialize(graph::AnyGraph);
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::GraphFigure
@@ -40,7 +49,9 @@ function compiled_figure(reply::AbstractDict, graph_kind::AbstractString)::Graph
     )
 end
 
-Base.@nospecializeinfer function Common.render_graph(
+# The body of the schema's `render_graph`: a `Drawing`. In a notebook, rendering an HTML page or a PDF also renders the
+# graph's PNG, which the notebook shows where the page or the PDF doesn't show (see `show_drawing`).
+Base.@nospecializeinfer function render_graph_body(
     @nospecialize(graph::AnyGraph);
     format::SomeGraphsSchema.DrawingFormat,
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),

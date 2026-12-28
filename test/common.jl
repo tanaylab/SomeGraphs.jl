@@ -96,13 +96,12 @@ nested_test("common") do
             return nothing
         end
 
+        # A copy which differs only in how it looks is placed as the graph is.
         nested_test("placement") do
             graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             copied_graph = clone_graph_sharing_data(graph)
-            placement = graph_placement(graph)
             copied_graph.configuration.columns.ticks_angle = 45
-            reuse_placement!(copied_graph, graph)
-            @test graph_placement(copied_graph) === placement
+            @test computed_placement(copied_graph).columns.order == computed_placement(graph).columns.order
             return nothing
         end
     end
@@ -238,7 +237,7 @@ nested_test("common") do
                 message = JSON.json(
                     Dict("version" => SomeGraphsSchema.SCHEMA_VERSION, "buffers" => [], "value" => inputs["graph"]),
                 )
-                graph = some_graphs_graph(SomeGraphsSchema.from_wire(SomeGraphsSchema.Graph, message))
+                graph = SomeGraphsSchema.from_wire(SomeGraphsSchema.Graph, message)
                 size_input = get(inputs, "size", nothing)
                 call_size = if size_input === nothing
                     MaybePixelSize()
@@ -643,7 +642,7 @@ nested_test("common") do
             placement_text = page_element_text(page, "somegraphs-placement-message")
             page_placement =
                 SomeGraphsSchema.page_message_value(placement_text, SomeGraphsSchema.HeatmapGraphPlacement, "placement")
-            placement = graph_placement(heatmap)
+            placement = computed_placement(heatmap)
             @test page_placement.rows.order == placement.rows.order
             @test page_placement.columns.order == placement.columns.order
             return nothing

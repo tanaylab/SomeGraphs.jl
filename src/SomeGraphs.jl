@@ -25,7 +25,6 @@ include("common.jl")
 @reexport using .Common:
     CategoricalColors,
     clone_graph_sharing_data,
-    compile_graph,
     ContinuousColors,
     Drawing,
     Drawings,
@@ -39,14 +38,8 @@ include("common.jl")
     MaybeRange,
     PlotlyFigure,
     Range,
-    render_graph,
     save_drawing,
-    save_graph,
-    show_drawing,
-    show_graph,
-    validate_graph
-
-include("utilities.jl")
+    show_drawing
 
 include("export_driver.jl")
 
@@ -57,10 +50,9 @@ include("scatters.jl")
 include("bars.jl")
 
 include("heatmaps.jl")
-@reexport using .Heatmaps: graph_placement, heatmap_cell_size, heatmap_data_size, reset_placement!, reuse_placement!
 
 include("sources.jl")
-@reexport using .Sources: add_hovers!, matrix_sink_error, vector_sink_error
+@reexport using .Sources: matrix_sink_error, vector_sink_error
 
 include("schema_converter.jl")
 

@@ -7,17 +7,12 @@ using PrecompileTools
 
 using ..SomeGraphsSchema
 
+import Clustering
 import JSON
 
 import ..Common.Drawing
-import ..Common.clone_graph_sharing_data
 import ..Common.figure_to_json
-import ..Common.show_graph
 import ..Common.visit_graph_parts
-import ..Heatmaps.graph_placement
-import ..Heatmaps.heatmap_cell_size
-import ..Heatmaps.heatmap_data_size
-import ..Heatmaps.reuse_placement!
 import ..Images.compiled_figure
 import ..Images.page_message
 import ..Validations.Maybe
@@ -157,31 +152,6 @@ function build_heatmap()::HeatmapGraph
     return heatmap
 end
 
-# A copy of the heatmap of `build_heatmap`, changed by an editor (with `edit!`), which reuses the placement of the
-# original where it can: whole when only the look changes, and the rows' when only the columns are clustered
-# differently.
-function build_edited_heatmap(edit!::Function)::HeatmapGraph
-    heatmap = build_heatmap()
-    edited_heatmap = Core.invokelatest(clone_graph_sharing_data, heatmap)
-    Core.invokelatest(graph_placement, heatmap)
-    edit!(edited_heatmap.configuration)
-    Core.invokelatest(reuse_placement!, edited_heatmap, heatmap)
-    return edited_heatmap
-end
-
-# An editor converts between the sizes of the data area of the `heatmap` and of its cells. Python makes the sizes it
-# passes with the constructors, from its own numbers, or none for a dimension which isn't given.
-function convert_heatmap_sizes(heatmap::HeatmapGraph)::Nothing
-    data_size = Core.invokelatest(PixelSize, 300, 200)
-    cell_size = Core.invokelatest(heatmap_cell_size, heatmap; data_size)
-    Core.invokelatest(heatmap_data_size, heatmap; cell_size)
-    for (width, height) in ((2.5, 3.5), (2.5, nothing), (nothing, 3.5))
-        maybe_cell_size = Core.invokelatest(MaybeFloatSize, width, height)
-        Core.invokelatest(heatmap_data_size, heatmap; cell_size = maybe_cell_size)
-    end
-    return nothing
-end
-
 # A heatmap whose rows are hidden by a computed mask, as a genes heatmap hides the genes without a significant fold. Its
 # palette is given by name, as a genes heatmap's is.
 function build_masked_heatmap()::HeatmapGraph
@@ -191,8 +161,6 @@ function build_masked_heatmap()::HeatmapGraph
     Core.invokelatest(put_vector_data!, Core.invokelatest(columns_entities, masked_heatmap), VALUES; title = "hovers")
     return masked_heatmap
 end
-
-# Each way of ordering a heatmap's sides calls Slanter differently, so each has a heatmap of its own below.
 
 # A heatmap whose columns are clustered by named groups and numbered subgroups, and labelled by the subgroups.
 function build_named_groups_heatmap()::HeatmapGraph
@@ -221,37 +189,13 @@ function build_clustered_order_heatmap()::HeatmapGraph
     return clustered_order_heatmap
 end
 
-# A heatmap whose columns' tree is built around a given order.
-function build_tree_order_heatmap()::HeatmapGraph
-    tree_order_heatmap = small_heatmap()
-    tree_order_heatmap.configuration.columns.tree_source = OrderTree
-    tree_order_heatmap.data.columns.entities.order = [3, 2, 1]
-    return tree_order_heatmap
-end
-
-# A heatmap whose columns' given tree is reordered to a given order. The tree is the columns' tree of the placement of
-# the heatmap of `build_heatmap`.
+# A heatmap whose columns' given tree is reordered to a given order. The tree clusters the columns by their distances.
 function build_given_tree_heatmap()::HeatmapGraph
-    heatmap = build_heatmap()
     given_tree_heatmap = small_heatmap()
-    given_tree_heatmap.data.columns.arrangement.hclust = Core.invokelatest(graph_placement, heatmap).columns.hclust
+    distances = Float32[0 1 2; 1 0 1; 2 1 0]
+    given_tree_heatmap.data.columns.arrangement.hclust = Core.invokelatest(Clustering.hclust, distances)
     given_tree_heatmap.data.columns.entities.order = [3, 2, 1]
     return given_tree_heatmap
-end
-
-# A heatmap whose rows and columns are both slanted.
-function build_slanted_heatmap()::HeatmapGraph
-    slanted_heatmap = small_heatmap()
-    slanted_heatmap.configuration.rows.order_source = SlantedOrder
-    slanted_heatmap.configuration.columns.order_source = SlantedOrder
-    return slanted_heatmap
-end
-
-# A heatmap whose rows only are slanted, pre-squared.
-function build_slanted_rows_heatmap()::HeatmapGraph
-    slanted_rows_heatmap = small_heatmap()
-    slanted_rows_heatmap.configuration.rows.order_source = SlantedPreSquaredOrder
-    return slanted_rows_heatmap
 end
 
 # Bars of two series.
@@ -296,19 +240,11 @@ const GRAPHS = Dict{String, Function}(
     "sized_points" => build_sized_points,
     "labeled_points" => build_labeled_points,
     "heatmap" => build_heatmap,
-    "restyled_heatmap" =>
-        () -> build_edited_heatmap(configuration -> (configuration.columns.ticks_angle = 45; return nothing)),
-    "reclustered_heatmap" =>
-        () ->
-            build_edited_heatmap(configuration -> (configuration.columns.linkage = AverageLinkage; return nothing)),
     "masked_heatmap" => build_masked_heatmap,
     "named_groups_heatmap" => build_named_groups_heatmap,
     "numbered_groups_heatmap" => build_numbered_groups_heatmap,
     "clustered_order_heatmap" => build_clustered_order_heatmap,
-    "tree_order_heatmap" => build_tree_order_heatmap,
     "given_tree_heatmap" => build_given_tree_heatmap,
-    "slanted_heatmap" => build_slanted_heatmap,
-    "slanted_rows_heatmap" => build_slanted_rows_heatmap,
     "bars" => () -> Core.invokelatest(bars_graph; values = Core.invokelatest(VectorTitledData; vector = VALUES)),
     "series_bars" => build_series_bars,
     "line" =>
@@ -384,17 +320,11 @@ const WORKLOAD_CASES = vcat(
     # A heatmap's page holds its placement, which the export page computes, so the workload writes no heatmap's page.
     shown_cases("heatmap", ["wire", "fields"]),
     [WorkloadCase("heatmap.figure", "heatmap", stored_figure_json)],
-    [WorkloadCase("heatmap.cell_sizes", "heatmap", convert_heatmap_sizes)],
-    shown_cases("restyled_heatmap", ["wire"]),
-    shown_cases("reclustered_heatmap", ["wire"]),
     shown_cases("masked_heatmap", ["wire"]),
     shown_cases("named_groups_heatmap", ["wire"]),
     shown_cases("numbered_groups_heatmap", ["wire"]),
     shown_cases("clustered_order_heatmap", ["wire"]),
-    shown_cases("tree_order_heatmap", ["wire"]),
     shown_cases("given_tree_heatmap", ["wire"]),
-    shown_cases("slanted_heatmap", ["wire"]),
-    shown_cases("slanted_rows_heatmap", ["wire"]),
     shown_cases("bars"),
     shown_cases("series_bars"),
     shown_cases("line"),

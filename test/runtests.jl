@@ -40,9 +40,6 @@ import SomeGraphs.SomeGraphsSchema
 import SomeGraphs.SomeGraphsSchema.number_text_body
 import SomeGraphs.SomeGraphsSchema.percent_text_body
 import SomeGraphs.SomeGraphsSchema.scientific_text_body
-import SomeGraphs.Utilities.masked_values
-import SomeGraphs.Utilities.numeric_values
-import SomeGraphs.Utilities.prefer_data
 
 test_prefixes(ARGS)
 abort_on_first_failure(true)
@@ -175,6 +172,14 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     return nothing
 end
 
+# The placement of a heatmap `graph`, as the export page computes it.
+function computed_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
+    return HeatmapGraphPlacement(;
+        rows = side_placement(rows_side(graph)),
+        columns = side_placement(columns_side(graph)),
+    )
+end
+
 nested_test("doctests") do
     return doctest(SomeGraphs; manual = "src")
 end
@@ -185,7 +190,6 @@ include("validations.jl")
 include("number_texts.jl")
 include("templates.jl")
 include("common.jl")
-include("utilities.jl")
 include("export_driver.jl")
 include("schema_converter.jl")
 include("helpers.jl")

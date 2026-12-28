@@ -235,6 +235,7 @@ export ZeroPosition
 export add_annotation!
 export add_columns_annotation!
 export add_distribution!
+export add_hovers!
 export add_line!
 export add_rows_annotation!
 export add_series!
@@ -252,6 +253,7 @@ export columns_groups_vector_data_fields
 export columns_order_by_vector_data_fields
 export columns_side
 export columns_subgroups_vector_data_fields
+export compile_graph
 export copy_annotations!
 export copy_arrangement!
 export copy_configuration!
@@ -273,6 +275,8 @@ export fill_template
 export from_wire
 export get_matrix_names_data
 export get_vector_names_data
+export heatmap_cell_size
+export heatmap_data_size
 export heatmap_graph
 export is_relevant_field
 export is_specified_field
@@ -299,6 +303,7 @@ export put_vector_mask_data!
 export put_vector_names_data!
 export put_vector_order_data!
 export put_vector_tree_data!
+export render_graph
 export rows_annotations_colors_vector_fields
 export rows_arrangement
 export rows_entities
@@ -306,16 +311,19 @@ export rows_groups_vector_data_fields
 export rows_order_by_vector_data_fields
 export rows_side
 export rows_subgroups_vector_data_fields
+export save_graph
 export scientific_format
 export scientific_text
 export series_bars_graph
 export series_part_fields
 export set_driver
 export set_figure_defaults
+export show_graph
 export side_configuration
 export side_data
 export side_placement
 export to_wire
+export validate_graph
 export values_axis_vector_fields
 export visit_configuration_sinks
 export visit_data_sinks
@@ -6034,12 +6042,32 @@ function Base.convert(::Type{MaybePixelSize}, value::Tuple{Any, Any})::MaybePixe
     return MaybePixelSize(; width = value[1], height = value[2])
 end
 
+function Base.convert(::Type{MaybePixelSize}, value::PixelSize)::MaybePixelSize
+    return MaybePixelSize(; width = value.width, height = value.height)
+end
+
 function Base.convert(::Type{FloatSize}, value::Tuple{Any, Any})::FloatSize
     return FloatSize(; width = value[1], height = value[2])
 end
 
+function Base.convert(::Type{FloatSize}, value::PixelSize)::FloatSize
+    return FloatSize(; width = value.width, height = value.height)
+end
+
 function Base.convert(::Type{MaybeFloatSize}, value::Tuple{Any, Any})::MaybeFloatSize
     return MaybeFloatSize(; width = value[1], height = value[2])
+end
+
+function Base.convert(::Type{MaybeFloatSize}, value::PixelSize)::MaybeFloatSize
+    return MaybeFloatSize(; width = value.width, height = value.height)
+end
+
+function Base.convert(::Type{MaybeFloatSize}, value::MaybePixelSize)::MaybeFloatSize
+    return MaybeFloatSize(; width = value.width, height = value.height)
+end
+
+function Base.convert(::Type{MaybeFloatSize}, value::FloatSize)::MaybeFloatSize
+    return MaybeFloatSize(; width = value.width, height = value.height)
 end
 
 function Base.convert(::Type{MarginsConfiguration}, value::Tuple{Any, Any, Any, Any})::MarginsConfiguration
@@ -13883,6 +13911,306 @@ throws Julia's own `MethodError` or `TypeError`.
 """
 function default_draw_seconds_per_entry()::Real
     return default_draw_seconds_per_entry_body()
+end
+
+"""
+The body of [`validate_graph`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function validate_graph_body end
+
+"""
+    function validate_graph(graph::Graph)::Nothing
+
+Validate a graph: the values it holds, then its data against its configuration (as `compile` does). It lays nothing out.
+The paths in the errors start with `graph`.
+
+  - `graph`: The graph.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function validate_graph(graph::Graph)::Nothing
+    validate_graph_body(graph)
+    return nothing
+end
+
+"""
+The body of [`compile_graph`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function compile_graph_body end
+
+"""
+    function compile_graph(graph::Graph; size::MaybePixelSize)::Any
+
+Compile a graph to its Plotly figure, with its sizes and its kind. A heatmap graph is placed first. The renderer keeps
+the placements of the sides it placed last, and reuses a side which didn't change.
+
+  - `graph`: The graph.
+  - `size`: The size in whole pixels of the figure along each dimension which the graph's configuration leaves free (it
+    gives neither its `size` nor its `data_size`). A length left out is Plotly's default: 700 for the width, and 450 for
+    the height. As with the default, the figure grows if its content needs more. A given length for a dimension which
+    the configuration fixes is an error, so leaving out the size never fails this way. The default is no length, so each
+    free dimension is Plotly's default.
+
+Returns the figure.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function compile_graph(graph::Graph; computed...)::Any
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :size
+            push!(checked_computed, :size => convert(MaybePixelSize, computed_value))
+        else
+            throw(ArgumentError("compile_graph: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    return compile_graph_body(graph; checked_computed...)
+end
+
+"""
+The body of [`render_graph`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function render_graph_body end
+
+"""
+    function render_graph(graph::Graph; format::DrawingFormat, size::MaybePixelSize)::Any
+
+Render a graph as a drawing in a format. A PNG, an SVG or a PDF is of the graph as a page shows it, at the size of its
+free dimensions. A PNG and an SVG hold where the graph's data is drawn. An HTML page shows the graph at each size it is
+shown at, so it takes no length.
+
+  - `graph`: The graph.
+  - `format`: The format of the drawing.
+  - `size`: The size of the figure's free dimensions, as `compile` takes it. An HTML page takes no length. The default
+    is no length, so each free dimension is Plotly's default.
+
+Returns the drawing.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function render_graph(graph::Graph; format::DrawingFormat, computed...)::Any
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :size
+            push!(checked_computed, :size => convert(MaybePixelSize, computed_value))
+        else
+            throw(ArgumentError("render_graph: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    return render_graph_body(graph; format = format, checked_computed...)
+end
+
+"""
+The body of [`show_graph`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function show_graph_body end
+
+"""
+    function show_graph(
+        graph::Graph;
+        format::DrawingFormat,
+        directory::Maybe{AbstractString},
+        base_path::AbstractString,
+        size::MaybePixelSize,
+    )::Any
+
+Show a graph. In a page, it is drawn interactively, with Plotly, into an element, and laid out at each size of the
+element, so the size gives no length. Its toolbar's download button downloads the files which `render` and `save` make.
+Elsewhere, the graph is rendered in the format at the size (as `render` does), the drawing is saved in the directory if
+it isn't `nothing` (as `save` does), and it is shown (in a notebook, below the cell).
+
+  - `graph`: The graph.
+  - `format`: The format of the drawing. The default is the one `set_figure_defaults` sets (`default_figure_format()`).
+  - `directory`: The directory to save the drawing in, or `nothing` to save none. The default is the one
+    `set_figure_defaults` sets (`default_figure_directory()`).
+  - `base_path`: The name of the drawing's file, without the suffix of its format (e.g. `.png`), and of the files of its
+    download button. It doesn't end with the suffix of a format. The default is the graph kind's (e.g. `heatmap`).
+  - `size`: The size of the figure's free dimensions, as `render` takes it. In a page it gives no length. The default is
+    no length, so each free dimension is Plotly's default.
+
+Returns the drawing.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function show_graph(graph::Graph; computed...)::Any
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :format
+            push!(checked_computed, :format => convert(DrawingFormat, computed_value))
+        elseif computed_name === :directory
+            push!(checked_computed, :directory => convert(Maybe{AbstractString}, computed_value))
+        elseif computed_name === :base_path
+            push!(checked_computed, :base_path => convert(AbstractString, computed_value))
+        elseif computed_name === :size
+            push!(checked_computed, :size => convert(MaybePixelSize, computed_value))
+        else
+            throw(ArgumentError("show_graph: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    return show_graph_body(graph; checked_computed...)
+end
+
+"""
+The body of [`save_graph`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function save_graph_body end
+
+"""
+    function save_graph(
+        graph::Graph;
+        format::DrawingFormat,
+        directory::Maybe{AbstractString},
+        base_path::AbstractString,
+        size::MaybePixelSize,
+    )::Nothing
+
+Render a graph as a drawing (as `render` does), then save the drawing to its file. A page downloads the file instead, so
+there a directory is refused, and so is a base path with a directory part.
+
+  - `graph`: The graph.
+  - `format`: The format of the drawing. The default is the one `set_figure_defaults` sets (`default_figure_format()`).
+  - `directory`: The directory of the file, or `nothing` for the current directory. The default is the one
+    `set_figure_defaults` sets (`default_figure_directory()`).
+  - `base_path`: The name of the file, without the suffix of its format (e.g. `.png`). It doesn't end with the suffix of
+    a format. The default is the graph kind's (e.g. `heatmap`).
+  - `size`: The size of the figure's free dimensions, as `render` takes it. The default is no length, so each free
+    dimension is Plotly's default.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function save_graph(graph::Graph; computed...)::Nothing
+    checked_computed = Pair{Symbol, Any}[]
+    for (computed_name, computed_value) in computed
+        if computed_name === :format
+            push!(checked_computed, :format => convert(DrawingFormat, computed_value))
+        elseif computed_name === :directory
+            push!(checked_computed, :directory => convert(Maybe{AbstractString}, computed_value))
+        elseif computed_name === :base_path
+            push!(checked_computed, :base_path => convert(AbstractString, computed_value))
+        elseif computed_name === :size
+            push!(checked_computed, :size => convert(MaybePixelSize, computed_value))
+        else
+            throw(ArgumentError("save_graph: unsupported keyword argument $(computed_name)"))
+        end
+    end
+    save_graph_body(graph; checked_computed...)
+    return nothing
+end
+
+"""
+The body of [`heatmap_data_size`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function heatmap_data_size_body end
+
+"""
+    function heatmap_data_size(graph::HeatmapGraph; cell_size::MaybeFloatSize)::MaybePixelSize
+
+The size in pixels of the data area of a heatmap graph whose cells are of a size (in pixels, possibly less than one).
+The columns give the width, and the rows the height. Each is the cell's size times the number of the side's shown
+entries, plus the gaps between its groups, rounded up. A dimension which isn't given isn't given in the result either.
+The graph is placed first. Set the result as the figure's `data_size` to show the cells at this size, and compute it
+again whenever the shown entries or their groups change.
+
+  - `graph`: The heatmap graph.
+  - `cell_size`: The size of the cells in pixels, possibly less than one. Each given length is above zero.
+
+Returns the size of the data area.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function heatmap_data_size(graph::HeatmapGraph; cell_size)::MaybePixelSize
+    return heatmap_data_size_body(graph; cell_size = convert(MaybeFloatSize, cell_size))
+end
+
+"""
+The body of [`heatmap_cell_size`](@ref), which the package of the language adds its method to. The front calls it with
+its checked arguments, and with a computed default only when it is given.
+"""
+function heatmap_cell_size_body end
+
+"""
+    function heatmap_cell_size(graph::HeatmapGraph; data_size::PixelSize)::FloatSize
+
+The size in pixels of the cells of a heatmap graph whose data area is of a size, the reverse of `data_size`. The columns
+give the width, and the rows the height. Each is what the gaps between the side's groups leave of the data area, divided
+by the number of the side's shown entries, as a 32-bit float. The graph is placed first.
+
+  - `graph`: The heatmap graph.
+  - `data_size`: The size of the data area in whole pixels. Each length is above the gaps.
+
+Returns the size of the cells.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function heatmap_cell_size(graph::HeatmapGraph; data_size)::FloatSize
+    return heatmap_cell_size_body(graph; data_size = convert(PixelSize, data_size))
+end
+
+"""
+The body of [`add_hovers!`](@ref), which the package of the language adds its method to. The front calls it with its
+checked arguments, and with a computed default only when it is given.
+"""
+function add_hovers_body! end
+
+"""
+    function add_hovers!(
+        entities::VectorEntitiesData,
+        hovers::AbstractVector{<:AbstractString};
+        title::Maybe{AbstractString} = nothing,
+    )::Nothing
+
+Add a line to the hover of each of the entities: its text, prefixed by the title (if any) as `title: text`. The hover
+lines of the same entities must all have the same size.
+
+  - `entities`: The data of the entities.
+  - `hovers`: The text of each entity: a vector of strings for the entities of a vector, and a matrix of strings for the
+    cells of a matrix.
+  - `title`: The title of the line, which prefixes each text. `nothing` gives the line no title. The default is
+    `nothing`.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function add_hovers!(entities::VectorEntitiesData, hovers; title::Maybe{AbstractString} = nothing)::Nothing
+    add_hovers_body!(entities, convert(AbstractVector{<:AbstractString}, checked_strings(hovers)); title = title)
+    return nothing
+end
+
+"""
+    function add_hovers!(
+        entities::MatrixEntitiesData,
+        hovers::AbstractMatrix{<:AbstractString};
+        title::Maybe{AbstractString} = nothing,
+    )::Nothing
+
+Add a line to the hover of each of the entities: its text, prefixed by the title (if any) as `title: text`. The hover
+lines of the same entities must all have the same size.
+
+  - `entities`: The data of the entities.
+  - `hovers`: The text of each entity: a vector of strings for the entities of a vector, and a matrix of strings for the
+    cells of a matrix.
+  - `title`: The title of the line, which prefixes each text. `nothing` gives the line no title. The default is
+    `nothing`.
+
+Throws an `ArgumentError` if an argument has an invalid value, or as the body refuses it. An argument of a wrong type
+throws Julia's own `MethodError` or `TypeError`.
+"""
+function add_hovers!(entities::MatrixEntitiesData, hovers; title::Maybe{AbstractString} = nothing)::Nothing
+    add_hovers_body!(entities, convert(AbstractMatrix{<:AbstractString}, checked_strings(hovers)); title = title)
+    return nothing
 end
 
 """

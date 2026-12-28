@@ -226,7 +226,7 @@ SomeGraphs.SomeGraphsSchema.put_placement!
 Show a second heatmap of other values with the rows laid out, grouped and annotated as in the first:
 
 ```julia
-copy_side!(; destination = rows_side(other), source = rows_side(graph), placement = graph_placement(graph).rows)
+copy_side!(; destination = rows_side(other), source = rows_side(graph), placement = side_placement(rows_side(graph)))
 ```
 
 ## Bodies
@@ -259,7 +259,8 @@ SomeGraphs.SomeGraphsSchema.put_placement_body!
 ## Hovers
 
 ```@docs
-SomeGraphs.Sources.add_hovers!
+SomeGraphs.SomeGraphsSchema.add_hovers!
+SomeGraphs.SomeGraphsSchema.add_hovers_body!
 ```
 
 ### Hover Formats

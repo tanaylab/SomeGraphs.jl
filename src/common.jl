@@ -70,17 +70,12 @@ export VectorTitledData
 export VerticalValues
 export ZeroPosition
 export clone_graph_sharing_data
-export compile_graph
 export figure_to_json
 export flip_graph_axes
 export flip_graph_axes!
 export graph_to_wire
-export render_graph
 export save_drawing
-export save_graph
 export show_drawing
-export show_graph
-export validate_graph
 
 using Base.Multimedia
 using NamedArrays
@@ -120,9 +115,11 @@ import ..SomeGraphsSchema.number_format_body
 import ..SomeGraphsSchema.number_text_body
 import ..SomeGraphsSchema.percent_format_body
 import ..SomeGraphsSchema.percent_text_body
+import ..SomeGraphsSchema.save_graph_body
 import ..SomeGraphsSchema.scientific_format_body
 import ..SomeGraphsSchema.scientific_text_body
 import ..SomeGraphsSchema.set_figure_defaults_body
+import ..SomeGraphsSchema.show_graph_body
 import ..SomeGraphsSchema.visit_graph_parts
 import ..Validations.Maybe
 
@@ -506,9 +503,7 @@ Base.@nospecializeinfer function flip_graph_axes!(  # NOT COMPILED
 
 Return a copy of the `graph` which shares its data values (its vectors, matrices, trees, ...) and nothing else. Any
 field of the copy, in its data or its configuration, can be set without changing the `graph`. Changing a data value in
-place changes both graphs. Since the copy has the same data values,
-[`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) can reuse the placement of a heatmap for it after
-changing only how it looks.
+place changes both graphs.
 """
 Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::AnyGraph))::AnyGraph
     shared_values = IdDict{Any, Any}()
@@ -743,66 +738,13 @@ function figure_to_json(figure::GraphFigure)::String
     return figure_json(figure.figure)
 end
 
-"""
-    validate_graph(graph::Graph)::Nothing
-
-Check that a graph is valid: its values, then its data against its configuration. An invalid graph is an
-`ArgumentError`, whose message gives the path of the invalid value, starting with `graph`. This lays nothing out, so a
-graph whose only problem shows in its layout (e.g. a size too small for its margins) passes, and
-[`compile_graph`](@ref) still rejects it. Validating starts a headless Chrome, which is slow the first time (see
-[`SomeGraphs.ExportDriver`](@ref)).
-"""
-function validate_graph end
-
-"""
-    compile_graph(graph::Graph; size::MaybePixelSize = MaybePixelSize())::GraphFigure
-
-Compile a graph to a [`GraphFigure`](@ref): its Plotly figure, with the sizes it is laid out at.
-
-The `size` gives the length of each dimension which the graph's configuration leaves free (it gives neither its `size`
-nor its `data_size`, see [`FigureConfiguration`](@ref SomeGraphs.SomeGraphsSchema.FigureConfiguration)). A length
-left out is Plotly's default: 700 for the width, and 450 for the height. As with the default, the figure grows if its
-content needs more. A given length for a dimension which the configuration fixes is an `ArgumentError`. Leaving out the
-`size` never fails this way, so one call fits graphs with different configurations. Compiling starts a headless Chrome,
-which is slow the first time (see [`SomeGraphs.ExportDriver`](@ref)).
-"""
-function compile_graph end
-
-"""
-    render_graph(
-        graph::Graph;
-        format::DrawingFormat,
-        size::MaybePixelSize = MaybePixelSize(),
-    )::Drawing
-
-Render a graph as a [`Drawing`](@ref) in the `format`. A static drawing (PNG, SVG or PDF) is drawn at the `size`, as
-[`compile_graph`](@ref) takes it. Rendering it starts a headless Chrome, which is slow the first time (see
-[`SomeGraphs.ExportDriver`](@ref)). An HTML page takes no `size`, since it lays out the graph at each size it is shown
-at. Any given length for it is an `ArgumentError`. In a notebook, rendering an HTML page or a PDF also renders the
-graph's PNG, which the notebook shows where the page or the PDF doesn't show (see [`show_drawing`](@ref)).
-"""
-function render_graph end
-
 # Render a `graph` as a drawing in the `format` at the `size` (see `render_graph`). An HTML page names the files of its
 # downloads by the `base_path`, or by the graph's kind if it is `nothing`. An HTML or a PDF
 # drawing which `is_shown` in a notebook also holds the graph's PNG. An HTML one also holds its page for the notebook.
 function rendered_drawing end
 
-"""
-    show_graph(
-        graph::Graph;
-        format::DrawingFormat = default_figure_format(),
-        directory::Maybe{AbstractString} = default_figure_directory(),
-        base_path::AbstractString = <the graph's kind>,
-        size::MaybePixelSize = MaybePixelSize(),
-    )::Drawing
-
-Show a graph, and return its [`Drawing`](@ref). The graph is rendered in the `format` at the `size` (see
-[`render_graph`](@ref)), and its drawing is shown as [`show_drawing`](@ref) shows it. The default `format` and
-`directory` are set by [`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). So by default, a
-script saves the graph as a PNG in the working directory.
-"""
-Base.@nospecializeinfer function show_graph(
+# The body of the schema's `show_graph`: a `Drawing`, shown as `show_drawing` shows it.
+Base.@nospecializeinfer function show_graph_body(
     @nospecialize(graph::AnyGraph);
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
@@ -871,21 +813,8 @@ function Base.show(io::IO, ::MIME"image/svg+xml", drawing::Drawing)::Nothing
     return nothing
 end
 
-"""
-    save_graph(
-        graph::Graph;
-        format::DrawingFormat = default_figure_format(),
-        directory::Maybe{AbstractString} = default_figure_directory(),
-        base_path::AbstractString = <the graph's kind>,
-        size::MaybePixelSize = MaybePixelSize(),
-    )::Nothing
-
-Save a graph to a file, and display nothing. The graph is rendered in the `format` at the `size` (see
-[`render_graph`](@ref)), and its drawing is saved as [`save_drawing`](@ref) saves it. The default `format` and
-`directory` are set by [`set_figure_defaults`](@ref SomeGraphs.SomeGraphsSchema.set_figure_defaults). When a graph is
-saved as an HTML page, the page's download button names its files by the base path too.
-"""
-Base.@nospecializeinfer function save_graph(
+# The body of the schema's `save_graph`: the drawing is saved as `save_drawing` saves it.
+Base.@nospecializeinfer function save_graph_body(
     @nospecialize(graph::AnyGraph);
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
@@ -2322,10 +2251,6 @@ end
 @kwdef mutable struct MatrixTitledData
     matrix::Maybe{AbstractMatrix{<:Real}} = nothing
     title::Maybe{String} = nothing
-end
-
-function MatrixTitledData(matrix::AbstractMatrix{<:Real})::MatrixTitledData
-    return MatrixTitledData(; matrix)
 end
 
 # The hand-written `MatrixEntitiesData`, which the converter reads. See the generated one.

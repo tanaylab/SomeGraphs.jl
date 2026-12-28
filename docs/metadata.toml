@@ -14,7 +14,6 @@ pages = [
     "examples_colors_and_sizes.md",
     "examples_hovers_and_entities.md",
     "sources.md",
-    "utilities.md",
     "export_driver.md",
     "schema_converter.md",
     "images.md",

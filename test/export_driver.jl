@@ -240,12 +240,8 @@ nested_test("export_driver") do
                 8 9 10 11;
             ]))
             graph.configuration.rows.order_source = SlantedOrder
-            schema_heatmap = schema_graph(graph)
-            placement = graph_placement(graph)
-            rows_placement = SomeGraphsSchema.side_placement(SomeGraphsSchema.rows_side(schema_heatmap))
-            @test rows_placement.order == placement.rows.order
-            columns_placement = SomeGraphsSchema.side_placement(SomeGraphsSchema.columns_side(schema_heatmap))
-            @test columns_placement.order == placement.columns.order
+            @test sort(side_placement(rows_side(graph)).order) == 1:3
+            @test side_placement(columns_side(graph)).order == 1:4
             return nothing
         end
 

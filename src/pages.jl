@@ -1,7 +1,8 @@
 """
-Render a graph as an HTML page (see [`render_graph`](@ref)), by filling a page template of SomeGraphs.js (see "Pages"
-in its usage page). Show an HTML or a PDF drawing, or some [`Drawings`](@ref), in a notebook (see
-[`show_drawing`](@ref)), by filling the notebook templates of SomeGraphs.js. This module has no functions of its own.
+Render a graph as an HTML page (see [`render_graph`](@ref SomeGraphs.SomeGraphsSchema.render_graph)), by filling a
+page template of SomeGraphs.js (see "Pages" in its usage page). Show an HTML or a PDF drawing, or some
+[`Drawings`](@ref), in a notebook (see [`show_drawing`](@ref)), by filling the notebook templates of SomeGraphs.js.
+This module has no functions of its own.
 """
 module Pages
 

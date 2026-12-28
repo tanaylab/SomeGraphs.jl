@@ -20,22 +20,14 @@ SomeGraphs.SomeGraphsSchema.TicksSource
 SomeGraphs.SomeGraphsSchema.TreeSource
 SomeGraphs.SomeGraphsSchema.OrderSource
 SomeGraphs.SomeGraphsSchema.HeatmapGraphPlacement
-SomeGraphs.Heatmaps.graph_placement
-SomeGraphs.Heatmaps.reset_placement!
-SomeGraphs.Heatmaps.reuse_placement!
-SomeGraphs.Heatmaps.heatmap_data_size
-SomeGraphs.Heatmaps.heatmap_cell_size
+SomeGraphs.SomeGraphsSchema.heatmap_data_size
+SomeGraphs.SomeGraphsSchema.heatmap_data_size_body
+SomeGraphs.SomeGraphsSchema.heatmap_cell_size
+SomeGraphs.SomeGraphsSchema.heatmap_cell_size_body
 SomeGraphs.SomeGraphsSchema.HeatmapLinkage
 SomeGraphs.SomeGraphsSchema.HeatmapMetric
 SomeGraphs.SomeGraphsSchema.HeatmapOrigin
 ```
-
-!!! note
-
-    Nothing detects that the cached placement went stale. Call [`reset_placement!`](@ref) after changing anything it
-    was computed from (see the table in [`HeatmapSideConfiguration`](@ref)). The groups are easy to forget. They
-    constrain the clustering, so saving the same graph twice, grouped differently each time, reuses the placement of
-    the first grouping, unless the cache is reset in between.
 
 **Examples:**
 

@@ -1,46 +1,3 @@
-# Whether the placement of the rows and of the columns of the `previous_graph` can be reused for the `graph`. A side
-# said to be reusable must indeed be placed as before.
-function reusable_sides(previous_graph::HeatmapGraph, graph::HeatmapGraph)::Tuple{Bool, Bool}
-    reusable = SomeGraphs.Heatmaps.reusable_placement_sides(some_graphs_graph(previous_graph), some_graphs_graph(graph))
-    if reusable.is_rows_reusable
-        @test is_same_side_placement(graph_placement(previous_graph).rows, graph_placement(graph).rows)
-    end
-    if reusable.is_columns_reusable
-        @test is_same_side_placement(graph_placement(previous_graph).columns, graph_placement(graph).columns)
-    end
-    return (reusable.is_rows_reusable, reusable.is_columns_reusable)
-end
-
-# Reuse the placement of the `previous_graph` for the `graph`, which must be placed exactly as if it were computed
-# without reusing anything.
-function test_reused_placement(previous_graph::HeatmapGraph, graph::HeatmapGraph)::HeatmapGraphPlacement
-    graph_placement(previous_graph)
-    computed_placement =
-        SchemaConverter.schema_value(SomeGraphs.Heatmaps.compute_heatmap_placement(some_graphs_graph(graph)))
-    reuse_placement!(graph, previous_graph)
-    @test is_same_side_placement(computed_placement.rows, graph_placement(graph).rows)
-    @test is_same_side_placement(computed_placement.columns, graph_placement(graph).columns)
-    return graph_placement(graph)
-end
-
-# The placement cached for the `graph`, if it has one.
-function cached_placement(graph::HeatmapGraph)::Maybe{HeatmapGraphPlacement}
-    return get(SchemaConverter.PLACEMENT_PER_CONFIGURATION, graph.configuration, nothing)
-end
-
-# Whether two placements of a side put the entries in the same order, by the same tree if any.
-function is_same_side_placement(previous_placement::SidePlacement, placement::SidePlacement)::Bool
-    previous_hclust = previous_placement.hclust
-    hclust = placement.hclust
-    if previous_hclust === nothing || hclust === nothing
-        return previous_placement.order == placement.order && previous_hclust === hclust
-    else
-        return previous_placement.order == placement.order &&
-               previous_hclust.order == hclust.order &&
-               previous_hclust.merges == hclust.merges
-    end
-end
-
 nested_test("heatmaps") do
     graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [
         0 1 2 3;
@@ -163,26 +120,14 @@ nested_test("heatmaps") do
         @test rows_entities(graph) === graph.data.rows.entities
         @test columns_entities(graph) === graph.data.columns.entities
 
-        # The names `Clustering.hclust` knows the linkages and the branch orders by.
-        hclust_linkage = SomeGraphs.Heatmaps.hclust_linkage
-        hclust_branchorder = SomeGraphs.Heatmaps.hclust_branchorder
-        @test hclust_linkage(some_graphs_value(SingleLinkage)) == :single
-        @test hclust_linkage(some_graphs_value(AverageLinkage)) == :average
-        @test hclust_linkage(some_graphs_value(CompleteLinkage)) == :complete
-        @test hclust_linkage(some_graphs_value(WardLinkage)) == :ward
-        @test hclust_linkage(some_graphs_value(WardPreSquaredLinkage)) == :ward_presquared
-        @test hclust_branchorder(some_graphs_value(RCompatibleTreeReorder)) == :r
-        @test hclust_branchorder(some_graphs_value(GruvaeusWainerTreeReorder)) == :gruvaeus_wainer
-        @test hclust_branchorder(some_graphs_value(BandedAntiRobinsonTreeReorder)) == :banded_anti_robinson
-
-        for (side, data, configuration, placement) in (
-            (rows_side(graph), graph.data.rows, graph.configuration.rows, graph_placement(graph).rows),
-            (columns_side(graph), graph.data.columns, graph.configuration.columns, graph_placement(graph).columns),
+        for (side, data, configuration, n_entries) in (
+            (rows_side(graph), graph.data.rows, graph.configuration.rows, 3),
+            (columns_side(graph), graph.data.columns, graph.configuration.columns, 4),
         )
             @test side_data(side) === data
             @test side_configuration(side) === configuration
-            @test side_placement(side).order == placement.order
-            @test side_placement(side).hclust === placement.hclust === nothing
+            @test side_placement(side).order == 1:n_entries
+            @test side_placement(side).hclust === nothing
         end
         return nothing
     end
@@ -360,41 +305,23 @@ nested_test("heatmaps") do
             return nothing
         end
 
-        # The first entry of each group but the first has a gap before it.
+        # Each boundary between the groups of the shown order has a gap.
         nested_test("positions") do
-            gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
-                [1, 2, 3, 4],
-                [1, 1, 2, 2],
-                nothing,
-                some_graphs_value(graph.configuration.columns),
-            )
-            @test gap_pixels_per_entry == [0, 0, 5, 0]
+            @test SomeGraphs.Heatmaps.total_gap_pixels([1, 2, 3, 4], [1, 1, 2, 2], 5, nothing, 0) == 5
+            @test SomeGraphs.Heatmaps.total_gap_pixels([1, 3, 2, 4], [1, 1, 2, 2], 5, nothing, 0) == 15
             return nothing
         end
 
         # A boundary between the subgroups within a group gets the subgroups' gap, and one between the groups gets the
         # groups' gap.
         nested_test("subgroups") do
-            graph.configuration.columns.subgroups_gap = 2
-            gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
-                [1, 2, 3, 4],
-                [1, 1, 2, 2],
-                [1, 2, 1, 1],
-                some_graphs_value(graph.configuration.columns),
-            )
-            @test gap_pixels_per_entry == [0, 2, 5, 0]
+            @test SomeGraphs.Heatmaps.total_gap_pixels([1, 2, 3, 4], [1, 1, 2, 2], 5, [1, 2, 1, 1], 2) == 7
             return nothing
         end
 
         # Entries which are all in one group have no gaps between them.
         nested_test("none") do
-            gap_pixels_per_entry = SomeGraphs.Heatmaps.entries_gap_pixels(
-                [1, 2, 3, 4],
-                [1, 1, 1, 1],
-                nothing,
-                some_graphs_value(graph.configuration.columns),
-            )
-            @test gap_pixels_per_entry === nothing
+            @test SomeGraphs.Heatmaps.total_gap_pixels([1, 2, 3, 4], [1, 1, 1, 1], 5, nothing, 0) == 0
             return nothing
         end
 
@@ -778,7 +705,7 @@ nested_test("heatmaps") do
                     graph.configuration.columns.tree_source = ClusteredTree
                     # This order interleaves the groups, and the clustering keeps each group contiguous anyway.
                     put_vector_data!(columns_order_by_vector_data_fields(graph), [1, 3, 2, 4])
-                    groups = graph.data.columns.arrangement.groups.vector[graph_placement(graph).columns.order]
+                    groups = graph.data.columns.arrangement.groups.vector[computed_placement(graph).columns.order]
                     @test groups in (["A", "A", "B", "B"], ["B", "B", "A", "A"])
                     test_html(graph, "heatmap.reorder.order_by.groups.html")
                     return nothing
@@ -820,7 +747,7 @@ nested_test("heatmaps") do
                         pop!(graph.data.columns.annotations[1].values.vector)
                         graph.configuration.columns.order_source = SameOrder
                         test_html(graph, "heatmap.reorder.slanted.rows.same.html")
-                        @test graph_placement(graph).columns.order == graph_placement(graph).rows.order
+                        @test computed_placement(graph).columns.order == computed_placement(graph).rows.order
                         return nothing
                     end
                 end
@@ -842,7 +769,7 @@ nested_test("heatmaps") do
                         pop!(graph.data.columns.annotations[1].values.vector)
                         graph.configuration.rows.order_source = SameOrder
                         test_html(graph, "heatmap.reorder.slanted.columns.same.html")
-                        @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
+                        @test computed_placement(graph).rows.order == computed_placement(graph).columns.order
                         return nothing
                     end
                 end
@@ -869,7 +796,7 @@ nested_test("heatmaps") do
                         graph = heatmap_graph(; entries = MatrixTitledData(; matrix = [0 1; 1 0]))
                         graph.data.columns.entities.order = [2, 1]
                         graph.configuration.rows.order_source = SlantedOrder
-                        @test graph_placement(graph).rows.order == [1, 2]
+                        @test computed_placement(graph).rows.order == [1, 2]
                         return nothing
                     end
 
@@ -890,15 +817,15 @@ nested_test("heatmaps") do
 
                             nested_test("clustered") do
                                 graph.configuration.rows.tree_source = ClusteredTree
-                                @test graph_placement(graph).columns.order == [3, 2, 1]
-                                @test graph_placement(graph).rows.order == [1, 3, 2]
+                                @test computed_placement(graph).columns.order == [3, 2, 1]
+                                @test computed_placement(graph).rows.order == [1, 3, 2]
                                 return nothing
                             end
 
                             nested_test("given") do
                                 graph.data.rows.arrangement.hclust = hclust(pairwise(Euclidean(), matrix; dims = 1))
-                                @test graph_placement(graph).columns.order == [3, 2, 1]
-                                @test graph_placement(graph).rows.order == [1, 3, 2]
+                                @test computed_placement(graph).columns.order == [3, 2, 1]
+                                @test computed_placement(graph).rows.order == [1, 3, 2]
                                 return nothing
                             end
                         end
@@ -909,8 +836,8 @@ nested_test("heatmaps") do
                             graph.configuration.columns.tree_source = ClusteredTree
                             graph.configuration.columns.order_source = SlantedOrder
                             graph.configuration.rows.tree_source = SameTree
-                            @test graph_placement(graph).rows.order == [3, 2, 1]
-                            @test graph_placement(graph).columns.order == [1, 3, 2]
+                            @test computed_placement(graph).rows.order == [3, 2, 1]
+                            @test computed_placement(graph).columns.order == [1, 3, 2]
                             return nothing
                         end
                     end
@@ -923,8 +850,8 @@ nested_test("heatmaps") do
                     graph.data.columns.arrangement.arrange_by = [1 0; 0 1]
                     graph.configuration.rows.order_source = SlantedOrder
                     graph.configuration.columns.order_source = SlantedOrder
-                    @test graph_placement(graph).rows.order == [1, 2]
-                    @test graph_placement(graph).columns.order == [1, 2]
+                    @test computed_placement(graph).rows.order == [1, 2]
+                    @test computed_placement(graph).columns.order == [1, 2]
                     return nothing
                 end
             end
@@ -994,8 +921,8 @@ nested_test("heatmaps") do
             graph.configuration.columns.include_hidden = false
             graph.configuration.rows.order_source = SameOrder
             test_html(graph, "heatmap.reorder.rows=columns.!hidden.html")
-            @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
-            @test graph_placement(graph).columns.order[end] == 2
+            @test computed_placement(graph).rows.order == computed_placement(graph).columns.order
+            @test computed_placement(graph).columns.order[end] == 2
             return nothing
         end
     end
@@ -1056,7 +983,7 @@ nested_test("heatmaps") do
             graph.data.rows.entities.mask = [true, false, true]
             graph.data.rows.entities.order = [3, 2, 1]
             test_html(graph, "heatmap.mask.order.html")
-            @test graph_placement(graph).rows.order == [3, 2, 1]
+            @test computed_placement(graph).rows.order == [3, 2, 1]
             return nothing
         end
 
@@ -1068,19 +995,19 @@ nested_test("heatmaps") do
             nested_test("order") do
                 graph.data.rows.entities.order = [3, 2, 1]
                 graph.configuration.rows.tree_source = ClusteredTree
-                @test graph_placement(graph).rows.order == [3, 1, 2]
+                @test computed_placement(graph).rows.order == [3, 1, 2]
                 return nothing
             end
 
             # An order without a tree isn't computed, so hiding some of the rows doesn't move them.
             nested_test("given") do
                 graph.data.rows.entities.order = [3, 2, 1]
-                @test graph_placement(graph).rows.order == [3, 2, 1]
+                @test computed_placement(graph).rows.order == [3, 2, 1]
                 return nothing
             end
 
             nested_test("entry") do
-                @test graph_placement(graph).rows.order == [1, 2, 3]
+                @test computed_placement(graph).rows.order == [1, 2, 3]
                 return nothing
             end
 
@@ -1097,7 +1024,7 @@ nested_test("heatmaps") do
                     graph.configuration.rows.include_hidden = false
                     graph.data.rows.entities.order = [3, 2, 1]
                     graph.configuration.columns.order_source = SameOrder
-                    @test graph_placement(graph).columns.order == [3, 2, 1]
+                    @test computed_placement(graph).columns.order == [3, 2, 1]
                     return nothing
                 end
 
@@ -1106,7 +1033,7 @@ nested_test("heatmaps") do
                     graph.configuration.columns.include_hidden = false
                     graph.data.columns.entities.order = [3, 2, 1]
                     graph.configuration.rows.order_source = SameOrder
-                    @test graph_placement(graph).rows.order == [3, 2, 1]
+                    @test computed_placement(graph).rows.order == [3, 2, 1]
                     return nothing
                 end
 
@@ -1117,8 +1044,9 @@ nested_test("heatmaps") do
                     graph.configuration.columns.tree_source = ClusteredTree
                     graph.configuration.rows.order_source = SameOrder
                     graph.configuration.rows.dendogram_size = 40
-                    @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
-                    @test graph_placement(graph).rows.hclust.merges == graph_placement(graph).columns.hclust.merges
+                    @test computed_placement(graph).rows.order == computed_placement(graph).columns.order
+                    @test computed_placement(graph).rows.hclust.merges ==
+                          computed_placement(graph).columns.hclust.merges
                     return nothing
                 end
 
@@ -1131,8 +1059,8 @@ nested_test("heatmaps") do
                         graph.data.columns.arrangement.hclust =
                             hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 2))
                         graph.configuration.columns.order_source = SameOrder
-                        @test graph_placement(graph).columns.order == [3, 2, 1]
-                        @test graph_placement(graph).columns.hclust.order == [3, 2, 1]
+                        @test computed_placement(graph).columns.order == [3, 2, 1]
+                        @test computed_placement(graph).columns.hclust.order == [3, 2, 1]
                         return nothing
                     end
 
@@ -1143,8 +1071,8 @@ nested_test("heatmaps") do
                         graph.data.rows.arrangement.hclust =
                             hclust(pairwise(Euclidean(), graph.data.entries.matrix; dims = 1))
                         graph.configuration.rows.order_source = SameOrder
-                        @test graph_placement(graph).rows.order == [3, 2, 1]
-                        @test graph_placement(graph).rows.hclust.order == [3, 2, 1]
+                        @test computed_placement(graph).rows.order == [3, 2, 1]
+                        @test computed_placement(graph).rows.hclust.order == [3, 2, 1]
                         return nothing
                     end
                 end
@@ -1153,9 +1081,9 @@ nested_test("heatmaps") do
             nested_test("arrange_by") do
                 graph.data.rows.arrangement.arrange_by = Float32[1 2; 3 4; 5 6]
                 graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
-                @test sort(graph_placement(graph).rows.order) == 1:3
-                @test graph_placement(graph).rows.order[end] == 2
-                @test graph_placement(graph).columns.order == 1:4
+                @test sort(computed_placement(graph).rows.order) == 1:3
+                @test computed_placement(graph).rows.order[end] == 2
+                @test computed_placement(graph).columns.order == 1:4
                 return nothing
             end
         end
@@ -1168,12 +1096,12 @@ nested_test("heatmaps") do
             nested_test("()") do
                 graph.data.columns.entities.mask = [true, false, true, true]
                 test_html(graph, "heatmap.mask.dendogram.html")
-                @test sort(graph_placement(graph).columns.order) == 1:4
-                @test graph_placement(graph).columns.hclust.order == graph_placement(graph).columns.order
+                @test sort(computed_placement(graph).columns.order) == 1:4
+                @test computed_placement(graph).columns.hclust.order == computed_placement(graph).columns.order
 
                 other_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
-                other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
-                @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
+                other_graph.data.columns.arrangement.hclust = computed_placement(graph).columns.hclust
+                @test computed_placement(other_graph).columns.order == computed_placement(graph).columns.order
                 return nothing
             end
 
@@ -1188,14 +1116,14 @@ nested_test("heatmaps") do
                 graph.data.columns.entities.mask = [true, false, true, true]
                 graph.configuration.columns.include_hidden = false
                 test_html(graph, "heatmap.mask.dendogram.!hidden.html")
-                @test sort(graph_placement(graph).columns.order) == 1:4
-                @test graph_placement(graph).columns.order[end] == 2
-                @test graph_placement(graph).columns.hclust.order == graph_placement(graph).columns.order
+                @test sort(computed_placement(graph).columns.order) == 1:4
+                @test computed_placement(graph).columns.order[end] == 2
+                @test computed_placement(graph).columns.hclust.order == computed_placement(graph).columns.order
 
                 other_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
                 other_graph.data.columns.entities.mask = graph.data.columns.entities.mask
-                other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
-                @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
+                other_graph.data.columns.arrangement.hclust = computed_placement(graph).columns.hclust
+                @test computed_placement(other_graph).columns.order == computed_placement(graph).columns.order
                 return nothing
             end
         end
@@ -1273,23 +1201,10 @@ nested_test("heatmaps") do
 
     nested_test("placement") do
         nested_test("()") do
-            @test graph_placement(graph).rows.order == 1:3
-            @test graph_placement(graph).columns.order == 1:4
-            @test graph_placement(graph).rows.hclust === nothing
-            @test graph_placement(graph).columns.hclust === nothing
-            return nothing
-        end
-
-        # The placement computed for the size of the data area is cached, and computing the size again reuses it.
-        nested_test("only") do
-            cell_size = FloatSize(; width = 1.0, height = 1.0)
-            @test cached_placement(graph) === nothing
-            heatmap_data_size(graph; cell_size)
-            placement = cached_placement(graph)
-            @test placement !== nothing
-            @test graph_placement(graph) === placement
-            heatmap_data_size(graph; cell_size)
-            @test graph_placement(graph) === placement
+            @test computed_placement(graph).rows.order == 1:3
+            @test computed_placement(graph).columns.order == 1:4
+            @test computed_placement(graph).rows.hclust === nothing
+            @test computed_placement(graph).columns.hclust === nothing
             return nothing
         end
 
@@ -1302,23 +1217,23 @@ nested_test("heatmaps") do
 
             nested_test("dendogram") do
                 graph.configuration.columns.dendogram_size = 40
-                @test graph_placement(graph).columns.order in ([1, 3, 2, 4], [4, 2, 3, 1])
-                @test graph_placement(graph).columns.hclust.order == graph_placement(graph).columns.order
+                @test computed_placement(graph).columns.order in ([1, 3, 2, 4], [4, 2, 3, 1])
+                @test computed_placement(graph).columns.hclust.order == computed_placement(graph).columns.order
                 return nothing
             end
 
             nested_test("order+dendogram") do
                 graph.data.columns.entities.order = [2, 1, 4, 3]
                 graph.configuration.columns.dendogram_size = 40
-                @test graph_placement(graph).columns.order == [2, 1, 4, 3]
-                @test graph_placement(graph).columns.hclust.order == [2, 1, 4, 3]
+                @test computed_placement(graph).columns.order == [2, 1, 4, 3]
+                @test computed_placement(graph).columns.hclust.order == [2, 1, 4, 3]
                 return nothing
             end
 
             nested_test("hclust") do
                 graph.data.columns.arrangement.hclust = tree
-                @test graph_placement(graph).columns.order == tree.order
-                @test graph_placement(graph).columns.hclust === tree
+                @test computed_placement(graph).columns.order == tree.order
+                @test computed_placement(graph).columns.hclust.merges == tree.merges
                 return nothing
             end
 
@@ -1326,9 +1241,9 @@ nested_test("heatmaps") do
             nested_test("hclust+order") do
                 graph.data.columns.arrangement.hclust = tree
                 graph.data.columns.entities.order = reverse(tree.order)
-                @test graph_placement(graph).columns.order == reverse(tree.order)
-                @test graph_placement(graph).columns.hclust.order == reverse(tree.order)
-                @test graph_placement(graph).columns.hclust.merges == tree.merges[:, [2, 1]]
+                @test computed_placement(graph).columns.order == reverse(tree.order)
+                @test computed_placement(graph).columns.hclust.order == reverse(tree.order)
+                @test computed_placement(graph).columns.hclust.merges == tree.merges[:, [2, 1]]
                 return nothing
             end
 
@@ -1336,15 +1251,15 @@ nested_test("heatmaps") do
                 graph.data.columns.entities.order = [4, 3, 2, 1]
                 graph.configuration.columns.tree_source = ClusteredTree
                 graph.configuration.columns.dendogram_size = 40
-                @test graph_placement(graph).columns.order == [4, 2, 3, 1]
-                @test graph_placement(graph).columns.hclust.order == [4, 2, 3, 1]
+                @test computed_placement(graph).columns.order == [4, 2, 3, 1]
+                @test computed_placement(graph).columns.hclust.order == [4, 2, 3, 1]
                 return nothing
             end
 
             nested_test("slanted+dendogram") do
                 graph.configuration.columns.order_source = SlantedOrder
                 graph.configuration.columns.dendogram_size = 40
-                @test graph_placement(graph).columns.hclust.order == graph_placement(graph).columns.order
+                @test computed_placement(graph).columns.hclust.order == computed_placement(graph).columns.order
                 return nothing
             end
 
@@ -1355,17 +1270,18 @@ nested_test("heatmaps") do
                 graph.configuration.columns.dendogram_size = 40
 
                 nested_test("tree") do
-                    @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
-                    @test graph_placement(graph).rows.hclust.merges == graph_placement(graph).columns.hclust.merges
-                    @test graph_placement(graph).rows.hclust.order == graph_placement(graph).columns.hclust.order
+                    @test computed_placement(graph).rows.order == computed_placement(graph).columns.order
+                    @test computed_placement(graph).rows.hclust.merges ==
+                          computed_placement(graph).columns.hclust.merges
+                    @test computed_placement(graph).rows.hclust.order == computed_placement(graph).columns.hclust.order
                     return nothing
                 end
 
                 nested_test("order") do
                     graph.configuration.rows.tree_source = OrderTree
-                    @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
-                    @test graph_placement(graph).rows.hclust !== graph_placement(graph).columns.hclust
-                    @test graph_placement(graph).rows.hclust.order == graph_placement(graph).rows.order
+                    @test computed_placement(graph).rows.order == computed_placement(graph).columns.order
+                    @test computed_placement(graph).rows.hclust !== computed_placement(graph).columns.hclust
+                    @test computed_placement(graph).rows.hclust.order == computed_placement(graph).rows.order
                     return nothing
                 end
 
@@ -1373,8 +1289,9 @@ nested_test("heatmaps") do
                 nested_test("inferred") do
                     graph.configuration.rows.order_source = nothing
                     graph.configuration.rows.tree_source = SameTree
-                    @test graph_placement(graph).rows.order == graph_placement(graph).columns.order
-                    @test graph_placement(graph).rows.hclust.merges == graph_placement(graph).columns.hclust.merges
+                    @test computed_placement(graph).rows.order == computed_placement(graph).columns.order
+                    @test computed_placement(graph).rows.hclust.merges ==
+                          computed_placement(graph).columns.hclust.merges
                     return nothing
                 end
             end
@@ -1386,60 +1303,55 @@ nested_test("heatmaps") do
             graph.data.entries.matrix = matrix
             graph.configuration.rows.order_source = SlantedOrder
             graph.configuration.columns.order_source = SlantedOrder
-            placement = graph_placement(graph)
+            placement = computed_placement(graph)
             @test matrix[placement.rows.order, placement.columns.order] == Float32[9 0 0; 0 9 0; 0 0 9]
             return nothing
         end
 
-        # The groups constrain the clustering, so they change the order - but only once the cache is reset.
-        nested_test("reset") do
+        # The groups constrain the clustering, so new groups change the order.
+        nested_test("regroup") do
             graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
             graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-            grouped_order = graph_placement(graph).columns.order
+            grouped_order = computed_placement(graph).columns.order
 
             graph.data.columns.arrangement.groups.vector = [1, 2, 2, 1]
-            @test graph_placement(graph).columns.order == grouped_order
-
-            reset_placement!(graph)
-            @test cached_placement(graph) === nothing
-            @test graph_placement(graph).columns.order != grouped_order
+            @test computed_placement(graph).columns.order != grouped_order
             return nothing
         end
 
         nested_test("reorder") do
             graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
-            @test sort(graph_placement(graph).columns.order) == 1:4
-            @test graph_placement(graph).columns.hclust !== nothing
+            @test sort(computed_placement(graph).columns.order) == 1:4
+            @test computed_placement(graph).columns.hclust !== nothing
 
             nested_test("vector") do
                 other_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
-                other_graph.data.columns.entities.order = graph_placement(graph).columns.order
-                @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
+                other_graph.data.columns.entities.order = computed_placement(graph).columns.order
+                @test computed_placement(other_graph).columns.order == computed_placement(graph).columns.order
                 return nothing
             end
 
             nested_test("hclust") do
                 other_graph =
                     heatmap_graph(; entries = MatrixTitledData(; matrix = reverse(graph.data.entries.matrix; dims = 1)))
-                other_graph.data.columns.arrangement.hclust = graph_placement(graph).columns.hclust
-                @test graph_placement(other_graph).columns.order == graph_placement(graph).columns.order
+                other_graph.data.columns.arrangement.hclust = computed_placement(graph).columns.hclust
+                @test computed_placement(other_graph).columns.order == computed_placement(graph).columns.order
                 return nothing
             end
 
             # The order is that of the data, so it is unaffected by which corner the origin is displayed at, and can be
             # fed back into a graph with the same origin without being flipped a second time.
             nested_test("origin") do
-                columns_order = graph_placement(graph).columns.order
+                columns_order = computed_placement(graph).columns.order
                 graph.configuration.origin = HeatmapTopLeft
-                reset_placement!(graph)
-                @test graph_placement(graph).columns.order == columns_order
-                @test graph_placement(graph).rows.order == 1:3
+                @test computed_placement(graph).columns.order == columns_order
+                @test computed_placement(graph).rows.order == 1:3
 
                 other_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
                 other_graph.data.columns.entities.order = columns_order
                 other_graph.configuration.origin = HeatmapTopLeft
-                @test graph_placement(other_graph).columns.order == columns_order
-                @test graph_placement(other_graph).rows.order == 1:3
+                @test computed_placement(other_graph).columns.order == columns_order
+                @test computed_placement(other_graph).rows.order == 1:3
                 return nothing
             end
         end
@@ -1447,38 +1359,14 @@ nested_test("heatmaps") do
         # Two entries the metric can't compare (flat) are at a distance of 0. A flat entry is at a distance of 1 from
         # any other entry.
         nested_test("flat") do
-            side_configuration = HeatmapSideConfiguration()
-
-            nested_test("constant") do
-                side_configuration.metric = CorrelationMetric
-                distances, _ = SomeGraphs.Heatmaps.side_distances(
-                    some_graphs_value(side_configuration),
-                    Float32[0 5 1 7; 1 5 2 7; 2 5 0 7],
-                )
-                @test distances[2, 4] == distances[4, 2] == 0
-                @test distances[1, 2] == distances[2, 3] == distances[3, 4] == 1
-                return nothing
-            end
-
-            nested_test("zero") do
-                side_configuration.metric = CosineMetric
-                distances, _ = SomeGraphs.Heatmaps.side_distances(
-                    some_graphs_value(side_configuration),
-                    Float32[0 0 1 0; 1 0 2 0; 2 0 0 0],
-                )
-                @test distances[2, 4] == distances[4, 2] == 0
-                @test distances[1, 2] == distances[2, 3] == distances[3, 4] == 1
-                return nothing
-            end
-
             # The flat columns are clustered together.
             nested_test("placement") do
                 graph.data.entries.matrix = Float32[0 5 1 7; 1 5 2 7; 2 5 0 7]
                 graph.configuration.columns.tree_source = ClusteredTree
                 graph.configuration.columns.metric = CorrelationMetric
-                order = graph_placement(graph).columns.order
+                order = computed_placement(graph).columns.order
                 @test abs(findfirst(==(2), order) - findfirst(==(4), order)) == 1
-                @test all(isfinite, graph_placement(graph).columns.hclust.heights)
+                @test all(isfinite, computed_placement(graph).columns.hclust.heights)
                 return nothing
             end
         end
@@ -1490,378 +1378,20 @@ nested_test("heatmaps") do
             graph.configuration.columns.tree_source = ClusteredTree
 
             nested_test("linear") do
-                @test Set(graph_placement(graph).columns.hclust.merges[1, :]) == Set([-1, -2])
+                @test Set(computed_placement(graph).columns.hclust.merges[1, :]) == Set([-1, -2])
                 return nothing
             end
 
             nested_test("log2") do
                 graph.configuration.entries.colors.scale.log_base = Log2Base
-                @test Set(graph_placement(graph).columns.hclust.merges[1, :]) == Set([-2, -3])
+                @test Set(computed_placement(graph).columns.hclust.merges[1, :]) == Set([-2, -3])
                 return nothing
             end
 
             nested_test("arrange_by") do
                 graph.configuration.entries.colors.scale.log_base = Log2Base
                 graph.data.columns.arrangement.arrange_by = graph.data.entries.matrix
-                @test Set(graph_placement(graph).columns.hclust.merges[1, :]) == Set([-1, -2])
-                return nothing
-            end
-        end
-
-        # Whether the placement of each side of the graph can be reused for a changed graph, by what the side reads (see
-        # the table in `HeatmapSideConfiguration`). Data is compared by identity, so both graphs share their data.
-        nested_test("reuse") do
-            new_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
-
-            nested_test("()") do
-                @test reusable_sides(graph, new_graph) == (true, true)
-                return nothing
-            end
-
-            nested_test("look") do
-                new_graph.configuration.columns.ticks_angle = 45
-                new_graph.configuration.columns.groups_gap = 10
-                @test reusable_sides(graph, new_graph) == (true, true)
-                return nothing
-            end
-
-            nested_test("n_entries") do
-                new_graph.data.entries.matrix = hcat(graph.data.entries.matrix, [4, 3, 12])
-                @test reusable_sides(graph, new_graph) == (true, false)
-                return nothing
-            end
-
-            # A dendogram needs a tree, but its size doesn't change it.
-            nested_test("dendogram") do
-                nested_test("shown") do
-                    new_graph.configuration.columns.dendogram_size = 40
-                    @test reusable_sides(graph, new_graph) == (true, false)
-                    return nothing
-                end
-
-                nested_test("size") do
-                    graph.configuration.columns.dendogram_size = 40
-                    new_graph.configuration.columns.dendogram_size = 60
-                    @test reusable_sides(graph, new_graph) == (true, true)
-                    return nothing
-                end
-            end
-
-            # An equal copy of the data counts as a change.
-            nested_test("order") do
-                order = Int32[4, 3, 2, 1]
-                graph.data.columns.entities.order = order
-
-                nested_test("same") do
-                    new_graph.data.columns.entities.order = order
-                    @test reusable_sides(graph, new_graph) == (true, true)
-                    return nothing
-                end
-
-                nested_test("copy") do
-                    new_graph.data.columns.entities.order = copy(order)
-                    @test reusable_sides(graph, new_graph) == (true, false)
-                    return nothing
-                end
-            end
-
-            nested_test("order_by") do
-                graph.data.columns.arrangement.order_by.vector = [4, 3, 2, 1]
-                new_graph.data.columns.arrangement.order_by.vector = [1, 2, 3, 4]
-                @test reusable_sides(graph, new_graph) == (true, false)
-                return nothing
-            end
-
-            nested_test("hclust") do
-                distances = pairwise(Euclidean(), graph.data.entries.matrix; dims = 2)
-                graph.data.columns.arrangement.hclust = hclust(distances)
-                new_graph.data.columns.arrangement.hclust = hclust(distances; linkage = :average)
-                @test reusable_sides(graph, new_graph) == (true, false)
-                return nothing
-            end
-
-            nested_test("clustered") do
-                graph.configuration.columns.tree_source = ClusteredTree
-                new_graph.configuration.columns.tree_source = ClusteredTree
-
-                nested_test("linkage") do
-                    new_graph.configuration.columns.linkage = AverageLinkage
-                    @test reusable_sides(graph, new_graph) == (true, false)
-                    return nothing
-                end
-
-                nested_test("metric") do
-                    new_graph.configuration.columns.metric = ManhattanMetric
-                    @test reusable_sides(graph, new_graph) == (true, false)
-                    return nothing
-                end
-
-                nested_test("groups") do
-                    groups = [1, 1, 2, 2]
-                    graph.data.columns.arrangement.groups.vector = groups
-                    new_graph.data.columns.arrangement.groups.vector = [1, 2, 2, 1]
-                    @test reusable_sides(graph, new_graph) == (true, false)
-                    return nothing
-                end
-
-                nested_test("matrix") do
-                    new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
-                    @test reusable_sides(graph, new_graph) == (true, false)
-                    return nothing
-                end
-
-                # The matrix is read as its colors show it.
-                nested_test("log") do
-                    graph.configuration.entries.colors.scale.log_regularization = 1
-                    new_graph.configuration.entries.colors.scale.log_regularization = 1
-
-                    nested_test("base") do
-                        graph.configuration.entries.colors.scale.log_base = Log10Base
-                        new_graph.configuration.entries.colors.scale.log_base = Log2Base
-                        @test reusable_sides(graph, new_graph) == (true, false)
-                        return nothing
-                    end
-
-                    nested_test("regularization") do
-                        graph.configuration.entries.colors.scale.log_base = Log2Base
-                        new_graph.configuration.entries.colors.scale.log_base = Log2Base
-                        new_graph.configuration.entries.colors.scale.log_regularization = 2
-                        @test reusable_sides(graph, new_graph) == (true, false)
-                        return nothing
-                    end
-                end
-
-                nested_test("arrange_by") do
-                    arrange_by = Float32[0 5 1 6; 1 6 0 5]
-                    graph.data.columns.arrangement.arrange_by = arrange_by
-                    new_graph.data.columns.arrangement.arrange_by = arrange_by
-                    new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
-                    @test reusable_sides(graph, new_graph) == (true, true)
-                    return nothing
-                end
-
-                nested_test("mask") do
-                    graph.data.columns.entities.mask = [true, true, false, true]
-                    new_graph.data.columns.entities.mask = [true, false, true, true]
-
-                    nested_test("shown") do
-                        @test reusable_sides(graph, new_graph) == (true, true)
-                        return nothing
-                    end
-
-                    nested_test("cut") do
-                        graph.configuration.columns.include_hidden = false
-                        new_graph.configuration.columns.include_hidden = false
-                        @test reusable_sides(graph, new_graph) == (true, false)
-                        return nothing
-                    end
-
-                    # The rows read the matrix without the hidden columns.
-                    nested_test("other") do
-                        graph.configuration.columns.include_hidden = false
-                        new_graph.configuration.columns.include_hidden = false
-                        graph.configuration.rows.tree_source = ClusteredTree
-                        new_graph.configuration.rows.tree_source = ClusteredTree
-                        @test reusable_sides(graph, new_graph) == (false, false)
-
-                        arrange_by = Float32[0 5; 1 6; 0 4]
-                        graph.data.rows.arrangement.arrange_by = arrange_by
-                        new_graph.data.rows.arrangement.arrange_by = arrange_by
-                        @test reusable_sides(graph, new_graph) == (true, false)
-                        return nothing
-                    end
-                end
-            end
-
-            # Groups may be given just for their gaps.
-            nested_test("groups") do
-                graph.data.columns.arrangement.groups.vector = [1, 1, 2, 2]
-                new_graph.data.columns.arrangement.groups.vector = [1, 2, 2, 1]
-                @test reusable_sides(graph, new_graph) == (true, true)
-                return nothing
-            end
-
-            nested_test("slanted") do
-                graph.configuration.rows.order_source = SlantedOrder
-                new_graph.configuration.rows.order_source = SlantedOrder
-
-                # The rows slant against the final order of the columns.
-                nested_test("following") do
-                    graph.configuration.columns.tree_source = ClusteredTree
-                    new_graph.configuration.columns.tree_source = ClusteredTree
-
-                    nested_test("other") do
-                        new_graph.configuration.columns.linkage = AverageLinkage
-                        @test reusable_sides(graph, new_graph) == (false, false)
-                        return nothing
-                    end
-
-                    nested_test("own") do
-                        new_graph.configuration.rows.dendogram_size = 40
-                        @test reusable_sides(graph, new_graph) == (false, true)
-                        return nothing
-                    end
-                end
-
-                nested_test("jointly") do
-                    graph.configuration.columns.order_source = SlantedOrder
-                    new_graph.configuration.columns.order_source = SlantedOrder
-                    new_graph.configuration.rows.dendogram_size = 40
-                    @test reusable_sides(graph, new_graph) == (false, false)
-                    return nothing
-                end
-
-                # The columns slant by their own values, so the rows follow them.
-                nested_test("alone") do
-                    arrange_by = Float32[0 5 1 6; 1 6 0 5]
-                    graph.configuration.columns.order_source = SlantedOrder
-                    new_graph.configuration.columns.order_source = SlantedOrder
-                    graph.data.columns.arrangement.arrange_by = arrange_by
-                    new_graph.data.columns.arrangement.arrange_by = arrange_by
-                    new_graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
-                    @test reusable_sides(graph, new_graph) == (false, true)
-                    return nothing
-                end
-            end
-
-            nested_test("square") do
-                matrix = Float32[
-                    0 1 2;
-                    7 6 5;
-                    8 9 10;
-                ]
-                graph.data.entries.matrix = matrix
-                new_graph.data.entries.matrix = matrix
-
-                # A side copying the other one is placed (and cut) as the side it copies.
-                nested_test("same") do
-                    graph.configuration.rows.tree_source = ClusteredTree
-                    new_graph.configuration.rows.tree_source = ClusteredTree
-                    graph.configuration.columns.order_source = SameOrder
-                    new_graph.configuration.columns.order_source = SameOrder
-
-                    nested_test("other") do
-                        new_graph.configuration.rows.linkage = AverageLinkage
-                        @test reusable_sides(graph, new_graph) == (false, false)
-                        return nothing
-                    end
-
-                    nested_test("mask") do
-                        graph.data.columns.entities.mask = [true, false, true]
-                        new_graph.data.columns.entities.mask = [false, true, true]
-                        @test reusable_sides(graph, new_graph) == (true, true)
-                        return nothing
-                    end
-                end
-
-                # The rows slant for both sides while the columns copy their order, and on their own once they don't.
-                nested_test("copied") do
-                    graph.configuration.rows.order_source = SlantedOrder
-                    new_graph.configuration.rows.order_source = SlantedOrder
-                    graph.configuration.columns.order_source = SameOrder
-                    @test reusable_sides(graph, new_graph) == (false, false)
-                    return nothing
-                end
-            end
-        end
-
-        nested_test("reuse!") do
-            graph.configuration.rows.tree_source = ClusteredTree
-            graph.configuration.columns.tree_source = ClusteredTree
-            new_graph = heatmap_graph(; entries = MatrixTitledData(; matrix = graph.data.entries.matrix))
-            new_graph.configuration.rows.tree_source = ClusteredTree
-            new_graph.configuration.columns.tree_source = ClusteredTree
-
-            nested_test("both") do
-                new_graph.configuration.columns.ticks_angle = 45
-                @test test_reused_placement(graph, new_graph) === graph_placement(graph)
-                return nothing
-            end
-
-            nested_test("neither") do
-                new_graph.data.entries.matrix = reverse(graph.data.entries.matrix; dims = 2)
-                graph_placement(graph)
-                reuse_placement!(new_graph, graph)
-                @test cached_placement(new_graph) === nothing
-                return nothing
-            end
-
-            nested_test("!previous") do
-                reuse_placement!(new_graph, graph)
-                @test cached_placement(new_graph) === nothing
-                return nothing
-            end
-
-            nested_test("!replaced") do
-                placement = graph_placement(new_graph)
-                graph_placement(graph)
-                reuse_placement!(new_graph, graph)
-                @test graph_placement(new_graph) === placement
-                return nothing
-            end
-
-            nested_test("rows") do
-                new_graph.configuration.columns.linkage = AverageLinkage
-
-                nested_test("()") do
-                    @test test_reused_placement(graph, new_graph).rows === graph_placement(graph).rows
-                    return nothing
-                end
-
-                # The columns are clustered again without the hidden rows of the reused rows.
-                nested_test("cut") do
-                    mask = [true, false, true]
-                    graph.data.rows.entities.mask = mask
-                    new_graph.data.rows.entities.mask = mask
-                    graph.configuration.rows.include_hidden = false
-                    new_graph.configuration.rows.include_hidden = false
-                    @test test_reused_placement(graph, new_graph).rows === graph_placement(graph).rows
-                    return nothing
-                end
-            end
-
-            # The rows slant against the final order of the reused columns.
-            nested_test("following") do
-                graph.configuration.rows.tree_source = nothing
-                graph.configuration.rows.order_source = SlantedOrder
-                new_graph.configuration.rows.tree_source = nothing
-                new_graph.configuration.rows.order_source = SlantedOrder
-                new_graph.configuration.rows.dendogram_size = 40
-
-                nested_test("()") do
-                    @test test_reused_placement(graph, new_graph).columns === graph_placement(graph).columns
-                    return nothing
-                end
-
-                # The reused columns are placed again without their hidden entries, for the rows to follow.
-                nested_test("cut") do
-                    mask = [true, false, true, true]
-                    graph.data.columns.entities.mask = mask
-                    new_graph.data.columns.entities.mask = mask
-                    graph.configuration.columns.include_hidden = false
-                    new_graph.configuration.columns.include_hidden = false
-                    @test test_reused_placement(graph, new_graph).columns === graph_placement(graph).columns
-                    return nothing
-                end
-            end
-
-            # The rows copy the tree of the reused columns, without their hidden entries.
-            nested_test("same") do
-                matrix = Float32[
-                    0 1 2;
-                    7 6 5;
-                    8 9 10;
-                ]
-                mask = [true, false, true]
-                for each_graph in (graph, new_graph)
-                    each_graph.data.entries.matrix = matrix
-                    each_graph.data.columns.entities.mask = mask
-                    each_graph.configuration.columns.include_hidden = false
-                    each_graph.configuration.rows.tree_source = SameTree
-                end
-                graph.data.rows.entities.order = [3, 2, 1]
-                new_graph.data.rows.entities.order = [1, 3, 2]
-                @test test_reused_placement(graph, new_graph).columns === graph_placement(graph).columns
+                @test Set(computed_placement(graph).columns.hclust.merges[1, :]) == Set([-1, -2])
                 return nothing
             end
         end
@@ -1874,7 +1404,7 @@ nested_test("heatmaps") do
             ]
             graph.configuration.rows.order_source = GruvaeusWainerTreeReorder
             graph.configuration.columns.order_source = SameOrder
-            @test graph_placement(graph).columns.order == graph_placement(graph).rows.order
+            @test computed_placement(graph).columns.order == computed_placement(graph).rows.order
             return nothing
         end
     end
@@ -1903,11 +1433,11 @@ nested_test("heatmaps") do
             copy_side!(;
                 destination = columns_side(other),
                 source = columns_side(base),
-                placement = graph_placement(base).columns,
+                placement = computed_placement(base).columns,
             )
 
-            @test graph_placement(other).columns.order == graph_placement(base).columns.order
-            @test graph_placement(other).columns.hclust.merges == graph_placement(base).columns.hclust.merges
+            @test computed_placement(other).columns.order == computed_placement(base).columns.order
+            @test computed_placement(other).columns.hclust.merges == computed_placement(base).columns.hclust.merges
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
             @test other.data.columns.entities.names === base.data.columns.entities.names
             @test other.data.columns.annotations[1].values.vector == [1, 2, 3, 4]
@@ -1936,10 +1466,10 @@ nested_test("heatmaps") do
             copy_side!(;
                 destination = columns_side(other),
                 source = columns_side(base),
-                placement = graph_placement(base).columns,
+                placement = computed_placement(base).columns,
             )
             @test other.data.columns.arrangement.groups.vector === nothing
-            @test graph_placement(other).columns.order == graph_placement(base).columns.order
+            @test computed_placement(other).columns.order == computed_placement(base).columns.order
             return nothing
         end
 
@@ -1947,11 +1477,11 @@ nested_test("heatmaps") do
         nested_test("same") do
             square = heatmap_graph(; entries = MatrixTitledData(; matrix = Float32[0 5 1; 0 5 1; 0 5 1]))
             square.configuration.columns.order_source = GruvaeusWainerTreeReorder
-            columns_placement = graph_placement(square).columns
+            columns_placement = computed_placement(square).columns
             columns_order = columns_placement.order
             copy_side!(; destination = rows_side(square), source = columns_side(square), placement = columns_placement)
-            @test graph_placement(square).rows.order == columns_order
-            @test graph_placement(square).columns.order == columns_order
+            @test computed_placement(square).rows.order == columns_order
+            @test computed_placement(square).columns.order == columns_order
             return nothing
         end
 
@@ -1977,9 +1507,9 @@ nested_test("heatmaps") do
             copy_side!(;
                 destination = columns_side(other),
                 source = columns_side(base),
-                placement = graph_placement(base).columns,
+                placement = computed_placement(base).columns,
             )
-            @test graph_placement(other).columns.order == graph_placement(base).columns.order
+            @test computed_placement(other).columns.order == computed_placement(base).columns.order
             @test other.data.columns.arrangement.order_by.vector === nothing
             @test base.data.columns.arrangement.order_by.vector == [4, 3, 2, 1]
             return nothing
@@ -2008,10 +1538,11 @@ nested_test("heatmaps") do
 
         # The placement given as is, and replacing a placement already computed.
         nested_test("placement") do
-            @test graph_placement(other).columns.order == 1:4
-            put_placement!(columns_side(other), graph_placement(base).columns)
-            @test graph_placement(other).columns.order == graph_placement(base).columns.order
-            @test other.data.columns.arrangement.hclust === graph_placement(base).columns.hclust
+            @test computed_placement(other).columns.order == 1:4
+            base_placement = computed_placement(base).columns
+            put_placement!(columns_side(other), base_placement)
+            @test computed_placement(other).columns.order == base_placement.order
+            @test other.data.columns.arrangement.hclust === base_placement.hclust
             return nothing
         end
 
@@ -2019,14 +1550,15 @@ nested_test("heatmaps") do
         nested_test("order") do
             put_placement!(columns_side(other), SidePlacement([4, 3, 2, 1], nothing))
             @test other.data.columns.arrangement.hclust === nothing
-            @test graph_placement(other).columns.order == [4, 3, 2, 1]
+            @test computed_placement(other).columns.order == [4, 3, 2, 1]
             return nothing
         end
 
         nested_test("tree") do
-            put_vector_tree_data!(columns_side(other), graph_placement(base).columns.hclust)
-            @test other.data.columns.arrangement.hclust === graph_placement(base).columns.hclust
-            @test graph_placement(other).columns.order == graph_placement(base).columns.order
+            base_placement = computed_placement(base).columns
+            put_vector_tree_data!(columns_side(other), base_placement.hclust)
+            @test other.data.columns.arrangement.hclust === base_placement.hclust
+            @test computed_placement(other).columns.order == base_placement.order
             return nothing
         end
     end
@@ -2052,7 +1584,7 @@ nested_test("heatmaps") do
         graph.configuration.columns.order_source = GruvaeusWainerTreeReorder
 
         nested_test("()") do
-            columns_order = graph_placement(graph).columns.order
+            columns_order = computed_placement(graph).columns.order
 
             # Each group, and each subgroup, is contiguous; the numbered groups are in the order of their numbers, and
             # the named subgroups are wherever the clustering placed them.
@@ -2063,7 +1595,7 @@ nested_test("heatmaps") do
 
         nested_test("numbered") do
             graph.data.columns.arrangement.subgroups.vector = subgroups
-            columns_order = graph_placement(graph).columns.order
+            columns_order = computed_placement(graph).columns.order
 
             # Numbering both levels lays the columns out in the order of their (group, subgroup) pair, which is not the
             # order of the subgroups alone.
@@ -2076,7 +1608,7 @@ nested_test("heatmaps") do
         nested_test("fractional") do
             graph.data.columns.arrangement.groups.vector = Float32.(groups) .+ 0.5f0
             graph.data.columns.arrangement.subgroups.vector = Float32.(subgroups) .* 0.5f0
-            columns_order = graph_placement(graph).columns.order
+            columns_order = computed_placement(graph).columns.order
             @test labels_in_order(columns_order, groups) == [1, 2]
             @test labels_in_order(columns_order, subgroups) == [4, 5, 6, 1, 2, 3]
             return nothing
@@ -2088,7 +1620,7 @@ nested_test("heatmaps") do
             graph.data.columns.entities.order = collect(12:-1:1)
             graph.configuration.columns.tree_source = ClusteredTree
             graph.configuration.columns.order_source = GivenOrder
-            @test graph_placement(graph).columns.order == [8, 7, 10, 9, 12, 11, 2, 1, 4, 3, 6, 5]
+            @test computed_placement(graph).columns.order == [8, 7, 10, 9, 12, 11, 2, 1, 4, 3, 6, 5]
             return nothing
         end
 
@@ -2101,14 +1633,14 @@ nested_test("heatmaps") do
             graph.data.columns.entities.order = [1, 5, 6, 7, 3, 4, 8, 2]
             graph.configuration.columns.tree_source = ClusteredTree
             graph.configuration.columns.order_source = GivenOrder
-            @test graph_placement(graph).columns.order == [3, 1, 2, 4, 5, 6, 7, 8]
+            @test computed_placement(graph).columns.order == [3, 1, 2, 4, 5, 6, 7, 8]
             return nothing
         end
 
         # A subgroup is nested in its group, so each group may number its own subgroups the same way.
         nested_test("reused") do
             graph.data.columns.arrangement.subgroups.vector = repeat(1:3; inner = 2, outer = 2)
-            columns_order = graph_placement(graph).columns.order
+            columns_order = computed_placement(graph).columns.order
             @test labels_in_order(columns_order, groups) == [1, 2]
             @test length(labels_in_order(columns_order, subgroups)) == 6
             @test labels_in_order(columns_order, graph.data.columns.arrangement.subgroups.vector) == [1, 2, 3, 1, 2, 3]
@@ -2117,7 +1649,7 @@ nested_test("heatmaps") do
 
         nested_test("gaps") do
             graph.configuration.columns.subgroups_gap = 1
-            columns_order = graph_placement(graph).columns.order
+            columns_order = computed_placement(graph).columns.order
 
             # A gap between the groups, and a gap between the subgroups of each group; the boundary between the groups
             # is gapped once, as a group boundary.
@@ -2125,8 +1657,7 @@ nested_test("heatmaps") do
 
             # The gaps are drawn, but do not change the order.
             graph.configuration.columns.subgroups_gap = 0
-            reset_placement!(graph)
-            @test graph_placement(graph).columns.order == columns_order
+            @test computed_placement(graph).columns.order == columns_order
             return nothing
         end
     end

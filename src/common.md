@@ -21,15 +21,20 @@ SomeGraphs.Common.flip_graph_axes
 SomeGraphs.Common.flip_graph_axes!
 SomeGraphs.Common.clone_graph_sharing_data
 SomeGraphs.Common.graph_to_wire
-SomeGraphs.Common.validate_graph
-SomeGraphs.Common.compile_graph
+SomeGraphs.SomeGraphsSchema.validate_graph
+SomeGraphs.SomeGraphsSchema.validate_graph_body
+SomeGraphs.SomeGraphsSchema.compile_graph
+SomeGraphs.SomeGraphsSchema.compile_graph_body
 SomeGraphs.Common.GraphFigure
 SomeGraphs.Common.figure_to_json
-SomeGraphs.Common.render_graph
+SomeGraphs.SomeGraphsSchema.render_graph
+SomeGraphs.SomeGraphsSchema.render_graph_body
 SomeGraphs.Common.Drawing
 SomeGraphs.Common.Drawings
-SomeGraphs.Common.show_graph
-SomeGraphs.Common.save_graph
+SomeGraphs.SomeGraphsSchema.show_graph
+SomeGraphs.SomeGraphsSchema.show_graph_body
+SomeGraphs.SomeGraphsSchema.save_graph
+SomeGraphs.SomeGraphsSchema.save_graph_body
 SomeGraphs.Common.show_drawing
 SomeGraphs.Common.save_drawing
 SomeGraphs.SomeGraphsSchema.set_figure_defaults
@@ -117,7 +122,7 @@ A put through the view of an annotation adds a line of its values to the hovers 
 [`put_vector_data!`](@ref SomeGraphs.SomeGraphsSchema.put_vector_data!) into
 [`rows_annotations_colors_vector_fields`](@ref SomeGraphs.SomeGraphsSchema.rows_annotations_colors_vector_fields) does
 this. Setting the `values` of the annotation directly adds no such line.
-[`add_hovers!`](@ref SomeGraphs.Sources.add_hovers!) adds a hover line to any entities.
+[`add_hovers!`](@ref SomeGraphs.SomeGraphsSchema.add_hovers!) adds a hover line to any entities.
 
 **Arranging by a matrix:**
 

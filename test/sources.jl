@@ -185,11 +185,10 @@ nested_test("sources") do
             end
 
             nested_test("placement") do
-                # The computed placement of a heatmap is cached for the graph. It isn't a part of the graph.
+                # The computed placement of a heatmap isn't a part of the graph.
                 placed = heatmap_graph()
                 placed.data.entries.matrix = [1.0 2.0; 3.0 4.0]
-                placement = graph_placement(placed)
-                @test graph_placement(placed) === placement
+                @test computed_placement(placed).rows.order == 1:2
                 @test !(:HeatmapGraphPlacement in visited_names(visit_graph_parts, placed))
                 return nothing
             end

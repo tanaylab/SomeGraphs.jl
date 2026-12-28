@@ -48,18 +48,15 @@ forever.
 # The same arrays for the same data
 
 A put stores the arrays it is given as they are. So two graph objects built from the same arrays share them.
-[`reuse_placement!`](@ref SomeGraphs.Heatmaps.reuse_placement!) compares the data of two graph objects by identity
-(`===`), not by value. So a get should return the same array object for the same data, and a new one only when the data
-changed. Then building a graph object again after a change of looks only gives one which shares the old one's arrays.
 
-A graph object doesn't own its arrays. Changing an array in place isn't noticed, so write a new array instead.
+A graph object doesn't own its arrays. Changing an array in place changes every graph object which shares it, so write a
+new array instead.
 
 A put of entities or of an arrangement, and a copy, write new structs, which share the arrays of the source's.
 [`add_hovers!`](@ref) with a `title` makes a new array of the titled hovers.
 """
 module Sources
 
-export add_hovers!
 export matrix_sink_error
 export vector_sink_error
 
@@ -71,7 +68,7 @@ import ..Common.clone_part_sharing_data
 import ..Common.is_graph_part_visited
 import ..Common.visit_graph_fields
 import ..Common.visit_graph_parts
-import ..Heatmaps.reset_placement!
+import ..SomeGraphsSchema.add_hovers_body!
 import ..SomeGraphsSchema.copy_annotations_body!
 import ..SomeGraphsSchema.copy_arrangement_body!
 import ..SomeGraphsSchema.copy_configuration_body!
@@ -94,24 +91,8 @@ import ..SomeGraphsSchema.visit_data_sinks_body
 import ..SomeGraphsSchema.visit_graph_parts_body
 import ..Validations.Maybe
 
-"""
-    add_hovers!(
-        entities::VectorEntitiesData,
-        hovers::AbstractVector{<:AbstractString};
-        [title::Maybe{AbstractString} = nothing]
-    )::Nothing
-    add_hovers!(
-        entities::MatrixEntitiesData,
-        hovers::AbstractMatrix{<:AbstractString};
-        [title::Maybe{AbstractString} = nothing]
-    )::Nothing
-
-Add a line to the hover of each of the `entities`: the `hovers` entry of the entity (a vector for
-[`VectorEntitiesData`](@ref), a matrix for [`MatrixEntitiesData`](@ref)), prefixed by the `title` (if any) as
-`title: hover`. How the lines become the hover of an entity is described in [`VectorEntitiesData`](@ref). All the
-`hovers` given to the same entities must be of the same size.
-"""
-function add_hovers!(
+# The body of the schema's `add_hovers!`.
+function add_hovers_body!(
     entities::VectorEntitiesData,
     hovers::AbstractVector{<:AbstractString};
     title::Maybe{AbstractString} = nothing,
@@ -120,7 +101,7 @@ function add_hovers!(
     return nothing
 end
 
-function add_hovers!(
+function add_hovers_body!(
     entities::MatrixEntitiesData,
     hovers::AbstractMatrix{<:AbstractString};
     title::Maybe{AbstractString} = nothing,
@@ -675,7 +656,6 @@ Base.@nospecializeinfer function put_vector_tree_data_body!(
     visit_data_sinks(sinks) do sink
         return put_vector_tree_data_body!(sink, hclust)
     end
-    reset_sides_placement!(sinks)
     return nothing
 end
 
@@ -704,7 +684,6 @@ Base.@nospecializeinfer function put_entities_data_body!(
     visit_data_sinks(sinks) do sink
         return put_entities_data_body!(sink, source)
     end
-    reset_sides_placement!(sinks)
     return nothing
 end
 
@@ -736,7 +715,6 @@ Base.@nospecializeinfer function put_arrangement_data_body!(
     visit_data_sinks(sinks) do sink
         return put_arrangement_data_body!(sink, source)
     end
-    reset_sides_placement!(sinks)
     return nothing
 end
 
@@ -783,7 +761,6 @@ function put_placement_body!(target::HeatmapSide, placement::SidePlacement)::Not
         arrangement.subgroups.vector = nothing
     end
 
-    reset_side_placement!(target)
     return nothing
 end
 
@@ -821,7 +798,6 @@ function copy_configuration_body!(; destination::HeatmapSide, source::HeatmapSid
     else
         destination.graph.configuration.columns = configuration
     end
-    reset_side_placement!(destination)
     return nothing
 end
 
@@ -831,24 +807,6 @@ function copy_side_body!(; destination::HeatmapSide, source::HeatmapSide, placem
     copy_annotations!(; destination, source)
     copy_configuration!(; destination, source)
     put_placement!(destination, placement)
-    return nothing
-end
-
-# The sides of a heatmap among the `sinks`, whose placement is recomputed from their data on next use.
-Base.@nospecializeinfer function reset_sides_placement!(
-    @nospecialize(sinks::Union{AnyContainer, ConfigurationLeaf, Tuple, AbstractVector}),
-)::Nothing
-    for sink in (sinks isa Union{Tuple, AbstractVector} ? sinks : (sinks,))
-        if sink isa HeatmapSide
-            reset_side_placement!(sink)
-        end
-    end
-    return nothing
-end
-
-# Forget the cached placement of the graph of a heatmap `side`.
-function reset_side_placement!(side::HeatmapSide)::Nothing
-    reset_placement!(side.graph)
     return nothing
 end
 

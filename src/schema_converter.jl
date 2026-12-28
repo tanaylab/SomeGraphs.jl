@@ -262,111 +262,12 @@ Base.@nospecializeinfer function some_graphs_graph(@nospecialize(graph::SomeGrap
     return Core.invokelatest(some_graphs_struct, graph)::Graph  # NOFLOSS
 end
 
-# The placements of the heatmap graphs of the schema, by the configuration of the graph (see `graph_placement`).
-const PLACEMENT_PER_CONFIGURATION =
-    WeakKeyDict{SomeGraphsSchema.HeatmapGraphConfiguration, SomeGraphsSchema.HeatmapGraphPlacement}()
-
-# The graph of SomeGraphs.jl's structs which draws a `graph` of the schema. A heatmap gets the placement cached for the
-# `graph`, if any.
-Base.@nospecializeinfer function drawn_graph(@nospecialize(graph::SomeGraphsSchema.Graph))::Graph
-    converted_graph = some_graphs_graph(graph)
-    if graph isa SomeGraphsSchema.HeatmapGraph
-        placement = get(PLACEMENT_PER_CONFIGURATION, graph.configuration, nothing)
-        if placement !== nothing
-            converted_graph.configuration.final_placement = some_graphs_value(placement)
-        end
-    end
-    return converted_graph
-end
-
-# Cache the placement which the `converted_graph` computed for a heatmap `graph` of the schema, if the `graph` has none.
-Base.@nospecializeinfer function cache_drawn_placement!(
-    @nospecialize(graph::SomeGraphsSchema.Graph),
-    @nospecialize(converted_graph::Graph),
-)::Nothing
-    if graph isa SomeGraphsSchema.HeatmapGraph && !haskey(PLACEMENT_PER_CONFIGURATION, graph.configuration)
-        placement = converted_graph.configuration.final_placement
-        if placement !== nothing
-            PLACEMENT_PER_CONFIGURATION[graph.configuration] = dynamic_schema_value(placement)
-        end
-    end
-    return nothing
-end
-
-# The value of the schema for a value of SomeGraphs.jl, as a dynamic call, as in `schema_graph`.
-function dynamic_schema_value(value::Any)::Any
-    return Core.invokelatest(schema_value, value)
-end
-
 Base.@nospecializeinfer function Common.is_specified_field_body(
     @nospecialize(configuration::SomeGraphsSchema.AbstractGraphConfiguration);
     path::AbstractString,
 )::Bool
     # `some_graphs_value` specializes on the configuration, so the workload compiles the conversion of each kind.
     return Common.is_specified_field_body(Core.invokelatest(some_graphs_value, configuration); path)  # NOFLOSS
-end
-
-# The placement of a heatmap graph of the schema is computed once, and cached by its configuration.
-function Heatmaps.graph_placement(graph::SomeGraphsSchema.HeatmapGraph)::SomeGraphsSchema.HeatmapGraphPlacement
-    return get!(PLACEMENT_PER_CONFIGURATION, graph.configuration) do
-        return dynamic_schema_value(graph_placement(some_graphs_graph(graph)))
-    end
-end
-
-function Heatmaps.reset_placement!(graph::SomeGraphsSchema.HeatmapGraph)::Nothing
-    delete!(PLACEMENT_PER_CONFIGURATION, graph.configuration)
-    return nothing
-end
-
-function Heatmaps.reuse_placement!(
-    graph::SomeGraphsSchema.HeatmapGraph,
-    previous_graph::SomeGraphsSchema.HeatmapGraph,
-)::Nothing
-    previous_schema_placement = get(PLACEMENT_PER_CONFIGURATION, previous_graph.configuration, nothing)
-    if haskey(PLACEMENT_PER_CONFIGURATION, graph.configuration) || previous_schema_placement === nothing
-        return nothing
-    end
-
-    converted_graph = some_graphs_graph(graph)
-    converted_previous_graph = drawn_graph(previous_graph)
-    previous_placement = converted_previous_graph.configuration.final_placement
-    reuse_placement!(converted_graph, converted_previous_graph)
-    placement = converted_graph.configuration.final_placement
-    if placement === previous_placement
-        PLACEMENT_PER_CONFIGURATION[graph.configuration] = previous_schema_placement
-    elseif placement !== nothing
-        # A reused side is the same side placement as the previous graph's.
-        schema_placement = dynamic_schema_value(placement)::SomeGraphsSchema.HeatmapGraphPlacement
-        if placement.rows === previous_placement.rows
-            schema_placement.rows = previous_schema_placement.rows
-        end
-        if placement.columns === previous_placement.columns
-            schema_placement.columns = previous_schema_placement.columns
-        end
-        PLACEMENT_PER_CONFIGURATION[graph.configuration] = schema_placement
-    end
-    return nothing
-end
-
-function Heatmaps.heatmap_data_size(
-    graph::SomeGraphsSchema.HeatmapGraph;
-    cell_size::Union{SomeGraphsSchema.FloatSize, SomeGraphsSchema.MaybeFloatSize},
-)::SomeGraphsSchema.MaybePixelSize
-    converted_graph = drawn_graph(graph)
-    data_size =
-        heatmap_data_size(converted_graph; cell_size = GenericSize{Maybe{Float32}}(cell_size.width, cell_size.height))
-    cache_drawn_placement!(graph, converted_graph)
-    return dynamic_schema_value(data_size)
-end
-
-function Heatmaps.heatmap_cell_size(
-    graph::SomeGraphsSchema.HeatmapGraph;
-    data_size::SomeGraphsSchema.PixelSize,
-)::SomeGraphsSchema.FloatSize
-    converted_graph = drawn_graph(graph)
-    cell_size = heatmap_cell_size(converted_graph; data_size = some_graphs_value(data_size))
-    cache_drawn_placement!(graph, converted_graph)
-    return SomeGraphsSchema.FloatSize(; width = cell_size.width, height = cell_size.height)
 end
 
 # The value of SomeGraphs.jl for a value of the schema: a struct or an enum of the same name, an array of converted
