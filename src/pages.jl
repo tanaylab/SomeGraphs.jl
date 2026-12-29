@@ -11,9 +11,7 @@ import JSON
 import SHA
 
 using ..Common
-using ..SchemaConverter
 
-import ..Common.AnyGraph
 import ..ExportDriver.export_call
 import ..ExportDriver.plotly_js_path
 import ..Images.page_message
@@ -72,15 +70,14 @@ const JSON_ESCAPES = Dict{Char, String}(
 )
 
 Base.@nospecializeinfer function Common.graph_pages(
-    @nospecialize(graph::AnyGraph),
+    @nospecialize(graph::SomeGraphsSchema.Graph),
     standalone::Bool,
     base_path::Maybe{AbstractString},
     is_shown::Bool,
 )::Tuple{String, Maybe{String}}
-    converted_graph = schema_graph(graph)
-    message, buffers = SomeGraphsSchema.to_wire(converted_graph; name = "graph")
+    message, buffers = SomeGraphsSchema.to_wire(graph; name = "graph")
     graph_message = page_message(message, buffers)
-    placement_message = graph_placement_message(converted_graph, graph_message)
+    placement_message = graph_placement_message(graph, graph_message)
     if standalone
         template = STANDALONE_TEMPLATE
         scripts = (
@@ -93,11 +90,11 @@ Base.@nospecializeinfer function Common.graph_pages(
         template = SMALL_TEMPLATE
         scripts = NamedTuple()
     end
-    page = page_html(template, converted_graph, graph_message; placement_message, base_path, scripts...)
+    page = page_html(template, graph, graph_message; placement_message, base_path, scripts...)
     if is_shown
         notebook_page = page_html(
             template,
-            converted_graph,
+            graph,
             graph_message;
             placement_message,
             notebook_part = NOTEBOOK_PART_TEMPLATE,

@@ -602,7 +602,7 @@ nested_test("common") do
         )
         html = render_graph(graph; format = HtmlFormat).content
         @test JSON.parse(page_element_text(html, "somegraphs-graph-message"))["message"] ==
-              JSON.parse(SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")[1])
+              JSON.parse(SomeGraphsSchema.to_wire(graph; name = "graph")[1])
         @test page_element_text(html, "somegraphs-base-path") == "null"
         @test page_element_text(html, "somegraphs-placement-message") == "null"
         @test !occursin("id=\"somegraphs-plotly\"", html)
@@ -739,7 +739,7 @@ nested_test("common") do
             ]
         end
 
-        # Julia's blend, which the converter back from the schema uses.
+        # Julia's blend, which MetacellsGraphs.jl's `get_category_colors` uses.
         nested_test("categorical") do
             julia_categorical_palette = SomeGraphs.Common.julia_categorical_palette
 
@@ -770,23 +770,6 @@ nested_test("common") do
                         empty_color = nothing,
                     )
                 end
-            end
-        end
-
-        # The converter back from the schema expands a computed palette by Julia's blend.
-        nested_test("computed") do
-            some_graphs_value = SomeGraphs.SchemaConverter.some_graphs_value
-
-            nested_test("()") do
-                @test some_graphs_value(categorical_palette(["c", "b", "a", "a", "d"])) ==
-                      Dict("c" => "#8404FF", "b" => "#00DFD6", "a" => "#9AFF00", "d" => "#FF0000")
-            end
-
-            # A color scale given by its values is stretched to be from 0 to 1.
-            nested_test("continuous") do
-                computed_palette = categorical_palette(["b", "a", "c"]; palette = [0 => "#000000", 10 => "#FF0000"])
-                @test collect(some_graphs_value(computed_palette)) ==
-                      ["a" => "#9C0000", "b" => "#D50000", "c" => "#FF0000"]
             end
         end
     end

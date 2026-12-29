@@ -7,8 +7,9 @@ DocTestSetup = quote
 end
 ```
 
+Graphs for showing bars.
+
 ```@docs
-SomeGraphs.Bars
 SomeGraphs.SomeGraphsSchema.BarsGraph
 SomeGraphs.SomeGraphsSchema.bars_graph
 SomeGraphs.SomeGraphsSchema.BarsGraphData

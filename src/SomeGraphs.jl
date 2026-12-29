@@ -43,18 +43,12 @@ include("common.jl")
 
 include("export_driver.jl")
 
-include("distributions.jl")
-
 include("scatters.jl")
-
-include("bars.jl")
 
 include("heatmaps.jl")
 
 include("sources.jl")
 @reexport using .Sources: matrix_sink_error, vector_sink_error
-
-include("schema_converter.jl")
 
 include("images.jl")
 

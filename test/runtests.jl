@@ -8,18 +8,17 @@ using Distances
 using NamedArrays
 using SomeGraphs.Validations
 using NestedTests
-using NodeJS_22_jll
 using OrderedCollections
 using SparseArrays
 
 import Random
 import SomeGraphs.Common.CellRun
-import SomeGraphs.Common.GenericSize
 import SomeGraphs.Common.JSON
 import SomeGraphs.Common.Maybe
 import SomeGraphs.Common.TanayLabUtilities.Types.is_unspecialized_type
 import SomeGraphs.Common.current_cell_run
 import SomeGraphs.Common.hover_lines_texts
+import SomeGraphs.Common.hover_value_text
 import SomeGraphs.Common.ijulia_cell_id
 import SomeGraphs.Common.is_notebook_run_request
 import SomeGraphs.Common.is_saved_again_allowed
@@ -29,13 +28,8 @@ import SomeGraphs.ExportDriver
 import SomeGraphs.ExportDriver.examples_problems
 import SomeGraphs.ExportDriver.export_call
 import SomeGraphs.ExportDriver.start_export_driver
-import SomeGraphs.NumberTexts.NUMBER_TEXTS_JAVASCRIPT
 import SomeGraphs.ExportDriver.stop_export_driver
 import SomeGraphs.Pages.Base64
-import SomeGraphs.SchemaConverter
-import SomeGraphs.SchemaConverter.schema_graph
-import SomeGraphs.SchemaConverter.some_graphs_graph
-import SomeGraphs.SchemaConverter.some_graphs_value
 import SomeGraphs.SomeGraphsSchema
 import SomeGraphs.SomeGraphsSchema.number_text_body
 import SomeGraphs.SomeGraphsSchema.percent_text_body
@@ -151,19 +145,15 @@ end
 
 # Check the wire message of the graph, and save its page as `actual/<path>`, which holds the message.
 function test_html(graph::Graph, path::AbstractString)::Nothing
-    # Each graph converts to the schema's structs, which write its wire message.
-    message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+    message, buffers = SomeGraphsSchema.to_wire(graph; name = "graph")
     @test !isempty(message)
 
-    # Converted back to SomeGraphs.jl's structs, the graph writes the same wire message.
-    round_tripped_graph = some_graphs_graph(schema_graph(graph))
-    @test SomeGraphsSchema.to_wire(schema_graph(round_tripped_graph); name = "graph") == (message, buffers)
+    # Read back from its wire message, the graph writes the same wire message.
+    round_tripped_graph = SomeGraphsSchema.from_wire(SomeGraphsSchema.Graph, message, buffers; name = "graph")
+    @test SomeGraphsSchema.to_wire(round_tripped_graph; name = "graph") == (message, buffers)
 
-    # The schema's graph has the graph's page message.
-    converted_graph = schema_graph(graph)
-    @test is_unspecialized_type(typeof(converted_graph))
-    @test endswith("$(converted_graph)", " (use show_graph to show the graph)")
-    @test SomeGraphs.Images.page_message(converted_graph) == SomeGraphs.Images.page_message(graph)
+    @test is_unspecialized_type(typeof(graph))
+    @test endswith("$(graph)", " (use show_graph to show the graph)")
 
     actual_path = new_actual_path(path)
     page = render_graph(graph; format = HtmlFormat).content
@@ -191,7 +181,6 @@ include("number_texts.jl")
 include("templates.jl")
 include("common.jl")
 include("export_driver.jl")
-include("schema_converter.jl")
 include("helpers.jl")
 include("flips.jl")
 include("puts_and_copies.jl")

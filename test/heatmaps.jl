@@ -362,8 +362,8 @@ nested_test("heatmaps") do
         nested_test("values") do
             push!(graph.data.cells.hover_lines, MatrixHoverValues(; values = graph.data.entries.matrix, title = "V"))
             flipped = flip_graph_axes(graph)
-            @test hover_lines_texts(some_graphs_value(flipped.data.cells.hover_lines)) ==
-                  permutedims(hover_lines_texts(some_graphs_value(graph.data.cells.hover_lines)))
+            @test hover_lines_texts(flipped.data.cells.hover_lines) ==
+                  permutedims(hover_lines_texts(graph.data.cells.hover_lines))
             return nothing
         end
     end
@@ -1490,7 +1490,7 @@ nested_test("heatmaps") do
             push!(base.data.columns.entities.hover_lines, VectorHoverValues(; values = [1, 2, 3, 4], title = "n"))
             copy_entities!(; destination = columns_side(other), source = columns_side(base))
             @test other.data.columns.entities.names == ["A", "B", "C", "D"]
-            @test hover_lines_texts(some_graphs_value(other.data.columns.entities.hover_lines)) ==
+            @test hover_lines_texts(other.data.columns.entities.hover_lines) ==
                   ["a<br>n: 1", "b<br>n: 2", "c<br>n: 3", "d<br>n: 4"]
             base_line = base.data.columns.entities.hover_lines[2]
             other_line = other.data.columns.entities.hover_lines[2]

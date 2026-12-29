@@ -15,9 +15,7 @@ import PlotlyBase
 
 using ..Common
 using ..ExportDriver
-using ..SchemaConverter
 
-import ..Common.AnyGraph
 import ..SomeGraphsSchema
 import ..SomeGraphsSchema.compile_graph_body
 import ..SomeGraphsSchema.render_graph_body
@@ -25,14 +23,14 @@ import ..SomeGraphsSchema.validate_graph_body
 import ..Validations.Maybe
 
 # The body of the schema's `validate_graph`.
-Base.@nospecializeinfer function validate_graph_body(@nospecialize(graph::AnyGraph))::Nothing
+Base.@nospecializeinfer function validate_graph_body(@nospecialize(graph::SomeGraphsSchema.Graph))::Nothing
     export_call("validate", Any[JSON.JSONText(page_message(graph))])
     return nothing
 end
 
 # The body of the schema's `compile_graph`: a `GraphFigure`.
 Base.@nospecializeinfer function compile_graph_body(
-    @nospecialize(graph::AnyGraph);
+    @nospecialize(graph::SomeGraphsSchema.Graph);
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::GraphFigure
     reply = export_call("compile", Any[JSON.JSONText(page_message(graph)), size_options(size)])
@@ -52,7 +50,7 @@ end
 # The body of the schema's `render_graph`: a `Drawing`. In a notebook, rendering an HTML page or a PDF also renders the
 # graph's PNG, which the notebook shows where the page or the PDF doesn't show (see `show_drawing`).
 Base.@nospecializeinfer function render_graph_body(
-    @nospecialize(graph::AnyGraph);
+    @nospecialize(graph::SomeGraphsSchema.Graph);
     format::SomeGraphsSchema.DrawingFormat,
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::Drawing
@@ -60,7 +58,7 @@ Base.@nospecializeinfer function render_graph_body(
 end
 
 Base.@nospecializeinfer function Common.rendered_drawing(
-    @nospecialize(graph::AnyGraph),
+    @nospecialize(graph::SomeGraphsSchema.Graph),
     format::SomeGraphsSchema.DrawingFormat,
     size::SomeGraphsSchema.MaybePixelSize,
     base_path::Maybe{AbstractString},
@@ -115,7 +113,7 @@ end
 # `compile_graph`). The page draws each length which neither the `size` nor the graph's configuration gives at
 # Plotly's default.
 Base.@nospecializeinfer function render_reply(
-    @nospecialize(graph::AnyGraph),
+    @nospecialize(graph::SomeGraphsSchema.Graph),
     format::SomeGraphsSchema.DrawingFormat,
     size::SomeGraphsSchema.MaybePixelSize,
 )::Any
@@ -144,8 +142,8 @@ end
 
 # The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and
 # its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
-Base.@nospecializeinfer function page_message(@nospecialize(graph::AnyGraph))::String
-    message, buffers = SomeGraphsSchema.to_wire(schema_graph(graph); name = "graph")
+Base.@nospecializeinfer function page_message(@nospecialize(graph::SomeGraphsSchema.Graph))::String
+    message, buffers = SomeGraphsSchema.to_wire(graph; name = "graph")
     return page_message(message, buffers)
 end
 

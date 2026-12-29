@@ -20,14 +20,6 @@ import ..SomeGraphsSchema.percent_text_body
 import ..SomeGraphsSchema.scientific_text_body
 import ..Validations.Maybe
 
-include_dependency(joinpath(@__DIR__, "number_texts.js"))
-
-# The source of JavaScript functions giving the same text as the Julia functions of this module, for the same value:
-# `number_text(value, digits, sigdigits, separated)`, `percent_text(value, digits, sigdigits, separated)`, and
-# `scientific_text(value, digits, separated)`. An absent keyword is `null`. The JavaScript half of the hover formats
-# includes this source.
-const NUMBER_TEXTS_JAVASCRIPT = read(joinpath(@__DIR__, "number_texts.js"), String)
-
 # The places between the groups of `DIGITS_PER_GROUP` digits of an integer, from the right.
 const INTEGER_GROUPS_REGEX = Regex("(?<=[0-9])(?=(?:[0-9]{$(DIGITS_PER_GROUP)})+\$)")
 

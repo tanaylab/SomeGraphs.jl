@@ -7,8 +7,9 @@ DocTestSetup = quote
 end
 ```
 
+Graphs for showing probability distributions.
+
 ```@docs
-SomeGraphs.Distributions
 SomeGraphs.SomeGraphsSchema.DistributionGraph
 SomeGraphs.SomeGraphsSchema.distribution_graph
 SomeGraphs.SomeGraphsSchema.DistributionGraphData

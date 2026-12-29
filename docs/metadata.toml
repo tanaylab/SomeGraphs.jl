@@ -15,7 +15,7 @@ pages = [
     "examples_hovers_and_entities.md",
     "sources.md",
     "export_driver.md",
-    "schema_converter.md",
+    "schema.md",
     "images.md",
     "pages.md",
 ]

@@ -3,72 +3,16 @@ Common data types and utilities for defining specific graph kinds.
 """
 module Common
 
-export AbstractGraphConfiguration
-export AbstractGraphData
-export AbstractPartData
-export AnnotationData
-export AnnotationSize
-export ArrangementData
-export AutomaticColors
-export AxisConfiguration
-export AxisPosition
-export BandConfiguration
-export BandsConfiguration
-export BandsData
 export CategoricalColors
-export ColorsConfiguration
 export ContinuousColors
-export DashDotLine
-export DashLine
-export DotLine
 export Drawing
 export Drawings
 export EMPTY_CATEGORY_COLOR
-export EdgePosition
-export FigureConfiguration
-export FontConfiguration
 export GenericRange
-export GenericSize
-export Graph
 export GraphFigure
-export GraphSizes
-export HorizontalValues
-export HoverFormat
-export LegendConfiguration
-export LineConfiguration
-export LineStyle
-export Log10Base
-export Log2Base
-export LogBase
-export MarginsConfiguration
-export MatrixEntitiesData
-export MinimumPosition
-export MatrixHoverLine
-export MatrixHoverValues
-export MatrixTitledData
-export MaybePixelSize
 export MaybeRange
-export PixelRectangle
-export PixelSize
 export PlotlyFigure
 export Range
-export ScaleConfiguration
-export SidePlacement
-export SizesConfiguration
-export SolidLine
-export StackFractions
-export StackValues
-export Stacking
-export SubGraphsConfiguration
-export ValuePosition
-export ValuesOrientation
-export VectorEntitiesData
-export VectorHoverLine
-export VectorHoverValues
-export VectorOnlyData
-export VectorTitledData
-export VerticalValues
-export ZeroPosition
 export clone_graph_sharing_data
 export figure_to_json
 export flip_graph_axes
@@ -86,16 +30,16 @@ using ..Validations
 using Colors
 using ColorVectorSpace
 
-import Clustering.Hclust
 import JSON
 import TanayLabUtilities
 
-import ..NumberTexts.NUMBER_TEXTS_JAVASCRIPT
 import ..NumberTexts.validate_text_digits
 import ..SomeGraphsSchema
+import ..SomeGraphsSchema.AbstractGraphConfiguration
 import ..SomeGraphsSchema.DEFAULT_BASE_PATHS
 import ..SomeGraphsSchema.DrawingFormat
 import ..SomeGraphsSchema.FILE_SUFFIXES
+import ..SomeGraphsSchema.Graph
 import ..SomeGraphsSchema.HtmlFormat
 import ..SomeGraphsSchema.PdfFormat
 import ..SomeGraphsSchema.PngFormat
@@ -129,38 +73,18 @@ graph. Its JSON text, which any language's Plotly binding reads, is given by [`f
 """
 const PlotlyFigure = Plot
 
-# The hand-written `AbstractGraphConfiguration`, which the converter reads. See the generated one.
-abstract type AbstractGraphConfiguration <: Validated end
-
 # A function is compiled once for all the kinds of configurations. It reads their fields by name, or reaches the work of
 # each kind by a dynamic dispatch.
-function TanayLabUtilities.Types.is_unspecialized_type(
-    ::Type{<:Union{AbstractGraphConfiguration, SomeGraphsSchema.AbstractGraphConfiguration}},
-)::Bool
+function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:SomeGraphsSchema.AbstractGraphConfiguration})::Bool
     return true
 end
-
-# The hand-written `AbstractGraphData`, which the converter reads. See the generated one.
-abstract type AbstractGraphData <: Validated end
-
-# The hand-written `AbstractPartData`, which the converter reads. See the generated one.
-abstract type AbstractPartData end
-
-# The hand-written `Graph`, which the converter reads. See the generated one.
-@kwdef mutable struct Graph{D <: AbstractGraphData, C <: AbstractGraphConfiguration} <: Validated  # NOJET
-    data::D = D()
-    configuration::C = C()
-end
-
-# A graph of SomeGraphs.jl's structs, or of the schema's structs.
-const AnyGraph = Union{Graph, SomeGraphsSchema.Graph}
 
 # A function is compiled once for all the kinds of graphs. The work of each kind is reached by a dynamic dispatch.
-function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:AnyGraph})::Bool
+function TanayLabUtilities.Types.is_unspecialized_type(::Type{<:SomeGraphsSchema.Graph})::Bool
     return true
 end
 
-Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::AnyGraph))::Nothing
+Base.@nospecializeinfer function Base.show(io::IO, @nospecialize(graph::SomeGraphsSchema.Graph))::Nothing
     print(io, "$(typeof(graph)) (use show_graph to show the graph)")
     return nothing
 end
@@ -314,7 +238,9 @@ function graph_pages end
 The wire message of a graph, which SomeGraphs reads in any language: its JSON text, and the binary buffers the text
 refers to.
 """
-function graph_to_wire end
+Base.@nospecializeinfer function graph_to_wire(@nospecialize(graph::Graph))::Tuple{String, Vector{Vector{UInt8}}}
+    return SomeGraphsSchema.to_wire(graph; name = "graph")
+end
 
 # The JSON text of a `figure`, exactly as `JSON.json` writes it: its `config` (see `config_fields`), its traces
 # (`data`), its (empty) `frames` and its `layout`, each as PlotlyBase lowers it, with the keys of each dictionary
@@ -483,7 +409,7 @@ transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` f
 The diagonal bands of a scatter/line graph flip across the X = Y line. The low and high bands swap. Each offset is
 negated, or inverted on a log scale.
 """
-Base.@nospecializeinfer function flip_graph_axes(  # NOT COMPILED
+Base.@nospecializeinfer function flip_graph_axes(
     @nospecialize(_graph::Graph),  # NOLINT
 )::Graph end  # NOJET
 
@@ -494,7 +420,7 @@ Flip the axes of the given graph in-place (X <-> Y for scatter/line graphs, rows
 return it. Matrices are transposed using zero-copy views (`transpose` for numeric, `PermutedDimsArray` for non-numeric).
 The diagonal bands flip as in [`flip_graph_axes`](@ref).
 """
-Base.@nospecializeinfer function flip_graph_axes!(  # NOT COMPILED
+Base.@nospecializeinfer function flip_graph_axes!(
     @nospecialize(_graph::Graph),  # NOLINT
 )::Graph end  # NOJET
 
@@ -505,7 +431,7 @@ Return a copy of the `graph` which shares its data values (its vectors, matrices
 field of the copy, in its data or its configuration, can be set without changing the `graph`. Changing a data value in
 place changes both graphs.
 """
-Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::AnyGraph))::AnyGraph
+Base.@nospecializeinfer function clone_graph_sharing_data(@nospecialize(graph::Graph))::Graph
     shared_values = IdDict{Any, Any}()
     share_data_values!(shared_values, graph.data)
     return Base.deepcopy_internal(graph, shared_values)
@@ -554,37 +480,6 @@ function share_value!(shared_values::IdDict{Any, Any}, value::Any)::Nothing
     return nothing
 end
 
-# The hand-written `MarginsConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct MarginsConfiguration <: Validated
-    left::Int = 10
-    bottom::Int = 10
-    right::Int = 10
-    top::Int = 10
-end
-
-# The hand-written `FontConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct FontConfiguration <: Validated
-    size::Int = 12
-    is_bold::Bool = false
-    is_italic::Bool = false
-end
-
-# A `width` and a `height`, of any type `T`.
-@kwdef mutable struct GenericSize{T}
-    width::T
-    height::T
-end
-
-# The hand-written `PixelSize`, which the converter reads. See the generated one.
-const PixelSize = GenericSize{Int}
-
-# The hand-written `MaybePixelSize`, which the converter reads. See the generated one.
-const MaybePixelSize = GenericSize{Maybe{Int}}
-
-function GenericSize{Maybe{Int}}(; width::Maybe{Integer} = nothing, height::Maybe{Integer} = nothing)::MaybePixelSize
-    return GenericSize{Maybe{Int}}(width, height)
-end
-
 """
     @kwdef mutable struct GenericRange{T}
         minimum::T
@@ -619,24 +514,6 @@ function GenericRange{Float32}(; minimum::Real, maximum::Real)::Range
     return GenericRange{Float32}(Float32(minimum, RoundDown), Float32(maximum, RoundUp))
 end
 
-# The hand-written `PixelRectangle`, which the converter reads. See the generated one.
-@kwdef struct PixelRectangle
-    left::Int
-    top::Int
-    width::Int
-    height::Int
-end
-
-# The hand-written `GraphSizes`, which the converter reads. See the generated one.
-@kwdef struct GraphSizes
-    figure::PixelSize
-    plot::PixelRectangle
-    data::PixelRectangle
-    used_data::PixelRectangle
-    net_data::PixelSize
-    minimal::PixelSize
-end
-
 """
     @kwdef struct GraphFigure
         figure::PlotlyFigure
@@ -662,13 +539,7 @@ end
         graph_kind::String
     end
 
-A graph drawn in a `DrawingFormat`:
-
-  - `PngFormat` is a PNG image.
-  - `SvgFormat` is an SVG image.
-  - `PdfFormat` is a PDF document.
-  - `HtmlFormat` is a small page, which loads its scripts from the web.
-  - `StandaloneHtmlFormat` is a standalone page, which holds its scripts.
+A graph drawn in a [`DrawingFormat`](@ref SomeGraphs.SomeGraphsSchema.DrawingFormat).
 
 The `content` is what a file of the format holds: bytes for a `PngFormat` or a `PdfFormat`, and text for the other
 formats. The `sizes` are those of the drawn figure (see [`GraphSizes`](@ref SomeGraphs.SomeGraphsSchema.GraphSizes)).
@@ -745,7 +616,7 @@ function rendered_drawing end
 
 # The body of the schema's `show_graph`: a `Drawing`, shown as `show_drawing` shows it.
 Base.@nospecializeinfer function show_graph_body(
-    @nospecialize(graph::AnyGraph);
+    @nospecialize(graph::Graph);
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
@@ -815,7 +686,7 @@ end
 
 # The body of the schema's `save_graph`: the drawing is saved as `save_drawing` saves it.
 Base.@nospecializeinfer function save_graph_body(
-    @nospecialize(graph::AnyGraph);
+    @nospecialize(graph::Graph);
     format::DrawingFormat = default_figure_format(),
     directory::Maybe{AbstractString} = default_figure_directory(),
     base_path::AbstractString = DEFAULT_BASE_PATHS[graph_kind_name(graph)],
@@ -1048,94 +919,18 @@ function is_in_pluto()::Bool
 end
 
 # The kind of a `graph`, as the wire names it (e.g. `"PointsGraph"` for a graph of `PointsGraphData`).
-Base.@nospecializeinfer function graph_kind_name(@nospecialize(graph::AnyGraph))::String
+Base.@nospecializeinfer function graph_kind_name(@nospecialize(graph::Graph))::String
     data_name = string(nameof(typeof(graph.data)))
     @assert endswith(data_name, "GraphData")
     return data_name[1:(end - length("Data"))]
 end
 
-# The hand-written `FigureConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct FigureConfiguration <: Validated
-    margins::MarginsConfiguration = MarginsConfiguration()
-    size::MaybePixelSize = MaybePixelSize()
-    data_size::MaybePixelSize = MaybePixelSize()
-    minimal_net_data_size::PixelSize = PixelSize(100, 100)
-    background_color::String = "white"
-    paper_color::String = "white"
-    title_font::FontConfiguration = FontConfiguration(; size = 17, is_bold = true)
-    legends_gap::Int = 10
-end
-
-# The hand-written `ValuesOrientation`, which the converter reads. See the generated one.
-@enum ValuesOrientation HorizontalValues VerticalValues
-
-# The hand-written `LogBase`, which the converter reads. See the generated one.
-@enum LogBase Log10Base Log2Base
-
-# The hand-written `ScaleConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct ScaleConfiguration <: Validated
-    minimum::Maybe{Float32} = nothing
-    maximum::Maybe{Float32} = nothing
-    include_hidden::Bool = true
-    log_base::Maybe{LogBase} = nothing
-    log_regularization::Float32 = 0
-    percent::Bool = false
-    ticks_digits::Maybe{Int} = nothing
-end
-
-# The hand-written `AxisPosition`, which the converter reads. See the generated one.
-@enum AxisPosition EdgePosition MinimumPosition ZeroPosition ValuePosition
-
-# The hand-written `AxisConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct AxisConfiguration <: Validated
-    scale::ScaleConfiguration = ScaleConfiguration()
-    position::AxisPosition = EdgePosition
-    position_value::Maybe{Float32} = nothing
-    show_ticks::Bool = true
-    ticks_angle::Maybe{Float32} = nothing
-    ticks_font::FontConfiguration = FontConfiguration(; size = 12)
-    show_grid::Bool = true
-    grid_color::String = "lightgrey"
-    title::Maybe{String} = nothing
-    title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
-end
-
-# The hand-written `LineStyle`, which the converter reads. See the generated one.
-@enum LineStyle SolidLine DashLine DotLine DashDotLine
-
-# The hand-written `LineConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct LineConfiguration <: Validated
-    width::Maybe{Float32} = nothing
-    style::Maybe{LineStyle} = SolidLine
-    is_filled::Bool = false
-    color::Maybe{String} = nothing
-end
-
-# The hand-written `BandConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct BandConfiguration <: Validated
-    offset::Maybe{Float32} = nothing
-    line::LineConfiguration = LineConfiguration()
-end
-
-# The hand-written `BandsConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct BandsConfiguration <: Validated
-    low::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DotLine))
-    middle::BandConfiguration = BandConfiguration()
-    high::BandConfiguration = BandConfiguration(; line = LineConfiguration(; style = DashLine))
-end
-
-# The hand-written `BandsData`, which the converter reads. See the generated one.
-@kwdef mutable struct BandsData
-    low_offset::Maybe{Float32} = nothing
-    middle_offset::Maybe{Float32} = nothing
-    high_offset::Maybe{Float32} = nothing
-end
-
-# The hand-written `ContinuousColors`, which the converter reads. See the generated `ContinuousPalette`.
+# The colors of a continuous scale in Julia's blend (see `julia_categorical_palette`): each a value from 0 to 1, with
+# its color.
 const ContinuousColors =
     Union{AbstractVector{<:Pair{<:Real, <:AbstractString}}, AbstractVector{<:Tuple{<:Real, <:AbstractString}}}
 
-# The hand-written `CategoricalColors`, which the converter reads. See the generated `CategoricalPalette`.
+# The color of each category in Julia's blend (see `julia_categorical_palette`), by its name.
 const CategoricalColors = Union{AbstractDict{<:AbstractString, <:AbstractString}, NamedVector{<:AbstractString}}
 
 """
@@ -1145,11 +940,6 @@ The color of the entities whose categorical value is empty, by default (see
 palette holds only fully saturated colors, and this isn't one of them.
 """
 const EMPTY_CATEGORY_COLOR = "grey"
-
-# The hand-written `AutomaticColors`, which the converter reads. See the generated one.
-@kwdef struct AutomaticColors
-    empty_color::Maybe{String} = EMPTY_CATEGORY_COLOR
-end
 
 function continuous_colors_scale(  # ONLY SEEMS UNTESTED
     colors::AbstractVector{S},
@@ -1689,9 +1479,9 @@ function categorical_palette_body(
     )
 end
 
-# The colors of the string `values` in Julia's blend, which the converter and MetacellsGraphs.jl's `get_category_colors`
-# use. It gives each unique non-empty value, in sorted order, the color of the continuous `palette` (a name, or a scale
-# from 0 to 1) at `index / n`. The empty value, if any, gets the `empty_color`, after the others. TS's blend of a
+# The colors of the string `values` in Julia's blend, which MetacellsGraphs.jl's `get_category_colors` uses. It gives
+# each unique non-empty value, in sorted order, the color of the continuous `palette` (a name, or a scale from 0 to 1)
+# at `index / n`. The empty value, if any, gets the `empty_color`, after the others. TS's blend of a
 # `ComputedCategoricalPalette` may differ from it by one step of a channel.
 function julia_categorical_palette(
     values::Union{AbstractSet{<:AbstractString}, AbstractVector{<:AbstractString}};
@@ -1754,10 +1544,6 @@ function palette_segment(palette::ContinuousColors, value::Real)::Tuple{String, 
     end
 end
 
-# A graph's configuration: a hand-written one, which the converter reads, or a generated one. Both have the same
-# fields, so the facts of their axes are read the same way, by the names of their kinds and fields.
-const AnyGraphConfiguration = Union{AbstractGraphConfiguration, SomeGraphsSchema.AbstractGraphConfiguration}
-
 const NOT_POSITIONED_REASON = "for an axis which isn't positioned"
 
 # Why the series axis of distributions which overlay each other has no title, ticks or scale.
@@ -1766,13 +1552,10 @@ const OVERLAY_REASON = "for overlay (no graph.configuration.sub_graphs.separate)
 # What hides each leaf field of an axis (see `AXIS_FIELD_HIDERS`), by the field's path in the axis.
 const HIDERS_PER_AXIS_PATH = Dict{String, Vector{String}}(SomeGraphsSchema.AXIS_FIELD_HIDERS)
 
-# The names of the `DENSITY_STYLES`, which the styles of the hand-written configurations have too.
-const DENSITY_STYLE_NAMES = String[string(style) for style in SomeGraphsSchema.DENSITY_STYLES]
-
 # What a graph draws of the axis at the `axis_field` of its `configuration` (see `AXIS_FACTS`): the reason of each fact
 # which holds, by the fact. It is `nothing` if the field isn't an axis.
 Base.@nospecializeinfer function axis_facts(
-    @nospecialize(configuration::AnyGraphConfiguration),
+    @nospecialize(configuration::AbstractGraphConfiguration),
     axis_field::AbstractString,
 )::Maybe{Dict{String, String}}
     conditions_per_axis = get(SomeGraphsSchema.AXIS_FACTS, String(nameof(typeof(configuration))), nothing)
@@ -1794,7 +1577,7 @@ end
 
 # Whether the `condition` of a fact of an axis holds for a graph's `configuration` (see `AXIS_FACTS`).
 Base.@nospecializeinfer function is_axis_fact_condition(
-    @nospecialize(configuration::AnyGraphConfiguration),
+    @nospecialize(configuration::AbstractGraphConfiguration),
     condition::AbstractString,
 )::Bool
     if condition == "always"
@@ -1805,19 +1588,21 @@ Base.@nospecializeinfer function is_axis_fact_condition(
         return !is_separate_distributions(configuration)
     else
         @assert condition == "no_density_scale"
-        return !(string(configuration.distribution.style) in DENSITY_STYLE_NAMES)
+        return !(configuration.distribution.style in SomeGraphsSchema.DENSITY_STYLES)
     end
 end
 
 # Whether a graph's `configuration` is of distributions which are drawn separately.
-Base.@nospecializeinfer function is_separate_distributions(@nospecialize(configuration::AnyGraphConfiguration))::Bool
+Base.@nospecializeinfer function is_separate_distributions(
+    @nospecialize(configuration::AbstractGraphConfiguration),
+)::Bool
     return nameof(typeof(configuration)) == :DistributionsGraphConfiguration && configuration.sub_graphs.separate
 end
 
 # Why a `fact` of the axis at the `axis_field` of a graph's `configuration` holds, by its `condition`. A fact which
 # always holds has the reason of its axis.
 Base.@nospecializeinfer function axis_fact_reason(
-    @nospecialize(configuration::AnyGraphConfiguration),
+    @nospecialize(configuration::AbstractGraphConfiguration),
     axis_field::AbstractString,
     fact::AbstractString,
     condition::AbstractString,
@@ -1858,8 +1643,7 @@ function are_equal_field_values(left::Any, right::Any)::Bool
     return isequal(left, right)
 end
 
-# The body of the schema's `is_specified_field`, for a configuration of this package. The schema's configurations are
-# converted to this package's (see the converter).
+# The body of the schema's `is_specified_field`.
 Base.@nospecializeinfer function is_specified_field_body(
     @nospecialize(configuration::AbstractGraphConfiguration);
     path::AbstractString,
@@ -1875,7 +1659,7 @@ end
 # `position_value` are relevant for a positioned axis. The `title` and `title_font` are relevant for an axis with a
 # title.
 Base.@nospecializeinfer function is_relevant_field_body(
-    @nospecialize(configuration::AnyGraphConfiguration);
+    @nospecialize(configuration::AbstractGraphConfiguration);
     path::AbstractString,
 )::Bool
     return irrelevant_field_reason(configuration, path) === nothing
@@ -1884,7 +1668,7 @@ end
 # Why the graph doesn't draw the field at the `path` of its `configuration` (see `is_relevant_field`), or `nothing` if
 # it does. The first of the things which hide the field (see `AXIS_FIELD_HIDERS`) which holds gives the reason.
 Base.@nospecializeinfer function irrelevant_field_reason(
-    @nospecialize(configuration::AnyGraphConfiguration),
+    @nospecialize(configuration::AbstractGraphConfiguration),
     path::AbstractString,
 )::Maybe{String}
     parts = split(path, "."; limit = 2)
@@ -1924,94 +1708,6 @@ Base.@nospecializeinfer function axis_field_hider_reason(
         return axis_configuration.show_grid ? nothing : "for graph.configuration.$(axis_field).show_grid: false"
     else
         return get(facts, hider, nothing)
-    end
-end
-
-# The hand-written `LegendConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct LegendConfiguration <: Validated
-    show::Bool = false
-    width::Maybe{Int} = nothing
-    height::Maybe{Float32} = nothing
-    column::Maybe{Int} = nothing
-    order::Maybe{Float32} = nothing
-    font::FontConfiguration = FontConfiguration(; size = 12)
-    title_font::FontConfiguration = FontConfiguration(; size = 14, is_bold = true)
-end
-
-# The hand-written `SizesConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct SizesConfiguration <: Validated
-    fixed::Maybe{Float32} = nothing
-    scale::ScaleConfiguration = ScaleConfiguration()
-    smallest::Float32 = 6
-    span::Float32 = 12
-    legend::LegendConfiguration = LegendConfiguration()
-    title::Maybe{String} = nothing
-end
-
-# The hand-written `ColorsConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct ColorsConfiguration <: Validated
-    palette::Maybe{Union{String, ContinuousColors, CategoricalColors, AutomaticColors}} = nothing
-    fixed::Maybe{String} = nothing
-    scale::ScaleConfiguration = ScaleConfiguration()
-    legend::LegendConfiguration = LegendConfiguration()
-    title::Maybe{String} = nothing
-end
-
-# The hand-written `Stacking`, which the converter reads. See the generated one.
-@enum Stacking StackValues StackFractions
-
-# The hand-written `VectorTitledData`, which the converter reads. See the generated one.
-@kwdef mutable struct VectorTitledData
-    vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
-    title::Maybe{String} = nothing
-end
-
-# The hand-written `VectorOnlyData`, which the converter reads. See the generated one.
-@kwdef mutable struct VectorOnlyData
-    vector::Maybe{Union{AbstractVector{<:Real}, AbstractVector{<:AbstractString}}} = nothing
-end
-
-# How to show each value as hover text, in Julia and in a browser. The `julia` function takes a value and returns its
-# text. The `javascript` source is an expression whose value is a JavaScript function giving the same text for the same
-# value; it may use the functions of `NUMBER_TEXTS_JAVASCRIPT`. A hover built in Julia uses the `julia` function, and a
-# hover built in a browser uses the `javascript` one.
-#
-# The `plotly` template is a fallback, for a browser which doesn't run our code. It is a Plotly hover template of the
-# value as Plotly holds it, written with the variable `value` (e.g., `%{value:.2f}`). Plotly holds the scaled value:
-# `100` times the value for a percent scale, and its exponent for a log scale. So the template matches the value only if
-# the format matches its scale (e.g., a percent format for a percent scale). Its numbers are formatted by Plotly, so
-# they may differ a little from the `julia` and `javascript` text.
-#
-# A `HoverFormat` is callable: `hover_format(value)` is `hover_format.julia(value)`. `some_graphs_hover_format` builds
-# all three from a hover format of the schema.
-struct HoverFormat
-    julia::Function
-    javascript::String
-    plotly::String
-end
-
-function (hover_format::HoverFormat)(value::Any)::String
-    return hover_format.julia(value)
-end
-
-# The JavaScript source of a hover format whose text of a `value` is the `body` expression, with the functions of
-# `NUMBER_TEXTS_JAVASCRIPT` in scope.
-function number_texts_javascript(body::AbstractString)::String
-    return "(() => {\n$(NUMBER_TEXTS_JAVASCRIPT)\nreturn (value) => $(body);\n})()"
-end
-
-# The JavaScript literal of a keyword's value: `null` if it isn't given.
-function javascript_literal(value::Maybe{Integer})::String
-    return value === nothing ? "null" : string(value)
-end
-
-# The Plotly template of a value with a fixed number of `digits` after the decimal point, or with `sigdigits`
-# significant digits.
-function plotly_number_template(digits::Maybe{Integer}, sigdigits::Maybe{Integer})::String
-    if digits !== nothing
-        return "%{value:.$(digits)f}"
-    else
-        return "%{value:.$(sigdigits)g}"
     end
 end
 
@@ -2056,125 +1752,59 @@ function log_hover_format_body(
     return SomeGraphsSchema.LogFormat(; format = hover_format, log_base, percent)
 end
 
-# The hover format of this package which a hover format of the schema stands for.
-function some_graphs_hover_format(format::SomeGraphsSchema.NumberFormat)::HoverFormat
-    digits = format.digits
-    sigdigits = format.sigdigits
-    separated = format.separated
-    return HoverFormat(
-        value -> number_text_body(value; digits, sigdigits, separated),
-        number_texts_javascript(
-            "number_text(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
-        ),
-        plotly_number_template(digits, sigdigits),
-    )
+# The text of a `value` by a hover `format` of the schema, as a browser shows it.
+function hover_value_text(format::SomeGraphsSchema.NumberFormat, value::Real)::String
+    return number_text_body(value; digits = format.digits, sigdigits = format.sigdigits, separated = format.separated)
 end
 
-function some_graphs_hover_format(format::SomeGraphsSchema.ScientificFormat)::HoverFormat
-    digits = format.digits
-    separated = format.separated
-    return HoverFormat(
-        value -> scientific_text_body(value; digits, separated),
-        number_texts_javascript("scientific_text(value, $(digits), $(separated))"),
-        "%{value:.$(digits)e}",
-    )
+function hover_value_text(format::SomeGraphsSchema.ScientificFormat, value::Real)::String
+    return scientific_text_body(value; digits = format.digits, separated = format.separated)
 end
 
-function some_graphs_hover_format(format::SomeGraphsSchema.PercentFormat)::HoverFormat
-    digits = format.digits
-    sigdigits = format.sigdigits
-    separated = format.separated
-    return HoverFormat(
-        value -> percent_text_body(value; digits, sigdigits, separated),
-        number_texts_javascript(
-            "percent_text(value, $(javascript_literal(digits)), $(javascript_literal(sigdigits)), $(separated))",
-        ),
-        plotly_number_template(digits, sigdigits) * "%",
-    )
+function hover_value_text(format::SomeGraphsSchema.PercentFormat, value::Real)::String
+    return percent_text_body(value; digits = format.digits, sigdigits = format.sigdigits, separated = format.separated)
 end
 
-# The `plotly` template of a log format is the exponent alone, since that is the value Plotly holds for a log scale.
-function some_graphs_hover_format(format::SomeGraphsSchema.LogFormat)::HoverFormat
-    hover_format = some_graphs_hover_format(format.format)
+# A positive value is followed by its exponent in the log base. The exponent is computed in `Float64`, as a browser
+# computes it, so both give the same text.
+function hover_value_text(format::SomeGraphsSchema.LogFormat, value::Real)::String
+    text = hover_value_text(format.format, value)
+    if value <= 0
+        return text
+    end
     base = format.log_base === SomeGraphsSchema.Log2Base ? 2 : 10
     scale = format.percent ? 100 : 1
-    # The exponent is computed in `Float64` as JavaScript computes it, so both give the same text.
-    function log_hover(value::Real)::String
-        if value <= 0
-            return hover_format(value)
-        end
-        exponent = number_text_body(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
-        return "$(hover_format(value)) (<sub>$(base)</sub>$(exponent))"
-    end
-    javascript = """
-        (() => {
-        $(NUMBER_TEXTS_JAVASCRIPT)
-        const format = $(hover_format.javascript);
-        return (value) => {
-          if (value <= 0) {
-            return format(value);
-          }
-          const exponent = number_text(Math.log($(scale) * value) / Math.log($(base)), 2, null, false);
-          return `\${format(value)} (<sub>$(base)</sub>\${exponent})`;
-        };
-        })()"""
-    return HoverFormat(log_hover, javascript, "<sub>$(base)</sub>%{value:.2f}")
+    exponent = number_text_body(log(scale * Float64(value)) / log(base); digits = 2, separated = false)
+    return "$(text) (<sub>$(base)</sub>$(exponent))"
 end
 
-# The hand-written `HoverFormat` of the schema's `DEFAULT_HOVER_FORMAT`, which the converter reads. A floating point
-# value has 3 significant digits, and any other value is as Julia prints it. Its `javascript` and `plotly` halves are
-# those of floating point values, since a browser holds every number as one.
-const DEFAULT_SOME_GRAPHS_HOVER_FORMAT =
-    let float_format = some_graphs_hover_format(SomeGraphsSchema.DEFAULT_HOVER_FORMAT)
-        HoverFormat(
-            value -> value isa AbstractFloat ? float_format(value) : string(value),
-            float_format.javascript,
-            float_format.plotly,
-        )
-    end
-
-# The values as the strings a hover shows, by the `hover_format` if there is one. Only strings can be a hover, so
-# anything else is converted. Converted strings are a dense array even if the values are sparse, since `SparseArrays`
-# doesn't support strings (a broadcast would keep the values' sparse type).
-function hover_strings(value_per_entry::AbstractArray, hover_format::HoverFormat)::AbstractArray{<:AbstractString}
-    return String[hover_format(value) for value in value_per_entry]
+# Without a format, a floating point value is shown by the `DEFAULT_HOVER_FORMAT`, an integer in full, and a string as
+# is.
+function hover_value_text(::Nothing, value::AbstractFloat)::String
+    return hover_value_text(SomeGraphsSchema.DEFAULT_HOVER_FORMAT, value)
 end
 
-function hover_strings(value_per_entry::AbstractArray{<:AbstractString}, ::Nothing)::AbstractArray{<:AbstractString}
-    return value_per_entry
+function hover_value_text(::Nothing, value::Real)::String
+    return string(value)
 end
 
-function hover_strings(value_per_entry::AbstractArray{<:Real}, ::Nothing)::AbstractArray{<:AbstractString}
-    return String[DEFAULT_SOME_GRAPHS_HOVER_FORMAT(value) for value in value_per_entry]
+function hover_value_text(::Nothing, value::AbstractString)::String
+    return value
 end
 
-# The hand-written `VectorHoverValues`, which the converter reads. See the generated one.
-@kwdef struct VectorHoverValues
-    values::AbstractVector
-    title::Maybe{String} = nothing
-    hover_format::Maybe{HoverFormat} = nothing
+# The text of each entry of a hover `line`. The texts of values are a dense array even if the values are sparse, since
+# `SparseArrays` doesn't support strings.
+function hover_line_texts(
+    line::Union{SomeGraphsSchema.VectorHoverTexts, SomeGraphsSchema.MatrixHoverTexts},
+)::AbstractArray{<:AbstractString}
+    return line.texts
 end
 
-# The hand-written `VectorHoverLine`, which the converter reads. See the generated one.
-const VectorHoverLine = Union{AbstractVector{<:AbstractString}, VectorHoverValues}
-
-# The hand-written `MatrixHoverValues`, which the converter reads. See the generated one.
-@kwdef struct MatrixHoverValues
-    values::AbstractMatrix
-    title::Maybe{String} = nothing
-    hover_format::Maybe{HoverFormat} = nothing
-end
-
-# The hand-written `MatrixHoverLine`, which the converter reads. See the generated one.
-const MatrixHoverLine = Union{AbstractMatrix{<:AbstractString}, MatrixHoverValues}
-
-# The text of each entry of a hover `line`.
-function hover_line_texts(line::AbstractArray{<:AbstractString})::AbstractArray{<:AbstractString}
-    return line
-end
-
-function hover_line_texts(line::Union{VectorHoverValues, MatrixHoverValues})::AbstractArray{<:AbstractString}
-    texts = hover_strings(line.values, line.hover_format)
+function hover_line_texts(
+    line::Union{SomeGraphsSchema.VectorHoverValues, SomeGraphsSchema.MatrixHoverValues},
+)::AbstractArray{<:AbstractString}
+    hover_format = line.hover_format
+    texts = String[hover_value_text(hover_format, value) for value in line.values]
     if line.title !== nothing
         texts = "$(line.title): " .* texts
     end
@@ -2184,7 +1814,7 @@ end
 # The hover text of each entry: its `hover_lines` joined by `<br>`, in their order, or `nothing` if there are none. A
 # line which the hover of an entry already has is not added again (e.g. when the same property both annotates and groups
 # the entities).
-function hover_lines_texts(hover_lines::AbstractVector{<:VectorHoverLine})::Maybe{Vector{String}}
+function hover_lines_texts(hover_lines::AbstractVector{<:SomeGraphsSchema.VectorHoverLine})::Maybe{Vector{String}}
     joined_texts = nothing
     for line in hover_lines
         joined_texts = Core.invokelatest(joined_hover_texts, joined_texts, hover_line_texts(line))::Vector{String}
@@ -2192,7 +1822,7 @@ function hover_lines_texts(hover_lines::AbstractVector{<:VectorHoverLine})::Mayb
     return joined_texts
 end
 
-function hover_lines_texts(hover_lines::AbstractVector{<:MatrixHoverLine})::Maybe{Matrix{String}}
+function hover_lines_texts(hover_lines::AbstractVector{<:SomeGraphsSchema.MatrixHoverLine})::Maybe{Matrix{String}}
     joined_texts = nothing
     for line in hover_lines
         joined_texts = Core.invokelatest(joined_hover_texts, joined_texts, hover_line_texts(line))::Matrix{String}
@@ -2222,60 +1852,6 @@ function joined_hover_texts(
         end
     end
     return next_joined_texts
-end
-
-# The hand-written `VectorEntitiesData`, which the converter reads. See the generated one.
-@kwdef mutable struct VectorEntitiesData
-    names::Maybe{AbstractVector{<:AbstractString}} = nothing
-    hover_lines::Vector{VectorHoverLine} = VectorHoverLine[]
-    mask::Maybe{Union{AbstractVector{Bool}, BitVector}} = nothing
-    order::Maybe{AbstractVector{<:Integer}} = nothing
-end
-
-# The hand-written `ArrangementData`, which the converter reads. See the generated one.
-@kwdef mutable struct ArrangementData
-    hclust::Maybe{Hclust} = nothing
-    groups::VectorOnlyData = VectorOnlyData()
-    subgroups::VectorOnlyData = VectorOnlyData()
-    order_by::VectorOnlyData = VectorOnlyData()
-    arrange_by::Maybe{AbstractMatrix{<:Real}} = nothing
-end
-
-# The hand-written `SidePlacement`, which the converter reads. See the generated one.
-struct SidePlacement
-    order::AbstractVector{<:Integer}
-    hclust::Maybe{Hclust}
-end
-
-# The hand-written `MatrixTitledData`, which the converter reads. See the generated one.
-@kwdef mutable struct MatrixTitledData
-    matrix::Maybe{AbstractMatrix{<:Real}} = nothing
-    title::Maybe{String} = nothing
-end
-
-# The hand-written `MatrixEntitiesData`, which the converter reads. See the generated one.
-@kwdef mutable struct MatrixEntitiesData
-    hover_lines::Vector{MatrixHoverLine} = MatrixHoverLine[]
-end
-
-# The hand-written `AnnotationData`, which the converter reads. See the generated one.
-@kwdef mutable struct AnnotationData <: Validated
-    values::VectorTitledData = VectorTitledData()
-    colors::ColorsConfiguration = ColorsConfiguration()
-    is_shown::Bool = true
-end
-
-# The hand-written `AnnotationSize`, which the converter reads. See the generated one.
-@kwdef mutable struct AnnotationSize <: Validated
-    size::Int = 16
-    gap::Int = 2
-end
-
-# The hand-written `SubGraphsConfiguration`, which the converter reads. See the generated one.
-@kwdef mutable struct SubGraphsConfiguration <: Validated
-    separate::Bool = false
-    gap::Int = 10
-    minimal_size::Int = 10
 end
 
 end  # module

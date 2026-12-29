@@ -3,12 +3,12 @@ nested_test("sources") do
         nested_test("vector") do
             entities = VectorEntitiesData()
             add_hovers!(entities, ["a", "b"])
-            @test hover_lines_texts(some_graphs_value(entities.hover_lines)) == ["a", "b"]
+            @test hover_lines_texts(entities.hover_lines) == ["a", "b"]
             add_hovers!(entities, ["1", "2"]; title = "N")
-            @test hover_lines_texts(some_graphs_value(entities.hover_lines)) == ["a<br>N: 1", "b<br>N: 2"]
+            @test hover_lines_texts(entities.hover_lines) == ["a<br>N: 1", "b<br>N: 2"]
             # A line which an entity's hover already has isn't added again.
             add_hovers!(entities, ["1", "3"]; title = "N")
-            @test hover_lines_texts(some_graphs_value(entities.hover_lines)) == ["a<br>N: 1", "b<br>N: 2<br>N: 3"]
+            @test hover_lines_texts(entities.hover_lines) == ["a<br>N: 1", "b<br>N: 2<br>N: 3"]
             @test_throws chomp("""
                                ArgumentError: invalid size of added hovers: (3,)
                                is different from size of existing hovers: (2,)
@@ -18,10 +18,9 @@ nested_test("sources") do
         nested_test("matrix") do
             entities = MatrixEntitiesData()
             add_hovers!(entities, ["a" "b"; "c" "d"]; title = "L")
-            @test hover_lines_texts(some_graphs_value(entities.hover_lines)) == ["L: a" "L: b"; "L: c" "L: d"]
+            @test hover_lines_texts(entities.hover_lines) == ["L: a" "L: b"; "L: c" "L: d"]
             add_hovers!(entities, ["1" "2"; "3" "4"])
-            @test hover_lines_texts(some_graphs_value(entities.hover_lines)) ==
-                  ["L: a<br>1" "L: b<br>2"; "L: c<br>3" "L: d<br>4"]
+            @test hover_lines_texts(entities.hover_lines) == ["L: a<br>1" "L: b<br>2"; "L: c<br>3" "L: d<br>4"]
         end
     end
 
@@ -258,24 +257,24 @@ nested_test("sources") do
             @test isempty(points.data.points.entities.hover_lines)
 
             put_vector_data!(points_entities(points), Float32[1.0, 2.0, 3.0, 4.0]; title = "X")
-            @test hover_lines_texts(some_graphs_value(points.data.points.entities.hover_lines))[1] == "X: 1.00"
+            @test hover_lines_texts(points.data.points.entities.hover_lines)[1] == "X: 1.00"
             return nothing
         end
 
         # Without a hover format, floating point values show 3 significant digits, and other values are shown as is.
         nested_test("default") do
             put_vector_data!(points_entities(points), [0.1 + 0.2, 1.0e-5, NaN, 12345.678]; title = "F")
-            @test hover_lines_texts(some_graphs_value(points.data.points.entities.hover_lines)) ==
+            @test hover_lines_texts(points.data.points.entities.hover_lines) ==
                   ["F: 0.300", "F: 0.000\u202f010\u202f0", "F: NaN", "F: 12\u202f300"]
             put_vector_data!(points_entities(points), [1, 2, 3, 4]; title = "I")
-            @test hover_lines_texts(some_graphs_value(points.data.points.entities.hover_lines))[1] == "F: 0.300<br>I: 1"
+            @test hover_lines_texts(points.data.points.entities.hover_lines)[1] == "F: 0.300<br>I: 1"
             return nothing
         end
 
         nested_test("strings") do
             put_vector_data!(x_axis_vector_fields(points), ["a", "b"]; title = "S")
             @test points.data.x.vector == ["a", "b"]
-            @test hover_lines_texts(some_graphs_value(points.data.points.entities.hover_lines)) == ["S: a", "S: b"]
+            @test hover_lines_texts(points.data.points.entities.hover_lines) == ["S: a", "S: b"]
             return nothing
         end
 
@@ -302,54 +301,39 @@ nested_test("sources") do
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "F", hover_format)
                 @test graph.data.x.vector == values
-                @test hover_lines_texts(some_graphs_value(graph.data.points.entities.hover_lines)) == hovers
+                @test hover_lines_texts(graph.data.points.entities.hover_lines) == hovers
             end
 
             # The digits are grouped by 3 on both sides of the decimal point, but never in the exponent.
-            @test some_graphs_value(number_format(; digits = 6))(-1234.000123) == "-1\u202f234.000\u202f123"
-            @test some_graphs_value(scientific_format(; digits = 4))(12345678) == "1.234\u202f6e+07"
-            @test some_graphs_value(number_format(; digits = 0))(123) == "123"
-            @test some_graphs_value(number_format(; digits = 2))(NaN) == "NaN"
+            @test hover_value_text(number_format(; digits = 6), -1234.000123) == "-1\u202f234.000\u202f123"
+            @test hover_value_text(scientific_format(; digits = 4), 12345678) == "1.234\u202f6e+07"
+            @test hover_value_text(number_format(; digits = 0), 123) == "123"
+            @test hover_value_text(number_format(; digits = 2), NaN) == "NaN"
 
             # Significant digits keep their trailing zeros, carry into the next magnitude, and never go scientific.
-            @test some_graphs_value(number_format(; sigdigits = 3))(25) == "25.0"
-            @test some_graphs_value(number_format(; sigdigits = 3))(9.996) == "10.0"
-            @test some_graphs_value(number_format(; sigdigits = 3))(0) == "0.00"
-            @test some_graphs_value(number_format(; sigdigits = 3))(-0.00123) == "-0.001\u202f23"
-            @test some_graphs_value(number_format(; sigdigits = 3))(NaN) == "NaN"
-            @test some_graphs_value(percent_format(; sigdigits = 3))(0.00123) == "0.123%"
+            @test hover_value_text(number_format(; sigdigits = 3), 25) == "25.0"
+            @test hover_value_text(number_format(; sigdigits = 3), 9.996) == "10.0"
+            @test hover_value_text(number_format(; sigdigits = 3), 0) == "0.00"
+            @test hover_value_text(number_format(; sigdigits = 3), -0.00123) == "-0.001\u202f23"
+            @test hover_value_text(number_format(; sigdigits = 3), NaN) == "NaN"
+            @test hover_value_text(percent_format(; sigdigits = 3), 0.00123) == "0.123%"
 
             # A log hover adds the exponent of the shown value, if it is positive; with no log base it is the format.
-            @test some_graphs_value(log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base))(0.25) ==
+            @test hover_value_text(log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base), 0.25) ==
                   "0.250 (<sub>2</sub>-2.00)"
-            @test some_graphs_value(
+            @test hover_value_text(
                 log_hover_format(percent_format(; sigdigits = 3); log_base = Log10Base, percent = true),
-            )(
                 0.001,
             ) == "0.100% (<sub>10</sub>-1.00)"
-            @test some_graphs_value(log_hover_format(number_format(; digits = 0); log_base = Log10Base))(0) == "0"
-            @test some_graphs_value(log_hover_format(number_format(; digits = 0); log_base = nothing))(100) == "100"
+            @test hover_value_text(log_hover_format(number_format(; digits = 0); log_base = Log10Base), 0) == "0"
+            @test hover_value_text(log_hover_format(number_format(; digits = 0); log_base = nothing), 100) == "100"
 
             # Without a given format, a float has 3 significant digits, and anything else is as Julia prints it.
             @test DEFAULT_HOVER_FORMAT isa NumberFormat
             @test DEFAULT_HOVER_FORMAT.sigdigits == 3
-            @test SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT(0.25) == "0.250"
-            @test SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT(7) == "7"
-            @test SomeGraphs.Common.DEFAULT_SOME_GRAPHS_HOVER_FORMAT.plotly == "%{value:.3g}"
-
-            # The Plotly template formats the value as Plotly holds it: the percent, or the exponent on a log scale.
-            @test some_graphs_value(number_format(; digits = 2)).plotly == "%{value:.2f}"
-            @test some_graphs_value(number_format(; sigdigits = 3)).plotly == "%{value:.3g}"
-            @test some_graphs_value(scientific_format(; digits = 2)).plotly == "%{value:.2e}"
-            @test some_graphs_value(percent_format(; digits = 1)).plotly == "%{value:.1f}%"
-            @test some_graphs_value(percent_format(; sigdigits = 3)).plotly == "%{value:.3g}%"
-            @test some_graphs_value(log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base)).plotly ==
-                  "<sub>2</sub>%{value:.2f}"
-            @test some_graphs_value(
-                log_hover_format(percent_format(; digits = 1); log_base = Log10Base, percent = true),
-            ).plotly == "<sub>10</sub>%{value:.2f}"
-            @test some_graphs_value(log_hover_format(number_format(; digits = 0); log_base = nothing)).plotly ==
-                  "%{value:.0f}"
+            @test hover_value_text(nothing, 0.25) == "0.250"
+            @test hover_value_text(nothing, 7) == "7"
+            @test hover_value_text(nothing, "a") == "a"
 
             # Exactly one of the digits and the significant digits.
             @test_throws "exactly one of digits and sigdigits must be given" number_format()
@@ -361,59 +345,7 @@ nested_test("sources") do
                 [0.25 1.0; 0.5 0.0];
                 hover_format = percent_format(; digits = 1),
             )
-            @test hover_lines_texts(some_graphs_value(heatmap.data.cells.hover_lines)) ==
-                  ["25.0%" "100.0%"; "50.0%" "0.0%"]
-            return nothing
-        end
-
-        # The browser half of each format gives the same text as its Julia half.
-        nested_test("javascript") do
-            values = Float64[
-                0.0,
-                -0.0,
-                NaN,
-                Inf,
-                -Inf,
-                0.125,
-                -0.125,
-                0.001,
-                0.25,
-                1.0,
-                4.0,
-                9.995,
-                1234.5,
-                1e-7,
-                250000.0,
-                1e21,
-            ]
-            formats = some_graphs_value.([
-                DEFAULT_HOVER_FORMAT,
-                number_format(; digits = 2),
-                number_format(; sigdigits = 3, separated = false),
-                scientific_format(; digits = 2),
-                percent_format(; digits = 1),
-                percent_format(; sigdigits = 3),
-                log_hover_format(number_format(; sigdigits = 3); log_base = Log2Base),
-                log_hover_format(number_format(; digits = 0); log_base = Log10Base),
-                log_hover_format(percent_format(; sigdigits = 3); log_base = Log10Base, percent = true),
-                log_hover_format(percent_format(; digits = 2); log_base = Log2Base, percent = true),
-            ])
-            literals = [
-                isnan(value) ? "NaN" : isinf(value) ? (value > 0 ? "Infinity" : "-Infinity") : repr(value) for
-                value in values
-            ]
-            program = """
-                const values = [$(join(literals, ", "))];
-                const formats = [$(join((format.javascript for format in formats), ",\n"))];
-                for (const value of values) {
-                  for (const format of formats) {
-                    console.log(format(value));
-                  }
-                }
-                """
-            javascript_texts = split(chomp(read(`$(NodeJS_22_jll.node()) -e $(program)`, String)), "\n")
-            julia_texts = [format(value) for value in values for format in formats]
-            @test javascript_texts == julia_texts
+            @test hover_lines_texts(heatmap.data.cells.hover_lines) == ["25.0%" "100.0%"; "50.0%" "0.0%"]
             return nothing
         end
 
@@ -424,9 +356,8 @@ nested_test("sources") do
                 ((nothing, ["S: 0.00", "S: 3.00"]), (number_format(; digits = 1), ["S: 0.0", "S: 3.0"]))
                 graph = points_graph()
                 put_vector_data!(x_axis_vector_fields(graph), values; title = "S", hover_format)
-                @test hover_lines_texts(some_graphs_value(graph.data.points.entities.hover_lines)) == hovers
-                @test hover_lines_texts(some_graphs_value(graph.data.points.entities.hover_lines)) isa
-                      Vector{<:AbstractString}
+                @test hover_lines_texts(graph.data.points.entities.hover_lines) == hovers
+                @test hover_lines_texts(graph.data.points.entities.hover_lines) isa Vector{<:AbstractString}
             end
             return nothing
         end
@@ -463,8 +394,7 @@ nested_test("sources") do
         nested_test("matrix") do
             put_matrix_data!(entries_matrix_fields(heatmap), [5.0 6.0; 7.0 8.0]; title = "M")
             @test heatmap.data.entries.matrix == [5.0 6.0; 7.0 8.0]
-            @test hover_lines_texts(some_graphs_value(heatmap.data.cells.hover_lines)) ==
-                  ["M: 5.00" "M: 6.00"; "M: 7.00" "M: 8.00"]
+            @test hover_lines_texts(heatmap.data.cells.hover_lines) == ["M: 5.00" "M: 6.00"; "M: 7.00" "M: 8.00"]
             return nothing
         end
 
@@ -479,7 +409,7 @@ nested_test("sources") do
             @test heatmap.data.rows.entities.names == ["A", "B"]
             @test heatmap.data.rows.entities.mask == [true, false]
             @test heatmap.data.rows.entities.order == [2, 1]
-            @test hover_lines_texts(some_graphs_value(heatmap.data.rows.entities.hover_lines)) == ["X: 1.00", "X: 2.00"]
+            @test hover_lines_texts(heatmap.data.rows.entities.hover_lines) == ["X: 1.00", "X: 2.00"]
             @test heatmap.data.rows.arrangement.groups.vector === nothing
             @test_throws "can't name the rows and columns of a vector sink" put_matrix_names_data!(
                 side;
@@ -495,7 +425,7 @@ nested_test("sources") do
             annotation = rows_annotations_colors_vector_fields(heatmap; index = add_rows_annotation!(heatmap))
             put_vector_data!(annotation, ["P", "Q"]; title = "kind")
             @test heatmap.data.rows.annotations[1].values.vector == ["P", "Q"]
-            @test hover_lines_texts(some_graphs_value(heatmap.data.rows.entities.hover_lines)) == ["kind: P", "kind: Q"]
+            @test hover_lines_texts(heatmap.data.rows.entities.hover_lines) == ["kind: P", "kind: Q"]
             return nothing
         end
 

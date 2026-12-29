@@ -264,8 +264,7 @@ nested_test("points") do
 
         # Hovers added through one view of the points are seen through all of them.
         add_hovers!(x_axis_vector_fields(graph).data.entities, string.(1:11); title = "X")
-        @test hover_lines_texts(some_graphs_value(points_colors_vector_fields(graph).data.entities.hover_lines)) ==
-              "X: " .* string.(1:11)
+        @test hover_lines_texts(points_colors_vector_fields(graph).data.entities.hover_lines) == "X: " .* string.(1:11)
         return nothing
     end
 
@@ -905,14 +904,17 @@ nested_test("points") do
         nested_test("flip_graph_axes") do
             nested_test("box") do
                 graph.data.selection.box = (25, 75, 5, 50)
-                @test some_graphs_value(flip_graph_axes(graph).data.selection.box) == (5, 50, 25, 75)
-                @test some_graphs_value(flip_graph_axes!(graph).data.selection.box) == (5, 50, 25, 75)
+                for box in (flip_graph_axes(graph).data.selection.box, flip_graph_axes!(graph).data.selection.box)
+                    @test (box.x0, box.x1, box.y0, box.y1) == (5, 50, 25, 75)
+                end
             end
 
             nested_test("polygon") do
                 graph.data.selection.polygon = [(10, 0), (90, 40), (70, 90)]
-                @test some_graphs_value(flip_graph_axes(graph).data.selection.polygon) == [(0, 10), (40, 90), (90, 70)]
-                @test some_graphs_value(flip_graph_axes!(graph).data.selection.polygon) == [(0, 10), (40, 90), (90, 70)]
+                for polygon in
+                    (flip_graph_axes(graph).data.selection.polygon, flip_graph_axes!(graph).data.selection.polygon)
+                    @test [(point.x, point.y) for point in polygon] == [(0, 10), (40, 90), (90, 70)]
+                end
             end
         end
     end
