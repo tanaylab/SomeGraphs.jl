@@ -77,6 +77,8 @@ SomeGraphs.SomeGraphsSchema.NamedPalette
 SomeGraphs.SomeGraphsSchema.ContinuousPalette
 SomeGraphs.SomeGraphsSchema.CategoricalPalette
 SomeGraphs.SomeGraphsSchema.ComputedCategoricalPalette
+SomeGraphs.SomeGraphsSchema.SingleCategoricalPalette
+SomeGraphs.SomeGraphsSchema.CombinedCategoricalPalette
 SomeGraphs.SomeGraphsSchema.NumericPalette
 SomeGraphs.SomeGraphsSchema.AutomaticColors
 SomeGraphs.SomeGraphsSchema.EMPTY_CATEGORY_COLOR

@@ -49,6 +49,7 @@ export ClusteredTree
 export ColorsConfiguration
 export ColorsConfigurationFields
 export ColorsVectorFields
+export CombinedCategoricalPalette
 export CompleteLinkage
 export ComputedCategoricalPalette
 export ConfigurationContainer
@@ -185,6 +186,7 @@ export SeriesBarsGraphConfiguration
 export SeriesBarsGraphData
 export SeriesData
 export SidePlacement
+export SingleCategoricalPalette
 export SingleLinkage
 export Sinks
 export SizesConfiguration
@@ -411,8 +413,9 @@ abstract type AbstractPartData end
     abstract type Palette end
 
 How to map colors data to colors (see [`ColorsConfiguration`](@ref)): [`AutomaticColors`](@ref), a
-[`NumericPalette`](@ref) (a [`NamedPalette`](@ref) or a [`ContinuousPalette`](@ref)), a [`CategoricalPalette`](@ref) or
-a [`ComputedCategoricalPalette`](@ref).
+[`NumericPalette`](@ref) (a [`NamedPalette`](@ref) or a [`ContinuousPalette`](@ref)), a
+[`SingleCategoricalPalette`](@ref) (a [`CategoricalPalette`](@ref) or a [`ComputedCategoricalPalette`](@ref)) or a
+[`CombinedCategoricalPalette`](@ref).
 """
 abstract type Palette end
 
@@ -422,6 +425,15 @@ abstract type Palette end
 A color scale for numeric values: a [`NamedPalette`](@ref) or a [`ContinuousPalette`](@ref).
 """
 abstract type NumericPalette <: Palette end
+
+"""
+    abstract type SingleCategoricalPalette <: Palette end
+
+One categorical palette, which gives each of its categories a color: a [`CategoricalPalette`](@ref) or a
+[`ComputedCategoricalPalette`](@ref). It may be a palette by itself, or a part of a
+[`CombinedCategoricalPalette`](@ref).
+"""
+abstract type SingleCategoricalPalette <: Palette end
 
 """
     abstract type HoverFormat end
@@ -1716,6 +1728,45 @@ function Base.setproperty!(value::BandsData, name::Symbol, field_value)
 end
 
 """
+    @kwdef mutable struct CombinedCategoricalPalette <: Palette
+        palettes::AbstractVector{<:SingleCategoricalPalette}
+    end
+
+A categorical palette made of other palettes. It is drawn as the [`CategoricalPalette`](@ref) of the categories of its
+`palettes`, each as it is drawn, in order. A category of several of them takes the place and the color of the last. For
+example, the palette of a type focused on one group of types may hold a palette which colors each other group grey, then
+the palette of all the types (of which only the group's types are shown), so a type named as a group is among the types,
+in its own color.
+
+  - `palettes`: The palettes (at least one), in order: a later one gives its place and its color to a category of an
+    earlier one.
+"""
+@kwdef mutable struct CombinedCategoricalPalette <: Palette
+    """
+    The palettes (at least one), in order: a later one gives its place and its color to a category of an earlier one.
+    """
+    palettes::AbstractVector{<:SingleCategoricalPalette}
+
+    function CombinedCategoricalPalette(palettes)
+        return new(checked_elements(SingleCategoricalPalette, palettes))
+    end
+end
+
+function Base.setproperty!(value::CombinedCategoricalPalette, name::Symbol, field_value)
+    if name === :palettes
+        return setfield!(
+            value,
+            :palettes,
+            convert(
+                fieldtype(CombinedCategoricalPalette, :palettes),
+                checked_elements(SingleCategoricalPalette, field_value),
+            ),
+        )
+    end
+    return setfield!(value, name, convert(fieldtype(CombinedCategoricalPalette, name), field_value))
+end
+
+"""
     @kwdef mutable struct AutomaticColors <: Palette
         empty_color::Maybe{String} = "grey"
     end
@@ -1821,7 +1872,7 @@ function Base.setproperty!(value::ContinuousPalette, name::Symbol, field_value)
 end
 
 """
-    @kwdef mutable struct CategoricalPalette <: Palette
+    @kwdef mutable struct CategoricalPalette <: SingleCategoricalPalette
         categories::AbstractVector{<:AbstractString}
         colors::AbstractVector{<:AbstractString}
     end
@@ -1833,7 +1884,7 @@ categories in the order of the palette, except the empty one, which has no entry
   - `categories`: The categories, in the order of the legend.
   - `colors`: The color of each category.
 """
-@kwdef mutable struct CategoricalPalette <: Palette
+@kwdef mutable struct CategoricalPalette <: SingleCategoricalPalette
     """
     The categories, in the order of the legend.
     """
@@ -1863,7 +1914,7 @@ function Base.setproperty!(value::CategoricalPalette, name::Symbol, field_value)
 end
 
 """
-    @kwdef mutable struct ComputedCategoricalPalette <: Palette
+    @kwdef mutable struct ComputedCategoricalPalette <: SingleCategoricalPalette
         categories::AbstractVector{<:AbstractString}
         palette::NumericPalette = NamedPalette(; name = "HSV")
         empty_color::Maybe{String} = "grey"
@@ -1879,7 +1930,7 @@ result is drawn as the [`CategoricalPalette`](@ref) of the categories in this or
   - `palette`: The color scale the colors are taken from.
   - `empty_color`: The color of the empty category. If it is `nothing`, the categories can't include the empty one.
 """
-@kwdef mutable struct ComputedCategoricalPalette <: Palette
+@kwdef mutable struct ComputedCategoricalPalette <: SingleCategoricalPalette
     """
     The categories, in any order, possibly repeated.
     """
@@ -2131,6 +2182,7 @@ Configure how to color some data. Supported combinations of configuration and da
 | `nothing`  | [`ContinuousPalette`](@ref)          | num[]        | Any           | Any           | Manual scale (6) |
 | `nothing`  | [`CategoricalPalette`](@ref)         | str[]        | Restricted(S) | Any           | Categorical (7)  |
 | `nothing`  | [`ComputedCategoricalPalette`](@ref) | str[]        | Restricted(S) | Any           | Categorical (7)  |
+| `nothing`  | [`CombinedCategoricalPalette`](@ref) | str[]        | Restricted(S) | Any           | Categorical (7)  |
 | `nothing`  | [`AutomaticColors`](@ref)            | str[]        | Restricted(S) | Any           | Automatic (8)    |
 | `nothing`  | Numeric(P)                           | `by_density` | Any           | Any           | By density (9)   |
 
@@ -2158,9 +2210,9 @@ values will also be transformed by the `scale`). The values must be in non-decre
 values must not be empty.
 
 **Categorical (7):** The colors data contains categories of the categorical palette (a
-[`ComputedCategoricalPalette`](@ref) is first turned into its [`CategoricalPalette`](@ref)). Each value of a shown
-entity must be a category of the palette. An entity whose value is empty is drawn in the color of the palette's empty
-category. The legend has no entry for the empty value.
+[`ComputedCategoricalPalette`](@ref) or a [`CombinedCategoricalPalette`](@ref) is first turned into its
+[`CategoricalPalette`](@ref)). Each value of a shown entity must be a category of the palette. An entity whose value is
+empty is drawn in the color of the palette's empty category. The legend has no entry for the empty value.
 
 **Automatic (8):** The colors data contains categories, whose colors are picked automatically (see
 [`AutomaticColors`](@ref)). An entity whose value is empty is drawn in the `empty_color` of the
@@ -6006,6 +6058,20 @@ function Base.convert(::Type{NumericPalette}, value::AbstractVector{<:Union{Pair
     return ContinuousPalette(; values = first.(value), colors = last.(value))
 end
 
+function Base.convert(::Type{SingleCategoricalPalette}, value::OrderedDict)::CategoricalPalette
+    return CategoricalPalette(; categories = collect(Base.keys(value)), colors = collect(Base.values(value)))
+end
+
+function Base.convert(::Type{SingleCategoricalPalette}, value::NamedVector)::CategoricalPalette
+    names_of_keys = collect(Base.keys(value.dicts[1]))
+    return CategoricalPalette(; categories = names_of_keys, colors = collect(value.array))
+end
+
+function Base.convert(::Type{SingleCategoricalPalette}, value::Dict)::CategoricalPalette
+    sorted = sort!(OrderedDict(value))
+    return CategoricalPalette(; categories = collect(Base.keys(sorted)), colors = collect(Base.values(sorted)))
+end
+
 Base.@nospecializeinfer function Base.convert(
     ::Type{VectorHoverLine},
     @nospecialize(value::AbstractVector{<:AbstractString}),
@@ -6150,6 +6216,10 @@ end
 
 function Base.convert(::Type{BandsData}, value::Tuple{Any, Any, Any})::BandsData
     return BandsData(; low_offset = value[1], middle_offset = value[2], high_offset = value[3])
+end
+
+function Base.convert(::Type{CombinedCategoricalPalette}, value::Tuple{Any})::CombinedCategoricalPalette
+    return CombinedCategoricalPalette(; palettes = value[1])
 end
 
 function Base.convert(::Type{AutomaticColors}, value::Tuple{Any})::AutomaticColors
@@ -9963,6 +10033,8 @@ Base.@nospecializeinfer function read_struct(
         return read_struct(CategoricalPalette, json, reader, path)
     elseif kind == "ComputedCategoricalPalette"
         return read_struct(ComputedCategoricalPalette, json, reader, path)
+    elseif kind == "CombinedCategoricalPalette"
+        return read_struct(CombinedCategoricalPalette, json, reader, path)
     else
         wire_error("$(path).kind", "is not a kind of Palette: $(repr(kind))")
     end
@@ -9982,6 +10054,52 @@ Base.@nospecializeinfer function read_struct(
     else
         wire_error("$(path).kind", "is not a kind of NumericPalette: $(repr(kind))")
     end
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{SingleCategoricalPalette},
+    @nospecialize(json),
+    reader::WireReader,
+    path::AbstractString,
+)::SingleCategoricalPalette
+    kind = read_kind(json, path)
+    if kind == "CategoricalPalette"
+        return read_struct(CategoricalPalette, json, reader, path)
+    elseif kind == "ComputedCategoricalPalette"
+        return read_struct(ComputedCategoricalPalette, json, reader, path)
+    else
+        wire_error("$(path).kind", "is not a kind of SingleCategoricalPalette: $(repr(kind))")
+    end
+end
+
+function write_struct(value::CombinedCategoricalPalette, writer::WireWriter, path::AbstractString)::Dict{String, Any}
+    return Dict{String, Any}(
+        "kind" => "CombinedCategoricalPalette",
+        "palettes" => Core.invokelatest(
+            write_vector,
+            Dict{String, Any},
+            (element_0, path_0) -> write_struct(element_0, writer, path_0),
+            value.palettes,
+            "$(path).palettes",
+        )::Vector{Dict{String, Any}},
+    )
+end
+
+Base.@nospecializeinfer function read_struct(
+    ::Type{CombinedCategoricalPalette},
+    @nospecialize(json),
+    reader::WireReader,
+    path::AbstractString,
+)::CombinedCategoricalPalette
+    object = read_object(json, path, ("palettes",), "CombinedCategoricalPalette")
+    return CombinedCategoricalPalette(
+        read_vector(
+            SingleCategoricalPalette,
+            (element_0, path_0) -> read_struct(SingleCategoricalPalette, element_0, reader, path_0),
+            object["palettes"],
+            "$(path).palettes",
+        ),
+    )
 end
 
 function write_struct(value::AutomaticColors, ::WireWriter, path::AbstractString)::Dict{String, Any}

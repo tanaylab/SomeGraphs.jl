@@ -23,9 +23,7 @@ include("templates.jl")
 
 include("common.jl")
 @reexport using .Common:
-    CategoricalColors,
     clone_graph_sharing_data,
-    ContinuousColors,
     Drawing,
     Drawings,
     EMPTY_CATEGORY_COLOR,
