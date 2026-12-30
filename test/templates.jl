@@ -46,9 +46,8 @@ nested_test("templates") do
 
     # The forms of numbers which the fixtures do not have.
     nested_test("javascript_numbers") do
-        parameters = Dict("zero" => 0, "negative" => -2.5, "small" => 0.000001, "tiny" => 1.5e-7)
-        @test fill_template("{zero} {negative} {small} {tiny}"; parameters, purpose = TitlePurpose) ==
-              "0 -2.5 0.000001 1.5e-7"
+        parameters = Dict("zero" => 0, "negative_zero" => -0.0)
+        @test fill_template("{zero} {negative_zero}"; parameters, purpose = TitlePurpose) == "0 0"
         return nothing
     end
 

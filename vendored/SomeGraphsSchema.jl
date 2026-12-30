@@ -12890,14 +12890,14 @@ A `DataLeaf` or a `ConfigurationLeaf`.
 const AnyLeaf = Union{DataLeaf, ConfigurationLeaf}
 
 """
-Anything which may hold graph data: a view, the data half of one, or a side of a heatmap. `visit_data_sinks` reaches the
-`DataLeaf` objects inside.
+Anything which may hold graph data: a view, the data half of one, or a side of a heatmap. [`visit_data_sinks`](@ref)
+reaches the `DataLeaf` objects inside.
 """
 const DataContainer = Union{VectorFields, MatrixFields, VectorDataFields, MatrixDataFields, HeatmapSide}
 
 """
-Anything which may hold graph configuration: a view, or the configuration half of one. `visit_configuration_sinks`
-reaches the `ConfigurationLeaf` objects inside.
+Anything which may hold graph configuration: a view, or the configuration half of one.
+[`visit_configuration_sinks`](@ref) reaches the `ConfigurationLeaf` objects inside.
 """
 const ConfigurationContainer = Union{
     VectorFields,
@@ -12993,8 +12993,8 @@ function visit_configuration_sinks_body end
 """
     function visit_configuration_sinks(visitor::Function, sinks::Sinks)::Nothing
 
-Call a visitor on each configuration leaf which the sinks reach, once (see `visit_data_sinks`). It refuses a sink which
-isn't an `AnySink`.
+Call a visitor on each configuration leaf which the sinks reach, once (see [`visit_data_sinks`](@ref)). It refuses a
+sink which isn't an `AnySink`.
 
   - `visitor`: The function to call on each leaf.
   - `sinks`: The sinks.
@@ -13019,8 +13019,8 @@ function visit_graph_parts_body end
 Call a visitor on every struct which the target reaches: a whole graph, or some sinks. Each is visited once, however
 many reach it, before the structs it holds. A view, and a half of one, are visited too. The walk doesn't go into a leaf,
 the struct of a role (such as an [`AxisConfiguration`](@ref)), which the visitor handles whole. A put uses
-`visit_data_sinks` or `visit_configuration_sinks` instead. These call the visitor only on the leaves of their half. It
-refuses a target which isn't a graph or `Sinks`.
+[`visit_data_sinks`](@ref) or [`visit_configuration_sinks`](@ref) instead. These call the visitor only on the leaves of
+their half. It refuses a target which isn't a graph or `Sinks`.
 
   - `visitor`: The function to call on each struct.
   - `target`: A graph, or some sinks.
@@ -13046,7 +13046,7 @@ function put_vector_data_body! end
         title::Maybe{AbstractString} = nothing,
         hover_format::Maybe{HoverFormat} = nothing,
         is_hovered::Bool = true,
-        hover_title::Maybe{AbstractString},
+        hover_title::Maybe{AbstractString} = <computed>,
     )::Nothing
 
 Put a value per entry into the sinks: as the values of a role, with the `title`, and as a hover line of the entities,
@@ -13134,9 +13134,9 @@ function get_vector_names_data_body end
 """
     function get_vector_names_data(sinks::VectorDataSinks)::Maybe{AbstractVector{<:AbstractString}}
 
-The names of the entities of the sinks, as `put_vector_names_data` gave them. This lets a fill get the data of the
-entities which were already named, without being told again which entries they are. Entities with no names don't count.
-It refuses sinks which reach entities with different names.
+The names of the entities of the sinks, as [`put_vector_names_data!`](@ref) gave them. This lets a fill get the data of
+the entities which were already named, without being told again which entries they are. Entities with no names don't
+count. It refuses sinks which reach entities with different names.
 
   - `sinks`: The sinks.
 
@@ -13235,13 +13235,13 @@ function put_matrix_data_body! end
         value_per_row_per_column::AbstractMatrix{<:Real};
         title::Maybe{AbstractString} = nothing,
         hover_format::Maybe{HoverFormat} = nothing,
-        hover_title::Maybe{AbstractString},
+        hover_title::Maybe{AbstractString} = <computed>,
     )::Nothing
 
 Put a value per entry of a matrix into the sinks: as the values of the entries, with the `title`, and as a hover line of
-the cells. The twin of `put_vector_data`. The entities of the rows and of the columns aren't written. Each of them is
-sized by one side, so they are named by `put_matrix_names_data`. It refuses a sink of a vector, which has no place for a
-value per entry of a matrix, and cells which already have hover lines of another size.
+the cells. The twin of [`put_vector_data!`](@ref). The entities of the rows and of the columns aren't written. Each of
+them is sized by one side, so they are named by [`put_matrix_names_data!`](@ref). It refuses a sink of a vector, which
+has no place for a value per entry of a matrix, and cells which already have hover lines of another size.
 
   - `sinks`: The sinks.
   - `value_per_row_per_column`: The value of each entry.
@@ -13296,10 +13296,10 @@ function put_matrix_names_data_body! end
         name_per_column::AbstractVector{<:AbstractString},
     )::Nothing
 
-Name the rows and the columns of the matrix sinks. The twin of `put_vector_names_data`, with the same check of the names
-the entities already have. The rows and the columns are named together. A matrix is walked into its entries only, so
-this is what reaches the entities of its sides. A configuration has no rows or columns, so it is ignored. It refuses a
-sink of a vector, which has no rows or columns, and rows or columns which already have other names.
+Name the rows and the columns of the matrix sinks. The twin of [`put_vector_names_data!`](@ref), with the same check of
+the names the entities already have. The rows and the columns are named together. A matrix is walked into its entries
+only, so this is what reaches the entities of its sides. A configuration has no rows or columns, so it is ignored. It
+refuses a sink of a vector, which has no rows or columns, and rows or columns which already have other names.
 
   - `sinks`: The sinks.
   - `name_per_row`: The name of each row.
@@ -13326,9 +13326,9 @@ function get_matrix_names_data_body end
 """
     function get_matrix_names_data(sinks::MatrixDataSinks)::MatrixNames
 
-The names of the rows and of the columns of the matrix sinks, as `put_matrix_names_data` gave them. The twin of
-`get_vector_names_data`. It refuses a sink of a vector, which has no rows or columns, and sinks which reach rows, or
-columns, with different names.
+The names of the rows and of the columns of the matrix sinks, as [`put_matrix_names_data!`](@ref) gave them. The twin of
+[`get_vector_names_data`](@ref). It refuses a sink of a vector, which has no rows or columns, and sinks which reach
+rows, or columns, with different names.
 
   - `sinks`: The sinks.
 
@@ -13429,8 +13429,8 @@ function copy_entities_body! end
     function copy_entities!(; destination::VectorDataSinks, source::HeatmapSide)::Nothing
 
 Copy the entities of a side of a heatmap into the entities of the sinks: its names, hover lines, mask and order. This is
-`put_entities_data` of the entities of the `source`. It refuses a sink of a matrix, which has no place for a value per
-entity.
+[`put_entities_data!`](@ref) of the entities of the `source`. It refuses a sink of a matrix, which has no place for a
+value per entity.
 
   - `destination`: The sinks to copy into.
   - `source`: The side to copy from.
@@ -13453,7 +13453,7 @@ function copy_arrangement_body! end
     function copy_arrangement!(; destination::VectorDataSinks, source::HeatmapSide)::Nothing
 
 Copy the arrangement of a side of a heatmap into the arrangement of the sinks (of the sides of a heatmap among them):
-its tree, groups, subgroups, `order_by` values and `arrange_by` matrix. This is `put_arrangement_data` of the
+its tree, groups, subgroups, `order_by` values and `arrange_by` matrix. This is [`put_arrangement_data!`](@ref) of the
 arrangement of the `source`. It refuses a sink of a matrix, which has no place for a value per entity.
 
   - `destination`: The sinks to copy into.
@@ -13523,9 +13523,9 @@ function copy_side_body! end
     function copy_side!(; destination::HeatmapSide, source::HeatmapSide, placement::SidePlacement)::Nothing
 
 Copy everything about a side of a heatmap into another side: its entities, arrangement, annotations and configuration,
-then its placement (`put_placement`). The `destination` is then laid out exactly as the `source`, even when the data of
-their graphs differ. The `placement` is the source's, as it was before the copy. When both sides are in one graph, the
-copy changes the source's graph too, so take its placement first.
+then its placement ([`put_placement!`](@ref)). The `destination` is then laid out exactly as the `source`, even when the
+data of their graphs differ. The `placement` is the source's, as it was before the copy. When both sides are in one
+graph, the copy changes the source's graph too, so take its placement first.
 
   - `destination`: The side to copy into.
   - `source`: The side to copy from.
@@ -13599,8 +13599,8 @@ function percent_text_body end
         separated::Bool = true,
     )::AbstractString
 
-A value (a fraction) as a percent: the `number_text` of the percent (100 times the value), with the same `digits` or
-`sigdigits`, followed by `%` (e.g. `12.3%` for `0.123` with 1 digit).
+A value (a fraction) as a percent: the [`number_text`](@ref) of the percent (100 times the value), with the same
+`digits` or `sigdigits`, followed by `%` (e.g. `12.3%` for `0.123` with 1 digit).
 
   - `value`: The value, a fraction.
   - `digits`: The number of digits of the percent after the decimal point, if fixed. The default is `nothing`.
@@ -13668,9 +13668,9 @@ function number_format_body end
         separated::Bool = true,
     )::NumberFormat
 
-A hover format showing each value as its `number_text` with these options. A fixed number of `digits` suits a linear
-scale, and `sigdigits` suits a log scale. It refuses anything but exactly one of `digits` and `sigdigits`, or one which
-is too low.
+A hover format showing each value as its [`number_text`](@ref) with these options. A fixed number of `digits` suits a
+linear scale, and `sigdigits` suits a log scale. It refuses anything but exactly one of `digits` and `sigdigits`, or one
+which is too low.
 
   - `digits`: The number of digits after the decimal point, if fixed. The default is `nothing`.
   - `sigdigits`: The number of significant digits, if not fixed. The default is `nothing`.
@@ -13706,8 +13706,8 @@ function percent_format_body end
         separated::Bool = true,
     )::PercentFormat
 
-A hover format showing each value (a fraction) as its `percent_text` with these options. This matches an axis whose
-`scale.percent` is set. It refuses anything but exactly one of `digits` and `sigdigits`, or one which is too low.
+A hover format showing each value (a fraction) as its [`percent_text`](@ref) with these options. This matches an axis
+whose `scale.percent` is set. It refuses anything but exactly one of `digits` and `sigdigits`, or one which is too low.
 
   - `digits`: The number of digits of the percent after the decimal point, if fixed. The default is `nothing`.
   - `sigdigits`: The number of significant digits of the percent, if not fixed. The default is `nothing`.
@@ -13739,8 +13739,8 @@ function scientific_format_body end
 """
     function scientific_format(; digits::Integer, separated::Bool = true)::ScientificFormat
 
-A hover format showing each value as its `scientific_text` with these options. It refuses `digits` which isn't an
-integer of at least 0.
+A hover format showing each value as its [`scientific_text`](@ref) with these options. It refuses `digits` which isn't
+an integer of at least 0.
 
   - `digits`: The number of digits of the mantissa after the decimal point.
   - `separated`: Whether to group the digits of the mantissa by 3. The default is `true`.
@@ -13793,7 +13793,7 @@ function categorical_palette_body end
     function categorical_palette(
         values::AbstractVector{<:AbstractString};
         empty_color::Maybe{AbstractString} = "grey",
-        palette::NumericPalette,
+        palette::NumericPalette = <computed>,
     )::ComputedCategoricalPalette
 
 A categorical palette of some values, whose colors are taken from a color scale when the graph is drawn (see
@@ -13894,13 +13894,16 @@ function fill_template_body end
     )::AbstractString
 
 Fill a template with the values of its parameters, for a purpose. `{name}` puts in the value of the parameter `name`,
-and other text stays as it is. A list of names is named if it has up to 2, and counted otherwise. Its form follows the
-`purpose`: a file name gets `of_A_B` or `of_3_types`, a title `A, B` or `3 types`, and a description `of types A, B` or
-`of 3 types`. `{name:file_name}`, `{name:title}` or `{name:description}` picks the form instead. A part is filled by its
-own template of the `purpose`, with its own parameters. An optional section `[...]` drops out if a list inside it is
-empty. A file name is made safe: each character other than an ASCII letter, a digit, `_`, `.` or `-` becomes `_`, after
-`.<axis>s` is added if an `axis` is given. It refuses a template whose syntax is wrong, or which names a parameter which
-isn't given.
+and other text stays as it is. A number is written as JavaScript writes it, in every language: the fewest digits which
+read back to the same number, with no `.0` (`8`, `1.5`, `0.30000000000000004`); without an exponent from 1e-6
+(`0.000001`) to below 1e21 (`100000000000000000000` for 1e20); and otherwise with one (`1e-7`, `1.5e-7`, `1e+21`), whose
+sign is always written and which has no leading zeros. A list of names is named if it has up to 2, and counted
+otherwise. Its form follows the `purpose`: a file name gets `of_A_B` or `of_3_types`, a title `A, B` or `3 types`, and a
+description `of types A, B` or `of 3 types`. `{name:file_name}`, `{name:title}` or `{name:description}` picks the form
+instead. A part is filled by its own template of the `purpose`, with its own parameters. An optional section `[...]`
+drops out if a list inside it is empty. A file name is made safe: each character other than an ASCII letter, a digit,
+`_`, `.` or `-` becomes `_`, after `.<axis>s` is added if an `axis` is given. It refuses a template whose syntax is
+wrong, or which names a parameter which isn't given.
 
   - `template`: The template, such as `{x_gene}_vs_{y_gene}`.
   - `parameters`: The values of the parameters, by name.
@@ -13929,9 +13932,9 @@ function set_figure_defaults_body end
 
 """
     function set_figure_defaults(;
-        format::DrawingFormat,
-        directory::Maybe{AbstractString},
-        draw_seconds_per_entry::Real,
+        format::DrawingFormat = <computed>,
+        directory::Maybe{AbstractString} = <computed>,
+        draw_seconds_per_entry::Real = <computed>,
     )::Nothing
 
 Set the defaults of a graph's save. A keyword which is left out keeps its current default. A page can't name a
@@ -13976,8 +13979,8 @@ function default_figure_format_body end
 """
     function default_figure_format()::DrawingFormat
 
-The default format of a graph's save, which `set_figure_defaults` sets. Until it is set, the host decides it: in a
-notebook, an HTML page (a standalone one with a build of somegraphsts between releases, whose version ends in `-dev`),
+The default format of a graph's save, which [`set_figure_defaults`](@ref) sets. Until it is set, the host decides it: in
+a notebook, an HTML page (a standalone one with a build of somegraphsts between releases, whose version ends in `-dev`),
 and elsewhere (e.g. in a script or a page), a PNG.
 
 Returns the default format.
@@ -13998,9 +14001,9 @@ function default_figure_directory_body end
 """
     function default_figure_directory()::Maybe{AbstractString}
 
-The default directory of a graph's save, which `set_figure_defaults` sets. Until it is set, the host decides it: in a
-notebook, `nothing`, so showing a graph saves no file, and elsewhere (e.g. in a script), the current directory. A page
-can't name a directory, so there it is always `nothing`.
+The default directory of a graph's save, which [`set_figure_defaults`](@ref) sets. Until it is set, the host decides it:
+in a notebook, `nothing`, so showing a graph saves no file, and elsewhere (e.g. in a script), the current directory. A
+page can't name a directory, so there it is always `nothing`.
 
 Returns the default directory.
 
@@ -14020,7 +14023,8 @@ function default_draw_seconds_per_entry_body end
 """
     function default_draw_seconds_per_entry()::Real
 
-The seconds a drawing may take per entry of its data before the driver gives up on it, which `set_figure_defaults` sets.
+The seconds a drawing may take per entry of its data before the driver gives up on it, which
+[`set_figure_defaults`](@ref) sets.
 
 Returns the seconds per entry.
 
@@ -14060,7 +14064,7 @@ checked arguments, and with a computed default only when it is given.
 function compile_graph_body end
 
 """
-    function compile_graph(graph::Graph; size::MaybePixelSize)::Any
+    function compile_graph(graph::Graph; size::MaybePixelSize = <computed>)::Any
 
 Compile a graph to its Plotly figure, with its sizes and its kind. A heatmap graph is placed first. The renderer keeps
 the placements of the sides it placed last, and reuses a side which didn't change.
@@ -14096,7 +14100,7 @@ checked arguments, and with a computed default only when it is given.
 function render_graph_body end
 
 """
-    function render_graph(graph::Graph; format::DrawingFormat, size::MaybePixelSize)::Any
+    function render_graph(graph::Graph; format::DrawingFormat, size::MaybePixelSize = <computed>)::Any
 
 Render a graph as a drawing in a format. A PNG, an SVG or a PDF is of the graph as a page shows it, at the size of its
 free dimensions. A PNG and an SVG hold where the graph's data is drawn. An HTML page shows the graph at each size it is
@@ -14133,10 +14137,10 @@ function show_graph_body end
 """
     function show_graph(
         graph::Graph;
-        format::DrawingFormat,
-        directory::Maybe{AbstractString},
-        base_path::AbstractString,
-        size::MaybePixelSize,
+        format::DrawingFormat = <computed>,
+        directory::Maybe{AbstractString} = <computed>,
+        base_path::AbstractString = <computed>,
+        size::MaybePixelSize = <computed>,
     )::Any
 
 Show a graph. In a page, it is drawn interactively, with Plotly, into an element, and laid out at each size of the
@@ -14145,9 +14149,10 @@ Elsewhere, the graph is rendered in the format at the size (as `render` does), t
 it isn't `nothing` (as `save` does), and it is shown (in a notebook, below the cell).
 
   - `graph`: The graph.
-  - `format`: The format of the drawing. The default is the one `set_figure_defaults` sets (`default_figure_format()`).
+  - `format`: The format of the drawing. The default is the one [`set_figure_defaults`](@ref) sets
+    (`default_figure_format()`).
   - `directory`: The directory to save the drawing in, or `nothing` to save none. The default is the one
-    `set_figure_defaults` sets (`default_figure_directory()`).
+    [`set_figure_defaults`](@ref) sets (`default_figure_directory()`).
   - `base_path`: The name of the drawing's file, without the suffix of its format (e.g. `.png`), and of the files of its
     download button. It doesn't end with the suffix of a format. The default is the graph kind's (e.g. `heatmap`).
   - `size`: The size of the figure's free dimensions, as `render` takes it. In a page it gives no length. The default is
@@ -14185,19 +14190,20 @@ function save_graph_body end
 """
     function save_graph(
         graph::Graph;
-        format::DrawingFormat,
-        directory::Maybe{AbstractString},
-        base_path::AbstractString,
-        size::MaybePixelSize,
+        format::DrawingFormat = <computed>,
+        directory::Maybe{AbstractString} = <computed>,
+        base_path::AbstractString = <computed>,
+        size::MaybePixelSize = <computed>,
     )::Nothing
 
 Render a graph as a drawing (as `render` does), then save the drawing to its file. A page downloads the file instead, so
 there a directory is refused, and so is a base path with a directory part.
 
   - `graph`: The graph.
-  - `format`: The format of the drawing. The default is the one `set_figure_defaults` sets (`default_figure_format()`).
+  - `format`: The format of the drawing. The default is the one [`set_figure_defaults`](@ref) sets
+    (`default_figure_format()`).
   - `directory`: The directory of the file, or `nothing` for the current directory. The default is the one
-    `set_figure_defaults` sets (`default_figure_directory()`).
+    [`set_figure_defaults`](@ref) sets (`default_figure_directory()`).
   - `base_path`: The name of the file, without the suffix of its format (e.g. `.png`). It doesn't end with the suffix of
     a format. The default is the graph kind's (e.g. `heatmap`).
   - `size`: The size of the figure's free dimensions, as `render` takes it. The default is no length, so each free
