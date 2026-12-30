@@ -1,0 +1,30 @@
+{
+    "inputs": {
+        "operation": "Range"
+    },
+    "expected": {
+        "kind": "constructor",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["julia"],
+        "parameters": [
+            {
+                "name": "minimum",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "maximum",
+                "form": "keyword",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["typescript", "python"],
+                "decision": "A1.6 (one API in every language) of FRAMEWORK_PLAN.md: a helper which only one language has, with no twin in another, is outside it (a helper of Julia's own rendering code, which SW5 (Removing the Julia rendering code) of MCL_JL_PLAN.md removes)"
+            }
+        ]
+    }
+}

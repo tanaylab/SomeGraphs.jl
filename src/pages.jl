@@ -14,7 +14,7 @@ using ..Common
 
 import ..ExportDriver.export_call
 import ..ExportDriver.plotly_js_path
-import ..Images.page_message
+import ..Images.graph_page_message
 import ..SomeGraphsSchema
 import ..Validations.Maybe
 
@@ -75,8 +75,7 @@ Base.@nospecializeinfer function Common.graph_pages(
     base_path::Maybe{AbstractString},
     is_shown::Bool,
 )::Tuple{String, Maybe{String}}
-    message, buffers = SomeGraphsSchema.to_wire(graph; name = "graph")
-    graph_message = page_message(message, buffers)
+    graph_message = graph_page_message(graph)
     placement_message = graph_placement_message(graph, graph_message)
     if standalone
         template = STANDALONE_TEMPLATE

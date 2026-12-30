@@ -1,0 +1,25 @@
+{
+    "inputs": {
+        "operation": "Drawings"
+    },
+    "expected": {
+        "kind": "constructor",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["python", "julia"],
+        "parameters": [
+            {
+                "name": "drawings",
+                "form": "positional",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["typescript"],
+                "decision": "A1.8 (show in a notebook which shows only the cell's value) of FRAMEWORK_PLAN.md: TS has no Drawings, since TS shows a drawing in a page, not in a notebook"
+            }
+        ]
+    }
+}

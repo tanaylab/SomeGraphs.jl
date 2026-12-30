@@ -1,0 +1,25 @@
+{
+    "inputs": {
+        "operation": "TemplateNames"
+    },
+    "expected": {
+        "kind": "constructor",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [
+            {
+                "name": "names",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "counted",
+                "form": "keyword",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": []
+    }
+}

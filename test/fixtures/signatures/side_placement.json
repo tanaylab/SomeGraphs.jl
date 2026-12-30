@@ -1,0 +1,14 @@
+{
+    "inputs": {
+        "operation": "side_placement"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "HeatmapSide",
+        "name_without_object": "placement",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [],
+        "approved_differences": [],
+        "absent": []
+    }
+}

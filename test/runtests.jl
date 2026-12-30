@@ -158,16 +158,16 @@ function test_html(graph::Graph, path::AbstractString)::Nothing
     actual_path = new_actual_path(path)
     page = render_graph(graph; format = HtmlFormat).content
     write(actual_path, page)
-    @test occursin(SomeGraphs.Images.page_message(graph), page)
+    @test occursin(page_message((message, buffers)), page)
     return nothing
 end
 
 # The placement of a heatmap `graph`, as the export page computes it.
 function computed_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
-    return HeatmapGraphPlacement(;
-        rows = side_placement(rows_side(graph)),
-        columns = side_placement(columns_side(graph)),
-    )
+    placement = graph_placement(graph)
+    @test is_same_value(placement.rows, side_placement(rows_side(graph)))
+    @test is_same_value(placement.columns, side_placement(columns_side(graph)))
+    return placement
 end
 
 nested_test("doctests") do
@@ -184,6 +184,7 @@ include("common.jl")
 include("export_driver.jl")
 include("helpers.jl")
 include("flips.jl")
+include("signatures.jl")
 include("puts_and_copies.jl")
 include("sources.jl")
 include("distributions.jl")

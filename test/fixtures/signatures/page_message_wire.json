@@ -1,0 +1,30 @@
+{
+    "inputs": {
+        "operation": "page_message_wire"
+    },
+    "expected": {
+        "kind": "function",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript"],
+        "parameters": [
+            {
+                "name": "message",
+                "form": "positional",
+                "default": "<required>"
+            },
+            {
+                "name": "name",
+                "form": "keyword",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["python", "julia"],
+                "decision": "A1.6 (one API in every language) of FRAMEWORK_PLAN.md: a helper which only one language has, with no twin in another, is outside it"
+            }
+        ]
+    }
+}

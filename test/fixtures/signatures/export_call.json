@@ -1,0 +1,35 @@
+{
+    "inputs": {
+        "operation": "export_call"
+    },
+    "expected": {
+        "kind": "function",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["python", "julia"],
+        "parameters": [
+            {
+                "name": "call_name",
+                "form": "positional",
+                "default": "<required>"
+            },
+            {
+                "name": "call_arguments",
+                "form": "positional",
+                "default": "<required>"
+            },
+            {
+                "name": "global_name",
+                "form": "keyword",
+                "default": "\"SomeGraphsExport\""
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["typescript"],
+                "decision": "A1.7m2 (the export driver's start and stop) of FRAMEWORK_PLAN.md: TS has no driver, since it runs in the page"
+            }
+        ]
+    }
+}

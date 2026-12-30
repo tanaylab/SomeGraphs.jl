@@ -1,0 +1,20 @@
+{
+    "inputs": {
+        "operation": "page_message"
+    },
+    "expected": {
+        "kind": "function",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [
+            {
+                "name": "wire",
+                "form": "positional",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": []
+    }
+}

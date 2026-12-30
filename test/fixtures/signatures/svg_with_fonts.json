@@ -1,0 +1,40 @@
+{
+    "inputs": {
+        "operation": "svg_with_fonts"
+    },
+    "expected": {
+        "kind": "function",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript"],
+        "parameters": [
+            {
+                "name": "svg",
+                "form": "positional",
+                "default": "<required>"
+            },
+            {
+                "name": "fonts",
+                "form": "positional",
+                "default": "<required>"
+            },
+            {
+                "name": "given_bytes",
+                "form": "positional",
+                "default": "<computed>"
+            },
+            {
+                "name": "subset_font",
+                "form": "positional",
+                "default": "<computed>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["python", "julia"],
+                "decision": "A1.6 (one API in every language) of FRAMEWORK_PLAN.md: a helper which only one language has, with no twin in another, is outside it"
+            }
+        ]
+    }
+}

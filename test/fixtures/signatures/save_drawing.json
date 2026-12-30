@@ -1,0 +1,25 @@
+{
+    "inputs": {
+        "operation": "save_drawing"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "Drawing",
+        "name_without_object": "save",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [
+            {
+                "name": "directory",
+                "form": "keyword",
+                "default": "<computed>"
+            },
+            {
+                "name": "base_path",
+                "form": "keyword",
+                "default": "<computed>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": []
+    }
+}

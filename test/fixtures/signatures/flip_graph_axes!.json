@@ -1,0 +1,14 @@
+{
+    "inputs": {
+        "operation": "flip_graph_axes!"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "Graph",
+        "name_without_object": "flip_axes_in_place",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [],
+        "approved_differences": [],
+        "absent": []
+    }
+}

@@ -6,7 +6,8 @@ ci: vendored
 # its export page with its scripts (the PDF code and the subsetter code among them), its page templates, and the
 # templates of a notebook's outputs. Also the files of the tests: the page and the script of the export page's reference
 # test, and the fixture sets of the pages, of the template filler, of the wrapper shape (compile, render, save and
-# show), of the helpers, of the flips, of the notebook outputs, and of the puts and copies.
+# show), of the helpers, of the flips, of the notebook outputs, of the puts and copies, and of the signatures of the
+# hand-written functions.
 # Also the examples of the manual: a fragment per kind of graph and the loader of the drawing scripts, which are kept in
 # vendored/examples and copied into the regions of the reference pages which their markers name, the pages of the
 # examples which no builder owns, and the scripts of the drawing in src/assets. Plotly isn't tracked in somegraphsts,
@@ -22,7 +23,7 @@ VENDORED_PAGES_FILES = \
     somegraphs.small.html somegraphs.standalone.html somegraphs.notebook_page.html somegraphs.notebook_part.html \
     somegraphs.notebook_image.html somegraphs.notebook_pdf.html
 EXPORT_TEST_FILES = somegraphs.export_test.html somegraphs.export_test.js
-FIXTURE_SETS = pages template_filler wrapper_shape helpers flips notebook_outputs puts_and_copies
+FIXTURE_SETS = pages template_filler wrapper_shape helpers flips notebook_outputs puts_and_copies signatures
 FIXTURE_FILES = $(addsuffix /*, $(addprefix test/fixtures/, $(FIXTURE_SETS)))
 EXAMPLE_FRAGMENTS = points line lines bars series_bars distribution distributions heatmap
 EXAMPLE_PAGES = examples_common examples_colors_and_sizes examples_hovers_and_entities

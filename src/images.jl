@@ -5,9 +5,14 @@ The bodies of the schema's `validate_graph`, `compile_graph` and `render_graph` 
 [`render_graph`](@ref SomeGraphs.SomeGraphsSchema.render_graph)). A validation, a compile, and a static drawing, go
 through the export page of SomeGraphs.js (see [`SomeGraphs.ExportDriver`](@ref)), which starts a headless Chrome, which
 is slow the first time. A compile gives a [`GraphFigure`](@ref), and a render gives a [`Drawing`](@ref). This module
-has no functions of its own.
+also renders a figure ([`render_figure`](@ref)), places a heatmap ([`graph_placement`](@ref)), and writes the message
+of a page ([`page_message`](@ref)).
 """
 module Images
+
+export graph_placement
+export page_message
+export render_figure
 
 import Base64
 import JSON
@@ -24,7 +29,7 @@ import ..Validations.Maybe
 
 # The body of the schema's `validate_graph`.
 Base.@nospecializeinfer function validate_graph_body(@nospecialize(graph::SomeGraphsSchema.Graph))::Nothing
-    export_call("validate", Any[JSON.JSONText(page_message(graph))])
+    export_call("validate", Any[JSON.JSONText(graph_page_message(graph))])
     return nothing
 end
 
@@ -33,7 +38,7 @@ Base.@nospecializeinfer function compile_graph_body(
     @nospecialize(graph::SomeGraphsSchema.Graph);
     size::SomeGraphsSchema.MaybePixelSize = SomeGraphsSchema.MaybePixelSize(),
 )::GraphFigure
-    reply = export_call("compile", Any[JSON.JSONText(page_message(graph)), size_options(size)])
+    reply = export_call("compile", Any[JSON.JSONText(graph_page_message(graph)), size_options(size)])
     return compiled_figure(reply, Common.graph_kind_name(graph))  # NOJET
 end
 
@@ -117,7 +122,10 @@ Base.@nospecializeinfer function render_reply(
     format::SomeGraphsSchema.DrawingFormat,
     size::SomeGraphsSchema.MaybePixelSize,
 )::Any
-    return export_call("render_graph", Any[JSON.JSONText(page_message(graph)), string(format), size_options(size)])
+    return export_call(
+        "render_graph",
+        Any[JSON.JSONText(graph_page_message(graph)), string(format), size_options(size)],
+    )
 end
 
 # The options of the export page for a `size` (see `compile_graph`): each given length.
@@ -140,17 +148,53 @@ function page_message_sizes(text::AbstractString)::SomeGraphsSchema.GraphSizes
     return SomeGraphsSchema.from_wire(SomeGraphsSchema.GraphSizes, message, buffers; name = "sizes")
 end
 
-# The text of the page message of a graph, as SomeGraphs.js's `page_message` writes it: the JSON of its wire form, and
-# its binary buffers in base64. Each `<` is written as its JSON escape, so the text can be in a script element.
-Base.@nospecializeinfer function page_message(@nospecialize(graph::SomeGraphsSchema.Graph))::String
-    message, buffers = SomeGraphsSchema.to_wire(graph; name = "graph")
-    return page_message(message, buffers)
+# The text of the page message of a graph (see `page_message`).
+Base.@nospecializeinfer function graph_page_message(@nospecialize(graph::SomeGraphsSchema.Graph))::String
+    return page_message(SomeGraphsSchema.to_wire(graph; name = "graph"))
 end
 
-# The text of the page message of a value, from the JSON `message` of its wire form and its binary `buffers`.
-function page_message(message::AbstractString, buffers::AbstractVector{<:AbstractVector{UInt8}})::String
+"""
+    page_message(wire::Tuple{AbstractString, AbstractVector{<:AbstractVector{UInt8}}})::String
+
+The text of the message of a page, `{"message": <wire JSON>, "buffers": [<base64>, ...]}`, from the `wire` form of a
+value, which [`to_wire`](@ref SomeGraphs.SomeGraphsSchema.to_wire) returns: the JSON of the value, as is, and its binary
+buffers, in base64. Each `<` is written as its JSON escape (a backslash, then `u003c`), so the text can be in a script
+element.
+"""
+function page_message(wire::Tuple{AbstractString, AbstractVector{<:AbstractVector{UInt8}}})::String
+    message, buffers = wire
     buffers_json = join(("\"$(Base64.base64encode(buffer))\"" for buffer in buffers), ",")
     return replace("{\"message\":$(message),\"buffers\":[$(buffers_json)]}", "<" => "\\u003c")
+end
+
+"""
+    render_figure(figure::GraphFigure; format::DrawingFormat)::Drawing
+
+Render the `figure` as a static drawing, at its own size (the `figure` of its `sizes`), as Plotly exports it. The
+`format` is a PNG, an SVG or a PDF. The drawing's texts are in the fonts which the figure's `layout.meta` lists (see
+[`compile_graph`](@ref SomeGraphs.SomeGraphsSchema.compile_graph)). A PNG and an SVG hold where the graph's data is
+drawn. Throws an `ArgumentError` for an HTML format, since HTML renders only from a graph.
+"""
+function render_figure(figure::GraphFigure; format::SomeGraphsSchema.DrawingFormat)::Drawing
+    if format == SomeGraphsSchema.HtmlFormat || format == SomeGraphsSchema.StandaloneHtmlFormat
+        throw(ArgumentError("can't render a figure as HTML: $(format)\n(HTML renders only from a graph)"))
+    end
+    sizes_message = page_message(SomeGraphsSchema.to_wire(figure.sizes; name = "sizes"))
+    reply = export_call("render_figure", Any[figure_to_json(figure), string(format), sizes_message])
+    content = format == SomeGraphsSchema.SvgFormat ? reply["content"] : Base64.base64decode(reply["content"])
+    return Drawing(; format, content, sizes = figure.sizes, graph_kind = figure.graph_kind)
+end
+
+"""
+    graph_placement(graph::HeatmapGraph)::HeatmapGraphPlacement
+
+The computed placement of the rows and the columns of the heatmap `graph`: for each side, the final (1-based) order of
+its entries, and the tree they were placed by, if one was needed (see
+[`side_placement`](@ref SomeGraphs.SomeGraphsSchema.side_placement)).
+"""
+function graph_placement(graph::SomeGraphsSchema.HeatmapGraph)::SomeGraphsSchema.HeatmapGraphPlacement
+    reply = export_call("place_heatmap", Any[JSON.JSONText(graph_page_message(graph))])
+    return SomeGraphsSchema.page_message_value(reply["placement"], SomeGraphsSchema.HeatmapGraphPlacement, "placement")
 end
 
 end  # module

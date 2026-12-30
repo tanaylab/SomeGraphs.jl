@@ -1,0 +1,14 @@
+{
+    "inputs": {
+        "operation": "side_data"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "HeatmapSide",
+        "name_without_object": "data",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [],
+        "approved_differences": [],
+        "absent": []
+    }
+}

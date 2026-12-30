@@ -1,0 +1,37 @@
+{
+    "inputs": {
+        "operation": "show_drawing"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "Drawing",
+        "name_without_object": "show",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [
+            {
+                "name": "directory",
+                "form": "keyword",
+                "default": "<computed>"
+            },
+            {
+                "name": "base_path",
+                "form": "keyword",
+                "default": "<computed>"
+            }
+        ],
+        "approved_differences": [
+            {
+                "languages": ["typescript"],
+                "parameters": [
+                    {
+                        "name": "element",
+                        "form": "positional",
+                        "default": "<required>"
+                    }
+                ],
+                "decision": "framework-S-TS-4d4b (drawing.show) of MCL_JS_TS_PLAN.md, as A1.7h3 (the name of TS's `show_graph`) of FRAMEWORK_PLAN.md: in a page, the display is an element"
+            }
+        ],
+        "absent": []
+    }
+}

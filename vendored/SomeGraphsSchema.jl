@@ -8779,6 +8779,26 @@ function checked_nullable_strings(values::CategoricalArrays.CategoricalArray{<:U
     end
 end
 
+# The value of a parameter of names or a selection (a `Bool` per entry of an axis). Names fail if one repeats. A
+# selection is as it is.
+function checked_strings_or_booleans(
+    names::AbstractVector{<:AbstractString},
+    path::AbstractString,
+)::AbstractVector{<:AbstractString}
+    seen = Set{String}()
+    for (index, name) in enumerate(names)
+        if name in seen
+            wire_error(element_path(path, index), "is a repeated name: $(repr(String(name)))")
+        end
+        push!(seen, name)
+    end
+    return names
+end
+
+function checked_strings_or_booleans(selection::AbstractVector{<:Bool}, ::AbstractString)::AbstractVector{<:Bool}
+    return selection
+end
+
 # The value of a field of a vector of a union. A vector of other values becomes a vector of the union, converting each
 # element, so each may be a shorthand. A vector of the union stays as it is. Any other value is left for the field to
 # check.

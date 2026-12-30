@@ -14,7 +14,7 @@ import ..Common.Drawing
 import ..Common.figure_to_json
 import ..Common.visit_graph_parts
 import ..Images.compiled_figure
-import ..Images.page_message
+import ..Images.graph_page_message
 import ..Validations.Maybe
 
 # A case of the workload: its `name`, the `graph` it uses (a key of `GRAPHS`), and the `call` to make on that graph.
@@ -268,7 +268,7 @@ const GRAPHS = Dict{String, Function}(
 # The page message of a `graph`, which a compile sends to the export page. Compiling it is Chrome's work, so the
 # workload doesn't start Chrome.
 Base.@nospecializeinfer function wire_message(@nospecialize(graph::Graph))::String
-    return Core.invokelatest(page_message, graph)::String
+    return Core.invokelatest(graph_page_message, graph)::String
 end
 
 # The path of a reply of the export page's `compile` of a small heatmap, whose matrix is a typed array.

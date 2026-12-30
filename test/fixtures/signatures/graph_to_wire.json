@@ -1,0 +1,14 @@
+{
+    "inputs": {
+        "operation": "graph_to_wire"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "Graph",
+        "name_without_object": "to_wire",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [],
+        "approved_differences": [],
+        "absent": []
+    }
+}

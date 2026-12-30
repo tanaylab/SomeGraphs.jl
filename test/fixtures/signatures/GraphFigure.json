@@ -1,0 +1,30 @@
+{
+    "inputs": {
+        "operation": "GraphFigure"
+    },
+    "expected": {
+        "kind": "constructor",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [
+            {
+                "name": "figure",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "sizes",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "graph_kind",
+                "form": "keyword",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": []
+    }
+}

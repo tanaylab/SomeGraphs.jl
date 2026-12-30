@@ -1,0 +1,25 @@
+{
+    "inputs": {
+        "operation": "Matrix.from_rows"
+    },
+    "expected": {
+        "kind": "static",
+        "object": "Matrix",
+        "name_without_object": "from_rows",
+        "languages": ["typescript"],
+        "parameters": [
+            {
+                "name": "rows",
+                "form": "positional",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["python", "julia"],
+                "decision": "A1.6 (one API in every language) of FRAMEWORK_PLAN.md: a helper which only one language has, with no twin in another, is outside it"
+            }
+        ]
+    }
+}

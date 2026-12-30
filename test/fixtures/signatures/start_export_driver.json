@@ -1,0 +1,25 @@
+{
+    "inputs": {
+        "operation": "start_export_driver"
+    },
+    "expected": {
+        "kind": "function",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["python", "julia"],
+        "parameters": [
+            {
+                "name": "page_url",
+                "form": "keyword",
+                "default": "null"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["typescript"],
+                "decision": "A1.7m2 (the export driver's start and stop) of FRAMEWORK_PLAN.md: TS has no driver, since it runs in the page"
+            }
+        ]
+    }
+}

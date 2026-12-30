@@ -1,0 +1,40 @@
+{
+    "inputs": {
+        "operation": "Matrix"
+    },
+    "expected": {
+        "kind": "constructor",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript"],
+        "parameters": [
+            {
+                "name": "values",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "rows",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "columns",
+                "form": "keyword",
+                "default": "<required>"
+            },
+            {
+                "name": "layout",
+                "form": "keyword",
+                "default": "<computed>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["python", "julia"],
+                "decision": "A1.6 (one API in every language) of FRAMEWORK_PLAN.md: a value may be of the language's own type"
+            }
+        ]
+    }
+}

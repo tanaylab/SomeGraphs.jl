@@ -1,0 +1,30 @@
+{
+    "inputs": {
+        "operation": "InvalidGraphError"
+    },
+    "expected": {
+        "kind": "constructor",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript"],
+        "parameters": [
+            {
+                "name": "where",
+                "form": "positional",
+                "default": "<required>"
+            },
+            {
+                "name": "message",
+                "form": "positional",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["python", "julia"],
+                "decision": "A1.7p (the kinds of errors) of FRAMEWORK_PLAN.md: each language raises its own errors of each kind"
+            }
+        ]
+    }
+}

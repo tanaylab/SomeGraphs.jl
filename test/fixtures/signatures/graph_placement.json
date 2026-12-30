@@ -1,0 +1,21 @@
+{
+    "inputs": {
+        "operation": "graph_placement"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "HeatmapGraph",
+        "name_without_object": "placement",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [],
+        "approved_differences": [],
+        "absent": [],
+        "pending": [
+            {
+                "languages": ["typescript"],
+                "step": "A7.39 (the method that places a heatmap) of MCL_JS_TS_PLAN.md",
+                "current_name": "place_heatmap"
+            }
+        ]
+    }
+}

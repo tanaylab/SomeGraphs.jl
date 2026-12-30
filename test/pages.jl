@@ -7,13 +7,13 @@ nested_test("pages") do
             inputs = fixture["inputs"]
             graph_buffers = [SomeGraphs.Pages.Base64.base64decode(buffer) for buffer in inputs["graph"]["buffers"]]
             graph = SomeGraphsSchema.from_wire(SomeGraphsSchema.Graph, inputs["graph"]["json"], graph_buffers)
-            graph_message = SomeGraphs.Images.page_message(inputs["graph"]["json"], graph_buffers)
+            graph_message = page_message((inputs["graph"]["json"], graph_buffers))
             placement = inputs["placement"]
             placement_message = if placement === nothing
                 nothing
             else
                 placement_buffers = [SomeGraphs.Pages.Base64.base64decode(buffer) for buffer in placement["buffers"]]
-                SomeGraphs.Images.page_message(placement["json"], placement_buffers)
+                page_message((placement["json"], placement_buffers))
             end
             fonts_bytes = Dict(url => SomeGraphs.Pages.Base64.base64decode(text) for (url, text) in inputs["fonts"])
             page = SomeGraphs.Pages.page_html(

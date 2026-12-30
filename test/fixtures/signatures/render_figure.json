@@ -1,0 +1,20 @@
+{
+    "inputs": {
+        "operation": "render_figure"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "GraphFigure",
+        "name_without_object": "render",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [
+            {
+                "name": "format",
+                "form": "keyword",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": []
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "inputs": {
+        "operation": "figure_to_json"
+    },
+    "expected": {
+        "kind": "method",
+        "object": "GraphFigure",
+        "name_without_object": "to_json",
+        "languages": ["typescript", "python", "julia"],
+        "parameters": [],
+        "approved_differences": [],
+        "absent": []
+    }
+}

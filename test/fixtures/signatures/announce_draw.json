@@ -1,0 +1,25 @@
+{
+    "inputs": {
+        "operation": "announce_draw"
+    },
+    "expected": {
+        "kind": "function",
+        "object": null,
+        "name_without_object": null,
+        "languages": ["typescript"],
+        "parameters": [
+            {
+                "name": "figure",
+                "form": "positional",
+                "default": "<required>"
+            }
+        ],
+        "approved_differences": [],
+        "absent": [
+            {
+                "languages": ["python", "julia"],
+                "decision": "A1.6 (one API in every language) of FRAMEWORK_PLAN.md: a helper which only one language has, with no twin in another, is outside it"
+            }
+        ]
+    }
+}

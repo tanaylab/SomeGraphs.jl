@@ -111,6 +111,24 @@ nested_test("common") do
         return nothing
     end
 
+    # A compiled figure renders at its own sizes, as a static drawing of the graph's kind.
+    nested_test("render_figure") do
+        graph = distribution_graph(;
+            distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
+        )
+        figure = compile_graph(graph)
+        png = render_figure(figure; format = PngFormat)
+        @test png.format == PngFormat
+        @test png.content[1:4] == UInt8[0x89, 0x50, 0x4e, 0x47]
+        @test png.sizes === figure.sizes
+        @test png.graph_kind == "DistributionGraph"
+        svg = render_figure(figure; format = SvgFormat)
+        @test svg.content isa String
+        @test occursin("<svg", svg.content)
+        @test_throws "can't render a figure as HTML" render_figure(figure; format = HtmlFormat)
+        return nothing
+    end
+
     # The path in the error of an invalid graph starts with `graph`.
     nested_test("validate") do
         graph = bars_graph(; values = VectorTitledData(; vector = [1, 2, 3, 4]))
