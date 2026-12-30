@@ -176,6 +176,7 @@ end
 
 mkpath("actual")
 
+include("fixture_helpers.jl")
 include("validations.jl")
 include("number_texts.jl")
 include("templates.jl")

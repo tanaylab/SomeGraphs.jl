@@ -30,15 +30,7 @@ function helper_object(object::Any)::Any
     elseif object isa AbstractVector
         return [element for element in object]
     elseif object isa AbstractDict
-        if endswith(object["kind"], "Graph") && !haskey(object, "configuration")
-            configuration_type = getfield(SomeGraphsSchema, Symbol(object["kind"] * "Configuration"))
-            configuration_text, _ = SomeGraphsSchema.to_wire(configuration_type())
-            object = Dict{String, Any}(object)
-            object["configuration"] = JSON.parse(configuration_text)["value"]
-        end
-        message = JSON.json(Dict("version" => SomeGraphsSchema.SCHEMA_VERSION, "buffers" => [], "value" => object))
-        schema_type = getfield(SomeGraphsSchema, Symbol(object["kind"]))
-        return SomeGraphsSchema.from_wire(schema_type, message)
+        return fixture_object(object)
     else
         return object
     end
