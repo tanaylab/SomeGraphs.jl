@@ -1,0 +1,1479 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Distributions · SomeGraphs.jl v0.2.0
+</title>
+<meta name="title" content="Distributions · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="Distributions · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="Distributions · SomeGraphs.jl v0.2.0"/>
+<meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<script data-outdated-warner src="assets/warner.js">
+</script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/>
+<script>documenterBaseURL="."
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js">
+</script>
+<script src="search_index.js">
+</script>
+<script src="siteinfo.js">
+</script>
+<script src="../versions.js">
+</script>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/>
+<script src="assets/themeswap.js">
+</script>
+<link href="assets/table.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<div id="documenter">
+<nav class="docs-sidebar">
+<div class="docs-package-name">
+<span class="docs-autofit">
+<a href="index.html">SomeGraphs.jl v0.2.0
+</a>
+</span>
+</div>
+<button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)
+</button>
+<ul class="docs-menu">
+<li>
+<a class="tocitem" href="index.html">SomeGraphs
+</a>
+</li>
+<li>
+<a class="tocitem" href="validations.html">Validations
+</a>
+</li>
+<li>
+<a class="tocitem" href="number_texts.html">Number Texts
+</a>
+</li>
+<li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
+<a class="tocitem" href="common.html">Common
+</a>
+</li>
+<li class="is-active">
+<a class="tocitem" href="distributions.html">Distributions
+</a>
+<ul class="internal">
+<li>
+<a class="tocitem" href="#Index">
+<span>Index
+</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a class="tocitem" href="scatters.html">Scatter Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="bars.html">Bar Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="heatmaps.html">Heatmaps
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_common.html">Common examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_colors_and_sizes.html">Colors and sizes examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_hovers_and_entities.html">Hovers and entities examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="sources.html">Sources
+</a>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema.html">The Schema
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
+</li>
+</ul>
+<div class="docs-version-selector field has-addons">
+<div class="control">
+<span class="docs-label button is-static is-size-7">Version
+</span>
+</div>
+<div class="docs-selector control is-expanded">
+<div class="select is-fullwidth is-size-7">
+<select id="documenter-version-selector">
+</select>
+</div>
+</div>
+</div>
+</nav>
+<div class="docs-main">
+<header class="docs-navbar">
+<a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#">
+</a>
+<nav class="breadcrumb">
+<ul class="is-hidden-mobile">
+<li class="is-active">
+<a href="distributions.html">Distributions
+</a>
+</li>
+</ul>
+<ul class="is-hidden-tablet">
+<li class="is-active">
+<a href="distributions.html">Distributions
+</a>
+</li>
+</ul>
+</nav>
+<div class="docs-right">
+<a class="docs-navbar-link" href="https://github.com/tanaylab/SomeGraphs.jl/blob/main{path}?plain=1#L{line}" title="View the repository on GitHub">
+<span class="docs-icon fa-brands">
+</span>
+<span class="docs-label is-hidden-touch">GitHub
+</span>
+</a>
+<a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings">
+</a>
+<a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings">
+</a>
+</div>
+</header>
+<article class="content" id="documenter-page">
+<h1 id="Distributions">
+<a class="docs-heading-anchor" href="#Distributions">Distributions
+</a>
+<a id="Distributions-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Distributions" title="Permalink">
+</a>
+</h1>
+<p>Graphs for showing probability distributions.
+</p>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraph
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">DistributionGraph = Graph{DistributionGraphData, DistributionGraphConfiguration}
+</code>
+</pre>
+<p>A graph for visualizing a single distribution. See 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>DistributionGraphData
+</code>
+</a> and 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>DistributionGraphConfiguration
+</code>
+</a>.
+</p>
+<ul>
+<li>
+<code>data
+</code>: What to display.
+</li>
+<li>
+<code>configuration
+</code>: How to display it.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.distribution_graph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.distribution_graph">
+<code>SomeGraphs.SomeGraphsSchema.distribution_graph
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">distribution_graph(;
+    figure_title::Maybe{AbstractString},
+    distribution::DistributionData,
+    value_bands::BandsData,
+    cumulative_bands::BandsData,
+    configuration::DistributionGraphConfiguration,
+)::DistributionGraph
+</code>
+</pre>
+<p>A 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<code>DistributionGraph
+</code>
+</a> of the fields of its 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>DistributionGraphData
+</code>
+</a>, and its 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>DistributionGraphConfiguration
+</code>
+</a>. A field which isn&#39;t given has its default.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphData
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct DistributionGraphData &lt;: AbstractGraphData
+    figure_title::Maybe{String} = nothing
+    distribution::DistributionData = DistributionData()
+    value_bands::BandsData = BandsData()
+    cumulative_bands::BandsData = BandsData()
+end
+</code>
+</pre>
+<p>The data for a single distribution graph: the 
+<code>distribution
+</code> (see 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>DistributionData
+</code>
+</a>), whose 
+<code>is_shown
+</code> must be 
+<code>true
+</code>. By default, all the titles are empty. You can specify the overall 
+<code>figure_title
+</code>. You can also specify the 
+<code>value_bands
+</code> offsets here, if they are more of a data than a configuration parameter in the specific graph. This will override whatever is specified in the configuration.
+</p>
+<p>The 
+<code>cumulative_bands
+</code> may only be specified if the 
+<code>distribution.style
+</code> is 
+<code>CumulativeDistribution
+</code>; their offsets are fractions, from 0 to 1.
+</p>
+<ul>
+<li>
+<code>figure_title
+</code>: The title of the figure.
+</li>
+<li>
+<code>distribution
+</code>: The distribution to show.
+</li>
+<li>
+<code>value_bands
+</code>: Override the offsets of the value bands.
+</li>
+<li>
+<code>cumulative_bands
+</code>: Override the offsets of the cumulative bands.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionData
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct DistributionData &lt;: AbstractPartData
+    values::VectorTitledData = VectorTitledData()
+    points::VectorEntitiesData = VectorEntitiesData()
+    name::Maybe{String} = nothing
+    hover::Maybe{String} = nothing
+    is_shown::Bool = true
+    color::Maybe{String} = nothing
+end
+</code>
+</pre>
+<p>One distribution of a 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>DistributionGraphData
+</code>
+</a> or a 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>DistributionsGraphData
+</code>
+</a>. The 
+<code>values
+</code> are required and numeric; their title is the value axis title (shared by all the distributions of a multiple distributions graph). The 
+<code>points
+</code> hold the hovers and mask of these values; masked values are left out of the distribution. Hovers are shown for the values that are drawn as points (along the cumulative curve, or the outliers of a box). So a 
+<code>BoxDistribution
+</code> or a 
+<code>HistogramDistribution
+</code>, which draws no points, may not have a 
+<code>hover
+</code>, nor names or hover lines in its 
+<code>points
+</code>. The names (if any) have one entry per value. The 
+<code>hover
+</code> (if any) is prefixed to the hover of each value. The 
+<code>name
+</code> is used as the name of the density axis, or (in a multiple distributions graph) as the cross-series name or the legend entry. A distribution which is not 
+<code>is_shown
+</code> is left out of a multiple distributions graph. The 
+<code>color
+</code> overrides the configuration for this distribution; a 
+<code>nothing
+</code> means the configuration default is used.
+</p>
+<ul>
+<li>
+<code>values
+</code>: The values whose distribution is shown; their title is the value axis title.
+</li>
+<li>
+<code>points
+</code>: The names, hovers and mask of the values.
+</li>
+<li>
+<code>name
+</code>: The name of the distribution.
+</li>
+<li>
+<code>hover
+</code>: Prefixed to the hover of each value.
+</li>
+<li>
+<code>is_shown
+</code>: Whether to show the distribution at all (in a graph of multiple distributions).
+</li>
+<li>
+<code>color
+</code>: The color of the distribution.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct DistributionGraphConfiguration &lt;: AbstractGraphConfiguration
+    figure::FigureConfiguration = FigureConfiguration()
+    distribution::DistributionConfiguration = DistributionConfiguration()
+    value_axis::AxisConfiguration = AxisConfiguration()
+    value_bands::BandsConfiguration = BandsConfiguration()
+    density_axis::AxisConfiguration = AxisConfiguration()
+    cumulative_bands::BandsConfiguration = BandsConfiguration()
+end
+</code>
+</pre>
+<p>Configure a graph for showing a single distribution. The 
+<code>density_axis
+</code> configures the inner density axis (the bin counts for a 
+<code>HistogramDistribution
+</code>, the cumulative scale for a 
+<code>CumulativeDistribution
+</code>). The other styles have no meaningful density scale, so their density axis has no ticks and isn&#39;t numeric. Then only its 
+<code>title
+</code> and 
+<code>title_font
+</code> have an effect, and specifying any other field is an error. The density axis is titled by the distribution&#39;s 
+<code>name
+</code>, or else by the 
+<code>density_axis.title
+</code>. It can&#39;t have a 
+<code>log_base
+</code>, and its 
+<code>percent
+</code> requires the 
+<code>distribution.normalize
+</code>. The 
+<code>cumulative_bands
+</code> are only used if the 
+<code>distribution.style
+</code> is 
+<code>CumulativeDistribution
+</code>; their offsets are always in fractions (between 0 and 1) regardless of the 
+<code>distribution.normalize
+</code> and 
+<code>density_axis.scale.percent
+</code> settings.
+</p>
+<p>Neither axis is positioned (see 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
+<code>AxisConfiguration
+</code>
+</a>), so their 
+<code>position
+</code> and 
+<code>position_value
+</code> have no effect.
+</p>
+<ul>
+<li>
+<code>figure
+</code>: How to size the overall figure.
+</li>
+<li>
+<code>distribution
+</code>: How to show the distribution.
+</li>
+<li>
+<code>value_axis
+</code>: The axis showing the values.
+</li>
+<li>
+<code>value_bands
+</code>: Bands partitioning the graph by the value axis.
+</li>
+<li>
+<code>density_axis
+</code>: The axis showing the density.
+</li>
+<li>
+<code>cumulative_bands
+</code>: Bands partitioning the graph by the cumulative axis.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionConfiguration
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct DistributionConfiguration
+    values_orientation::ValuesOrientation = HorizontalValues
+    style::DistributionStyle = CurveDistribution
+    line::LineConfiguration = LineConfiguration(; is_filled = true)
+    normalize::Bool = false
+    cumulative_descending::Bool = false
+    points_title::Maybe{String} = nothing
+end
+</code>
+</pre>
+<p>Configure the style of the distribution(s) in a graph.
+</p>
+<p>The 
+<code>values_orientation
+</code> will determine the overall orientation of the graph.
+</p>
+<p>The 
+<code>line.color
+</code> is chosen automatically by default. You can override it by the 
+<code>color
+</code> of the 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>DistributionData
+</code>
+</a> (per distribution, when showing multiple ones). By default, the distribution is filled. Plotly only allows for solid lines for distributions, and always fills histogram plots without any line.
+</p>
+<p>If 
+<code>normalize
+</code> is set, the density axis shows the fraction of the entries instead of their count; this is only allowed for 
+<code>HistogramDistribution
+</code> and 
+<code>CumulativeDistribution
+</code>. For a 
+<code>CumulativeDistribution
+</code>, if 
+<code>cumulative_descending
+</code> is set, we count the entries down to some value (so the graph is descending) instead of up to some value (so the graph is ascending).
+</p>
+<p>The 
+<code>points_title
+</code> (if any) titles the names of the values drawn as points in their hovers, as 
+<code>title: name
+</code>.
+</p>
+<ul>
+<li>
+<code>values_orientation
+</code>: Whether the values are shown in the vertical or the horizontal axis.
+</li>
+<li>
+<code>style
+</code>: The style used to show the distribution.
+</li>
+<li>
+<code>line
+</code>: How to show the outline of the distribution.
+</li>
+<li>
+<code>normalize
+</code>: Normalize the density (or the histogram counts).
+</li>
+<li>
+<code>cumulative_descending
+</code>: Show the cumulative distribution in descending order.
+</li>
+<li>
+<code>points_title
+</code>: The title of the names of the values drawn as points in their hovers, as 
+<code>title: name
+</code>.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionStyle">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionStyle">
+<code>SomeGraphs.SomeGraphsSchema.DistributionStyle
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@enum DistributionStyle begin
+    CurveDistribution
+    ViolinDistribution
+    BoxDistribution
+    BoxOutliersDistribution
+    CurveBoxDistribution
+    ViolinBoxDistribution
+    HistogramDistribution
+    CumulativeDistribution
+end
+</code>
+</pre>
+<p>Possible styles for visualizing a distribution:
+</p>
+<ul>
+<li>
+<code>CurveDistribution
+</code> draws a density curve (the default).
+</li>
+<li>
+<code>ViolinDistribution
+</code> draws a density curve, mirrored below the values axis.
+</li>
+<li>
+<code>BoxDistribution
+</code> draws a box with whiskers to show important distribution values.
+</li>
+<li>
+<code>BoxOutliersDistribution
+</code> draws a box with outlier points and whiskers to show important distribution values.
+</li>
+<li>
+<code>CurveBoxDistribution
+</code> combines a curve and a box.
+</li>
+<li>
+<code>ViolinBoxDistribution
+</code> combines a violin and a box.
+</li>
+<li>
+<code>HistogramDistribution
+</code> draws a histogram of the distribution.
+</li>
+<li>
+<code>CumulativeDistribution
+</code> draws a cumulative distribution (aka &quot;CDF&quot;). This one allows for additional configuration options.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DENSITY_STYLES">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DENSITY_STYLES">
+<code>SomeGraphs.SomeGraphsSchema.DENSITY_STYLES
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The styles of a distribution which have a density scale.
+</p>
+</div>
+</section>
+</details>
+</article>
+<p>
+<strong>Examples:
+</strong>
+</p>
+<p>&lt;!– examples: distribution –&gt;
+</p>
+<p>Default (a baseline to compare with when changing options)
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+</code>
+</pre>
+<div id="somegraphs-example-distribution-default">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-default-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Titles
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.data.figure_title = &quot;Figure title&quot;
+graph.data.distribution.values.title = &quot;Values axis&quot;
+graph.data.distribution.name = &quot;Distribution name&quot;
+</code>
+</pre>
+<div id="somegraphs-example-distribution-titles">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-titles-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":"Figure title","distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":"Values axis"},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":"Distribution name","hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Color (if it is more of a data than a configuration parameter)
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.data.distribution.color = &quot;red&quot;
+</code>
+</pre>
+<div id="somegraphs-example-distribution-color_data">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-color_data-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":"red"},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Change the orientation
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.values_orientation = VerticalValues
+</code>
+</pre>
+<div id="somegraphs-example-distribution-vertical">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-vertical-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"VerticalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Violin
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = ViolinDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distribution-violin">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-violin-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"ViolinDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Box
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = BoxDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distribution-box">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-box-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"BoxDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Box with outliers
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = BoxOutliersDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distribution-box_outliers">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-box_outliers-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"BoxOutliersDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Curve and box
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = CurveBoxDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distribution-curve_box">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-curve_box-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveBoxDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Violin and box
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = ViolinBoxDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distribution-violin_box">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-violin_box-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"ViolinBoxDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Histogram
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = HistogramDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distribution-histogram">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-histogram-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"HistogramDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Color (if it is more of a configuration parameter than data)
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.line.color = &quot;red&quot;
+</code>
+</pre>
+<div id="somegraphs-example-distribution-color">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-color-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":"red"},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Line width, without a fill
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.line.width = 4
+graph.configuration.distribution.line.is_filled = false
+</code>
+</pre>
+<div id="somegraphs-example-distribution-line">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-line-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":4,"style":"SolidLine","is_filled":false,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Bands (if the offset is more of a configuration parameter than data)
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.value_bands.middle.offset = 2
+</code>
+</pre>
+<div id="somegraphs-example-distribution-bands">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-bands-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":2,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Bands (if the offset is more of data than a configuration parameter)
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.data.value_bands.middle_offset = 2
+</code>
+</pre>
+<div id="somegraphs-example-distribution-bands_data">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-bands_data-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":2,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Cumulative, as fractions
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = CumulativeDistribution
+graph.configuration.distribution.line.is_filled = true
+graph.configuration.distribution.normalize = true
+</code>
+</pre>
+<div id="somegraphs-example-distribution-cumulative_fractions">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-cumulative_fractions-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CumulativeDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":true,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Cumulative, as percents
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = CumulativeDistribution
+graph.configuration.distribution.line.is_filled = true
+graph.configuration.distribution.normalize = true
+graph.configuration.density_axis.scale.percent = true
+</code>
+</pre>
+<div id="somegraphs-example-distribution-cumulative_percents">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-cumulative_percents-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CumulativeDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":true,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":true,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>Cumulative, descending
+</p>
+<pre>
+<code class="language-julia hljs">graph =
+    distribution_graph(; distribution = DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])))
+graph.configuration.distribution.style = CumulativeDistribution
+graph.configuration.distribution.line.is_filled = true
+graph.configuration.distribution.cumulative_descending = true
+</code>
+</pre>
+<div id="somegraphs-example-distribution-cumulative_descending">
+</div>
+
+<script type="application/json" id="somegraphs-example-distribution-cumulative_descending-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionGraph","data":{"kind":"DistributionGraphData","figure_title":null,"distribution":{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null},"cumulative_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CumulativeDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":true,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"cumulative_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}}}}},"buffers":[]}
+</script>
+<p>&lt;!– end examples: distribution –&gt;
+</p>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraph
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">DistributionsGraph = Graph{DistributionsGraphData, DistributionsGraphConfiguration}
+</code>
+</pre>
+<p>A graph for visualizing multiple distributions. See 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>DistributionsGraphData
+</code>
+</a> and 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<code>DistributionsGraphConfiguration
+</code>
+</a>.
+</p>
+<ul>
+<li>
+<code>data
+</code>: What to display.
+</li>
+<li>
+<code>configuration
+</code>: How to display it.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.distributions_graph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.distributions_graph">
+<code>SomeGraphs.SomeGraphsSchema.distributions_graph
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">distributions_graph(;
+    figure_title::Maybe{AbstractString},
+    distributions::AbstractVector{&lt;:DistributionData},
+    order::Maybe{AbstractVector{&lt;:Integer}},
+    density_axis_title::Maybe{AbstractString},
+    series_axis_title::Maybe{AbstractString},
+    value_bands::BandsData,
+    configuration::DistributionsGraphConfiguration,
+)::DistributionsGraph
+</code>
+</pre>
+<p>A 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<code>DistributionsGraph
+</code>
+</a> of the fields of its 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>DistributionsGraphData
+</code>
+</a>, and its 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<code>DistributionsGraphConfiguration
+</code>
+</a>. A field which isn&#39;t given has its default.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphData
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct DistributionsGraphData &lt;: AbstractGraphData
+    figure_title::Maybe{String} = nothing
+    distributions::AbstractVector{&lt;:DistributionData} = DistributionData[]
+    order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    density_axis_title::Maybe{String} = nothing
+    series_axis_title::Maybe{String} = nothing
+    value_bands::BandsData = BandsData()
+end
+</code>
+</pre>
+<p>The data for a multiple distributions graph, a 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>DistributionData
+</code>
+</a> per distribution. By default, all the titles are empty. You can specify the overall 
+<code>figure_title
+</code>. The value axis title is the title of the 
+<code>values
+</code> of the distributions: all the distributions that give one must give the same.
+</p>
+<p>If 
+<code>order
+</code> is specified, we reorder the distributions accordingly. This allows controlling which distributions will appear on top of the others.
+</p>
+<p>The 
+<code>density_axis_title
+</code> titles the inner density axis. The 
+<code>series_axis_title
+</code> titles the cross-series names axis and may only be specified with separate sub-graphs (
+<code>sub_graphs.separate
+</code>). At most one of the two may be specified; with separate sub-graphs, whichever is given is used to title the series axis.
+</p>
+<ul>
+<li>
+<code>figure_title
+</code>: The title of the figure.
+</li>
+<li>
+<code>distributions
+</code>: The distributions to show.
+</li>
+<li>
+<code>order
+</code>: The order to show the distributions in.
+</li>
+<li>
+<code>density_axis_title
+</code>: The title of the axis showing the density.
+</li>
+<li>
+<code>series_axis_title
+</code>: The title of the axis listing the distributions.
+</li>
+<li>
+<code>value_bands
+</code>: Override the offsets of the value bands.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct DistributionsGraphConfiguration &lt;: AbstractGraphConfiguration
+    figure::FigureConfiguration = FigureConfiguration()
+    distribution::DistributionConfiguration = DistributionConfiguration()
+    value_axis::AxisConfiguration = AxisConfiguration()
+    value_bands::BandsConfiguration = BandsConfiguration()
+    density_axis::AxisConfiguration = AxisConfiguration()
+    series_axis::AxisConfiguration = AxisConfiguration()
+    sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration(; separate = true)
+end
+</code>
+</pre>
+<p>Configure a graph for showing multiple distributions.
+</p>
+<p>This is similar to 
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>DistributionGraphConfiguration
+</code>
+</a>, with additions to deal with having multiple distributions. The 
+<code>density_axis
+</code> configures the inner density axis as in the single-distribution graph, except for its title. If the distributions are overlaid, the inner density axis is titled by the 
+<code>density_axis_title
+</code> of the data, or else by the 
+<code>density_axis.title
+</code>. With separate sub-graphs, the inner density axes have no title, so the 
+<code>density_axis.title
+</code> and 
+<code>title_font
+</code> have no effect.
+</p>
+<p>By default, the distributions are plotted next to each other, each in its own sub-graph (see 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
+<code>SubGraphsConfiguration
+</code>
+</a>). If 
+<code>sub_graphs.separate
+</code> is 
+<code>false
+</code>, overlay the distributions on top of each other; this can&#39;t be done for the box styles. Overlaid histograms are half-transparent, so the ones below show through.
+</p>
+<p>With separate sub-graphs, the 
+<code>series_axis
+</code> configures the cross-series names axis (the per-series names shown next to the sub-graphs). It isn&#39;t numeric, so its 
+<code>scale
+</code>, 
+<code>show_grid
+</code> and 
+<code>grid_color
+</code> have no effect. The 
+<code>show_ticks
+</code> says whether to show the names. By default (no 
+<code>ticks_angle
+</code>) the names are shown parallel to the axis, as if they were its title. With overlaid distributions, the 
+<code>series_axis
+</code> isn&#39;t drawn, so none of its fields has an effect.
+</p>
+<p>No axis is positioned, as in the single-distribution graph (see 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisConfiguration">
+<code>AxisConfiguration
+</code>
+</a>), so their 
+<code>position
+</code> and 
+<code>position_value
+</code> have no effect. Specifying a field which has no effect is an error.
+</p>
+<ul>
+<li>
+<code>figure
+</code>: How to size the overall figure.
+</li>
+<li>
+<code>distribution
+</code>: How to show each distribution.
+</li>
+<li>
+<code>value_axis
+</code>: The axis showing the values.
+</li>
+<li>
+<code>value_bands
+</code>: Bands partitioning the graph by the value axis.
+</li>
+<li>
+<code>density_axis
+</code>: The axis showing the density.
+</li>
+<li>
+<code>series_axis
+</code>: The axis listing the distributions.
+</li>
+<li>
+<code>sub_graphs
+</code>: Whether each distribution has a sub-graph of its own, the gap between them, and their minimal size.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<p>
+<strong>Examples:
+</strong>
+</p>
+<p>&lt;!– examples: distributions –&gt;
+</p>
+<p>Default (a baseline to compare with when changing options)
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    distributions = [
+        DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1])),
+    ],
+)
+</code>
+</pre>
+<div id="somegraphs-example-distributions-default">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-default-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":null,"distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":true,"gap":10,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>Titles
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    figure_title = &quot;Figure title&quot;,
+    distributions = [
+        DistributionData(;
+            values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3], title = &quot;Values title&quot;),
+            name = &quot;Foo&quot;,
+        ),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1]), name = &quot;Bar&quot;),
+    ],
+)
+</code>
+</pre>
+<div id="somegraphs-example-distributions-titles">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-titles-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":"Figure title","distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":"Values title"},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":"Foo","hover":null,"is_shown":true,"color":null},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":"Bar","hover":null,"is_shown":true,"color":null}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":true,"gap":10,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>The gap between the distributions (80 pixels)
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    distributions = [
+        DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1])),
+    ],
+)
+graph.configuration.sub_graphs.gap = 80
+</code>
+</pre>
+<div id="somegraphs-example-distributions-gap">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-gap-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":null,"distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":true,"gap":80,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>Overlay the distributions
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    distributions = [
+        DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3])),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1])),
+    ],
+)
+graph.configuration.sub_graphs.separate = false
+</code>
+</pre>
+<div id="somegraphs-example-distributions-overlay">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-overlay-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":null,"distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>Overlay the distributions with a legend
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    distributions = [
+        DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3]), name = &quot;Foo&quot;),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1]), name = &quot;Bar&quot;),
+    ],
+)
+graph.configuration.sub_graphs.separate = false
+</code>
+</pre>
+<div id="somegraphs-example-distributions-overlay_legend">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-overlay_legend-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":null,"distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":"Foo","hover":null,"is_shown":true,"color":null},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":"Bar","hover":null,"is_shown":true,"color":null}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>Colors (if they are part of the data)
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    distributions = [
+        DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3]), color = &quot;red&quot;),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1]), color = &quot;green&quot;),
+    ],
+)
+</code>
+</pre>
+<div id="somegraphs-example-distributions-colors_data">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-colors_data-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":null,"distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":"red"},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":"green"}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"HorizontalValues","style":"CurveDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":true,"gap":10,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>Colors (if they are part of the data), vertical boxes with outliers
+</p>
+<pre>
+<code class="language-julia hljs">graph = distributions_graph(;
+    distributions = [
+        DistributionData(; values = VectorTitledData(; vector = [0, 0, 1, 1, 1, 3]), color = &quot;red&quot;),
+        DistributionData(; values = VectorTitledData(; vector = [4, 4, 3, 3, 3, 1]), color = &quot;green&quot;),
+    ],
+)
+graph.configuration.distribution.values_orientation = VerticalValues
+graph.configuration.distribution.style = BoxOutliersDistribution
+</code>
+</pre>
+<div id="somegraphs-example-distributions-colors_data_vertical">
+</div>
+
+<script type="application/json" id="somegraphs-example-distributions-colors_data_vertical-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"DistributionsGraph","data":{"kind":"DistributionsGraphData","figure_title":null,"distributions":[{"kind":"DistributionData","values":{"vector":[0,0,1,1,1,3],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":"red"},{"kind":"DistributionData","values":{"vector":[4,4,3,3,3,1],"title":null},"points":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":"green"}],"order":null,"density_axis_title":null,"series_axis_title":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"DistributionsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"distribution":{"values_orientation":"VerticalValues","style":"BoxOutliersDistribution","line":{"width":null,"style":"SolidLine","is_filled":true,"color":null},"normalize":false,"cumulative_descending":false,"points_title":null},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"density_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"series_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"sub_graphs":{"separate":true,"gap":10,"minimal_size":10}}}},"buffers":[]}
+</script>
+<p>&lt;!– end examples: distributions –&gt;
+</p>
+<h2 id="Index">
+<a class="docs-heading-anchor" href="#Index">Index
+</a>
+<a id="Index-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Index" title="Permalink">
+</a>
+</h2>
+<ul>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DENSITY_STYLES">
+<code>SomeGraphs.SomeGraphsSchema.DENSITY_STYLES
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionData
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraph
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionGraphData
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionStyle">
+<code>SomeGraphs.SomeGraphsSchema.DistributionStyle
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraph">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraph
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.DistributionsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.DistributionsGraphData
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.distribution_graph">
+<code>SomeGraphs.SomeGraphsSchema.distribution_graph
+</code>
+</a>
+</li>
+<li>
+<a href="distributions.html#SomeGraphs.SomeGraphsSchema.distributions_graph">
+<code>SomeGraphs.SomeGraphsSchema.distributions_graph
+</code>
+</a>
+</li>
+</ul>
+<p>&lt;!– examples: loader –&gt;
+</p>
+<script src="assets/plotly.min.js">
+</script>
+
+<script src="assets/somegraphs.iife.js">
+</script>
+
+<script>SomeGraphs.show_examples();
+</script>
+<p>&lt;!– end examples: loader –&gt;
+</p>
+</article>
+<nav class="docs-footer">
+<a class="docs-footer-prevpage" href="common.html">« Common
+</a>
+<a class="docs-footer-nextpage" href="scatters.html">Scatter Plots »
+</a>
+<div class="flexbox-break">
+</div>
+<p class="footer-message">Powered by 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> and the 
+<a href="https://julialang.org/">Julia Programming Language
+</a>.
+</p>
+</nav>
+</div>
+<div class="modal" id="documenter-settings">
+<div class="modal-background">
+</div>
+<div class="modal-card">
+<header class="modal-card-head">
+<p class="modal-card-title">Settings
+</p>
+<button class="delete">
+</button>
+</header>
+<section class="modal-card-body">
+<p>
+<label class="label">Theme
+</label>
+<div class="select">
+<select id="documenter-themepicker">
+<option value="auto">Automatic (OS)
+</option>
+<option value="documenter-light">documenter-light
+</option>
+<option value="documenter-dark">documenter-dark
+</option>
+<option value="catppuccin-latte">catppuccin-latte
+</option>
+<option value="catppuccin-frappe">catppuccin-frappe
+</option>
+<option value="catppuccin-macchiato">catppuccin-macchiato
+</option>
+<option value="catppuccin-mocha">catppuccin-mocha
+</option>
+</select>
+</div>
+</p>
+<hr/>
+<p>This document was generated with 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> version 1.20.0. Using Julia version 1.12.6.
+</p>
+</section>
+<footer class="modal-card-foot">
+</footer>
+</div>
+</div>
+</div>
+</body>
+</html>

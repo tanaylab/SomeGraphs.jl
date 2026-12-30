@@ -1,0 +1,1229 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Bar Plots · SomeGraphs.jl v0.2.0
+</title>
+<meta name="title" content="Bar Plots · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="Bar Plots · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="Bar Plots · SomeGraphs.jl v0.2.0"/>
+<meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<script data-outdated-warner src="assets/warner.js">
+</script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/>
+<script>documenterBaseURL="."
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js">
+</script>
+<script src="search_index.js">
+</script>
+<script src="siteinfo.js">
+</script>
+<script src="../versions.js">
+</script>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/>
+<script src="assets/themeswap.js">
+</script>
+<link href="assets/table.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<div id="documenter">
+<nav class="docs-sidebar">
+<div class="docs-package-name">
+<span class="docs-autofit">
+<a href="index.html">SomeGraphs.jl v0.2.0
+</a>
+</span>
+</div>
+<button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)
+</button>
+<ul class="docs-menu">
+<li>
+<a class="tocitem" href="index.html">SomeGraphs
+</a>
+</li>
+<li>
+<a class="tocitem" href="validations.html">Validations
+</a>
+</li>
+<li>
+<a class="tocitem" href="number_texts.html">Number Texts
+</a>
+</li>
+<li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
+<a class="tocitem" href="common.html">Common
+</a>
+</li>
+<li>
+<a class="tocitem" href="distributions.html">Distributions
+</a>
+</li>
+<li>
+<a class="tocitem" href="scatters.html">Scatter Plots
+</a>
+</li>
+<li class="is-active">
+<a class="tocitem" href="bars.html">Bar Plots
+</a>
+<ul class="internal">
+<li>
+<a class="tocitem" href="#Index">
+<span>Index
+</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a class="tocitem" href="heatmaps.html">Heatmaps
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_common.html">Common examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_colors_and_sizes.html">Colors and sizes examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_hovers_and_entities.html">Hovers and entities examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="sources.html">Sources
+</a>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema.html">The Schema
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
+</li>
+</ul>
+<div class="docs-version-selector field has-addons">
+<div class="control">
+<span class="docs-label button is-static is-size-7">Version
+</span>
+</div>
+<div class="docs-selector control is-expanded">
+<div class="select is-fullwidth is-size-7">
+<select id="documenter-version-selector">
+</select>
+</div>
+</div>
+</div>
+</nav>
+<div class="docs-main">
+<header class="docs-navbar">
+<a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#">
+</a>
+<nav class="breadcrumb">
+<ul class="is-hidden-mobile">
+<li class="is-active">
+<a href="bars.html">Bar Plots
+</a>
+</li>
+</ul>
+<ul class="is-hidden-tablet">
+<li class="is-active">
+<a href="bars.html">Bar Plots
+</a>
+</li>
+</ul>
+</nav>
+<div class="docs-right">
+<a class="docs-navbar-link" href="https://github.com/tanaylab/SomeGraphs.jl/blob/main{path}?plain=1#L{line}" title="View the repository on GitHub">
+<span class="docs-icon fa-brands">
+</span>
+<span class="docs-label is-hidden-touch">GitHub
+</span>
+</a>
+<a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings">
+</a>
+<a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings">
+</a>
+</div>
+</header>
+<article class="content" id="documenter-page">
+<h1 id="Bar-Plots">
+<a class="docs-heading-anchor" href="#Bar-Plots">Bar Plots
+</a>
+<a id="Bar-Plots-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Bar-Plots" title="Permalink">
+</a>
+</h1>
+<p>Graphs for showing bars.
+</p>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.BarsGraph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsGraph">
+<code>SomeGraphs.SomeGraphsSchema.BarsGraph
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">BarsGraph = Graph{BarsGraphData, BarsGraphConfiguration}
+</code>
+</pre>
+<p>A graph showing a single series of bars. See 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<code>BarsGraphData
+</code>
+</a> and 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<code>BarsGraphConfiguration
+</code>
+</a>.
+</p>
+<ul>
+<li>
+<code>data
+</code>: What to display.
+</li>
+<li>
+<code>configuration
+</code>: How to display it.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.bars_graph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.bars_graph">
+<code>SomeGraphs.SomeGraphsSchema.bars_graph
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">bars_graph(;
+    figure_title::Maybe{AbstractString},
+    values::VectorTitledData,
+    bars::VectorEntitiesData,
+    colors::VectorTitledData,
+    annotations::AbstractVector{&lt;:AnnotationData},
+    annotations_order::Maybe{AbstractVector{&lt;:Integer}},
+    value_bands::BandsData,
+    configuration::BarsGraphConfiguration,
+)::BarsGraph
+</code>
+</pre>
+<p>A 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraph">
+<code>BarsGraph
+</code>
+</a> of the fields of its 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<code>BarsGraphData
+</code>
+</a>, and its 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<code>BarsGraphConfiguration
+</code>
+</a>. A field which isn&#39;t given has its default.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.BarsGraphData
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct BarsGraphData &lt;: AbstractGraphData
+    figure_title::Maybe{String} = nothing
+    values::VectorTitledData = VectorTitledData()
+    bars::VectorEntitiesData = VectorEntitiesData()
+    colors::VectorTitledData = VectorTitledData()
+    annotations::AbstractVector{&lt;:AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    value_bands::BandsData = BandsData()
+end
+</code>
+</pre>
+<p>The data for a graph of a single series of bars.
+</p>
+<p>The 
+<code>values
+</code> are required and numeric, one per bar; their title is the value axis title. The 
+<code>bars
+</code> hold the names, hovers, mask and order of the bars; their names are shown as the bar axis ticks, masked bars are left out of the graph, and the order (if any) is the order of the bars along the bar axis. The 
+<code>colors
+</code> are optional (typically all bars have the same color); their title is the title of the color scale. You can even add annotations to the bars. They are shown in reading order: left to right, or top to bottom.
+</p>
+<p>If 
+<code>annotations_order
+</code> is specified, the annotations are shown in that order. It describes all the annotations, including the ones that are not 
+<code>is_shown
+</code>.
+</p>
+<ul>
+<li>
+<code>figure_title
+</code>: The title of the figure.
+</li>
+<li>
+<code>values
+</code>: The value of each bar; their title is the value axis title.
+</li>
+<li>
+<code>bars
+</code>: The names, hovers and mask of the bars.
+</li>
+<li>
+<code>colors
+</code>: The color of each bar; their title is the color scale title.
+</li>
+<li>
+<code>annotations
+</code>: Annotations shown next to the bars.
+</li>
+<li>
+<code>annotations_order
+</code>: The order to show the annotations in.
+</li>
+<li>
+<code>value_bands
+</code>: Override the offsets of the value bands.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct BarsGraphConfiguration &lt;: AbstractGraphConfiguration
+    figure::FigureConfiguration = FigureConfiguration()
+    value_axis::AxisConfiguration = AxisConfiguration()
+    bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
+    value_bands::BandsConfiguration = BandsConfiguration()
+    values_orientation::ValuesOrientation = VerticalValues
+    colors::ColorsConfiguration = ColorsConfiguration()
+    bars::BarsConfiguration = BarsConfiguration()
+    annotations::AnnotationSize = AnnotationSize()
+    annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
+end
+</code>
+</pre>
+<p>Configure a graph for showing a single series of bars.
+</p>
+<p>By default the values are the 
+<code>y
+</code> axis (
+<code>VerticalValues
+</code>). You can flip the axes using the 
+<code>values_orientation
+</code>. You can specify bands for this axis using 
+<code>value_bands
+</code>. The 
+<code>bars
+</code> configure the bars themselves (see 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsConfiguration">
+<code>BarsConfiguration
+</code>
+</a>). The 
+<code>colors
+</code> is used to control the color of the bars (if not specified, chosen automatically by Plotly), in combination with the data bar colors (if any). A bars graph has no legend, so the colors&#39; 
+<code>legend
+</code> can only be shown for continuous colors (in a color scale). The 
+<code>annotations
+</code> are the sizes of the annotations shown next to the bars, and the 
+<code>annotations_font
+</code> is the font of their titles.
+</p>
+<p>The 
+<code>bar_axis
+</code> shows the names of the bars. It isn&#39;t numeric, so its 
+<code>scale
+</code>, 
+<code>show_grid
+</code> and 
+<code>grid_color
+</code> have no effect, and specifying them is an error. The names are always at the plot&#39;s edge. Its 
+<code>position
+</code> (see 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.AxisPosition">
+<code>AxisPosition
+</code>
+</a>) draws a line across the bars: by default (
+<code>ZeroPosition
+</code>) at the zero of the values, which is where a bar is measured from. Then the 
+<code>value_axis
+</code> always shows zero, however far from it the values are, so the bars show their sizes rather than their differences. Setting an explicit 
+<code>value_axis.scale.minimum
+</code> (or 
+<code>maximum
+</code>) overrides this. A log scale never reaches zero, so there a bar is measured from the smallest value shown, and the line is drawn there. A 
+<code>MinimumPosition
+</code> draws the line at the plot&#39;s edge, under the bars, and an 
+<code>EdgePosition
+</code> draws none. A 
+<code>ValuePosition
+</code> isn&#39;t supported. The 
+<code>value_axis
+</code> isn&#39;t positioned, so its 
+<code>position
+</code> and 
+<code>position_value
+</code> have no effect.
+</p>
+<ul>
+<li>
+<code>figure
+</code>: How to size the overall figure.
+</li>
+<li>
+<code>value_axis
+</code>: The axis showing the values of the bars.
+</li>
+<li>
+<code>bar_axis
+</code>: The axis listing the bars.
+</li>
+<li>
+<code>value_bands
+</code>: Bands partitioning the graph by the value axis.
+</li>
+<li>
+<code>values_orientation
+</code>: Whether the values are shown in the vertical or the horizontal axis.
+</li>
+<li>
+<code>colors
+</code>: How to color the bars.
+</li>
+<li>
+<code>bars
+</code>: How to show the bars.
+</li>
+<li>
+<code>annotations
+</code>: The size of the annotations shown next to the bars.
+</li>
+<li>
+<code>annotations_font
+</code>: The font of the titles of the annotations.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.BarsConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.BarsConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.BarsConfiguration
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct BarsConfiguration
+    gap::Int = 2
+end
+</code>
+</pre>
+<p>Configure the bars of a bars graph. The 
+<code>gap
+</code> is the pixels between adjacent bars. The gaps are part of the data area, so many bars need a wide enough plot (see 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.FigureConfiguration">
+<code>FigureConfiguration
+</code>
+</a>).
+</p>
+<ul>
+<li>
+<code>gap
+</code>: The gap between adjacent bars, in pixels.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<p>
+<strong>Examples:
+</strong>
+</p>
+<p>&lt;!– examples: bars –&gt;
+</p>
+<p>Default (a baseline to compare with when changing options)
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(; values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]))
+</code>
+</pre>
+<div id="somegraphs-example-bars-default">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-default-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":null,"title":null},"annotations":[],"annotations_order":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"VerticalValues","colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>Annotations
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(;
+    values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+    annotations = [
+        AnnotationData(; values = VectorTitledData(; vector = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1], title = &quot;score&quot;)),
+    ],
+)
+</code>
+</pre>
+<div id="somegraphs-example-bars-annotations">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-annotations-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":null,"title":null},"annotations":[{"values":{"vector":[0,1,2,0,1,2,0,1,2,0,1],"title":"score"},"colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"is_shown":true}],"annotations_order":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"VerticalValues","colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>Horizontal bars
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(; values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]))
+graph.configuration.values_orientation = HorizontalValues
+</code>
+</pre>
+<div id="somegraphs-example-bars-horizontal">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-horizontal-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":null,"title":null},"annotations":[],"annotations_order":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"HorizontalValues","colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>Bars colored by numbers, with a color scale and its legend
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(;
+    values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+    colors = VectorTitledData(; vector = [5, 3, 8, 1, 9, 2, 7, 4, 6, 0, 10], title = &quot;score&quot;),
+)
+graph.configuration.colors.palette = NamedPalette(; name = &quot;Viridis&quot;)
+graph.configuration.colors.legend.show = true
+</code>
+</pre>
+<div id="somegraphs-example-bars-colors_by_numbers">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-colors_by_numbers-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":[5,3,8,1,9,2,7,4,6,0,10],"title":"score"},"annotations":[],"annotations_order":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"VerticalValues","colors":{"palette":{"kind":"NamedPalette","name":"Viridis"},"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":true,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>Bars colored by categories, with a categorical palette
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(;
+    values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+    colors = VectorTitledData(;
+        vector = [&quot;low&quot;, &quot;low&quot;, &quot;low&quot;, &quot;low&quot;, &quot;mid&quot;, &quot;mid&quot;, &quot;mid&quot;, &quot;high&quot;, &quot;high&quot;, &quot;high&quot;, &quot;high&quot;],
+        title = &quot;level&quot;,
+    ),
+)
+graph.configuration.colors.palette =
+    CategoricalPalette(; categories = [&quot;low&quot;, &quot;mid&quot;, &quot;high&quot;], colors = [&quot;royalblue&quot;, &quot;seagreen&quot;, &quot;crimson&quot;])
+</code>
+</pre>
+<div id="somegraphs-example-bars-colors_by_categories">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-colors_by_categories-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":["low","low","low","low","mid","mid","mid","high","high","high","high"],"title":"level"},"annotations":[],"annotations_order":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"VerticalValues","colors":{"palette":{"kind":"CategoricalPalette","categories":["low","mid","high"],"colors":["royalblue","seagreen","crimson"]},"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>Value bands
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(;
+    values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+    value_bands = BandsData(; low_offset = 20, middle_offset = 50, high_offset = 80),
+)
+</code>
+</pre>
+<div id="somegraphs-example-bars-value_bands">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-value_bands-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":null,"title":null},"annotations":[],"annotations_order":null,"value_bands":{"low_offset":20,"middle_offset":50,"high_offset":80}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"VerticalValues","colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>The gap between the bars (10 pixels)
+</p>
+<pre>
+<code class="language-julia hljs">graph = bars_graph(; values = VectorTitledData(; vector = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]))
+graph.configuration.bars.gap = 10
+</code>
+</pre>
+<div id="somegraphs-example-bars-gap">
+</div>
+
+<script type="application/json" id="somegraphs-example-bars-gap-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"BarsGraph","data":{"kind":"BarsGraphData","figure_title":null,"values":{"vector":[0,10,20,30,40,50,60,70,80,90,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"colors":{"vector":null,"title":null},"annotations":[],"annotations_order":null,"value_bands":{"low_offset":null,"middle_offset":null,"high_offset":null}},"configuration":{"kind":"BarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"value_bands":{"low":{"offset":null,"line":{"width":null,"style":"DotLine","is_filled":false,"color":null}},"middle":{"offset":null,"line":{"width":null,"style":"SolidLine","is_filled":false,"color":null}},"high":{"offset":null,"line":{"width":null,"style":"DashLine","is_filled":false,"color":null}}},"values_orientation":"VerticalValues","colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"bars":{"gap":10},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false}}}},"buffers":[]}
+</script>
+<p>&lt;!– end examples: bars –&gt;
+</p>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
+<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraph
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">SeriesBarsGraph = Graph{SeriesBarsGraphData, SeriesBarsGraphConfiguration}
+</code>
+</pre>
+<p>A graph showing multiple series of bars. See 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<code>SeriesBarsGraphData
+</code>
+</a> and 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<code>SeriesBarsGraphConfiguration
+</code>
+</a>.
+</p>
+<ul>
+<li>
+<code>data
+</code>: What to display.
+</li>
+<li>
+<code>configuration
+</code>: How to display it.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.series_bars_graph">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.series_bars_graph">
+<code>SomeGraphs.SomeGraphsSchema.series_bars_graph
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">series_bars_graph(;
+    figure_title::Maybe{AbstractString},
+    series::AbstractVector{&lt;:SeriesData},
+    order::Maybe{AbstractVector{&lt;:Integer}},
+    bars::VectorEntitiesData,
+    annotations::AbstractVector{&lt;:AnnotationData},
+    annotations_order::Maybe{AbstractVector{&lt;:Integer}},
+    configuration::SeriesBarsGraphConfiguration,
+)::SeriesBarsGraph
+</code>
+</pre>
+<p>A 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
+<code>SeriesBarsGraph
+</code>
+</a> of the fields of its 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<code>SeriesBarsGraphData
+</code>
+</a>, and its 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<code>SeriesBarsGraphConfiguration
+</code>
+</a>. A field which isn&#39;t given has its default.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct SeriesBarsGraphData &lt;: AbstractGraphData
+    figure_title::Maybe{String} = nothing
+    series::AbstractVector{&lt;:SeriesData} = SeriesData[]
+    order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+    bars::VectorEntitiesData = VectorEntitiesData()
+    annotations::AbstractVector{&lt;:AnnotationData} = AnnotationData[]
+    annotations_order::Maybe{AbstractVector{&lt;:Integer}} = nothing
+end
+</code>
+</pre>
+<p>The data for a graph of multiple series of bars, a 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesData">
+<code>SeriesData
+</code>
+</a> per series.
+</p>
+<p>All the series must have the same number of bars. The value axis title is the title of the series&#39; values: all the series that give one must give the same. The 
+<code>bars
+</code> hold the names, hovers, mask and order shared by the bars of all the series; their names are shown as the bar axis ticks, masked bars are left out of every series, and the order (if any) is the order of the bars along the bar axis. The bars of each series may add hovers and a mask of their own, but not an order, as they line up with the shared bars. When stacking, a series can&#39;t have a mask of its own, and with 
+<code>StackFractions
+</code> the (scaled) values must not be negative. At least one series must be 
+<code>is_shown
+</code>. You can even add annotations to the bars. They are shown in reading order: left to right, or top to bottom.
+</p>
+<p>If 
+<code>order
+</code> is specified, we draw the series in that order. Stacked, this is the order of the stack from its base; with separate sub-graphs, this is the order of the series&#39; own axes. The 
+<code>order
+</code> describes all the series, including the ones that are not 
+<code>is_shown
+</code>; these are then left out, so hiding a series shifts the rest rather than leaving a gap.
+</p>
+<p>The hover of a bar in a series is the 
+<code>hover
+</code> of the series, then the shared hover of the bar, then the hover of the bar in the series, skipping whichever is not specified.
+</p>
+<ul>
+<li>
+<code>figure_title
+</code>: The title of the figure.
+</li>
+<li>
+<code>series
+</code>: The series of bars.
+</li>
+<li>
+<code>order
+</code>: The order to show the series in.
+</li>
+<li>
+<code>bars
+</code>: The names, hovers and mask of the bars, shared by all the series.
+</li>
+<li>
+<code>annotations
+</code>: Annotations shown next to the bars.
+</li>
+<li>
+<code>annotations_order
+</code>: The order to show the annotations in.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.SeriesData">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesData">
+<code>SomeGraphs.SomeGraphsSchema.SeriesData
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct SeriesData &lt;: AbstractPartData
+    values::VectorTitledData = VectorTitledData()
+    bars::VectorEntitiesData = VectorEntitiesData()
+    name::Maybe{String} = nothing
+    hover::Maybe{String} = nothing
+    is_shown::Bool = true
+    color::Maybe{String} = nothing
+end
+</code>
+</pre>
+<p>One series of a 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<code>SeriesBarsGraphData
+</code>
+</a>. The 
+<code>values
+</code> are required and numeric, one per bar; their title is the value axis title shared by all the series. The 
+<code>bars
+</code> hold the hovers and mask of the bars of this series alone. The 
+<code>name
+</code> is shown in the legend (or, with separate sub-graphs, as the title of the series&#39; own axis; the names can&#39;t then be combined with a title of the values). The 
+<code>hover
+</code> (if any) is prefixed to the hover of each bar of the series. A series which is not 
+<code>is_shown
+</code> is left out of the graph. All the bars of a series have the same 
+<code>color
+</code>; a 
+<code>nothing
+</code> means the color is chosen automatically by Plotly.
+</p>
+<ul>
+<li>
+<code>values
+</code>: The value of each bar of the series; their title is the value axis title shared by all the series.
+</li>
+<li>
+<code>bars
+</code>: The names, hovers and mask of the bars of this series alone.
+</li>
+<li>
+<code>name
+</code>: The name of the series.
+</li>
+<li>
+<code>hover
+</code>: Prefixed to the hover of each bar of the series.
+</li>
+<li>
+<code>is_shown
+</code>: Whether to show the series at all.
+</li>
+<li>
+<code>color
+</code>: The color of all the bars of the series.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration
+</code>
+</a> — 
+<span class="docstring-category">Type
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">@kwdef mutable struct SeriesBarsGraphConfiguration &lt;: AbstractGraphConfiguration
+    figure::FigureConfiguration = FigureConfiguration()
+    value_axis::AxisConfiguration = AxisConfiguration()
+    bar_axis::AxisConfiguration = AxisConfiguration(; position = ZeroPosition)
+    values_orientation::ValuesOrientation = VerticalValues
+    bars::BarsConfiguration = BarsConfiguration()
+    annotations::AnnotationSize = AnnotationSize()
+    annotations_font::FontConfiguration = FontConfiguration(; size = 12, is_bold = true)
+    sub_graphs::SubGraphsConfiguration = SubGraphsConfiguration()
+    stacking::Maybe{Stacking} = nothing
+    mirrored::Bool = false
+end
+</code>
+</pre>
+<p>Configure a graph for showing multiple series of bars.
+</p>
+<p>This is similar to 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<code>BarsGraphConfiguration
+</code>
+</a>, without the 
+<code>colors
+</code> and 
+<code>value_bands
+</code> (the colors of the bars are those of their series), and with an optional 
+<code>stacking
+</code> for stacking the bars of the different series on top of each other. Alternatively, setting 
+<code>sub_graphs.separate
+</code> will plot each series in its own separate sub-graph (see 
+<a href="common.html#SomeGraphs.SomeGraphsSchema.SubGraphsConfiguration">
+<code>SubGraphsConfiguration
+</code>
+</a>); stacking can&#39;t be combined with separate sub-graphs. If neither is specified, then the bars will be shown in groups (adjacent to each other) with the 
+<code>bars.gap
+</code> between the groups. Stacking can&#39;t be combined with a log 
+<code>value_axis
+</code>.
+</p>
+<p>The 
+<code>bar_axis
+</code> and the 
+<code>value_axis
+</code> are as in 
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<code>BarsGraphConfiguration
+</code>
+</a>. With a 
+<code>ZeroPosition
+</code> of the 
+<code>bar_axis
+</code>, the line is drawn at zero in each value axis.
+</p>
+<p>If 
+<code>mirrored
+</code>, the series are read in pairs, so their number must be even. The 1st series of each pair grows to the left (or down) and the 2nd to the right (or up), away from the bar axis they share - a butterfly graph. Each pair therefore needs a value axis per side, and both of them show the same range, so the two sides are drawn to the same scale. Without separate sub-graphs all the pairs share the same two value axes and are shown as groups (or stacked, given 
+<code>stacking
+</code>). With them, each pair is a sub-graph, with two value axes of its own, and the 
+<code>sub_graphs.gap
+</code> separates the pairs.
+</p>
+<ul>
+<li>
+<code>figure
+</code>: How to size the overall figure.
+</li>
+<li>
+<code>value_axis
+</code>: The axis showing the values of the bars.
+</li>
+<li>
+<code>bar_axis
+</code>: The axis listing the bars.
+</li>
+<li>
+<code>values_orientation
+</code>: Whether the values are shown in the vertical or the horizontal axis.
+</li>
+<li>
+<code>bars
+</code>: How to show the bars.
+</li>
+<li>
+<code>annotations
+</code>: The size of the annotations shown next to the bars.
+</li>
+<li>
+<code>annotations_font
+</code>: The font of the titles of the annotations.
+</li>
+<li>
+<code>sub_graphs
+</code>: Whether each series (or mirrored pair) has a sub-graph of its own, the gap between them, and their minimal size.
+</li>
+<li>
+<code>stacking
+</code>: Stack the series on top of each other.
+</li>
+<li>
+<code>mirrored
+</code>: Show the series in pairs, the 1st of each pair growing away from the bar axis in the opposite direction.
+</li>
+</ul>
+</div>
+</section>
+</details>
+</article>
+<p>
+<strong>Examples:
+</strong>
+</p>
+<p>&lt;!– examples: series_bars –&gt;
+</p>
+<p>Default (a baseline to compare with when changing options)
+</p>
+<pre>
+<code class="language-julia hljs">graph = series_bars_graph(;
+    series = [
+        SeriesData(; values = VectorTitledData(; vector = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])),
+        SeriesData(; values = VectorTitledData(; vector = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100])),
+    ],
+)
+</code>
+</pre>
+<div id="somegraphs-example-series_bars-default">
+</div>
+
+<script type="application/json" id="somegraphs-example-series_bars-default-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"SeriesBarsGraph","data":{"kind":"SeriesBarsGraphData","figure_title":null,"series":[{"kind":"SeriesData","values":{"vector":[0,5,10,15,20,25,30,35,40,45,50],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"SeriesData","values":{"vector":[0,1,4,9,16,25,36,49,64,81,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"annotations":[],"annotations_order":null},"configuration":{"kind":"SeriesBarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"values_orientation":"VerticalValues","bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10},"stacking":null,"mirrored":false}}},"buffers":[]}
+</script>
+<p>Annotations
+</p>
+<pre>
+<code class="language-julia hljs">graph = series_bars_graph(;
+    series = [
+        SeriesData(; values = VectorTitledData(; vector = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])),
+        SeriesData(; values = VectorTitledData(; vector = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100])),
+    ],
+    annotations = [
+        AnnotationData(; values = VectorTitledData(; vector = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1], title = &quot;score&quot;)),
+    ],
+)
+</code>
+</pre>
+<div id="somegraphs-example-series_bars-annotations">
+</div>
+
+<script type="application/json" id="somegraphs-example-series_bars-annotations-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"SeriesBarsGraph","data":{"kind":"SeriesBarsGraphData","figure_title":null,"series":[{"kind":"SeriesData","values":{"vector":[0,5,10,15,20,25,30,35,40,45,50],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"SeriesData","values":{"vector":[0,1,4,9,16,25,36,49,64,81,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"annotations":[{"values":{"vector":[0,1,2,0,1,2,0,1,2,0,1],"title":"score"},"colors":{"palette":null,"fixed":null,"by_density":false,"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"legend":{"show":false,"width":null,"height":null,"column":null,"order":null,"font":{"size":12,"is_bold":false,"is_italic":false},"title_font":{"size":14,"is_bold":true,"is_italic":false}},"title":null},"is_shown":true}],"annotations_order":null},"configuration":{"kind":"SeriesBarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"values_orientation":"VerticalValues","bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10},"stacking":null,"mirrored":false}}},"buffers":[]}
+</script>
+<p>Stacked series
+</p>
+<pre>
+<code class="language-julia hljs">graph = series_bars_graph(;
+    series = [
+        SeriesData(; values = VectorTitledData(; vector = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])),
+        SeriesData(; values = VectorTitledData(; vector = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100])),
+    ],
+)
+graph.configuration.stacking = StackValues
+</code>
+</pre>
+<div id="somegraphs-example-series_bars-stacked">
+</div>
+
+<script type="application/json" id="somegraphs-example-series_bars-stacked-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"SeriesBarsGraph","data":{"kind":"SeriesBarsGraphData","figure_title":null,"series":[{"kind":"SeriesData","values":{"vector":[0,5,10,15,20,25,30,35,40,45,50],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"SeriesData","values":{"vector":[0,1,4,9,16,25,36,49,64,81,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"annotations":[],"annotations_order":null},"configuration":{"kind":"SeriesBarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"values_orientation":"VerticalValues","bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10},"stacking":"StackValues","mirrored":false}}},"buffers":[]}
+</script>
+<p>Stacked series as percents
+</p>
+<pre>
+<code class="language-julia hljs">graph = series_bars_graph(;
+    series = [
+        SeriesData(; values = VectorTitledData(; vector = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])),
+        SeriesData(; values = VectorTitledData(; vector = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100])),
+    ],
+)
+graph.configuration.stacking = StackFractions
+graph.configuration.value_axis.scale.percent = true
+</code>
+</pre>
+<div id="somegraphs-example-series_bars-percents">
+</div>
+
+<script type="application/json" id="somegraphs-example-series_bars-percents-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"SeriesBarsGraph","data":{"kind":"SeriesBarsGraphData","figure_title":null,"series":[{"kind":"SeriesData","values":{"vector":[0,5,10,15,20,25,30,35,40,45,50],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"SeriesData","values":{"vector":[0,1,4,9,16,25,36,49,64,81,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"annotations":[],"annotations_order":null},"configuration":{"kind":"SeriesBarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":true,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"values_orientation":"VerticalValues","bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10},"stacking":"StackFractions","mirrored":false}}},"buffers":[]}
+</script>
+<p>Mirrored series
+</p>
+<pre>
+<code class="language-julia hljs">graph = series_bars_graph(;
+    series = [
+        SeriesData(; values = VectorTitledData(; vector = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])),
+        SeriesData(; values = VectorTitledData(; vector = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100])),
+    ],
+)
+graph.configuration.mirrored = true
+</code>
+</pre>
+<div id="somegraphs-example-series_bars-mirrored">
+</div>
+
+<script type="application/json" id="somegraphs-example-series_bars-mirrored-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"SeriesBarsGraph","data":{"kind":"SeriesBarsGraphData","figure_title":null,"series":[{"kind":"SeriesData","values":{"vector":[0,5,10,15,20,25,30,35,40,45,50],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"SeriesData","values":{"vector":[0,1,4,9,16,25,36,49,64,81,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"annotations":[],"annotations_order":null},"configuration":{"kind":"SeriesBarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"values_orientation":"VerticalValues","bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false},"sub_graphs":{"separate":false,"gap":10,"minimal_size":10},"stacking":null,"mirrored":true}}},"buffers":[]}
+</script>
+<p>Each series in its own sub-graph, with a gap (20 pixels)
+</p>
+<pre>
+<code class="language-julia hljs">graph = series_bars_graph(;
+    series = [
+        SeriesData(; values = VectorTitledData(; vector = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50])),
+        SeriesData(; values = VectorTitledData(; vector = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100])),
+    ],
+)
+graph.configuration.sub_graphs.separate = true
+graph.configuration.sub_graphs.gap = 20
+</code>
+</pre>
+<div id="somegraphs-example-series_bars-separate">
+</div>
+
+<script type="application/json" id="somegraphs-example-series_bars-separate-graph">{"message":{"version":"1.0","buffers":[],"value":{"kind":"SeriesBarsGraph","data":{"kind":"SeriesBarsGraphData","figure_title":null,"series":[{"kind":"SeriesData","values":{"vector":[0,5,10,15,20,25,30,35,40,45,50],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null},{"kind":"SeriesData","values":{"vector":[0,1,4,9,16,25,36,49,64,81,100],"title":null},"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"name":null,"hover":null,"is_shown":true,"color":null}],"order":null,"bars":{"names":null,"hover_lines":[],"mask":null,"order":null},"annotations":[],"annotations_order":null},"configuration":{"kind":"SeriesBarsGraphConfiguration","figure":{"margins":{"left":10,"bottom":10,"right":10,"top":10},"size":{"width":null,"height":null},"data_size":{"width":null,"height":null},"minimal_net_data_size":{"width":100,"height":100},"background_color":"white","paper_color":"white","title_font":{"size":17,"is_bold":true,"is_italic":false},"legends_gap":10,"font_family":"Arial, \"Liberation Sans\", Arimo, Helvetica, \"Nimbus Sans\", sans-serif","fonts":[]},"value_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"EdgePosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"bar_axis":{"scale":{"minimum":null,"maximum":null,"include_hidden":true,"log_base":null,"log_regularization":0,"percent":false,"ticks_digits":null},"position":"ZeroPosition","position_value":null,"show_ticks":true,"ticks_angle":null,"ticks_font":{"size":12,"is_bold":false,"is_italic":false},"show_grid":true,"grid_color":"lightgrey","title":null,"title_font":{"size":14,"is_bold":true,"is_italic":false}},"values_orientation":"VerticalValues","bars":{"gap":2},"annotations":{"size":16,"gap":2},"annotations_font":{"size":12,"is_bold":true,"is_italic":false},"sub_graphs":{"separate":true,"gap":20,"minimal_size":10},"stacking":null,"mirrored":false}}},"buffers":[]}
+</script>
+<p>&lt;!– end examples: series_bars –&gt;
+</p>
+<h2 id="Index">
+<a class="docs-heading-anchor" href="#Index">Index
+</a>
+<a id="Index-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Index" title="Permalink">
+</a>
+</h2>
+<ul>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.BarsConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraph">
+<code>SomeGraphs.SomeGraphsSchema.BarsGraph
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.BarsGraphConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.BarsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.BarsGraphData
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraph">
+<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraph
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration">
+<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphConfiguration
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData">
+<code>SomeGraphs.SomeGraphsSchema.SeriesBarsGraphData
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.SeriesData">
+<code>SomeGraphs.SomeGraphsSchema.SeriesData
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.bars_graph">
+<code>SomeGraphs.SomeGraphsSchema.bars_graph
+</code>
+</a>
+</li>
+<li>
+<a href="bars.html#SomeGraphs.SomeGraphsSchema.series_bars_graph">
+<code>SomeGraphs.SomeGraphsSchema.series_bars_graph
+</code>
+</a>
+</li>
+</ul>
+<p>&lt;!– examples: loader –&gt;
+</p>
+<script src="assets/plotly.min.js">
+</script>
+
+<script src="assets/somegraphs.iife.js">
+</script>
+
+<script>SomeGraphs.show_examples();
+</script>
+<p>&lt;!– end examples: loader –&gt;
+</p>
+</article>
+<nav class="docs-footer">
+<a class="docs-footer-prevpage" href="scatters.html">« Scatter Plots
+</a>
+<a class="docs-footer-nextpage" href="heatmaps.html">Heatmaps »
+</a>
+<div class="flexbox-break">
+</div>
+<p class="footer-message">Powered by 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> and the 
+<a href="https://julialang.org/">Julia Programming Language
+</a>.
+</p>
+</nav>
+</div>
+<div class="modal" id="documenter-settings">
+<div class="modal-background">
+</div>
+<div class="modal-card">
+<header class="modal-card-head">
+<p class="modal-card-title">Settings
+</p>
+<button class="delete">
+</button>
+</header>
+<section class="modal-card-body">
+<p>
+<label class="label">Theme
+</label>
+<div class="select">
+<select id="documenter-themepicker">
+<option value="auto">Automatic (OS)
+</option>
+<option value="documenter-light">documenter-light
+</option>
+<option value="documenter-dark">documenter-dark
+</option>
+<option value="catppuccin-latte">catppuccin-latte
+</option>
+<option value="catppuccin-frappe">catppuccin-frappe
+</option>
+<option value="catppuccin-macchiato">catppuccin-macchiato
+</option>
+<option value="catppuccin-mocha">catppuccin-mocha
+</option>
+</select>
+</div>
+</p>
+<hr/>
+<p>This document was generated with 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> version 1.20.0. Using Julia version 1.12.6.
+</p>
+</section>
+<footer class="modal-card-foot">
+</footer>
+</div>
+</div>
+</div>
+</body>
+</html>

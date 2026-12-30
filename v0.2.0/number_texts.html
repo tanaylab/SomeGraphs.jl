@@ -1,0 +1,824 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Number Texts · SomeGraphs.jl v0.2.0
+</title>
+<meta name="title" content="Number Texts · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="Number Texts · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="Number Texts · SomeGraphs.jl v0.2.0"/>
+<meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<script data-outdated-warner src="assets/warner.js">
+</script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/>
+<script>documenterBaseURL="."
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js">
+</script>
+<script src="search_index.js">
+</script>
+<script src="siteinfo.js">
+</script>
+<script src="../versions.js">
+</script>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/>
+<script src="assets/themeswap.js">
+</script>
+<link href="assets/table.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<div id="documenter">
+<nav class="docs-sidebar">
+<div class="docs-package-name">
+<span class="docs-autofit">
+<a href="index.html">SomeGraphs.jl v0.2.0
+</a>
+</span>
+</div>
+<button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)
+</button>
+<ul class="docs-menu">
+<li>
+<a class="tocitem" href="index.html">SomeGraphs
+</a>
+</li>
+<li>
+<a class="tocitem" href="validations.html">Validations
+</a>
+</li>
+<li class="is-active">
+<a class="tocitem" href="number_texts.html">Number Texts
+</a>
+<ul class="internal">
+<li>
+<a class="tocitem" href="#Index">
+<span>Index
+</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
+<a class="tocitem" href="common.html">Common
+</a>
+</li>
+<li>
+<a class="tocitem" href="distributions.html">Distributions
+</a>
+</li>
+<li>
+<a class="tocitem" href="scatters.html">Scatter Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="bars.html">Bar Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="heatmaps.html">Heatmaps
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_common.html">Common examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_colors_and_sizes.html">Colors and sizes examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_hovers_and_entities.html">Hovers and entities examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="sources.html">Sources
+</a>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li>
+<a class="tocitem" href="schema.html">The Schema
+</a>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
+</li>
+</ul>
+<div class="docs-version-selector field has-addons">
+<div class="control">
+<span class="docs-label button is-static is-size-7">Version
+</span>
+</div>
+<div class="docs-selector control is-expanded">
+<div class="select is-fullwidth is-size-7">
+<select id="documenter-version-selector">
+</select>
+</div>
+</div>
+</div>
+</nav>
+<div class="docs-main">
+<header class="docs-navbar">
+<a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#">
+</a>
+<nav class="breadcrumb">
+<ul class="is-hidden-mobile">
+<li class="is-active">
+<a href="number_texts.html">Number Texts
+</a>
+</li>
+</ul>
+<ul class="is-hidden-tablet">
+<li class="is-active">
+<a href="number_texts.html">Number Texts
+</a>
+</li>
+</ul>
+</nav>
+<div class="docs-right">
+<a class="docs-navbar-link" href="https://github.com/tanaylab/SomeGraphs.jl/blob/main{path}?plain=1#L{line}" title="View the repository on GitHub">
+<span class="docs-icon fa-brands">
+</span>
+<span class="docs-label is-hidden-touch">GitHub
+</span>
+</a>
+<a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings">
+</a>
+<a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings">
+</a>
+</div>
+</header>
+<article class="content" id="documenter-page">
+<h1 id="Number-Texts">
+<a class="docs-heading-anchor" href="#Number-Texts">Number Texts
+</a>
+<a id="Number-Texts-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Number-Texts" title="Permalink">
+</a>
+</h1>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.NumberTexts">
+<a class="docstring-binding" href="#SomeGraphs.NumberTexts">
+<code>SomeGraphs.NumberTexts
+</code>
+</a> — 
+<span class="docstring-category">Module
+</span>
+</summary>
+<section>
+<div>
+<p>Write numbers as text, the same way in Julia and in a browser.
+</p>
+<p>Each function rounds the exact binary value of the number. A tie rounds away from zero (e.g., 
+<code>0.125
+</code> to 
+<code>0.13
+</code> with 2 digits). A value which rounds to zero has no sign (never 
+<code>-0.00
+</code>). A value which isn&#39;t finite is 
+<code>NaN
+</code>, 
+<code>Inf
+</code> or 
+<code>-Inf
+</code>. A large number has all its digits (never 
+<code>1e+21
+</code>).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.number_text">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.number_text">
+<code>SomeGraphs.SomeGraphsSchema.number_text
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">function number_text(
+    value::Real;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::AbstractString
+</code>
+</pre>
+<p>A value as text. Exactly one of 
+<code>digits
+</code> and 
+<code>sigdigits
+</code> must be given. With 
+<code>digits
+</code>, the text has a fixed number of digits after the decimal point (e.g. 
+<code>0.01
+</code> for 
+<code>0.012345
+</code> with 2 digits). With 
+<code>sigdigits
+</code>, the text has that many significant digits (e.g. 
+<code>0.0123
+</code> for 
+<code>0.012345
+</code> with 3 digits), so trailing zeros are kept (e.g. 
+<code>25.0
+</code> for 
+<code>25
+</code> with 3 digits), and it never uses scientific notation (e.g. 
+<code>1230
+</code> for 
+<code>1234
+</code> with 3 digits). If 
+<code>separated
+</code>, the digits are grouped by 3, with a narrow no-break space, on both sides of the decimal point (e.g. 
+<code>12 345.678 9
+</code>). A tie rounds away from zero, a value which rounds to zero has no sign, and a value which isn&#39;t finite is 
+<code>NaN
+</code>, 
+<code>Inf
+</code> or 
+<code>-Inf
+</code>. It refuses anything but exactly one of 
+<code>digits
+</code> and 
+<code>sigdigits
+</code>, or one which is too low.
+</p>
+<ul>
+<li>
+<code>value
+</code>: The value.
+</li>
+<li>
+<code>digits
+</code>: The number of digits after the decimal point, if fixed. The default is 
+<code>nothing
+</code>.
+</li>
+<li>
+<code>sigdigits
+</code>: The number of significant digits, if not fixed. The default is 
+<code>nothing
+</code>.
+</li>
+<li>
+<code>separated
+</code>: Whether to group the digits by 3. The default is 
+<code>true
+</code>.
+</li>
+</ul>
+<p>Returns the text.
+</p>
+<p>Throws an 
+<code>ArgumentError
+</code> if an argument has an invalid value, or as the body refuses it. An argument of a wrong type throws Julia&#39;s own 
+<code>MethodError
+</code> or 
+<code>TypeError
+</code>.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.number_text_body">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.number_text_body">
+<code>SomeGraphs.SomeGraphsSchema.number_text_body
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<p>The body of 
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.number_text">
+<code>number_text
+</code>
+</a>, which the package of the language adds its method to. The front calls it with its checked arguments, and with a computed default only when it is given.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.percent_text">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.percent_text">
+<code>SomeGraphs.SomeGraphsSchema.percent_text
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">function percent_text(
+    value::Real;
+    digits::Maybe{Integer} = nothing,
+    sigdigits::Maybe{Integer} = nothing,
+    separated::Bool = true,
+)::AbstractString
+</code>
+</pre>
+<p>A value (a fraction) as a percent: the 
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.number_text">
+<code>number_text
+</code>
+</a> of the percent (100 times the value), with the same 
+<code>digits
+</code> or 
+<code>sigdigits
+</code>, followed by 
+<code>%
+</code> (e.g. 
+<code>12.3%
+</code> for 
+<code>0.123
+</code> with 1 digit).
+</p>
+<ul>
+<li>
+<code>value
+</code>: The value, a fraction.
+</li>
+<li>
+<code>digits
+</code>: The number of digits of the percent after the decimal point, if fixed. The default is 
+<code>nothing
+</code>.
+</li>
+<li>
+<code>sigdigits
+</code>: The number of significant digits of the percent, if not fixed. The default is 
+<code>nothing
+</code>.
+</li>
+<li>
+<code>separated
+</code>: Whether to group the digits by 3. The default is 
+<code>true
+</code>.
+</li>
+</ul>
+<p>Returns the text.
+</p>
+<p>Throws an 
+<code>ArgumentError
+</code> if an argument has an invalid value, or as the body refuses it. An argument of a wrong type throws Julia&#39;s own 
+<code>MethodError
+</code> or 
+<code>TypeError
+</code>.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.percent_text_body">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.percent_text_body">
+<code>SomeGraphs.SomeGraphsSchema.percent_text_body
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<p>The body of 
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.percent_text">
+<code>percent_text
+</code>
+</a>, which the package of the language adds its method to. The front calls it with its checked arguments, and with a computed default only when it is given.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.scientific_text">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.scientific_text">
+<code>SomeGraphs.SomeGraphsSchema.scientific_text
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">function scientific_text(value::Real; digits::Integer, separated::Bool = true)::AbstractString
+</code>
+</pre>
+<p>A value as text in scientific notation: a mantissa with 
+<code>digits
+</code> digits after the decimal point, then the exponent (e.g. 
+<code>1.23e-4
+</code> for 
+<code>0.000123
+</code> with 2 digits). It refuses 
+<code>digits
+</code> which isn&#39;t an integer of at least 0.
+</p>
+<ul>
+<li>
+<code>value
+</code>: The value.
+</li>
+<li>
+<code>digits
+</code>: The number of digits of the mantissa after the decimal point.
+</li>
+<li>
+<code>separated
+</code>: Whether to group the digits of the mantissa by 3. The default is 
+<code>true
+</code>.
+</li>
+</ul>
+<p>Returns the text.
+</p>
+<p>Throws an 
+<code>ArgumentError
+</code> if an argument has an invalid value, or as the body refuses it. An argument of a wrong type throws Julia&#39;s own 
+<code>MethodError
+</code> or 
+<code>TypeError
+</code>.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.scientific_text_body">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.scientific_text_body">
+<code>SomeGraphs.SomeGraphsSchema.scientific_text_body
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<p>The body of 
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.scientific_text">
+<code>scientific_text
+</code>
+</a>, which the package of the language adds its method to. The front calls it with its checked arguments, and with a computed default only when it is given.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DIGITS_SEPARATOR">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DIGITS_SEPARATOR">
+<code>SomeGraphs.SomeGraphsSchema.DIGITS_SEPARATOR
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The separator of the groups of digits of the text of a number: a narrow no-break space, the SI digit group separator.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.DIGITS_PER_GROUP">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.DIGITS_PER_GROUP">
+<code>SomeGraphs.SomeGraphsSchema.DIGITS_PER_GROUP
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The number of digits of each group of the text of a number, on both sides of the decimal point.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.EXPONENT_MARK">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.EXPONENT_MARK">
+<code>SomeGraphs.SomeGraphsSchema.EXPONENT_MARK
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The mark before the exponent of a scientific text.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.EXPONENT_DIGITS">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.EXPONENT_DIGITS">
+<code>SomeGraphs.SomeGraphsSchema.EXPONENT_DIGITS
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The least number of digits of the exponent of a scientific text (e.g. 
+<code>1.23e+05
+</code>).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.PERCENT_SIGN">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.PERCENT_SIGN">
+<code>SomeGraphs.SomeGraphsSchema.PERCENT_SIGN
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The sign after the text of a percent.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.NAN_TEXT">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.NAN_TEXT">
+<code>SomeGraphs.SomeGraphsSchema.NAN_TEXT
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The text of a value which isn&#39;t a number.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.INFINITY_TEXT">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.INFINITY_TEXT">
+<code>SomeGraphs.SomeGraphsSchema.INFINITY_TEXT
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The text of the positive infinity.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.NEGATIVE_INFINITY_TEXT">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.NEGATIVE_INFINITY_TEXT">
+<code>SomeGraphs.SomeGraphsSchema.NEGATIVE_INFINITY_TEXT
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The text of the negative infinity.
+</p>
+</div>
+</section>
+</details>
+</article>
+<h2 id="Index">
+<a class="docs-heading-anchor" href="#Index">Index
+</a>
+<a id="Index-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Index" title="Permalink">
+</a>
+</h2>
+<ul>
+<li>
+<a href="number_texts.html#SomeGraphs.NumberTexts">
+<code>SomeGraphs.NumberTexts
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.DIGITS_PER_GROUP">
+<code>SomeGraphs.SomeGraphsSchema.DIGITS_PER_GROUP
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.DIGITS_SEPARATOR">
+<code>SomeGraphs.SomeGraphsSchema.DIGITS_SEPARATOR
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.EXPONENT_DIGITS">
+<code>SomeGraphs.SomeGraphsSchema.EXPONENT_DIGITS
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.EXPONENT_MARK">
+<code>SomeGraphs.SomeGraphsSchema.EXPONENT_MARK
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.INFINITY_TEXT">
+<code>SomeGraphs.SomeGraphsSchema.INFINITY_TEXT
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.NAN_TEXT">
+<code>SomeGraphs.SomeGraphsSchema.NAN_TEXT
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.NEGATIVE_INFINITY_TEXT">
+<code>SomeGraphs.SomeGraphsSchema.NEGATIVE_INFINITY_TEXT
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.PERCENT_SIGN">
+<code>SomeGraphs.SomeGraphsSchema.PERCENT_SIGN
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.number_text">
+<code>SomeGraphs.SomeGraphsSchema.number_text
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.number_text_body">
+<code>SomeGraphs.SomeGraphsSchema.number_text_body
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.percent_text">
+<code>SomeGraphs.SomeGraphsSchema.percent_text
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.percent_text_body">
+<code>SomeGraphs.SomeGraphsSchema.percent_text_body
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.scientific_text">
+<code>SomeGraphs.SomeGraphsSchema.scientific_text
+</code>
+</a>
+</li>
+<li>
+<a href="number_texts.html#SomeGraphs.SomeGraphsSchema.scientific_text_body">
+<code>SomeGraphs.SomeGraphsSchema.scientific_text_body
+</code>
+</a>
+</li>
+</ul>
+</article>
+<nav class="docs-footer">
+<a class="docs-footer-prevpage" href="validations.html">« Validations
+</a>
+<a class="docs-footer-nextpage" href="templates.html">Templates »
+</a>
+<div class="flexbox-break">
+</div>
+<p class="footer-message">Powered by 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> and the 
+<a href="https://julialang.org/">Julia Programming Language
+</a>.
+</p>
+</nav>
+</div>
+<div class="modal" id="documenter-settings">
+<div class="modal-background">
+</div>
+<div class="modal-card">
+<header class="modal-card-head">
+<p class="modal-card-title">Settings
+</p>
+<button class="delete">
+</button>
+</header>
+<section class="modal-card-body">
+<p>
+<label class="label">Theme
+</label>
+<div class="select">
+<select id="documenter-themepicker">
+<option value="auto">Automatic (OS)
+</option>
+<option value="documenter-light">documenter-light
+</option>
+<option value="documenter-dark">documenter-dark
+</option>
+<option value="catppuccin-latte">catppuccin-latte
+</option>
+<option value="catppuccin-frappe">catppuccin-frappe
+</option>
+<option value="catppuccin-macchiato">catppuccin-macchiato
+</option>
+<option value="catppuccin-mocha">catppuccin-mocha
+</option>
+</select>
+</div>
+</p>
+<hr/>
+<p>This document was generated with 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> version 1.20.0. Using Julia version 1.12.6.
+</p>
+</section>
+<footer class="modal-card-foot">
+</footer>
+</div>
+</div>
+</div>
+</body>
+</html>

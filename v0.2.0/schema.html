@@ -1,0 +1,592 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="referrer" content="no-referrer"/>
+<title>The Schema · SomeGraphs.jl v0.2.0
+</title>
+<meta name="title" content="The Schema · SomeGraphs.jl v0.2.0"/>
+<meta property="og:title" content="The Schema · SomeGraphs.jl v0.2.0"/>
+<meta property="twitter:title" content="The Schema · SomeGraphs.jl v0.2.0"/>
+<meta name="description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="og:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<meta property="twitter:description" content="Documentation for SomeGraphs.jl v0.2.0."/>
+<script data-outdated-warner src="assets/warner.js">
+</script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/>
+<script>documenterBaseURL="."
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="assets/documenter.js">
+</script>
+<script src="search_index.js">
+</script>
+<script src="siteinfo.js">
+</script>
+<script src="../versions.js">
+</script>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/>
+<link class="docs-theme-link" rel="stylesheet" type="text/css" href="assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/>
+<script src="assets/themeswap.js">
+</script>
+<link href="assets/table.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<div id="documenter">
+<nav class="docs-sidebar">
+<div class="docs-package-name">
+<span class="docs-autofit">
+<a href="index.html">SomeGraphs.jl v0.2.0
+</a>
+</span>
+</div>
+<button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)
+</button>
+<ul class="docs-menu">
+<li>
+<a class="tocitem" href="index.html">SomeGraphs
+</a>
+</li>
+<li>
+<a class="tocitem" href="validations.html">Validations
+</a>
+</li>
+<li>
+<a class="tocitem" href="number_texts.html">Number Texts
+</a>
+</li>
+<li>
+<a class="tocitem" href="templates.html">Templates
+</a>
+</li>
+<li>
+<a class="tocitem" href="common.html">Common
+</a>
+</li>
+<li>
+<a class="tocitem" href="distributions.html">Distributions
+</a>
+</li>
+<li>
+<a class="tocitem" href="scatters.html">Scatter Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="bars.html">Bar Plots
+</a>
+</li>
+<li>
+<a class="tocitem" href="heatmaps.html">Heatmaps
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_common.html">Common examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_colors_and_sizes.html">Colors and sizes examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="examples_hovers_and_entities.html">Hovers and entities examples
+</a>
+</li>
+<li>
+<a class="tocitem" href="sources.html">Sources
+</a>
+</li>
+<li>
+<a class="tocitem" href="export_driver.html">Export Driver
+</a>
+</li>
+<li class="is-active">
+<a class="tocitem" href="schema.html">The Schema
+</a>
+<ul class="internal">
+<li>
+<a class="tocitem" href="#Index">
+<span>Index
+</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a class="tocitem" href="images.html">Images
+</a>
+</li>
+<li>
+<a class="tocitem" href="pages.html">Pages
+</a>
+</li>
+</ul>
+<div class="docs-version-selector field has-addons">
+<div class="control">
+<span class="docs-label button is-static is-size-7">Version
+</span>
+</div>
+<div class="docs-selector control is-expanded">
+<div class="select is-fullwidth is-size-7">
+<select id="documenter-version-selector">
+</select>
+</div>
+</div>
+</div>
+</nav>
+<div class="docs-main">
+<header class="docs-navbar">
+<a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#">
+</a>
+<nav class="breadcrumb">
+<ul class="is-hidden-mobile">
+<li class="is-active">
+<a href="schema.html">The Schema
+</a>
+</li>
+</ul>
+<ul class="is-hidden-tablet">
+<li class="is-active">
+<a href="schema.html">The Schema
+</a>
+</li>
+</ul>
+</nav>
+<div class="docs-right">
+<a class="docs-navbar-link" href="https://github.com/tanaylab/SomeGraphs.jl/blob/main{path}?plain=1#L{line}" title="View the repository on GitHub">
+<span class="docs-icon fa-brands">
+</span>
+<span class="docs-label is-hidden-touch">GitHub
+</span>
+</a>
+<a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings">
+</a>
+<a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings">
+</a>
+</div>
+</header>
+<article class="content" id="documenter-page">
+<h1 id="The-Schema">
+<a class="docs-heading-anchor" href="#The-Schema">The Schema
+</a>
+<a id="The-Schema-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#The-Schema" title="Permalink">
+</a>
+</h1>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema">
+<code>SomeGraphs.SomeGraphsSchema
+</code>
+</a> — 
+<span class="docstring-category">Module
+</span>
+</summary>
+<section>
+<div>
+<p>The types of the graphs and of the results of drawing them, generated from the SomeGraphs schema.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION">
+<code>SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION
+</code>
+</a> — 
+<span class="docstring-category">Constant
+</span>
+</summary>
+<section>
+<div>
+<p>The version of the schema, which every message on the wire carries (see 
+<code>to_wire
+</code> and 
+<code>from_wire
+</code>).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.to_wire">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.to_wire">
+<code>SomeGraphs.SomeGraphsSchema.to_wire
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">to_wire(value; name::AbstractString = &quot;value&quot;)::Tuple{String, Vector{Vector{UInt8}}}
+</code>
+</pre>
+<p>Convert a value of a type of the schema to its wire form: JSON text, and the binary buffers it refers to. The text is the message 
+<code>{&quot;version&quot;: SCHEMA_VERSION, &quot;buffers&quot;: [...], &quot;value&quot;: ...}
+</code>, whose 
+<code>buffers
+</code> describe the binary buffers (the 
+<code>dtype
+</code> and the 
+<code>length
+</code> of a vector, or the 
+<code>dtype
+</code>, 
+<code>rows
+</code>, 
+<code>columns
+</code> and 
+<code>layout
+</code> of a matrix). A single index becomes 0-based, and trees become the SciPy linkage layout.
+</p>
+<p>Every vector of numbers, integers, indices, booleans or strings, and every matrix of them, is written as a buffer. A vector or a matrix whose element type is one of the buffer dtypes (
+<code>Float32
+</code>, 
+<code>Float64
+</code>, 
+<code>Int8
+</code> to 
+<code>Int32
+</code>, 
+<code>UInt8
+</code> to 
+<code>UInt32
+</code>, 
+<code>Bool
+</code>, or strings) keeps it. Any other one is converted to the default dtype of its field: 
+<code>Float32
+</code> for numbers, 
+<code>Int32
+</code> for integers and indices. There are no 64-bit integer dtypes, since JS holds every number as a double. A field converts a vector or a matrix of 
+<code>Int64
+</code> or 
+<code>UInt64
+</code> when it is set: to 
+<code>Float64
+</code> numbers, which hold them exactly up to 2^53, or to 
+<code>Int32
+</code> integers and indices. A vector or a matrix of numbers or strings is strings if its element type is a string type, and numbers otherwise. A vector of indices keeps its 1-based values, in a buffer whose reference has the base 1. A 
+<code>Matrix
+</code> is written in column-major order. A 
+<code>transpose
+</code> or an 
+<code>adjoint
+</code> of a real 
+<code>Matrix
+</code>, and a 
+<code>PermutedDimsArray(matrix, (2, 1))
+</code> of any 
+<code>Matrix
+</code>, are written in row-major order, from their parent. Any other matrix is copied to a 
+<code>Matrix
+</code> first. A vector or a matrix in several fields (the same object, with the same dtype) is written as one buffer, which all of them reference.
+</p>
+<p>Fails with an 
+<code>ArgumentError
+</code> naming the path (starting with the 
+<code>name
+</code>) of a value which can&#39;t be on the wire, such as an empty vector of scalars, a non-finite number, a value which doesn&#39;t fit in the dtype it is converted to, or 64-bit integers which got into a field around its conversion.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.from_wire">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>SomeGraphs.SomeGraphsSchema.from_wire
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">from_wire(
+    struct_type::Type,
+    json::AbstractString,
+    buffers::AbstractVector{&lt;:AbstractVector{UInt8}} = Vector{UInt8}[];
+    name::AbstractString = &quot;value&quot;,
+)
+</code>
+</pre>
+<p>Build a value of a 
+<code>struct_type
+</code> of the schema from its wire form: the 
+<code>json
+</code> text of the message 
+<code>{&quot;version&quot;: SCHEMA_VERSION, &quot;buffers&quot;: [...], &quot;value&quot;: ...}
+</code>, and the binary buffers it refers to, which its 
+<code>buffers
+</code> describe. Indices become 1-based, and trees become 
+<code>Hclust
+</code>.
+</p>
+<p>A vector or a matrix sent as a buffer keeps the buffer&#39;s dtype. A matrix in column-major order is a 
+<code>reshape
+</code> of the buffer&#39;s values, and one in row-major order is a 
+<code>PermutedDimsArray
+</code> of them. A vector or a matrix sent inline (as a JSON array, of rows for a matrix) gets the default dtype of its field: 
+<code>Float32
+</code> for numbers, 
+<code>Int32
+</code> for integers and indices. Numbers which are all integers that fit in an 
+<code>Int32
+</code> are 
+<code>Int32
+</code>, as TS and Python read them. An inline vector or matrix of numbers or strings is all numbers or all 
+<code>String
+</code>s, as its first element is. A number field is a 
+<code>Float32
+</code>. The references which read a buffer the same way get the same vector or matrix.
+</p>
+<p>Fails with an 
+<code>ArgumentError
+</code> naming the path (starting with the 
+<code>name
+</code>) of anything which doesn&#39;t fit the type, if the message is of another version of the schema, and if a buffer isn&#39;t described or isn&#39;t referenced.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.wire_contents">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.wire_contents">
+<code>SomeGraphs.SomeGraphsSchema.wire_contents
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">wire_contents(
+    json::AbstractString,
+    buffers::AbstractVector{&lt;:AbstractVector{UInt8}} = Vector{UInt8}[],
+)::Dict{String, Any}
+</code>
+</pre>
+<p>The contents of the wire form of a value (see 
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>from_wire
+</code>
+</a>): the parsed message 
+<code>{&quot;version&quot;: ..., &quot;value&quot;: ...}
+</code> with no trace of how it was encoded. Each reference to a buffer is the buffer&#39;s values (0-based, for indices), a matrix is a vector of its rows, and each number is a 
+<code>Float32
+</code>. Two wire forms of the same value have equal contents (by 
+<code>==
+</code>), though one may share a buffer between fields which hold the same array where the other doesn&#39;t, keep a matrix in the other layout, or hold numbers of a wider dtype. The examples of the manual check themselves by it. It isn&#39;t exported.
+</p>
+<p>Fails with an 
+<code>ArgumentError
+</code> if the message isn&#39;t 
+<code>{version, buffers, value}
+</code>, or a buffer doesn&#39;t fit its description.
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.precompile_wire">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.precompile_wire">
+<code>SomeGraphs.SomeGraphsSchema.precompile_wire
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">precompile_wire(values...)::Nothing
+</code>
+</pre>
+<p>Convert each of the 
+<code>values
+</code> to the wire and back (by 
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.to_wire">
+<code>to_wire
+</code>
+</a> and 
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>from_wire
+</code>
+</a>), to compile the code of their types. A package which uses this module calls it in its precompile workload, with values holding the types it actually uses (e.g. a 
+<code>PyArray
+</code> in a vector field).
+</p>
+</div>
+</section>
+</details>
+</article>
+<article>
+<details class="docstring" open="true">
+<summary id="SomeGraphs.SomeGraphsSchema.set_driver">
+<a class="docstring-binding" href="#SomeGraphs.SomeGraphsSchema.set_driver">
+<code>SomeGraphs.SomeGraphsSchema.set_driver
+</code>
+</a> — 
+<span class="docstring-category">Function
+</span>
+</summary>
+<section>
+<div>
+<pre>
+<code class="language-julia hljs">set_driver(driver)::Nothing
+</code>
+</pre>
+<p>Set the driver which makes the calls of the SomeGraphs page, or clear it with 
+<code>nothing
+</code>. SomeGraphs.jl sets its driver when it is loaded. A driver takes the name of a call and a vector of its arguments (JSON values, in which a 
+<code>JSON.JSONText
+</code> is JSON text as is), and returns the reply (a parsed JSON value). For an error of the page, it throws an 
+<code>ArgumentError
+</code> if the graph is invalid, an 
+<code>IOError
+</code> if a font failed to load, and another error otherwise.
+</p>
+</div>
+</section>
+</details>
+</article>
+<h2 id="Index">
+<a class="docs-heading-anchor" href="#Index">Index
+</a>
+<a id="Index-1">
+</a>
+<a class="docs-heading-anchor-permalink" href="#Index" title="Permalink">
+</a>
+</h2>
+<ul>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema">
+<code>SomeGraphs.SomeGraphsSchema
+</code>
+</a>
+</li>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION">
+<code>SomeGraphs.SomeGraphsSchema.SCHEMA_VERSION
+</code>
+</a>
+</li>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.from_wire">
+<code>SomeGraphs.SomeGraphsSchema.from_wire
+</code>
+</a>
+</li>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.precompile_wire">
+<code>SomeGraphs.SomeGraphsSchema.precompile_wire
+</code>
+</a>
+</li>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.set_driver">
+<code>SomeGraphs.SomeGraphsSchema.set_driver
+</code>
+</a>
+</li>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.to_wire">
+<code>SomeGraphs.SomeGraphsSchema.to_wire
+</code>
+</a>
+</li>
+<li>
+<a href="schema.html#SomeGraphs.SomeGraphsSchema.wire_contents">
+<code>SomeGraphs.SomeGraphsSchema.wire_contents
+</code>
+</a>
+</li>
+</ul>
+</article>
+<nav class="docs-footer">
+<a class="docs-footer-prevpage" href="export_driver.html">« Export Driver
+</a>
+<a class="docs-footer-nextpage" href="images.html">Images »
+</a>
+<div class="flexbox-break">
+</div>
+<p class="footer-message">Powered by 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> and the 
+<a href="https://julialang.org/">Julia Programming Language
+</a>.
+</p>
+</nav>
+</div>
+<div class="modal" id="documenter-settings">
+<div class="modal-background">
+</div>
+<div class="modal-card">
+<header class="modal-card-head">
+<p class="modal-card-title">Settings
+</p>
+<button class="delete">
+</button>
+</header>
+<section class="modal-card-body">
+<p>
+<label class="label">Theme
+</label>
+<div class="select">
+<select id="documenter-themepicker">
+<option value="auto">Automatic (OS)
+</option>
+<option value="documenter-light">documenter-light
+</option>
+<option value="documenter-dark">documenter-dark
+</option>
+<option value="catppuccin-latte">catppuccin-latte
+</option>
+<option value="catppuccin-frappe">catppuccin-frappe
+</option>
+<option value="catppuccin-macchiato">catppuccin-macchiato
+</option>
+<option value="catppuccin-mocha">catppuccin-mocha
+</option>
+</select>
+</div>
+</p>
+<hr/>
+<p>This document was generated with 
+<a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl
+</a> version 1.20.0. Using Julia version 1.12.6.
+</p>
+</section>
+<footer class="modal-card-foot">
+</footer>
+</div>
+</div>
+</div>
+</body>
+</html>
